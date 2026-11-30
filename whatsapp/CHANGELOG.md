@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.8.74.1] - 2026-11-30
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
 ## [1.8.74] - 2026-11-28
 - Neu: `/api/presence-watch` liefert zusätzlich `watching` (beobachtete Kontakte mit Namen) für die Glocke im Messenger Portal
 

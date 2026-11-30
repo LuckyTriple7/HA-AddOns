@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.8.10.1] - 2026-11-30
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
 ## [1.8.10] - 2026-11-28
 - Neu: `/api/last-received` liefert zusätzlich `unread`, die Summe der Ungelesen-Zähler aller Chats. Das Messenger Portal ab 1.5.14 zeigt damit den echten Stand an
 
