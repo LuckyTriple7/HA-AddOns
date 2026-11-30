@@ -41,7 +41,7 @@ fonttools==4.67.0
     # via weasyprint
 google-auth==2.62.0
     # via google-genai
-google-genai==3.3.0
+google-genai==3.6.1
     # via -r requirements.in
 h11==0.16.0
     # via httpcore2
@@ -65,11 +65,11 @@ markupsafe==3.0.4
     #   flask
     #   jinja2
     #   werkzeug
-nh3==0.3.7
+nh3==0.3.8
     # via -r requirements.in
 pdfminer-six==20260107
     # via pdfplumber
-pdfplumber==0.11.10
+pdfplumber==0.11.11
     # via -r requirements.in
 pillow==13.0.0
     # via
@@ -88,7 +88,7 @@ pydantic-core==2.50.1
     # via pydantic
 pydyf==0.13.0
     # via weasyprint
-pypdfium2==5.14.0
+pypdfium2==5.15.2
     # via pdfplumber
 pyphen==0.18.1
     # via weasyprint

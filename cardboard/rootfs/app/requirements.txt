@@ -20,7 +20,7 @@ certifi==2026.10.23
     #   httpx
 click==8.5.0
     # via uvicorn
-fastapi==0.163.1
+fastapi==0.165.0
     # via -r requirements.in
 h11==0.16.0
     # via
@@ -46,9 +46,9 @@ pydantic-core==2.50.1
     # via pydantic
 python-dotenv==1.2.4
     # via uvicorn
-python-multipart==0.0.33
+python-multipart==0.0.34
     # via -r requirements.in
-pyyaml==6.0.3
+pyyaml==6.0.4
     # via
     #   -r requirements.in
     #   uvicorn
