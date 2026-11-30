@@ -1,5 +1,8 @@
 # Changelog — phpMyAdmin Maria DB 2
 
+## [1.0.8.1] - 2026-11-30
+- Abhängigkeit aktualisiert: ghcr.io/hassio-addons/base docker tag to v21.1.0
+
 ## [1.0.8] - 2026-11-28
 - Behoben: Build schlug fehl bzw. wäre fehlgeschlagen, weil Alpine nginx auf 1.30.8-r0 und php84-gd auf 8.4.28-r0 angehoben hat und die fest eingetragene Fassung nicht mehr ausliefert
 
