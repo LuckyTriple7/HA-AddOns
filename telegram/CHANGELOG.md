@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.8.18] - 2026-11-30
+- Neu: Knopf „Aus Liste entfernen“ im Chatkopf (Auge-durchgestrichen-Symbol). Entfernt einen Chat nur aus dem Add-on, etwa einen am Handy verlassenen Kanal, der sonst für immer stehen blieb. Verlauf und heruntergeladene Medien des Chats werden gelöscht, in Telegram ändert sich nichts. Der Dialog-Abgleich legt den Chat nicht neu an; kommt eine neue Nachricht, erscheint er wieder. Neuer Endpunkt `POST /api/hide-chat/:id`
+
 ## [1.8.17.1] - 2026-11-30
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
 

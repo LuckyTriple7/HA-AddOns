@@ -79,6 +79,7 @@ POST /api/send                    → Nachricht senden  { to, message }
 POST /api/send-media              → Bild/Dokument senden
 GET  /api/export/:id              → Chat als HTML exportieren
 POST /api/clear-chat/:id          → Chat leeren (alle Nachrichten außer der letzten, auch in Telegram)
+POST /api/hide-chat/:id           → Chat nur aus der Liste des Add-ons entfernen (z. B. verlassener Kanal); kommt wieder bei neuer Nachricht
 POST /api/logout                  → Abmelden
 ```
 
@@ -270,6 +271,7 @@ POST /api/send                    → Send a message  { to, message }
 POST /api/send-media              → Send image/document
 GET  /api/export/:id              → Export chat as HTML
 POST /api/clear-chat/:id          → Clear chat (all messages except the last, also in Telegram)
+POST /api/hide-chat/:id           → Remove chat from the add-on list only (e.g. a channel you left); reappears on a new message
 POST /api/logout                  → Log out
 ```
 
