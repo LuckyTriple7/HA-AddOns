@@ -123,6 +123,7 @@ const CHATS_FILE = '/config/chats.json';
 const MESSAGES_FILE = '/config/messages.json';
 const MEDIA_DIR = '/config/media';
 const AUTO_RELOAD_FILE = '/config/auto_reload.json';
+const HIDDEN_CHATS_FILE = '/config/hidden_chats.json';
 const CUSTOM_CMD_FILE = '/config/custom_commands.json';
 // ── State ─────────────────────────────────────────────────────────────────────
 
@@ -152,6 +153,19 @@ let passwordResolver = null;
 const chatMap = new Map();
 const messagesByChatId = new Map();
 const seenMsgIds = new Set();
+// Von Hand aus der Liste entfernte Chats (z. B. verlassene Kanäle). Der
+// Dialog-Abgleich legt sie nicht neu an; eine neue Nachricht holt sie zurück
+const hiddenChats = new Set();
+try {
+  if (fs.existsSync(HIDDEN_CHATS_FILE)) {
+    const arr = JSON.parse(fs.readFileSync(HIDDEN_CHATS_FILE, 'utf8'));
+    if (Array.isArray(arr)) arr.forEach(id => hiddenChats.add(String(id)));
+  }
+} catch (e) { console.warn('[WARN] hidden_chats.json nicht lesbar'); }
+function saveHiddenChats() {
+  try { fs.writeFileSync(HIDDEN_CHATS_FILE, JSON.stringify([...hiddenChats])); return true; }
+  catch (e) { console.error('[ERROR] hidden_chats.json:', e.message); return false; }
+}
 // Kürzlich gelöschte Nachrichten je Chat (msgId → Zeitpunkt). Ein Neuladen,
 // das vor dem Löschen bei Telegram angefragt wurde, liefert sie sonst zurück
 // und schreibt sie wieder in den Cache
@@ -534,6 +548,14 @@ async function processMessage(rawMsg, chatId, chatName, source = 'unknown') {
   const hasMedia = rawMsg.media && rawMsg.media.className && rawMsg.media.className !== 'MessageMediaEmpty';
   dbg(`processMessage [${source}]: chatId=${chatId} id=${rawMsg.id} fromMe=${rawMsg.out} class=${rawMsg.className||'?'} action=${rawMsg.action?.className||'none'} hasText=${hasText} hasMedia=${hasMedia} body="${(rawMsg.message||'').slice(0,60)}"`);
   if (!hasText && !hasMedia) { dbg(`processMessage [${source}]: skipping — no text and no media`); return; }
+  if (hiddenChats.has(chatId)) {
+    // Nachladen im Hintergrund holt einen entfernten Chat nicht zurück,
+    // eine echte neue Nachricht (oder Weiterleitung dorthin) schon
+    if (source === 'fetchMessages') return;
+    hiddenChats.delete(chatId);
+    saveHiddenChats();
+    console.log(`[INFO] Chat ${chatId} wieder in der Liste (neue Nachricht)`);
+  }
 
   const fromMe = rawMsg.out || false;
   const ts = (rawMsg.date || 0) * 1000;
@@ -628,6 +650,8 @@ async function processMessage(rawMsg, chatId, chatName, source = 'unknown') {
     const chat = chatMap.get(chatId);
     if (ts >= (chat.lastTime || 0)) { chat.lastMsg = preview; chat.lastTime = ts; }
   }
+  // Zaehler fuer die Bubble in der Chatliste; Oeffnen des Chats setzt ihn zurueck
+  if (!fromMe && source === 'NewMessage') { const c = chatMap.get(chatId); c.unread = (c.unread || 0) + 1; }
   scheduleSave();
 
   if (!fromMe && source === 'NewMessage') {
@@ -673,6 +697,7 @@ async function loadDialogs() {
       const chatId = getEntityId(entity);
       const name = getEntityName(entity);
       peerMap.set(chatId, entity);
+      if (hiddenChats.has(chatId)) continue;
       if (entity.className === 'User' && !entity.bot && !entity.self) notePresence(chatId, entity.status);
       const isBot = entity.bot === true;
       const chatType = getEntityType(entity);
@@ -682,6 +707,7 @@ async function loadDialogs() {
           lastMsg: dialog.message?.message || '',
           lastTime: (dialog.message?.date || 0) * 1000,
           isBot, chatType,
+          unread: dialog.unreadCount || 0,
         });
         changed = true;
       } else {
@@ -690,6 +716,10 @@ async function loadDialogs() {
         // sonst bleibt der gespeicherte alte Name dauerhaft stehen.
         if (name && c.name !== name) { c.name = name; changed = true; }
         if (c.isBot !== isBot || c.chatType !== chatType) { c.isBot = isBot; c.chatType = chatType; changed = true; }
+        // Ungelesen-Zaehler: anfangs von Telegram uebernehmen, danach nur
+        // senken (z. B. waehrend eines Neustarts am Handy gelesen)
+        const nativeUnread = dialog.unreadCount || 0;
+        if (c.unread === undefined || nativeUnread < c.unread) { c.unread = nativeUnread; changed = true; }
       }
       // Nachrichten, die während eines Ausfalls oder Neustarts ankamen, liefert kein
       // Update-Event nach. Liegt die letzte Nachricht des Dialogs hinter dem Cache,
@@ -818,6 +848,15 @@ async function startClient() {
         if (update.message) applyMessageEdit(update.message);
         return;
       }
+      // Auf einem anderen Geraet gelesen: Zaehler fuer die Chatliste angleichen
+      if (update.className === 'UpdateReadHistoryInbox' || update.className === 'UpdateReadChannelInbox') {
+        const p = update.peer;
+        const readId = String(update.channelId || p?.userId || p?.chatId || p?.channelId || '');
+        const rc = readId && chatMap.get(readId);
+        const left = update.stillUnreadCount;
+        if (rc && typeof left === 'number' && rc.unread !== left) { rc.unread = left; scheduleSave(); }
+        return;
+      }
       const peer = update.peer;
       const chatId = String(peer?.userId || peer?.chatId || peer?.channelId || '');
       if (!chatId) return;
@@ -925,6 +964,14 @@ app.post('/api/refresh-all', mutatingRateLimit, async (req, res) => {
 app.get('/api/chats', (req, res) => {
   const chats = Array.from(chatMap.values()).sort((a, b) => (b.lastTime || 0) - (a.lastTime || 0));
   res.json(chats);
+});
+
+// Chat in der Oberflaeche geoeffnet: Ungelesen-Zaehler zuruecksetzen (nur lokal,
+// Telegram bekommt keine Lesebestaetigung)
+app.post('/api/seen/:chatId', (req, res) => {
+  const c = chatMap.get(String(req.params.chatId));
+  if (c && c.unread) { c.unread = 0; scheduleSave(); }
+  res.json({ ok: true });
 });
 
 app.get('/api/typing/:chatId', (req, res) => {
@@ -1568,6 +1615,33 @@ app.post('/api/clear-chat/:chatId', deleteRateLimit, async (req, res) => {
   }
 });
 
+// Chat nur aus der Liste des Add-ons entfernen (Telegram bleibt unberührt):
+// Eintrag, Nachrichten-Cache und heruntergeladene Medien werden gelöscht
+app.post('/api/hide-chat/:chatId', deleteRateLimit, (req, res) => {
+  const chatId = String(req.params.chatId || '');
+  if (!/^-?[0-9]{1,20}$/.test(chatId)) return res.status(400).json({ error: 'Ungueltige Chat-ID' });
+  hiddenChats.add(chatId);
+  if (!saveHiddenChats()) return res.status(500).json({ error: 'Speichern fehlgeschlagen' });
+  const msgs = messagesByChatId.get(chatId) || [];
+  const mediaRoot = path.resolve(MEDIA_DIR) + path.sep;
+  for (const m of msgs) {
+    seenMsgIds.delete(m.id);
+    if (m.mediaFile) {
+      const fp = path.resolve(MEDIA_DIR, m.mediaFile);
+      if (fp.startsWith(mediaRoot)) { try { fs.unlinkSync(fp); } catch (e) {} }
+    }
+  }
+  messagesByChatId.delete(chatId);
+  chatMap.delete(chatId);
+  purgeRecentDeletes(chatId);
+  if (autoReloadChats.delete(chatId)) {
+    try { fs.writeFileSync(AUTO_RELOAD_FILE, JSON.stringify([...autoReloadChats])); } catch (e) {}
+  }
+  scheduleSave();
+  console.log(`[INFO] Chat ${chatId} aus der Liste entfernt (${msgs.length} Nachricht(en) aus dem Cache)`);
+  res.json({ success: true, removed: msgs.length });
+});
+
 // Auto-Neuladen pro Chat: Zustand serverseitig, damit alle Geräte denselben sehen
 let autoReloadChats = new Set();
 try {
@@ -1743,6 +1817,14 @@ app.get('/api/reactions/:chatId', (req, res) => {
   res.json(result);
 });
 
+// Summe der Ungelesen-Zaehler fuers Messenger Portal; Bots zaehlen nicht mit,
+// wenn sie auch keine Benachrichtigung ausloesen
+function totalUnread() {
+  let n = 0;
+  for (const c of chatMap.values()) if (c.unread > 0 && !(HA_NOTIFY_SKIP_BOTS && c.isBot)) n += c.unread;
+  return n;
+}
+
 app.get('/api/last-received', (req, res) => {
   const { chat: chatId } = req.query;
   if (chatId) {
@@ -1760,7 +1842,7 @@ app.get('/api/last-received', (req, res) => {
       preview: last.body || (last.type === 'photo' ? '📷 Foto' : last.type === 'video' ? '📹 Video' : last.type === 'voice' ? '🎵 Sprachnachricht' : '[Medien]'),
     });
   }
-  res.json(lastReceivedMsg ? { ...lastReceivedMsg, seq: receivedSeq } : null);
+  res.json(lastReceivedMsg ? { ...lastReceivedMsg, seq: receivedSeq, unread: totalUnread() } : null);
 });
 
 app.post('/api/logout', async (req, res) => {
@@ -2081,6 +2163,7 @@ const _SVG = {
   imageOn:   '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',
   imageOff:  '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',
   copy:      '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  eyeOff:    '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',
   trash:     '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
   chevUp:    '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>',
   chevDown:  '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
@@ -2239,7 +2322,7 @@ html.light .chat-preview { color: #999; }
 .chat-time { font-size: 12px; white-space: nowrap; }
 html.dark .chat-time { color: #6B7B8D; }
 html.light .chat-time { color: #999; }
-.unread-dot { width: 10px; height: 10px; border-radius: 50%; background: #2AABEE; }
+.unread-badge { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #2AABEE; color: #fff; font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; }
 
 /* ── Chat panel ── */
 #chat-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
@@ -2315,10 +2398,10 @@ html.light .reaction-badge.own { background: rgba(42,171,238,0.1); }
 .bubble-doc .doc-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .bubble-doc .doc-name { font-size: 13px; word-break: break-all; font-weight: 500; }
 .photo-caption { padding: 4px 10px 4px; }
-#export-btn, #clear-chat-btn, #delete-mode-btn { background: none; border: 1px solid rgba(255,255,255,0.25); color: rgba(255,255,255,0.65); padding: 5px 8px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: color 0.15s, border-color 0.15s; }
+#export-btn, #clear-chat-btn, #hide-chat-btn, #delete-mode-btn { background: none; border: 1px solid rgba(255,255,255,0.25); color: rgba(255,255,255,0.65); padding: 5px 8px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: color 0.15s, border-color 0.15s; }
 #export-btn:hover { border-color: rgba(255,255,255,0.8); color: #fff; }
-#delete-mode-btn:hover, #clear-chat-btn:hover { border-color: #e74c3c; color: #e74c3c; }
-#clear-chat-btn:disabled { opacity: 0.4; cursor: wait; }
+#delete-mode-btn:hover, #clear-chat-btn:hover, #hide-chat-btn:hover { border-color: #e74c3c; color: #e74c3c; }
+#clear-chat-btn:disabled, #hide-chat-btn:disabled { opacity: 0.4; cursor: wait; }
 #delete-mode-btn.active { border-color: #e74c3c; color: #e74c3c; }
 #messages.delete-mode .bubble-row { cursor: pointer; }
 #messages.delete-mode .fwd-btn, #messages.delete-mode .reply-btn, #messages.delete-mode .react-btn { opacity: 0 !important; pointer-events: none !important; }
@@ -2625,6 +2708,7 @@ html.light .logout-modal-no { background:#e0e0e0; color:#111; }
       <button id="msg-search-btn" onclick="toggleMsgSearch()" data-i18n-title="msgSearchTitle" title="In Nachrichten suchen">${_SVG.search}</button>
       <button id="export-btn" onclick="exportChat()" data-i18n-title="ttExport" title="Chat exportieren">${_SVG.download}</button>
       <button id="clear-chat-btn" onclick="clearChat()" data-i18n-title="clearChat" title="Chat leeren">${_SVG.trash}</button>
+      <button id="hide-chat-btn" onclick="hideChat()" data-i18n-title="hideChat" title="Aus Liste entfernen">${_SVG.eyeOff}</button>
       <button id="delete-mode-btn" onclick="toggleDeleteMode()" title="Nachrichten löschen" data-i18n-title="deleteMode">${_SVG.x}</button>
     </div>
     <div id="msg-search-bar">
@@ -2708,6 +2792,9 @@ const LANG = {
     clearChatConfirm: (name) => 'Alle Nachrichten in „' + name + '" außer der letzten dauerhaft löschen?\\n\\nDas löscht sie auch in Telegram (soweit möglich für beide Seiten) und lässt sich nicht rückgängig machen.',
     clearChatDone: (n, own) => n + (n===1?' Nachricht':' Nachrichten') + ' gelöscht.' + (own ? '\\nOhne Adminrechte nur eigene Nachrichten.' : ''),
     clearChatError: 'Chat leeren fehlgeschlagen: ',
+    hideChat: 'Aus Liste entfernen (z. B. verlassener Kanal)',
+    hideChatConfirm: (name) => '„' + name + '" aus der Liste entfernen?\\n\\nDer Verlauf im Add-on und heruntergeladene Medien werden gelöscht. In Telegram ändert sich nichts. Kommt eine neue Nachricht, erscheint der Chat wieder.',
+    hideChatError: 'Entfernen fehlgeschlagen: ',
     deleteMode: 'Nachrichten löschen (einzeln: Strg+Shift+Rechtsklick)', deleteModeCancel: 'Abbrechen', deleteConfirm: (n) => n + (n===1?' Nachricht':' Nachrichten') + ' wirklich löschen?',
     cleanupConfirm: 'Verwaiste Mediendateien löschen (nicht mehr referenzierte Fotos)?',
     cleanupSuccess: (c, mb) => c + ' Datei(en) gelöscht, ' + mb + ' MB freigegeben.',
@@ -2754,6 +2841,9 @@ const LANG = {
     clearChatConfirm: (name) => 'Permanently delete all messages in "' + name + '" except the last one?\\n\\nThis also deletes them in Telegram (for both sides where possible) and cannot be undone.',
     clearChatDone: (n, own) => n + ' message' + (n===1?'':'s') + ' deleted.' + (own ? '\\nWithout admin rights only your own messages.' : ''),
     clearChatError: 'Clearing chat failed: ',
+    hideChat: 'Remove from list (e.g. a channel you left)',
+    hideChatConfirm: (name) => 'Remove "' + name + '" from the list?\\n\\nThe add-on history and downloaded media are deleted. Nothing changes in Telegram. If a new message arrives, the chat reappears.',
+    hideChatError: 'Removing failed: ',
     deleteMode: 'Delete messages (single: Ctrl+Shift+right-click)', deleteModeCancel: 'Cancel', deleteConfirm: (n) => 'Really delete ' + n + ' message' + (n===1?'':'s') + '?',
     cleanupConfirm: 'Delete orphaned media files (photos no longer referenced)?',
     cleanupSuccess: (c, mb) => c + ' file(s) deleted, ' + mb + ' MB freed.',
@@ -2800,6 +2890,9 @@ const LANG = {
     clearChatConfirm: (name) => '¿Eliminar de forma permanente todos los mensajes de «' + name + '» excepto el último?\\n\\nTambién se eliminarán en Telegram (para ambas partes, si es posible) y no se puede deshacer.',
     clearChatDone: (n, own) => n + (n===1?' mensaje eliminado.':' mensajes eliminados.') + (own ? '\\nSin permisos de administrador, solo los mensajes propios.' : ''),
     clearChatError: 'Error al vaciar el chat: ',
+    hideChat: 'Quitar de la lista (p. ej. un canal que abandonaste)',
+    hideChatConfirm: (name) => '¿Quitar «' + name + '» de la lista?\\n\\nSe eliminan el historial del complemento y los archivos descargados. En Telegram no cambia nada. Si llega un mensaje nuevo, el chat vuelve a aparecer.',
+    hideChatError: 'Error al quitar: ',
     deleteMode: 'Eliminar mensajes (uno solo: Ctrl+Mayús+clic derecho)', deleteModeCancel: 'Cancelar', deleteConfirm: (n) => '¿Seguro que quieres eliminar ' + n + (n===1?' mensaje':' mensajes') + '?',
     cleanupConfirm: '¿Eliminar archivos multimedia huérfanos (fotos que ya no se usan)?',
     cleanupSuccess: (c, mb) => c + ' archivo(s) eliminado(s), ' + mb + ' MB liberados.',
@@ -3323,6 +3416,7 @@ async function loadChats() {
     chats.forEach(c => {
       if (!(c.id in lastSeenTime)) lastSeenTime[c.id] = c.lastTime || 0;
       else if (c.id === selectedChatId) lastSeenTime[c.id] = c.lastTime || lastSeenTime[c.id];
+      if (c.id === selectedChatId && c.unread && !document.hidden) { markSeen(c.id); c.unread = 0; }
     });
     allChats = chats;
     renderChats(chats);
@@ -3366,7 +3460,7 @@ function renderChats(chats) {
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;">
         <div class="chat-time">\${formatTime(c.lastTime)}</div>
-        \${c.id!==selectedChatId&&c.lastTime>(lastSeenTime[c.id]||0)?'<div class="unread-dot"></div>':''}
+        \${c.id!==selectedChatId&&c.unread>0?'<div class="unread-badge">'+(c.unread>99?'99+':c.unread)+'</div>':''}
       </div>
     </div>
   \`).join('');
@@ -3382,6 +3476,8 @@ function filterChats() { renderChats(allChats); }
 
 function openChatById(id) { const c = allChats.find(c=>c.id===id); if(c) openChat(c); }
 
+function markSeen(id) { fetch(api('/api/seen/' + encodeURIComponent(id)), { method: 'POST' }).catch(()=>{}); }
+
 function openChat(chat) {
   exitDeleteMode();
   closeMsgSearch();
@@ -3389,6 +3485,7 @@ function openChat(chat) {
   _lastMsgFingerprint[chat.id] = ''; // Chat-Wechsel → immer neu rendern
   _view[chat.id] = null; _oldestTs[chat.id] = null; _noMoreOlder[chat.id] = false; _historyMode[chat.id] = false; // Pagination/Verlauf zurücksetzen
   lastSeenTime[chat.id] = chat.lastTime || Date.now();
+  if (chat.unread) { markSeen(chat.id); chat.unread = 0; }
   lastMsgCount[chat.id] = 0;
   document.body.classList.add('chat-open');
   document.getElementById('no-chat-wrap').style.display = 'none';
@@ -3468,6 +3565,25 @@ async function clearChat() {
   } catch (e) {
     alert(t('clearChatError') + e.message);
   } finally { btn.disabled = false; _deleting--; }
+}
+
+async function hideChat() {
+  if (!selectedChatId) return;
+  var chatId = selectedChatId;
+  var name = document.getElementById('ch-name').textContent || chatId;
+  if (!confirm(tf('hideChatConfirm', name))) return;
+  var btn = document.getElementById('hide-chat-btn');
+  btn.disabled = true;
+  try {
+    var r = await fetch(api('/api/hide-chat/' + encodeURIComponent(chatId)), { method: 'POST' });
+    var d = await r.json().catch(function(){ return {}; });
+    if (!r.ok) { alert(t('hideChatError') + (d.error || r.status)); return; }
+    delete _view[chatId]; delete _historyMode[chatId];
+    closeChat();
+    await loadChats();
+  } catch (e) {
+    alert(t('hideChatError') + e.message);
+  } finally { btn.disabled = false; }
 }
 
 // Auto-Neuladen pro Chat: Rechtsklick (Handy: lange drücken) auf den

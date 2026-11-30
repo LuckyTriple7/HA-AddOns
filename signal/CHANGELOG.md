@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.8.10.1] - 2026-11-30
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
+## [1.8.10] - 2026-11-28
+- Neu: `/api/last-received` liefert zusätzlich `unread`, die Summe der Ungelesen-Zähler aller Chats. Das Messenger Portal ab 1.5.14 zeigt damit den echten Stand an
+
+## [1.8.9] - 2026-11-28
+- Neu: Die Chatliste zeigt pro Chat eine Bubble mit der Zahl ungelesener Nachrichten statt nur eines Punkts. Der Zähler liegt auf dem Server, bleibt also nach Neuladen und auf anderen Geräten erhalten, und wird beim Öffnen des Chats sowie beim Lesen am Handy zurückgesetzt
+
 ## [1.8.8] - 2026-11-24
 - Neu: `/api/last-received` liefert zusätzlich `seq`, eine laufende Nummer der eingegangenen Nachrichten (gespeichert in `/config/received_seq.json`). Damit zeigt das Messenger Portal ab 1.5.13 die Zahl ungelesener Nachrichten an
 

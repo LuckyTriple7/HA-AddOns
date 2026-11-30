@@ -237,6 +237,45 @@
       position: relative;
     }
     .card:hover .card-icon { transform: scale(1.06); }
+
+    /* Online-Glocke aktiv: schwingende Glocke oben rechts auf der Kachel */
+    .card-watch {
+      position: absolute;
+      top: 14px; right: 14px;
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      background: color-mix(in srgb, var(--brand-color, #22c55e) 15%, transparent);
+      color: var(--brand-color, #22c55e);
+    }
+    .card-watch[hidden] { display: none; }
+    .card-watch svg {
+      width: 17px; height: 17px;
+      fill: currentColor; stroke: currentColor;
+      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+      transform-origin: 50% 2px;
+    }
+    /* Kontakt ist online gegangen: erst ein paar Sekunden aufblitzen, dann wackeln */
+    .card-watch.alert { animation: bell-flash .6s ease-in-out 5; }
+    .card-watch.alert svg { animation: bell-swing 2.4s ease-in-out 3s infinite; }
+    @keyframes bell-flash {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; }
+      50% { transform: scale(1.25);
+            background: var(--brand-color, #22c55e); color: #fff;
+            box-shadow: 0 0 14px 4px color-mix(in srgb, var(--brand-color, #22c55e) 60%, transparent); }
+    }
+    @keyframes bell-swing {
+      0%, 45%, 100% { transform: rotate(0); }
+      5%  { transform: rotate(16deg); }
+      12% { transform: rotate(-14deg); }
+      19% { transform: rotate(10deg); }
+      26% { transform: rotate(-7deg); }
+      33% { transform: rotate(4deg); }
+      40% { transform: rotate(-2deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .card-watch.alert, .card-watch.alert svg { animation: none; }
+    }
     .card-icon svg { width: 38px; height: 38px; fill: #fff; }
 
     .card-name {
@@ -276,12 +315,22 @@
       align-items: center;
       width: 100%;
       gap: .6rem;
+      flex: 1;            /* fuellt die Kachel, damit "Oeffnen" unten sitzt */
     }
+    .card-body .card-open { margin-top: auto; }
 
     /* ── Last received ───────────────────────────────────────*/
     .msg-type-icon {
       font-size: .8em;
       line-height: 1;
+    }
+    .card-online {
+      font-size: .72rem;
+      color: #22c55e;
+      text-align: center;
+      word-break: break-word;
+      line-height: 1.35;
+      min-height: calc(.72rem * 1.35);  /* Platz immer frei halten: alle Kacheln gleich hoch */
     }
     .card-last-msg {
       font-size: .72rem;
@@ -533,6 +582,7 @@
         <div class="card-icon">
           <svg viewBox="0 0 24 24">{{ m.svg | safe }}</svg>
         </div>
+        <span class="card-watch" id="watch-{{ m.icon.lower() }}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0" fill="none"/></svg></span>
         <div class="card-body">
           <div class="card-name">{{ m.name }}</div>
           <div class="card-status" id="status-{{ m.icon.lower() }}">
@@ -540,6 +590,7 @@
             <span class="status-text">{{ t.status_checking }}</span>
           </div>
           <div class="card-last-msg" id="last-msg-{{ m.icon.lower() }}"></div>
+          <div class="card-online" id="online-{{ m.icon.lower() }}"></div>
           <span class="card-open">
             <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
             {{ t.open }}
@@ -609,6 +660,68 @@
     const T_NOTIF_UNSNOOZE = {{ t.notif_unsnooze | tojson }};
     const T_NOTIF_TITLE  = {{ t.notif_new_msg_title | tojson }};
     const T_NOTIF_FROM   = {{ t.notif_new_msg_from | tojson }};
+    const T_ONLINE_NOW   = {{ t.online_now | tojson }};
+    const T_NOTIF_ONLINE = {{ t.notif_online | tojson }};
+    const T_ONLINE_WAS   = {{ t.online_was | tojson }};
+    const T_WATCHING     = {{ t.watching_bell | tojson }};
+    const T_NOTIF_ONLINE_WAS = {{ t.notif_online_was | tojson }};
+    function fmtClock(ts) {
+      return new Date(ts).toLocaleTimeString(({ de: 'de-DE', es: 'es-ES' })[LANG] || 'en-US',
+               { hour: '2-digit', minute: '2-digit' });
+    }
+    const ONLINE_SHOW_MS = 10 * 60 * 1000;
+
+    // Online-Glocke (WhatsApp): neueste Meldung auf der Kachel zeigen, neue
+    // zusaetzlich als Browser-Meldung. Gemeldet wird nur, was nach dem letzten
+    // gesehenen Zeitpunkt kam - beim ersten Aufruf nichts Aelteres.
+    function handleOnlineEvents(m) {
+      const bell = document.getElementById('watch-' + m.icon);
+      const el = document.getElementById('online-' + m.icon);
+      const evs = (m.online_events || []).slice().sort((a, b) => a.ts - b.ts);
+      const key = 'mp-online-ts-' + m.icon;
+      let seen = 0;
+      try { seen = parseInt(localStorage.getItem(key) || '0', 10) || 0; } catch (e) {}
+      if (!seen) seen = PAGE_LOAD_TIME;
+      let newest = seen;
+      for (const ev of evs) {
+        if (ev.ts <= seen) continue;
+        newest = Math.max(newest, ev.ts);
+        if (notifAllowed()) {
+          try {
+            const body = ev.at ? T_NOTIF_ONLINE_WAS.replace('{name}', ev.name).replace('{time}', fmtClock(ev.at))
+                               : T_NOTIF_ONLINE.replace('{name}', ev.name);
+            new Notification(m.name, { body,
+                                       icon: ICON_URL, tag: 'mp-online-' + ev.id });
+          } catch (e) {}
+        }
+      }
+      if (newest > seen) { try { localStorage.setItem(key, String(newest)); } catch (e) {} }
+      const last = evs.length ? evs[evs.length - 1] : null;
+      const recent = !!last && Date.now() - last.ts < ONLINE_SHOW_MS;
+      // Glocke: ruhig, solange eine Online-Glocke an ist; nach einer Meldung
+      // blinkt und wackelt sie, bis die Kachel geklickt wurde (max. 10 Minuten)
+      if (bell) {
+        let ack = 0;
+        try { ack = parseInt(localStorage.getItem('mp-online-ack-' + m.icon) || '0', 10) || 0; } catch (e) {}
+        const alerting = recent && last.ts > ack;
+        const names = (m.watching || []).filter(Boolean);
+        bell.hidden = !names.length && !alerting;
+        bell.classList.toggle('alert', alerting);
+        const txt = alerting
+          ? (last.at ? T_ONLINE_WAS : T_ONLINE_NOW).replace('{name}', last.name).replace('{time}', fmtClock(last.at || last.ts)).replace(/^\S+\s/, '')
+          : T_WATCHING.replace('{names}', names.join(', '));
+        bell.title = txt;
+        bell.setAttribute('aria-label', txt);
+      }
+      if (!el) return;
+      if (recent) {
+        // Name kommt von aussen - als Text einsetzen, nie als HTML
+        el.textContent = (last.at ? T_ONLINE_WAS : T_ONLINE_NOW)
+          .replace('{name}', last.name).replace('{time}', fmtClock(last.at || last.ts));
+      } else {
+        el.textContent = '';
+      }
+    }
     const ICON_URL       = {{ url_for('static', filename='icon-192.png') | tojson }};
     const LOGS_URL       = {{ url_for('api_logs') | tojson }};
     const MARK_READ_URL  = {{ url_for('api_mark_read') | tojson }};
@@ -675,6 +788,7 @@
           // Nutzer die Oberfläche, um neu zu verbinden.
           if (cardEl) cardEl.classList.toggle('is-offline', state === 'offline');
 
+          handleOnlineEvents(m);
           const msgEl = document.getElementById('last-msg-' + m.icon);
           if (!msgEl) return;
           if (m.last_received && m.last_received.iso) {
@@ -717,8 +831,9 @@
               // Ob ungelesen, entscheidet der Server (geraeteuebergreifend).
               // localStorage blendet nur die eben angeklickte Nachricht aus,
               // solange deren POST noch unterwegs ist.
+              // Echter Stand vom Add-on: ohne Ausblenden, er sinkt von selbst
               const isNew = !!m.has_new
-                && localStorage.getItem('mp-seen-' + m.icon) !== m.msg_key;
+                && (m.unread_live || localStorage.getItem('mp-seen-' + m.icon) !== m.msg_key);
               if (isNew) {
                 const shouldNotify = prevLastReceived !== null
                   ? lastReceived > (prevLastReceived[m.icon] || 0)
@@ -778,6 +893,7 @@
       card.addEventListener('click', (e) => {
         if (card.classList.contains('is-offline')) { e.preventDefault(); return; }
         markRead(card.dataset.icon);
+        try { localStorage.setItem('mp-online-ack-' + card.dataset.icon, String(Date.now())); } catch (e) {}
         card.classList.remove('has-new');
         setUnreadBadge(card, 0);
       });

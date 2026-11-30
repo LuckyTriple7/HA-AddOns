@@ -1,3 +1,23 @@
+## [2.0.8] - 2026-11-30
+
+### Aktualisiert
+
+- OpenCode: 2.4.2 → 2.4.3
+
+## [2.0.7] - 2026-11-27
+
+### Aktualisiert
+
+- Claude Desktop: 3.3.20+claude6.28899.6 → 3.3.21+claude6.28899.6
+
+## [2.0.6] - 2026-11-26
+
+### Aktualisiert
+
+- VS Code: 1.147.0 → 1.148.0
+- GitHub CLI: 2.105.0 → 2.106.0
+- OpenCode: 2.4.1 → 2.4.2
+
 ## [2.0.5] - 2026-11-25
 
 ### Aktualisiert

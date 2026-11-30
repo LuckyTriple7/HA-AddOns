@@ -1,5 +1,26 @@
 # Changelog – MessengerPortal
 
+## [1.5.20] - 2026-11-28
+- Geändert: Die Glocke auf der WhatsApp-Kachel steht still, solange nur eine Online-Glocke an ist. Geht der Kontakt online, blitzt sie 3 Sekunden auf und wackelt danach, bis die Kachel angeklickt wird (höchstens 10 Minuten). Sie bleibt dabei sichtbar, auch wenn sich die Online-Glocke im Chat schon abgeschaltet hat
+
+## [1.5.19] - 2026-11-28
+- Neu: Schwingende Glocke oben rechts auf der WhatsApp-Kachel, solange für mindestens einen Kontakt die Online-Glocke an ist; beim Drüberfahren stehen die Namen. Namen ab WhatsApp 1.8.74, bei älteren Versionen nur die Nummern
+
+## [1.5.18] - 2026-11-28
+- Geändert: Alle Kacheln sind gleich hoch (Platz für die Online-Zeile ist immer reserviert), und der Knopf „Öffnen“ sitzt bei allen auf einer Linie unten
+
+## [1.5.17] - 2026-11-28
+- Neu: Meldungen „<Name> war um HH:MM online“ der WhatsApp-Glocke (ab WhatsApp 1.8.73) erscheinen auf der Kachel und als Browser-Meldung
+
+## [1.5.16] - 2026-11-28
+- Neu: Meldungen der WhatsApp-Online-Glocke erscheinen im Portal: grüne Zeile „<Name> ist online · Uhrzeit“ auf der WhatsApp-Kachel (10 Minuten lang) und eine Browser-Meldung, wenn Benachrichtigungen im Portal an sind. Voraussetzung ist WhatsApp ab 1.8.72
+
+## [1.5.15] - 2026-11-28
+- Behoben: Build schlug fehl bzw. wäre fehlgeschlagen, weil Alpine nginx auf 1.30.8-r0 angehoben hat und die fest eingetragene Fassung nicht mehr ausliefert
+
+## [1.5.14] - 2026-11-28
+- Neu: Die Zahl auf der Kachel ist der echte Ungelesen-Stand des Messengers und sinkt auch, wenn am Handy oder direkt im Messenger gelesen wird. Voraussetzung sind WhatsApp ab 1.8.71, Telegram ab 1.8.17 und Signal ab 1.8.10; ältere Versionen zählen wie bisher ab dem letzten Klick auf die Kachel
+
 ## [1.5.13] - 2026-11-24
 - Neu: Statt des roten Punkts zeigt jede Kachel die Zahl ungelesener Nachrichten (ab 99 als „99+“). Gezählt wird geräteübergreifend ab der zuletzt gesehenen Nachricht. Voraussetzung sind WhatsApp ab 1.8.69, Telegram ab 1.8.14 und Signal ab 1.8.8, ältere Versionen zeigen weiter den Punkt
 

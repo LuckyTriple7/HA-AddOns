@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.8.18] - 2026-11-30
+- Neu: Knopf „Aus Liste entfernen“ im Chatkopf (Auge-durchgestrichen-Symbol). Entfernt einen Chat nur aus dem Add-on, etwa einen am Handy verlassenen Kanal, der sonst für immer stehen blieb. Verlauf und heruntergeladene Medien des Chats werden gelöscht, in Telegram ändert sich nichts. Der Dialog-Abgleich legt den Chat nicht neu an; kommt eine neue Nachricht, erscheint er wieder. Neuer Endpunkt `POST /api/hide-chat/:id`
+
+## [1.8.17.1] - 2026-11-30
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
+## [1.8.17] - 2026-11-28
+- Neu: `/api/last-received` liefert zusätzlich `unread`, die Summe der Ungelesen-Zähler aller Chats. Das Messenger Portal ab 1.5.14 zeigt damit den echten Stand an
+
+## [1.8.16] - 2026-11-28
+- Neu: Die Chatliste zeigt pro Chat eine Bubble mit der Zahl ungelesener Nachrichten statt nur eines Punkts. Der Zähler liegt auf dem Server, bleibt also nach Neuladen und auf anderen Geräten erhalten, und wird beim Öffnen des Chats sowie beim Lesen am Handy zurückgesetzt
+
 ## [1.8.15] - 2026-11-24
 - Behoben: Build schlug fehl, weil Alpine `python3` auf 3.14.10-r2 angehoben hat und die fest eingetragene Fassung r1 nicht mehr ausliefert
 

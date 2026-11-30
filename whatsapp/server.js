@@ -138,6 +138,11 @@ const KEEP_DELETED = process.env.KEEP_DELETED === 'true';
 // temporary — nur waehrend einer Abfrage kurz verfuegbar, danach wieder abmelden
 // always    — dauerhaft verfuegbar (man erscheint durchgehend online)
 const PRESENCE_SCAN_MINUTES = Math.max(0, parseInt(process.env.PRESENCE_SCAN_MINUTES || '0', 10) || 0);
+// Online-Glocke: alle N Minuten kurz pruefen; 0 = durchgehend (man ist dann dauernd online)
+const PRESENCE_WATCH_MINUTES = (() => {
+  const n = parseInt(process.env.PRESENCE_WATCH_MINUTES ?? '5', 10);
+  return Number.isFinite(n) ? Math.min(60, Math.max(0, n)) : 5;
+})();
 const PRESENCE_MODE = (() => {
   const m = String(process.env.PRESENCE_MODE || '').toLowerCase();
   if (m === 'off' || m === 'temporary' || m === 'always') return m;
@@ -166,6 +171,7 @@ console.log(`[INFO]   video_max_mb           = ${VIDEO_MAX_MB}`);
 console.log(`[INFO]   keep_deleted           = ${KEEP_DELETED}`);
 console.log(`[INFO]   presence_mode          = ${PRESENCE_MODE}`);
 console.log(`[INFO]   presence_scan_minutes  = ${PRESENCE_SCAN_MINUTES || 'aus'}`);
+console.log(`[INFO]   presence_watch_minutes = ${PRESENCE_WATCH_MINUTES || 'durchgehend'}`);
 console.log(`[INFO]   debug_mode             = ${DEBUG}`);
 console.log(`[INFO]   ha_notifications       = ${HA_NOTIFY}`);
 console.log(`[INFO]   ha_notifications_priv  = ${HA_PRIVACY}`);
@@ -645,6 +651,10 @@ client.on('ready', async () => {
         }
       }
       upsertChat(chatId, { name: chatName, phone: chatPhone, isGroup: chat.isGroup });
+      // Ungelesen-Zaehler: anfangs von WhatsApp uebernehmen, danach nur senken
+      const _uc = chatMap.get(chatId);
+      const _native = chat.unreadCount > 0 ? chat.unreadCount : 0;
+      if (_uc && (_uc.unread === undefined || _native < _uc.unread)) _uc.unread = _native;
 
       const msgs = await chat.fetchMessages({ limit: INITIAL_MESSAGES }).catch(() => []);
       for (const msg of msgs) {
@@ -846,6 +856,8 @@ client.on('message', async (msg) => {
   }
   if (added) {
     const _ci = chatMap.get(chatId);
+    // Zaehler fuer die Bubble in der Chatliste; Oeffnen des Chats setzt ihn zurueck
+    if (_ci) _ci.unread = (_ci.unread || 0) + 1;
     const isGroup = _ci?.isGroup ?? chatId.endsWith('@g.us');
     const skipGroup = HA_NOTIFY_SKIP_GROUPS && isGroup;
     if (!skipGroup) {
@@ -982,6 +994,13 @@ client.on('message_revoke_me', (msg) => {
   console.log(`[INFO] message_revoke_me: msg=${msgId}`);
   const found = markDeleted(msgId);
   if (!found) console.log(`[WARN] message_revoke_me: no stored message matched`);
+});
+
+// Am Handy gelesen: WhatsApp meldet den gesunkenen Zaehler, die Bubble folgt
+client.on('unread_count', (chat) => {
+  const c = chat?.id?._serialized && chatMap.get(chat.id._serialized);
+  const left = chat?.unreadCount > 0 ? chat.unreadCount : 0;
+  if (c && c.unread && left < c.unread) { c.unread = left; saveMsgs(); }
 });
 
 client.on('message_ack', (msg, ack) => {
@@ -1227,6 +1246,14 @@ app.get('/api/chats', (req, res) => {
   if (status === 'connected') resolveChatNumbers().catch(() => {});
   const list = [...chatMap.values()].sort((a, b) => (b.lastTime || 0) - (a.lastTime || 0));
   res.json(list);
+});
+
+// Chat in der Oberflaeche geoeffnet: Ungelesen-Zaehler zuruecksetzen (nur lokal,
+// WhatsApp bekommt keine Lesebestaetigung)
+app.post('/api/seen/:chatId', (req, res) => {
+  const c = chatMap.get(String(req.params.chatId));
+  if (c && c.unread) { c.unread = 0; saveMsgs(); }
+  res.json({ ok: true });
 });
 
 app.get('/api/stats', (req, res) => {
@@ -1766,6 +1793,17 @@ app.get('/api/reactions/:chatId', (req, res) => {
 });
 
 
+// Summe der Ungelesen-Zaehler fuers Messenger Portal; Gruppen zaehlen nicht mit,
+// wenn sie auch keine Benachrichtigung ausloesen
+function totalUnread() {
+  let n = 0;
+  for (const c of chatMap.values()) {
+    const isGroup = c.isGroup ?? String(c.id).endsWith('@g.us');
+    if (c.unread > 0 && !(HA_NOTIFY_SKIP_GROUPS && isGroup)) n += c.unread;
+  }
+  return n;
+}
+
 app.get('/api/last-received', (req, res) => {
   const { chat: chatId } = req.query;
   if (chatId) {
@@ -1784,7 +1822,7 @@ app.get('/api/last-received', (req, res) => {
       preview: last.body || (last.type === 'photo' ? '📷 Foto' : last.type === 'document' ? `📄 ${last.filename || 'Dokument'}` : last.type === 'voice' ? '🎵 Sprachnachricht' : '[Medien]'),
     });
   }
-  res.json(lastReceivedMsg ? { ...lastReceivedMsg, seq: receivedSeq } : null);
+  res.json(lastReceivedMsg ? { ...lastReceivedMsg, seq: receivedSeq, unread: totalUnread() } : null);
 });
 
 app.get('/api/export/:chatId', (req, res) => {
@@ -2598,6 +2636,207 @@ async function scanPresence() {
     if (announce && PRESENCE_MODE === 'temporary') releaseOwnPresence();
   }
 }
+
+// ── Online-Glocke ─────────────────────────────────────────────────────────────
+// Pro Kontakt im Chat-Kopf einschaltbar: geht der Kontakt online, gibt es eine
+// HA-Benachrichtigung, ein HA-Ereignis (fuer Automationen, z. B. Push aufs Handy)
+// und eine Browser-Meldung. WhatsApp schickt fremde Praesenz nur an Geraete, die
+// selbst als verfuegbar gelten: solange eine Glocke an ist, erscheint man daher
+// fuer die eigenen Kontakte online (ausser presence_mode = off, dann geht es nicht).
+const PRESENCE_WATCH_FILE = '/config/presence_watch.json';
+const PRESENCE_WATCH_MAX = 20;
+const WATCH_POLL_MS = 15000;
+const WATCH_RESUB_MS = 5 * 60 * 1000;
+const presenceWatch = new Map(); // chatId -> { online: true|false|null, denied }
+let presenceWatchEvents = [];    // { id, name, ts } — die letzten Online-Meldungen
+try {
+  if (existsSync(PRESENCE_WATCH_FILE)) {
+    for (const id of JSON.parse(fs.readFileSync(PRESENCE_WATCH_FILE, 'utf8'))) {
+      if (typeof id === 'string') presenceWatch.set(id, { online: null, denied: false });
+    }
+  }
+} catch (e) { console.error('[ERROR] loadPresenceWatch:', e.message); }
+
+function savePresenceWatch() {
+  try { fs.writeFileSync(PRESENCE_WATCH_FILE, JSON.stringify([...presenceWatch.keys()])); }
+  catch (e) { console.error('[ERROR] savePresenceWatch:', e.message); }
+}
+
+const WATCH_TEXT = {
+  de: { online: (n) => `${n} ist jetzt online`, was: (n, t) => `${n} war um ${t} online`,
+        generic: 'Ein Kontakt ist jetzt online', genericWas: 'Ein Kontakt war online', locale: 'de-DE' },
+  en: { online: (n) => `${n} is online now`, was: (n, t) => `${n} was online at ${t}`,
+        generic: 'A contact is online now', genericWas: 'A contact was online', locale: 'en-GB' },
+  es: { online: (n) => `${n} está en línea ahora`, was: (n, t) => `${n} estuvo en línea a las ${t}`,
+        generic: 'Un contacto está en línea ahora', genericWas: 'Un contacto estuvo en línea', locale: 'es-ES' },
+};
+
+function contactDisplayName(id) {
+  const chat = chatMap.get(id);
+  if (chat && chat.name) return chat.name;
+  const c = _contactsCache && _contactsCache.contacts.find(x => x.id === id || x.chatId === id);
+  return (c && (c.name || c.pushname)) || id.replace(/@.*$/, '');
+}
+
+function haPost(path, body) {
+  if (!SUPERVISOR_TOKEN) return;
+  const payload = JSON.stringify(body);
+  const req = http.request('http://supervisor/core/api/' + path, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${SUPERVISOR_TOKEN}`, 'Content-Type': 'application/json',
+               'Content-Length': Buffer.byteLength(payload) },
+  }, (res) => { res.resume(); if (res.statusCode !== 200) console.warn(`[WARN] HA ${path}: HTTP ${res.statusCode}`); });
+  req.on('error', e => console.warn(`[WARN] HA ${path}:`, e.message));
+  req.write(payload);
+  req.end();
+}
+
+// at = Zeitpunkt aus "zuletzt online", wenn der Kontakt zwischen zwei Checks
+// online war und beim Check schon wieder weg ist; sonst ist er gerade online.
+// Danach geht die Glocke fuer diesen Kontakt von selbst aus.
+function notifyContactOnline(id, at) {
+  const name = contactDisplayName(id);
+  const ts = Date.now();
+  presenceWatchEvents.push({ id, name, ts, at: at || null });
+  if (presenceWatchEvents.length > 50) presenceWatchEvents = presenceWatchEvents.slice(-50);
+  const tx = WATCH_TEXT[_haLang] || WATCH_TEXT.de;
+  const time = at ? new Date(at).toLocaleTimeString(tx.locale, { hour: '2-digit', minute: '2-digit' }) : '';
+  console.log(`[INFO] Online-Glocke: ${HA_PRIVACY ? 'Kontakt' : name} ${at ? 'war um ' + time : 'ist'} online — Glocke aus`);
+  const safeId = id.replace(/[^a-zA-Z0-9]/g, '_');
+  haPost('services/persistent_notification/create', {
+    title: 'WhatsApp',
+    message: HA_PRIVACY ? (at ? tx.genericWas : tx.generic) : (at ? tx.was(name, time) : tx.online(name)),
+    notification_id: `whatsapp_online_${safeId}`,
+  });
+  const ev = { chat_id: id, online_now: !at, last_seen: at ? new Date(at).toISOString() : null };
+  if (!HA_PRIVACY) ev.name = name;
+  haPost('events/whatsapp_contact_online', ev);
+  presenceWatch.delete(id);
+  savePresenceWatch();
+}
+
+// presence_watch_minutes > 0: nur alle N Minuten kurz verfuegbar melden und
+// nachsehen. 0 oder presence_mode always: durchgehend verfuegbar, alle 15 s.
+const WATCH_LIVE = PRESENCE_MODE === 'always' || PRESENCE_WATCH_MINUTES === 0;
+let _watchHeld = false;
+let _watchBusy = false;
+let _watchLastSub = 0;
+let _watchLastRun = 0;
+
+function releaseWatchPresence() {
+  if (!_watchHeld) return;
+  _watchHeld = false;
+  _watchLastSub = 0;
+  if (PRESENCE_MODE === 'temporary') releaseOwnPresence();
+}
+
+function lastSeenMs(t) {
+  if (typeof t !== 'number') return null;
+  if (t > 1000000000 && t < 1e12) return t * 1000;
+  if (t >= 1e12) return t;
+  return null;
+}
+
+async function presenceWatchTick(force) {
+  if (_watchBusy) return;
+  if (!presenceWatch.size || PRESENCE_MODE === 'off') { releaseWatchPresence(); return; }
+  if (status !== 'connected' || !client.pupPage) { _watchLastSub = 0; return; }
+  if (!WATCH_LIVE && force !== true && Date.now() - _watchLastRun < PRESENCE_WATCH_MINUTES * 60000) return;
+  _watchBusy = true;
+  let heldNow = false;
+  try {
+    const resub = !WATCH_LIVE || Date.now() - _watchLastSub > WATCH_RESUB_MS;
+    if (WATCH_LIVE) {
+      if (!_watchHeld) { await holdOwnPresence(); _watchHeld = true; }
+      else if (resub) await setOwnPresence(true); // nach Neuverbindung erneut melden
+    } else {
+      await holdOwnPresence();
+      heldNow = true;
+    }
+    const ids = [...presenceWatch.keys()];
+    const raw = await client.pupPage.evaluate(async (ids, resub, waitMs) => {
+      const WF = window.require('WAWebWidFactory');
+      const PC = window.require('WAWebPresenceCollection').PresenceCollection;
+      const JOB = window.require('WAWebSendPresenceSubscriptionJob');
+      const models = [];
+      for (const id of ids) {
+        try {
+          const wid = WF.createWid(id);
+          let m = PC.get(wid);
+          if (!m) { try { m = await PC.find(wid); } catch (e) {} }
+          if (!m) continue;
+          models.push([id, m]);
+          if (resub) { try { await JOB.sendUserPresenceSubscription(wid); } catch (e) {} }
+        } catch (e) {}
+      }
+      if (resub) await new Promise(r => setTimeout(r, waitMs));
+      const out = {};
+      for (const [id, m] of models) {
+        const cs = m.chatstate || {};
+        out[id] = { online: cs.type === 'available' || m.isOnline === true,
+                    deny: cs.deny === true, hasData: !!m.hasData || cs.t != null,
+                    t: cs.t != null ? cs.t : null };
+      }
+      return out;
+    }, ids, resub, WATCH_LIVE ? 4000 : 6000);
+    if (resub) _watchLastSub = Date.now();
+    for (const [id, r] of Object.entries(raw || {})) {
+      const w = presenceWatch.get(id);
+      if (!w) continue;
+      w.denied = r.deny;
+      const seen = lastSeenMs(r.t);
+      // Erst ein bekannter Stand macht eine Aenderung zur Meldung - wer beim
+      // Einschalten schon online ist, loest nichts aus
+      if (r.online && w.online === false) notifyContactOnline(id);
+      else if (!r.online && w.online === false && seen && w.lastSeen && seen > w.lastSeen) notifyContactOnline(id, seen);
+      if (!presenceWatch.has(id)) continue;
+      if (r.online || r.hasData || r.deny) w.online = r.online;
+      if (seen) w.lastSeen = Math.max(w.lastSeen || 0, seen);
+    }
+  } catch (e) {
+    dbg('presenceWatchTick: ' + e.message);
+  } finally {
+    if (heldNow && PRESENCE_MODE === 'temporary') releaseOwnPresence();
+    _watchLastRun = Date.now();
+    _watchBusy = false;
+  }
+}
+setInterval(presenceWatchTick, WATCH_POLL_MS);
+
+app.get('/api/presence-watch', (req, res) => {
+  const since = Number(req.query.since) || 0;
+  const denied = {};
+  for (const [id, w] of presenceWatch) if (w.denied || presenceCache.get(id)?.denied) denied[id] = true;
+  res.json({
+    ids: [...presenceWatch.keys()],
+    watching: [...presenceWatch.keys()].map(id => ({ id, name: contactDisplayName(id) })),
+    denied,
+    events: presenceWatchEvents.filter(e => e.ts > since),
+    now: Date.now(),
+    mode: PRESENCE_MODE,
+    live: WATCH_LIVE,
+    minutes: WATCH_LIVE ? 0 : PRESENCE_WATCH_MINUTES,
+  });
+});
+
+app.post('/api/presence-watch', (req, res) => {
+  const chatId = typeof req.body?.chatId === 'string' ? req.body.chatId : '';
+  const on = req.body?.on === true;
+  if (!chatId || chatId.endsWith('@g.us') || isFilteredChat(chatId)) return res.status(400).json({ error: 'invalid_chat' });
+  if (on) {
+    if (PRESENCE_MODE === 'off') return res.status(409).json({ error: 'presence_off' });
+    if (!presenceWatch.has(chatId) && presenceWatch.size >= PRESENCE_WATCH_MAX) return res.status(409).json({ error: 'too_many' });
+    if (!presenceWatch.has(chatId)) presenceWatch.set(chatId, { online: null, denied: false });
+    _watchLastSub = 0; // neuen Kontakt sofort abonnieren
+    setTimeout(() => presenceWatchTick(true), 100); // Ausgangsstand sofort holen
+  } else {
+    presenceWatch.delete(chatId);
+    setTimeout(presenceWatchTick, 100);
+  }
+  savePresenceWatch();
+  res.json({ ok: true, ids: [...presenceWatch.keys()], denied: !!presenceCache.get(chatId)?.denied,
+             live: WATCH_LIVE, minutes: WATCH_LIVE ? 0 : PRESENCE_WATCH_MINUTES });
+});
 
 app.get('/api/presence-overview', async (req, res) => {
   if (req.query.refresh === '1') await scanPresence();
@@ -4598,6 +4837,8 @@ const _SVG = {
   imageOff:   '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',
   archive:    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><line x1="10" y1="12" x2="14" y2="12"/></svg>',
   trash:      '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
+  bell:       '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+  bellOn:     '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0" fill="none"/></svg>',
   imageSlash: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="4.5" y1="19.5" x2="19.5" y2="4.5"/></svg>',
   chevUp:     '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>',
   chevDown:   '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
@@ -4665,6 +4906,9 @@ app.get('/', (req, res) => {
     #chat-media-btn { background: none; border: 1px solid rgba(134,150,160,0.5); color: #8696a0; padding: 5px 8px; border-radius: 6px; cursor: pointer; flex-shrink: 0; line-height: 1; display: inline-flex; align-items: center; justify-content: center; transition: color 0.15s, border-color 0.15s; }
     #chat-media-btn:hover { border-color: #3cdb7c; color: #3cdb7c; }
     #chat-media-btn.off, #chat-media-btn.off:hover { border-color: #f0a500; color: #f0a500; }
+    #online-watch-btn { background: none; border: 1px solid rgba(134,150,160,0.5); color: #8696a0; padding: 5px 8px; border-radius: 6px; cursor: pointer; flex-shrink: 0; line-height: 1; display: none; align-items: center; justify-content: center; transition: color 0.15s, border-color 0.15s; }
+    #online-watch-btn:hover, #online-watch-btn.on { border-color: #3cdb7c; color: #3cdb7c; }
+    html.light #online-watch-btn:hover, html.light #online-watch-btn.on { border-color: #25d366; color: #25d366; }
     html.light #chat-media-btn:hover { border-color: #25d366; color: #25d366; }
 
     /* Main two-panel layout */
@@ -4904,8 +5148,8 @@ app.get('/', (req, res) => {
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .chat-time { font-size: 11px; color: #8696a0; white-space: nowrap; }
-    .unread-dot { width: 10px; height: 10px; background: #3cdb7c; border-radius: 50%; }
-    html.light .unread-dot { background: #128c7e; }
+    .unread-badge { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #3cdb7c; color: #0b141a; font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; }
+    html.light .unread-badge { background: #25d366; color: #fff; }
     .no-chats { color: #8696a0; text-align: center; padding: 32px 16px; font-size: 14px; }
 
     /* ── Right panel ── */
@@ -5405,6 +5649,7 @@ app.get('/', (req, res) => {
           <div id="ch-phone"></div>
         </div>
         ${DOWNLOAD_MEDIA ? `<button id="chat-media-btn" onclick="toggleChatMedia()" title="Medien in diesem Chat: AN">${_SVG.imageOn}</button>` : ''}
+        <button id="online-watch-btn" onclick="toggleOnlineWatch()" title="">${_SVG.bell}</button>
         <button id="msg-search-btn" onclick="toggleMsgSearch()" data-i18n-title="ttMsgSearch" title="Nachrichten durchsuchen"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
         <button id="export-btn" onclick="exportChat()" data-i18n-title="ttExport" title="Chat exportieren">${_SVG.download}</button>
         <button id="spam-delete-btn" onclick="deleteSpam()" data-i18n-title="ttSpamDelete" title="Häufig weitergeleitete Nachrichten löschen">${_SVG.trash}</button>
@@ -5710,6 +5955,12 @@ app.get('/', (req, res) => {
         btnBack:'Zurück',
         ttExport:'Chat als HTML exportieren', ttSpamDelete:'Häufig weitergeleitete Nachrichten löschen', btnSpamDelete:'Spam löschen',
         ttChatMediaOn:'Medien in diesem Chat: AN — Klick schaltet sie aus (nichts wird gelöscht)',
+        ttWatchOff:'Benachrichtigen, wenn dieser Kontakt online geht', ttWatchOn:'Online-Benachrichtigung: AN — Klick schaltet sie aus',
+        watchOnline:(n)=>n+' ist jetzt online', watchPresenceOff:'Nicht möglich: In den Add-on-Optionen steht presence_mode auf off.',
+        watchTooMany:'Höchstens 20 Kontakte gleichzeitig.', watchHidden:'Hinweis: Dieser Kontakt verbirgt seinen Online-Status. Dann meldet WhatsApp nichts und die Glocke bleibt stumm.',
+        watchVisible:'Solange eine Glocke an ist, erscheinst du für deine Kontakte online. Nach der ersten Meldung geht die Glocke von selbst aus.',
+        watchVisibleInterval:(n)=>'Alle '+n+' Minuten erscheinst du für ein paar Sekunden online, solange eine Glocke an ist. Nach der ersten Meldung geht die Glocke von selbst aus.',
+        watchWasOnline:(n,t)=>n+' war um '+t+' online',
         ttChatMediaOff:'Medien in diesem Chat: AUS — vorhandene sind nur ausgeblendet, Klick schaltet sie wieder an',
         ttMsgSearch:'Nachrichten durchsuchen', msgSearchPlaceholder:'Suchen…', msgSearchNoResult:'Keine Treffer',
         deleteMode:'Nachrichten löschen', deleteModeCancel:'Abbrechen', deleteConfirm:(n)=>n+(n===1?' Nachricht':' Nachrichten')+' wirklich löschen?',
@@ -5866,6 +6117,12 @@ app.get('/', (req, res) => {
         btnBack:'Back',
         ttExport:'Export chat as HTML', ttSpamDelete:'Delete frequently forwarded messages', btnSpamDelete:'Delete Spam',
         ttChatMediaOn:'Media in this chat: ON — click to turn off (nothing gets deleted)',
+        ttWatchOff:'Notify me when this contact comes online', ttWatchOn:'Online notification: ON — click to turn off',
+        watchOnline:(n)=>n+' is online now', watchPresenceOff:'Not possible: presence_mode is set to off in the add-on options.',
+        watchTooMany:'At most 20 contacts at a time.', watchHidden:'Note: this contact hides their online status. WhatsApp then reports nothing and the bell stays silent.',
+        watchVisible:'While a bell is on, you appear online to your contacts. The bell turns itself off after the first notification.',
+        watchVisibleInterval:(n)=>'Every '+n+' minutes you appear online for a few seconds while a bell is on. The bell turns itself off after the first notification.',
+        watchWasOnline:(n,t)=>n+' was online at '+t,
         ttChatMediaOff:'Media in this chat: OFF — existing files are only hidden, click to turn back on',
         ttMsgSearch:'Search messages', msgSearchPlaceholder:'Search…', msgSearchNoResult:'No results',
         deleteMode:'Delete messages', deleteModeCancel:'Cancel', deleteConfirm:(n)=>'Really delete '+n+' message'+(n===1?'':'s')+'?',
@@ -6022,6 +6279,12 @@ app.get('/', (req, res) => {
         btnBack:'Atrás',
         ttExport:'Exportar chat como HTML', ttSpamDelete:'Eliminar mensajes reenviados con frecuencia', btnSpamDelete:'Eliminar spam',
         ttChatMediaOn:'Multimedia en este chat: ACTIVADO — haz clic para desactivarlo (no se elimina nada)',
+        ttWatchOff:'Avisarme cuando este contacto se conecte', ttWatchOn:'Aviso de conexión: ACTIVADO — haz clic para desactivarlo',
+        watchOnline:(n)=>n+' está en línea ahora', watchPresenceOff:'No es posible: presence_mode está en off en las opciones del complemento.',
+        watchTooMany:'Como máximo 20 contactos a la vez.', watchHidden:'Aviso: este contacto oculta su estado en línea. WhatsApp no informa nada y la campana no sonará.',
+        watchVisible:'Mientras haya una campana activa, apareces en línea para tus contactos. La campana se apaga sola tras el primer aviso.',
+        watchVisibleInterval:(n)=>'Cada '+n+' minutos apareces en línea unos segundos mientras haya una campana activa. La campana se apaga sola tras el primer aviso.',
+        watchWasOnline:(n,t)=>n+' estuvo en línea a las '+t,
         ttChatMediaOff:'Multimedia en este chat: DESACTIVADO — los archivos existentes solo se ocultan; haz clic para volver a activarlo',
         ttMsgSearch:'Buscar mensajes', msgSearchPlaceholder:'Buscar…', msgSearchNoResult:'Sin resultados',
         deleteMode:'Eliminar mensajes', deleteModeCancel:'Cancelar', deleteConfirm:(n)=>'¿Seguro que quieres eliminar '+n+(n===1?' mensaje':' mensajes')+'?',
@@ -6465,7 +6728,62 @@ app.get('/', (req, res) => {
       applyChatMediaState();
     }
 
+    // ── Online-Glocke ──
+    let _watchIds = new Set();
+    let _watchSince = Date.now();
+    function applyOnlineWatchState() {
+      const btn = document.getElementById('online-watch-btn');
+      if (!btn) return;
+      const show = !!selectedChatId && !selectedChatId.endsWith('@g.us');
+      btn.style.display = show ? 'inline-flex' : 'none';
+      const on = show && _watchIds.has(selectedChatId);
+      btn.classList.toggle('on', on);
+      btn.innerHTML = on ? '${_SVG.bellOn}' : '${_SVG.bell}';
+      btn.title = on ? t('ttWatchOn') : t('ttWatchOff');
+    }
+    async function toggleOnlineWatch() {
+      if (!selectedChatId) return;
+      const chatId = selectedChatId;
+      const on = !_watchIds.has(chatId);
+      if (on && window.Notification && Notification.permission === 'default') {
+        try { await Notification.requestPermission(); } catch (e) {}
+      }
+      try {
+        const r = await fetch('api/presence-watch', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chatId, on }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          alert(d.error === 'presence_off' ? t('watchPresenceOff') : d.error === 'too_many' ? t('watchTooMany') : tf('msError', d.error || r.status));
+          return;
+        }
+        const first = on && _watchIds.size === 0;
+        _watchIds = new Set(d.ids || []);
+        applyOnlineWatchState();
+        if (on && d.denied) alert(t('watchHidden'));
+        else if (first) alert(d.live === false && d.minutes ? tf('watchVisibleInterval', d.minutes) : t('watchVisible'));
+      } catch (e) { alert(tf('msError', e.message || String(e))); }
+    }
+    async function pollOnlineWatch() {
+      try {
+        const d = await fetch('api/presence-watch?since=' + _watchSince).then(r => r.json());
+        _watchIds = new Set(d.ids || []);
+        applyOnlineWatchState();
+        for (const ev of (d.events || [])) {
+          _watchSince = Math.max(_watchSince, ev.ts);
+          if (window.Notification && Notification.permission === 'granted') {
+            const body = ev.at ? tf('watchWasOnline', ev.name, fmtTime(ev.at)) : tf('watchOnline', ev.name);
+            try { new Notification('WhatsApp', { body, tag: 'wa-online-' + ev.id }); } catch (e) {}
+          }
+        }
+      } catch (e) {}
+    }
+    pollOnlineWatch();
+    setInterval(pollOnlineWatch, 15000);
+
     function applyChatMediaState() {
+      applyOnlineWatchState();
       const btn = document.getElementById('chat-media-btn');
       const off = !!selectedChatId && _mediaOffChats.has(selectedChatId);
       document.body.classList.toggle('chat-media-off', off);
@@ -7648,10 +7966,11 @@ app.get('/', (req, res) => {
         time.className = 'chat-time';
         time.textContent = chat.lastTime ? fmtChatTime(chat.lastTime) : '';
         meta.appendChild(time);
-        if (chat.id !== selectedChatId && !chat.lastFromMe && chat.lastTime > (lastSeenTime[chat.id] || 0)) {
-          const dot = document.createElement('div');
-          dot.className = 'unread-dot';
-          meta.appendChild(dot);
+        if (chat.id !== selectedChatId && chat.unread > 0) {
+          const badge = document.createElement('div');
+          badge.className = 'unread-badge';
+          badge.textContent = chat.unread > 99 ? '99+' : String(chat.unread);
+          meta.appendChild(badge);
         }
 
         item.appendChild(av); item.appendChild(info); item.appendChild(meta);
@@ -7715,6 +8034,7 @@ app.get('/', (req, res) => {
 
       applyChatMediaState();
       lastSeenTime[chat.id] = chat.lastTime || Date.now();
+      if (chat.unread) { markSeen(chat.id); chat.unread = 0; }
       renderChatList(allChats);
       msgList.innerHTML = '';
       lastMsgTime[chat.id] = 0;
@@ -8928,6 +9248,8 @@ app.get('/', (req, res) => {
       await loadMessages(selectedChatId);
     }
 
+    function markSeen(id) { fetch('api/seen/' + encodeURIComponent(id), { method: 'POST' }).catch(() => {}); }
+
     async function pollChats() {
       if (document.hidden || currentStatus !== 'connected') return;
       try {
@@ -8935,6 +9257,7 @@ app.get('/', (req, res) => {
         chats.forEach(c => {
           if (!(c.id in lastSeenTime)) lastSeenTime[c.id] = c.lastTime || 0;
           else if (c.id === selectedChatId) lastSeenTime[c.id] = c.lastTime || lastSeenTime[c.id];
+          if (c.id === selectedChatId && c.unread) { markSeen(c.id); c.unread = 0; }
         });
         allChats = chats;
         renderChatList(chats);           // 1. Kontakte sofort anzeigen (Initialen)
