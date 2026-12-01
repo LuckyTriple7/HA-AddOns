@@ -20,13 +20,14 @@ Alles läuft über die lokale CrowdSec-API (LAPI). Damit geht:
 - eine IP-Adresse nachschlagen: aktive Sperren, Alarmverlauf, Allowlist-Treffer
 - Allowlists ansehen
 
-Bewusst **nicht** enthalten, weil die LAPI es nicht hergibt: `cscli bouncers list`,
-`cscli machines list`, `cscli metrics` und `cscli hub list`. Diese Befehle lesen die
-lokale Datenbank von CrowdSec, nicht die API. Ein Zugriff darauf würde bedeuten, das
-Home-Assistant-Konfigurationsverzeichnis in dieses Add-on zu mappen — dafür ist der
-Nutzen zu klein. Ebenso außen vor bleibt die Home-Assistant-eigene Sperrliste
-`ip_bans.yaml`; die wird nur beim Start von Home Assistant gelesen und hat mit
-CrowdSec nichts zu tun.
+Was `cscli bouncers list`, `cscli machines list` und `cscli hub list` zeigen, gibt
+die LAPI nicht her. Diese Befehle lesen die lokale Datenbank und das
+Konfigurationsverzeichnis von CrowdSec. CrowdPanel bindet dafür das
+Home-Assistant-Konfigurationsverzeichnis **nur lesend** ein und meldet Sensoren über
+die Core-API (siehe [Sicherheit](#sicherheit)). Wer diese Rechte nicht vergeben
+möchte, nimmt **CrowdPanel Lite**. Außen vor bleibt die Home-Assistant-eigene
+Sperrliste `ip_bans.yaml`; die wird nur beim Start von Home Assistant gelesen und
+hat mit CrowdSec nichts zu tun.
 
 ---
 
@@ -719,3 +720,24 @@ auch wenn die frischen Zahlen einen Moment später eintreffen.
   das Go-Zeitformat. Ungültiges wird mit einem Fehler abgewiesen und nie
   weitergereicht.
 - Das Add-on ruft keine externen Dienste auf und führt keine Programme aus.
+
+### Rechte des Add-ons — und CrowdPanel Lite
+
+CrowdPanel bekommt zwei Rechte, die über die CrowdSec-API hinausgehen:
+
+| Recht | Wofür |
+|---|---|
+| `homeassistant_config:ro` | Whitelist-Parser, Hub-Inventar, Bouncer und Maschinen aus `/homeassistant/.storage/crowdsec` |
+| `homeassistant_api` | Sensoren an Home Assistant melden |
+
+Auch nur lesend sieht das Add-on damit die ganze Home-Assistant-Konfiguration,
+einschließlich `secrets.yaml` und `.storage`. Ein Fehler in CrowdPanel würde also
+mehr preisgeben als nur CrowdSec.
+
+**CrowdPanel Lite** ist dasselbe Programm aus demselben Image, aber als eigenes
+Add-on ohne diese beiden Rechte und mit abgeschaltetem direktem Port. Sperren,
+Alarme, Verlauf und Archiv, Angriffskarte, IP-Prüfung, Allowlists und Metriken
+bleiben. Es fehlen die Whitelist-Dateien, der Reiter Hub, die Bouncer- und
+Maschinenliste (die Abrufe je Bouncer zeigt weiterhin der Reiter Metriken) und
+die Home-Assistant-Sensoren. Beide Add-ons lassen sich nebeneinander installieren;
+Daten und Optionen teilen sie nicht.

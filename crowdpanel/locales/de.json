@@ -377,5 +377,9 @@
   "grp_items_capped": "{n} von {total} Alarmen angezeigt",
   "col_session": "Sitzung",
   "col_decisions": "Entscheidungen",
-  "ov_decisions_lists": "+{n} aus Blocklisten"
+  "ov_decisions_lists": "+{n} aus Blocklisten",
+  "lite_edition": "Ausgabe",
+  "lite_edition_value": "Lite — ohne Zugriff auf die Home-Assistant-Konfiguration und die Core-API",
+  "lite_hint": "CrowdPanel Lite spricht nur die CrowdSec-API und den Prometheus-Endpunkt an. Whitelist-Dateien, Hub-Inventar, Bouncer- und Maschinenliste sowie die Home-Assistant-Sensoren gibt es nur im vollen CrowdPanel.",
+  "lite_bouncers": "In CrowdPanel Lite nicht verfügbar. Die Abrufe je Bouncer und Maschine zeigt der Reiter Metriken („LAPI je Bouncer“, „LAPI je Maschine“), sofern prometheus_url gesetzt ist."
 }

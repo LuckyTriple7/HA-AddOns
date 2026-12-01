@@ -16,6 +16,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # CrowdPanel Lite hat kein eigenes Image, sondern zieht dieses unter seiner
+  # eigenen Versionsnummer. Weichen die beiden ab, findet Lite kein Image.
+  # Eigener Job ohne needs: ein Fehler hier hält den Build nicht auf, fällt
+  # aber als roter Lauf auf.
+  lite-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Version von CrowdPanel Lite prüfen
+        run: |
+          main=$(grep '^version:' crowdpanel/config.yaml | sed 's/version: *"\(.*\)"/\1/')
+          lite=$(grep '^version:' crowdpanel_lite/config.yaml | sed 's/version: *"\(.*\)"/\1/')
+          if [ "$main" != "$lite" ]; then
+            echo "::error file=crowdpanel_lite/config.yaml::CrowdPanel Lite steht auf ${lite}, CrowdPanel auf ${main} — beide müssen gleich sein"
+            exit 1
+          fi
+          echo "Beide auf ${main}"
+
   build:
     runs-on: ubuntu-latest
     env:

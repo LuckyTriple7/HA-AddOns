@@ -65,6 +65,12 @@ SECRET_PATH = _DATA + '/secret.key'
 ARCHIVE_PATH = _DATA + '/alerts.db'
 LOCALES_PATH = _BASE + '/locales'
 
+# CrowdPanel Lite läuft aus demselben Image, aber ohne Zugriff auf die
+# Home-Assistant-Konfiguration und ohne Core-API (eigenes Add-on mit eigener
+# config.yaml, die diese Variable setzt). Alles, was aus diesen Quellen liest,
+# bleibt dann aus — auch wenn jemand einen Pfad in den Optionen einträgt.
+LITE = os.environ.get('CROWDPANEL_EDITION', '').strip().lower() == 'lite'
+
 PORT = 17797
 
 app = Flask(__name__, template_folder=_BASE + '/templates',
@@ -782,6 +788,8 @@ WHITELIST_SUFFIXES = ('.yaml', '.yml')
 
 
 def _whitelist_dir() -> Path | None:
+    if LITE:
+        return None
     configured = str(load_config().get('whitelist_dir') or '').strip()
     if not configured:
         base = _crowdsec_dir()
@@ -800,6 +808,8 @@ def _whitelist_dir() -> Path | None:
 
 
 def _crowdsec_dir() -> Path | None:
+    if LITE:
+        return None
     configured = str(load_config().get('crowdsec_dir') or '').strip()
     for candidate in ([configured] if configured else list(CROWDSEC_DIR_CANDIDATES)):
         try:
@@ -869,6 +879,8 @@ DB_CANDIDATES = (
 
 
 def _crowdsec_db() -> Path | None:
+    if LITE:
+        return None
     configured = str(load_config().get('crowdsec_db') or '').strip()
     candidates = [configured] if configured else []
     if not configured:
@@ -1502,6 +1514,7 @@ def index():
     return make_response(render_template(
         'index.html', t=t, lang=lang, csrf=g.csrf,
         ingress=_is_ingress(),
+        lite=LITE,
         scopes=SCOPES,
         decision_types=DECISION_TYPES,
         durations=DURATION_PRESETS,
@@ -1525,6 +1538,7 @@ def status():
         'twofa': twofa_enabled(),
         'ingress': _is_ingress(),
         'sensors': ha_sensors_enabled(),
+        'lite': LITE,
         'version': APP_VERSION,
         'supervisor': _supervisor_versions(),
     })
@@ -1867,6 +1881,10 @@ _bouncer_entities: set = set()
 
 
 def ha_sensors_enabled() -> bool:
+    # Lite hat zwar ein Supervisor-Token, aber keine Core-API — jeder Versuch
+    # endete mit 401/403.
+    if LITE:
+        return False
     return bool(SUPERVISOR_TOKEN) and bool(load_config().get('ha_sensors', True))
 
 
@@ -2081,7 +2099,11 @@ if __name__ == '__main__':
     elif archive_enabled():
         log.warning("alert archive could not be opened — history stays with the LAPI")
 
-    if ha_sensors_enabled():
+    if LITE:
+        log.info("CrowdPanel Lite — no access to the Home Assistant configuration "
+                 "or Core API; whitelist files, hub inventory, bouncers/machines "
+                 "and Home Assistant sensors are off")
+    elif ha_sensors_enabled():
         threading.Thread(target=_sensor_worker, daemon=True).start()
         log.info("Home Assistant sensors enabled")
     elif not SUPERVISOR_TOKEN:

@@ -377,5 +377,9 @@
   "grp_items_capped": "showing {n} of {total} alerts",
   "col_session": "Session",
   "col_decisions": "Decisions",
-  "ov_decisions_lists": "+{n} from blocklists"
+  "ov_decisions_lists": "+{n} from blocklists",
+  "lite_edition": "Edition",
+  "lite_edition_value": "Lite — no access to the Home Assistant configuration or Core API",
+  "lite_hint": "CrowdPanel Lite only talks to the CrowdSec API and the Prometheus endpoint. Whitelist files, hub inventory, the bouncer and machine list and the Home Assistant sensors are only available in the full CrowdPanel.",
+  "lite_bouncers": "Not available in CrowdPanel Lite. Requests per bouncer and machine are shown on the Metrics tab (“LAPI per bouncer”, “LAPI per machine”) once prometheus_url is set."
 }

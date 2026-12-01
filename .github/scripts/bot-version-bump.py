@@ -27,6 +27,13 @@ EXTRA_VERSION_PATTERNS = [
 ]
 
 
+# Add-ons ohne eigenes Image, die das Image eines anderen benutzen. Sie müssen
+# dieselbe Version tragen, sonst zeigt ihr image-Tag ins Leere.
+LINKED_ADDONS = {
+    "crowdpanel": ["crowdpanel_lite"],
+}
+
+
 def next_version(old: str) -> str:
     parts = old.split(".")
     if len(parts) >= 4:
@@ -60,15 +67,17 @@ def write(path: Path, text: str) -> None:
     path.write_bytes(text.encode("utf-8"))
 
 
-def bump_config(slug: str) -> tuple[str, str] | None:
+def bump_config(slug: str, new: str | None = None) -> tuple[str, str] | None:
     cfg = ROOT / slug / "config.yaml"
+    if not cfg.exists():
+        return None
     text, _ = read(cfg)
     m = re.search(r'^version:\s*"?([0-9][0-9.]*)"?\s*$', text, re.M)
     if not m:
         print(f"::warning::{slug}: keine Version in config.yaml gefunden", file=sys.stderr)
         return None
     old = m.group(1)
-    new = next_version(old)
+    new = new or next_version(old)
     text = text[: m.start()] + f'version: "{new}"' + text[m.end():]
     write(cfg, text)
     return old, new
@@ -137,6 +146,11 @@ def main() -> int:
         bump_extras(slug, old, new)
         add_changelog(slug, new, changelog_line(title))
         print(f"{slug} {old} {new}")
+        for linked in LINKED_ADDONS.get(slug, []):
+            res = bump_config(linked, new)
+            if res:
+                add_changelog(linked, new, changelog_line(title))
+                print(f"{linked} {res[0]} {new}")
     return 0
 
 

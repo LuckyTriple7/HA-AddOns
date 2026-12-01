@@ -50,6 +50,7 @@ Die veröffentlichten Container-Images enthalten darüber hinaus fremde Software
 | LogPulse | ✅ | ✅ | Debian 12 |
 | NPMplus | ✅ | ✅ | Alpine |
 | CrowdPanel | ✅ | ✅ | Alpine |
+| CrowdPanel Lite | ✅ | ✅ | Alpine |
 | NetToolbox | ✅ | ✅ | Alpine |
 | Anubis | ✅ | ✅ | Alpine |
 
@@ -337,6 +338,16 @@ Weboberfläche für eine bestehende CrowdSec-Installation — die `cscli`-Befehl
 
 → [Dokumentation & Changelog](crowdpanel/README.md)
 
+### [CrowdPanel Lite](crowdpanel_lite/)
+
+CrowdPanel mit minimalen Rechten — dasselbe Image, aber ohne Zugriff auf die Home-Assistant-Konfiguration und ohne Core-API.
+
+- Sperren, Alarme, Archiv, Angriffskarte, IP-Prüfung, Allowlists und Metriken wie im vollen CrowdPanel
+- Kein `homeassistant_config`-Mount, kein `homeassistant_api`, direkter Port ab Werk aus
+- Ohne Whitelist-Dateien, Hub-Inventar, Bouncer-Liste und HA-Sensoren
+
+→ [Dokumentation](crowdpanel_lite/README.md)
+
 ### [Anubis](anubis/)
 
 Proof-of-Work-Bot-Challenge — vorgeschaltet vor einen Reverse Proxy, um automatisierte Zugriffe auszubremsen.
@@ -410,6 +421,7 @@ https://github.com/LuckyTriple7/HA-AddOns
 | LogPulse | ✅ | ✅ | Debian 12 |
 | NPMplus | ✅ | ✅ | Alpine |
 | CrowdPanel | ✅ | ✅ | Alpine |
+| CrowdPanel Lite | ✅ | ✅ | Alpine |
 | NetToolbox | ✅ | ✅ | Alpine |
 | Anubis | ✅ | ✅ | Alpine |
 
@@ -696,6 +708,16 @@ A web interface for an existing CrowdSec installation — the `cscli` commands a
 - No sign-in through Ingress, password and optional TOTP on port 17797
 
 → [Documentation & Changelog](crowdpanel/README.en.md)
+
+### [CrowdPanel Lite](crowdpanel_lite/)
+
+CrowdPanel with least privilege — the same image, but without access to the Home Assistant configuration and without the Core API.
+
+- Decisions, alerts, archive, attack map, IP lookup, allowlists and metrics as in the full CrowdPanel
+- No `homeassistant_config` mount, no `homeassistant_api`, direct port off by default
+- Without whitelist files, hub inventory, bouncer list and HA sensors
+
+→ [Documentation](crowdpanel_lite/README.en.md)
 
 ### [Anubis](anubis/)
 
