@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.8.74.2] - 2026-12-01
+- Abhängigkeit aktualisiert: glob 14.0.3 → 14.0.7
+
 ## [1.8.74.1] - 2026-11-30
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
 
