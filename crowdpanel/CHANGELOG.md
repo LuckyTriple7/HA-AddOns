@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.4] - 2026-12-01
+
+- Neu: **CrowdPanel Lite** als eigenes Add-on aus demselben Image — ohne Zugriff auf die Home-Assistant-Konfiguration und ohne Core-API, direkter Port ab Werk aus ([#560](https://github.com/LuckyTriple7/HA-AddOns/issues/560)). Erkennt das Programm Lite, blendet es den Reiter Hub und die Whitelist-Dateien aus, nennt bei Bouncern und Maschinen den Reiter Metriken als Ersatz und meldet keine Sensoren
+- Doku: Abschnitt „Rechte des Add-ons — und CrowdPanel Lite“; der veraltete Satz, CrowdPanel binde die HA-Konfiguration nicht ein, ist korrigiert
+
 ## [0.7.3] - 2026-11-19
 
 - Übersicht: Die Kachel „Aktive Sperren" zählt wie die CrowdSec-Konsole nur noch die eigenen Entscheidungen (crowdsec/cscli); die Blocklisten-Einträge stehen klein darunter

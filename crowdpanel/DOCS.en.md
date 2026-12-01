@@ -21,13 +21,13 @@ Everything runs through the CrowdSec Local API (LAPI). That covers:
 - look up an IP address: active decisions, alert history, allowlist hits
 - view allowlists
 
-Deliberately **not** included, because the LAPI does not offer it:
-`cscli bouncers list`, `cscli machines list`, `cscli metrics` and
-`cscli hub list`. Those commands read the local CrowdSec database, not the API.
-Reaching it would mean mapping the Home Assistant configuration directory into
-this add-on — too much access for too little gain. Home Assistant's own ban list
-`ip_bans.yaml` is left out for the same reason; it is only read when Home
-Assistant starts and has nothing to do with CrowdSec.
+What `cscli bouncers list`, `cscli machines list` and `cscli hub list` show is
+not available through the LAPI. Those commands read CrowdSec's local database and
+configuration directory. For that, CrowdPanel mounts the Home Assistant
+configuration directory **read-only** and reports sensors through the Core API
+(see [Security](#security)). If you would rather not grant these permissions, use
+**CrowdPanel Lite**. Home Assistant's own ban list `ip_bans.yaml` is left out; it
+is only read when Home Assistant starts and has nothing to do with CrowdSec.
 
 ---
 
@@ -699,3 +699,24 @@ even though the fresh numbers arrive a moment later.
   through the Go time format. Anything invalid is rejected with an error and never
   passed on.
 - The add-on calls no external service and runs no programs.
+
+### Add-on permissions — and CrowdPanel Lite
+
+CrowdPanel is granted two permissions beyond the CrowdSec API:
+
+| Permission | Used for |
+|---|---|
+| `homeassistant_config:ro` | Whitelist parsers, hub inventory, bouncers and machines from `/homeassistant/.storage/crowdsec` |
+| `homeassistant_api` | Reporting sensors to Home Assistant |
+
+Even read-only, this lets the add-on see the whole Home Assistant configuration,
+including `secrets.yaml` and `.storage`. A flaw in CrowdPanel would therefore
+expose more than just CrowdSec.
+
+**CrowdPanel Lite** is the same program from the same image, packaged as a
+separate add-on without these two permissions and with the direct port switched
+off. Decisions, alerts, history and archive, the attack map, IP lookup,
+allowlists and metrics remain. Missing are the whitelist files, the Hub tab, the
+bouncer and machine list (requests per bouncer are still shown on the Metrics
+tab) and the Home Assistant sensors. Both add-ons can be installed side by side;
+they do not share data or options.
