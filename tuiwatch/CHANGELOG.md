@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.121.4] - 2026-12-02
+
+- Log: Jeder KI-Aufruf schreibt jetzt eine Start- und eine Ergebniszeile (Funktion, Anbieter, Modell, Websuche/JSON-Schema, Dauer, Tokens, Kosten bzw. Fehlercode); Hintergrund-Aufträge melden Start, Ende mit Dauer und bei Fehlern den Grund; Abfragen unbekannter Aufträge (z. B. nach einem Neustart) und Treffer aus dem KI-Fazit-Zwischenspeicher stehen ebenfalls im Log. Prompt- und Antworttexte kommen nicht ins Log
+
 ## [0.121.3] - 2026-12-02
 
 - Fix: In der Auswahl „KI-Anbieter“ sind Anbieter ohne Zugangsdaten ausgegraut und als „nicht eingerichtet“ markiert — vorher ließen sie sich wählen, TUIWatch wich dann aber still auf einen anderen Anbieter aus. Die Liste zeigt jetzt die Namen (Claude, Gemini, Perplexity, LiteLLM) statt der internen Kennungen

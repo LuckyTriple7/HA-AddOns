@@ -951,6 +951,7 @@ def ai_async(fn):
         root = request.script_root
 
         def run():
+            t0 = time.monotonic()
             try:
                 # SCRIPT_NAME muss mit: `_is_ingress()` prueft `request.script_root`,
                 # und im Thread laeuft die Ingress-Middleware nicht mit, die ihn
@@ -969,6 +970,14 @@ def ai_async(fn):
                 A.log.error("KI-Hintergrundauftrag fehlgeschlagen (%s): %s: %s",
                             path, type(e).__name__, e)
                 body, code = json.dumps({'error': 'failed'}), 500
+            dur = time.monotonic() - t0
+            if code >= 400:
+                # Fehlerantworten der Routen sind kurze JSON-Objekte ohne Geheimnisse
+                # ({'error': 'no_api_key', …}) — der Grund gehört ins Log.
+                A.log.warning("KI-Auftrag %s (%s) fertig mit HTTP %s nach %.1f s: %s",
+                              jid[:8], path, code, dur, (body or '')[:300])
+            else:
+                A.log.info("KI-Auftrag %s (%s) fertig nach %.1f s", jid[:8], path, dur)
             with _AI_JOBS_LOCK:
                 _AI_JOBS[jid] = {'ts': time.time(), 'done': True,
                                  'body': body, 'code': code}
@@ -976,6 +985,7 @@ def ai_async(fn):
         with _AI_JOBS_LOCK:
             _ai_jobs_prune(time.time())
             _AI_JOBS[jid] = {'ts': time.time(), 'done': False, 'body': None, 'code': None}
+        A.log.info("KI-Auftrag %s gestartet: %s", jid[:8], path)
         A._spawn(run)
         return jsonify({'job': jid}), 202
     return wrapper
@@ -1007,6 +1017,10 @@ def api_ai_job(job_id):
         if job and job['done']:
             _AI_JOBS.pop(job_id, None)
     if not job:
+        # Typisch nach einem Neustart: der Browser fragt nach einem Auftrag, den
+        # es nicht mehr gibt. Die Anzeige räumt sich darauf hin ab.
+        A.log.info("KI-Auftrag %s abgefragt, aber unbekannt (abgeholt, abgelaufen "
+                   "oder vor einem Neustart gestartet)", str(job_id)[:8])
         return jsonify({'error': 'not_found'}), 404
     if not job['done']:
         return jsonify({'job_status': 'running'}), 202
@@ -1669,6 +1683,7 @@ def api_ai_hotel_summary():
     with A._ai_cache_lock:
         cached = A._ai_summary_cache.get(cache_key)
     if cached and time.time() - cached['ts'] < A._AI_SUMMARY_TTL:
+        A.log.info("KI-Fazit %s aus dem Zwischenspeicher (kein KI-Aufruf)", name)
         return jsonify({'summary': cached['summary'], 'usage': cached.get('usage'),
                         'totals': _ai_usage_totals(), 'id': cached.get('id'), 'cached': True})
 
@@ -1676,7 +1691,7 @@ def api_ai_hotel_summary():
     if (preview := _prompt_preview_response(data, prompt)):
         return preview
     prompt = _resolve_prompt(data, prompt)
-    text, usage, err = A._ai_call(api_key, model, prompt, max_tokens=4096, log_ctx=name)
+    text, usage, err = A._ai_call(api_key, model, prompt, max_tokens=4096, log_ctx=f"KI-Fazit {name}")
     if err:
         return err
     usage['estimated_usd'] = _ai_call_cost(model, usage)
