@@ -34,6 +34,22 @@ Nach dem Start erscheint ein Code-Eingabefeld in der Web-UI. Den Code aus der Te
 
 Einfach `ha_notifications` aktivieren — sonst nichts. Das Add-on nutzt automatisch den vom Supervisor bereitgestellten Zugriff auf die Home-Assistant-API (`homeassistant_api`); ein manuell erstellter Access Token ist nicht mehr nötig.
 
+### Chats stummschalten
+
+Wie in der Handy-App: In der Chat-Kopfzeile auf das Lautsprecher-Symbol klicken. Ein stummgeschalteter Chat
+
+- rutscht ans Ende der Chatliste, unter die Zeile **Stummgeschaltet**, und ist blasser dargestellt,
+- zeigt neue Nachrichten nur noch mit einem **grauen** Zähler an,
+- zählt nicht mehr zur Ungelesen-Summe (Messenger Portal), löst keine HA-Benachrichtigung aus und ändert `/api/last-received` nicht.
+
+Erneut klicken hebt die Stummschaltung auf. Die Einstellung gilt nur im Add-on, Telegram und das Handy bekommen davon nichts mit. Sie steht in `/config/muted_chats.json` und überlebt Neustarts. Über die API:
+
+```bash
+curl -X POST http://<HA-IP>:17788/api/chat-mute -H "Authorization: Bearer <Token>"   -H 'Content-Type: application/json'   -d '{"chatId":"123456789","muted":true}'
+```
+
+`GET /api/chats` liefert an stummen Chats `"muted": true`.
+
 ## REST-API
 
 ### Zwei Ports, zwei Sicherheitsstufen
@@ -72,6 +88,7 @@ openssl rand -hex 32
 ```
 GET  /api/status                  → Verbindungsstatus
 GET  /api/chats                   → Liste aller Chats
+POST /api/chat-mute               → Chat stummschalten: {"chatId":"…","muted":true}
 GET  /api/messages/:id            → Nachrichten eines Chats
 GET  /api/last-received           → Zeitpunkt der letzten empfangenen Nachricht
 GET  /api/last-received?chat=<id> → Letzte empfangene Nachricht eines bestimmten Chats
@@ -226,6 +243,22 @@ After starting, a code input field appears in the Web UI. Enter the code from th
 
 Just enable `ha_notifications` — nothing else. The add-on automatically uses the Home Assistant API access provided by the Supervisor (`homeassistant_api`); a manually created access token is no longer required.
 
+### Muting chats
+
+Like in the phone app: click the speaker icon in the chat header. A muted chat
+
+- moves to the end of the chat list, below the **Muted** row, and is shown dimmed,
+- shows new messages with a **grey** counter only,
+- no longer counts towards the unread total (Messenger Portal), triggers no HA notification and leaves `/api/last-received` untouched.
+
+Click again to unmute. The setting only applies inside the add-on; Telegram and your phone are not affected. It lives in `/config/muted_chats.json` and survives restarts. Via the API:
+
+```bash
+curl -X POST http://<HA-IP>:17788/api/chat-mute -H "Authorization: Bearer <token>"   -H 'Content-Type: application/json'   -d '{"chatId":"123456789","muted":true}'
+```
+
+`GET /api/chats` returns `"muted": true` on muted chats.
+
 ## REST API
 
 ### Two ports, two security levels
@@ -264,6 +297,7 @@ openssl rand -hex 32
 ```
 GET  /api/status                  → Connection status
 GET  /api/chats                   → List of all chats
+POST /api/chat-mute               → Mute a chat: {"chatId":"…","muted":true}
 GET  /api/messages/:id            → Messages of a chat
 GET  /api/last-received           → Timestamp of the last received message
 GET  /api/last-received?chat=<id> → Last received message of a specific chat

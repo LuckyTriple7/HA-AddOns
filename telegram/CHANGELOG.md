@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.8.19] - 2026-12-02
+- Neu: Chats stummschalten (Lautsprecher-Symbol in der Chat-Kopfzeile). Stumme Chats rutschen ans Listenende unter „Stummgeschaltet“, sind blasser und zeigen neue Nachrichten nur mit grauem Zähler. Sie zählen nicht zur Ungelesen-Summe, lösen keine HA-Benachrichtigung aus und ändern `/api/last-received` nicht. Rein lokal, gespeichert in `/config/muted_chats.json`; API: `POST /api/chat-mute`
+
 ## [1.8.18] - 2026-11-30
 - Neu: Knopf „Aus Liste entfernen“ im Chatkopf (Auge-durchgestrichen-Symbol). Entfernt einen Chat nur aus dem Add-on, etwa einen am Handy verlassenen Kanal, der sonst für immer stehen blieb. Verlauf und heruntergeladene Medien des Chats werden gelöscht, in Telegram ändert sich nichts. Der Dialog-Abgleich legt den Chat nicht neu an; kommt eine neue Nachricht, erscheint er wieder. Neuer Endpunkt `POST /api/hide-chat/:id`
 
