@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.121.3] - 2026-12-02
+
+- Fix: In der Auswahl „KI-Anbieter“ sind Anbieter ohne Zugangsdaten ausgegraut und als „nicht eingerichtet“ markiert — vorher ließen sie sich wählen, TUIWatch wich dann aber still auf einen anderen Anbieter aus. Die Liste zeigt jetzt die Namen (Claude, Gemini, Perplexity, LiteLLM) statt der internen Kennungen
+
 ## [0.121.2] - 2026-12-02
 
 - Option „Perplexity über LiteLLM leiten“ entfernt: der Pass-Through verbuchte in LiteLLM keine echten Kosten. Perplexity über LiteLLM läuft stattdessen als Sonar-Modell (z. B. über OpenRouter), die Perplexity-Stufen weiterhin direkt mit eigenem Key

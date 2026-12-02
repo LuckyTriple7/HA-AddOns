@@ -6381,6 +6381,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         b.addEventListener('click', () => clearSecret(b.dataset.clear)));
       setBuildNav();
       setModelSelectsFill(false);
+      setProviderChoicesMark();
       setSelectCat(SET_CAT && SET_GROUPS.some(g => g.group === SET_CAT)
                    ? SET_CAT : (SET_GROUPS[0] || {}).group);
       setSnapshot();
@@ -6425,6 +6426,27 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         }
       });
       if(refresh) toast('Modellliste neu geladen');
+    }
+
+    // „KI-Anbieter“: nur eingerichtete Anbieter wählbar. Ohne Zugang würde
+    // TUIWatch still auf einen anderen ausweichen — die Auswahl sähe gültig aus,
+    // hätte aber keine Wirkung. Ein gespeicherter, nicht (mehr) eingerichteter
+    // Anbieter bleibt sichtbar markiert, damit nichts unbemerkt umspringt.
+    async function setProviderChoicesMark(){
+      const sel = document.querySelector('#settings-body select[data-set="ai_provider"]');
+      if(!sel) return;
+      let d;
+      try {
+        const r = await fetch(api('/api/ai/provider'));
+        if(!r.ok) return;
+        d = await r.json();
+      } catch(e){ return; }
+      const ok = new Set(d.configured_providers || []);
+      [...sel.options].forEach(o => {
+        const name = AI_PROVIDER_LABEL[o.value] || o.value;
+        o.disabled = !ok.has(o.value) && !o.selected;
+        o.textContent = ok.has(o.value) ? name : name + ' (nicht eingerichtet)';
+      });
     }
 
     // ── Kategorien, Suche, Änderungszähler ────────────────────────────────────
