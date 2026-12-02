@@ -102,7 +102,7 @@ class _BufferHandler(logging.Handler):
 
 logging.getLogger().addHandler(_BufferHandler())
 
-APP_VERSION = "0.120.12"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
+APP_VERSION = "0.121.0"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
 
 # ── Pfade / Flask ──────────────────────────────────────────────────────────────
 _BASE = os.environ.get('TUIWATCH_BASE', '/app')
@@ -3660,7 +3660,7 @@ def _ai_digest_summary(offers, drops, rises, lows, under, trips, akc) -> str | N
     Best effort: liefert None bei fehlendem Key oder jedem Fehler — blockiert den
     Versand nie. Läuft aus dem Poll-Hintergrund-Thread, daher `_ai_request` (kein
     Flask-App-Context nötig) statt `_ai_call`."""
-    api_key, model = _ai_config()
+    api_key, model = _ai_config('digest')
     if not api_key:
         return None
 

@@ -16,6 +16,7 @@ from datetime import date, datetime, timedelta
 from flask import Blueprint, jsonify, request
 
 import app as A
+import litellm_client
 import trippilot_questions as TQ
 
 bp = Blueprint('ai_routes', __name__)
@@ -624,6 +625,10 @@ def _ai_estimated_call_cost(model: str, input_tokens: int, output_tokens: int,
     """Kostenschätzung (USD) aus Preistabelle und pauschaler Request-Gebühr —
     der Weg für alles, was keine echten Kosten mitliefert (Claude, Gemini, und
     Perplexity-Aufrufe von vor der Agent-API-Umstellung)."""
+    if litellm_client.is_litellm_model(model):
+        # Kosten meldet LiteLLM je Aufruf selbst; fehlt die Angabe, wäre jede
+        # Schätzung aus einer fremden Preistabelle geraten.
+        return 0.0
     price = _AI_PRICING.get(model, _AI_PRICING['claude-opus-5-5'])
     cost = input_tokens / 1_000_000 * price['input']
     cost += output_tokens / 1_000_000 * price['output']
@@ -800,17 +805,102 @@ def _booking_score_history(offer_id: int, limit: int = 20) -> list[dict]:
     return list(reversed(out))
 
 
-_AI_PROVIDERS = ('anthropic', 'gemini', 'perplexity')  # feste Reihenfolge — bestimmt
-                                                        # u. a. den Fallback, wenn der
-                                                        # gewählte Provider ungültig/
-                                                        # nicht konfiguriert ist
+_AI_PROVIDERS = ('anthropic', 'gemini', 'perplexity', 'litellm')  # feste Reihenfolge —
+                                                        # bestimmt u. a. den Fallback,
+                                                        # wenn der gewählte Provider
+                                                        # ungültig/nicht konfiguriert ist
 _AI_PROVIDER_KEY_FIELDS = {'anthropic': 'anthropic_api_key', 'gemini': 'gemini_api_key',
                           'perplexity': 'perplexity_api_key'}
 
 
+def _provider_configured(provider: str, cfg: dict) -> bool:
+    """Ist dieser Anbieter nutzbar? LiteLLM braucht URL + Key; Perplexity reicht
+    alternativ der Umweg über LiteLLM (Option `perplexity_via_litellm`)."""
+    if provider == 'litellm':
+        return litellm_client.configured(cfg)
+    if provider == 'perplexity' and litellm_client.perplexity_via_litellm(cfg):
+        return True
+    return bool((cfg.get(_AI_PROVIDER_KEY_FIELDS[provider]) or '').strip())
+
+
 def _configured_ai_providers(cfg: dict) -> list[str]:
-    """Provider mit hinterlegtem API-Key, in fester Anzeige-/Fallback-Reihenfolge."""
-    return [p for p in _AI_PROVIDERS if (cfg.get(_AI_PROVIDER_KEY_FIELDS[p]) or '').strip()]
+    """Nutzbare Provider, in fester Anzeige-/Fallback-Reihenfolge."""
+    return [p for p in _AI_PROVIDERS if _provider_configured(p, cfg)]
+
+
+# ── Modell je Funktion ─────────────────────────────────────────────────────
+# Jede Funktionsgruppe kann ein eigenes Modell bekommen, über alle Anbieter
+# hinweg (z. B. TripPilot mit pplx-high, Auto-Tags mit einem günstigen Modell
+# aus LiteLLM). Leer = der aktive Anbieter mit seinem Standardmodell.
+_AI_FEATURE_MODEL_KEYS = {
+    'summary':   'ai_model_summary',
+    'compare':   'ai_model_compare',
+    'advisor':   'ai_model_advisor',
+    'ask':       'ai_model_ask',
+    'guide':     'ai_model_guide',
+    'analysis':  'ai_model_analysis',
+    'auto_tags': 'ai_model_auto_tags',
+    'digest':    'ai_model_digest',
+    'trips':     'ai_model_trips',
+}
+_AI_PROVIDER_LABEL = {'anthropic': 'Claude', 'gemini': 'Gemini',
+                      'perplexity': 'Perplexity', 'litellm': 'LiteLLM'}
+
+
+def _resolve_model_choice(choice: str) -> tuple[str, str] | None:
+    """Gespeicherte Modellauswahl → (Provider, Modell) oder None, wenn das Modell
+    keinem Anbieter (mehr) zuzuordnen ist."""
+    model = A._MODEL_SUCCESSOR.get(choice, choice)
+    if litellm_client.is_litellm_model(model):
+        return 'litellm', model
+    if model in A._GEMINI_MODELS:
+        return 'gemini', model
+    if model in A._PERPLEXITY_MODELS:
+        return 'perplexity', model
+    model = A._PERPLEXITY_PRESET_FOR_SONAR.get(model, model)
+    if model in A._PERPLEXITY_MODELS:
+        return 'perplexity', model
+    if model in A._AI_MODELS:
+        return 'anthropic', model
+    return None
+
+
+def _feature_model_override(feature: str | None, cfg: dict) -> tuple[str, str] | None:
+    """(Provider, Modell) aus `ai_model_<feature>`, wenn gesetzt und nutzbar."""
+    key = _AI_FEATURE_MODEL_KEYS.get(feature or '')
+    choice = (cfg.get(key) or '').strip() if key else ''
+    if not choice:
+        return None
+    resolved = _resolve_model_choice(choice)
+    if resolved and _provider_configured(resolved[0], cfg):
+        return resolved
+    A.log.info("KI-Modell für %s (%s) nicht nutzbar — nehme den aktiven Anbieter",
+               feature, choice)
+    return None
+
+
+def _ai_model_catalog(cfg: dict, *, force: bool = False) -> dict:
+    """Alle Modelle der nutzbaren Anbieter für die Auswahllisten in den
+    Einstellungen: [{id, label, provider, web_search, schema}] plus Fehlercode
+    der LiteLLM-Abfrage (None = in Ordnung oder nicht eingerichtet)."""
+    configured = _configured_ai_providers(cfg)
+    models: list[dict] = []
+    static = (('anthropic', A._AI_MODELS), ('gemini', A._GEMINI_MODELS),
+              ('perplexity', A._PERPLEXITY_MODELS))
+    for provider, names in static:
+        if provider not in configured:
+            continue
+        for name in names:
+            models.append({'id': name, 'label': f"{_AI_PROVIDER_LABEL[provider]} · {name}",
+                           'provider': provider, 'web_search': True, 'schema': True})
+    litellm_error = None
+    if litellm_client.configured(cfg):
+        found, litellm_error = litellm_client.list_models(cfg, force=force)
+        for m in found:
+            models.append({'id': m['id'], 'label': f"LiteLLM · {m['name']}",
+                           'provider': 'litellm', 'web_search': m['web_search'],
+                           'schema': m['schema']})
+    return {'models': models, 'litellm_error': litellm_error}
 
 
 # ── Hintergrund-Aufträge ───────────────────────────────────────────────────
@@ -932,6 +1022,8 @@ def _provider_for_model(model: str) -> str:
     weiterlaufen müssen, das die ursprüngliche Antwort gegeben hat (nicht
     zwangsläufig der gerade aktive Standard-Provider)."""
     model = A._MODEL_SUCCESSOR.get(model, model)
+    if litellm_client.is_litellm_model(model):
+        return 'litellm'
     if model in A._GEMINI_MODELS:
         return 'gemini'
     if model in A._PERPLEXITY_MODELS:
@@ -970,6 +1062,20 @@ def _ai_config_for(provider: str) -> tuple[str, str]:
     es ansprechen muss. Auch für /api/ai/history/<id>/repeat nutzbar, wo der
     Nutzer die KI unabhängig vom gerade aktiven Provider wählt."""
     cfg = A.load_config()
+    if provider == 'litellm':
+        if not litellm_client.configured(cfg):
+            return '', ''
+        choice = (cfg.get('litellm_model') or '').strip()
+        if choice and not litellm_client.is_litellm_model(choice):
+            choice = litellm_client.PREFIX + choice
+        if not choice:
+            # Kein Standardmodell gewählt: das erste freigegebene nehmen, statt
+            # die KI-Funktionen still auszuschalten.
+            found, _err = litellm_client.list_models(cfg)
+            choice = found[0]['id'] if found else ''
+        if not choice:
+            return '', ''
+        return litellm_client.api_key(cfg), choice
     if provider == 'gemini':
         api_key = (cfg.get('gemini_api_key') or '').strip()
         model = cfg.get('gemini_model') or 'gemini-3.1-pro'
@@ -978,7 +1084,9 @@ def _ai_config_for(provider: str) -> tuple[str, str]:
             model = 'gemini-3.1-pro'
         return api_key, model
     if provider == 'perplexity':
-        api_key = (cfg.get('perplexity_api_key') or '').strip()
+        # Über LiteLLM zählt dessen Key; der echte Perplexity-Key liegt dann dort.
+        api_key = (litellm_client.api_key(cfg) if litellm_client.perplexity_via_litellm(cfg)
+                   else (cfg.get('perplexity_api_key') or '').strip())
         model = cfg.get('perplexity_model') or ''
         # Alte Sonar-Auswahl auf das entsprechende Preset heben, statt sie als
         # ungültig zu verwerfen — sonst landete jede bestehende Installation
@@ -995,10 +1103,17 @@ def _ai_config_for(provider: str) -> tuple[str, str]:
     return api_key, model
 
 
-def _ai_config():
-    """(api_key, model) für den gerade aktiven Provider (siehe
-    `_ai_active_provider`) — Kurzform von `_ai_config_for`."""
-    return _ai_config_for(_ai_active_provider())
+def _ai_config(feature: str | None = None):
+    """(api_key, model) für eine Funktion: das dort eingestellte Modell (siehe
+    `_AI_FEATURE_MODEL_KEYS`), sonst der gerade aktive Provider (siehe
+    `_ai_active_provider`) mit seinem Standardmodell."""
+    cfg = A.load_config()
+    override = _feature_model_override(feature, cfg)
+    if override:
+        provider, model = override
+        api_key, _default = _ai_config_for(provider)
+        return api_key, model
+    return _ai_config_for(_ai_active_provider(cfg))
 
 
 _AI_TAG_VOCAB = [
@@ -1046,7 +1161,7 @@ def api_ai_auto_tags():
     ergänzt bestehende Tags, überschreibt sie nicht."""
     if (err := A._require_api()):
         return err
-    api_key, model = _ai_config()
+    api_key, model = _ai_config('auto_tags')
     if not api_key:
         return jsonify({'error': 'no_api_key',
                         'note': 'Kein Anthropic API-Key in den Add-on-Einstellungen hinterlegt'}), 400
@@ -1543,7 +1658,7 @@ def api_ai_hotel_summary():
     Abrufe beim erneuten Öffnen zu vermeiden."""
     if (err := A._require_api()):
         return err
-    api_key, model = _ai_config()
+    api_key, model = _ai_config('summary')
     if not api_key:
         return jsonify({'error': 'no_api_key',
                         'note': 'Kein Anthropic API-Key in den Add-on-Einstellungen hinterlegt'}), 400
@@ -1609,7 +1724,7 @@ def api_ai_calendar_outlook(offer_id: int):
     Kalenderdaten), daher ohne Sonderfall für Claude/Gemini nutzbar. 6h gecacht."""
     if (err := A._require_api()):
         return err
-    api_key, model = _ai_config()
+    api_key, model = _ai_config('analysis')
     if not api_key:
         return jsonify({'error': 'no_api_key',
                         'note': 'Kein Anthropic API-Key in den Add-on-Einstellungen hinterlegt'}), 400
@@ -1650,7 +1765,7 @@ def api_ai_booking_score(offer_id: int):
     Websuche-Aufrufe), 6h je Angebot gecacht."""
     if (err := A._require_api()):
         return err
-    api_key, model = _ai_config()
+    api_key, model = _ai_config('analysis')
     if not api_key:
         return jsonify({'error': 'no_api_key',
                         'note': 'Kein Anthropic API-Key in den Add-on-Einstellungen hinterlegt'}), 400
@@ -1701,7 +1816,7 @@ def api_ai_region_outlook():
     Markttrend/-index — auf Anfrage, 6h je Region gecacht."""
     if (err := A._require_api()):
         return err
-    api_key, model = _ai_config()
+    api_key, model = _ai_config('analysis')
     if not api_key:
         return jsonify({'error': 'no_api_key',
                         'note': 'Kein Anthropic API-Key in den Add-on-Einstellungen hinterlegt'}), 400
@@ -1900,7 +2015,7 @@ def api_ai_climate():
             return jsonify(dict(got, found=True, cached=True))
     if not label:
         return jsonify({'error': 'no_dest'}), 400
-    api_key, model = _ai_config()
+    api_key, model = _ai_config('guide')
     if not api_key:
         return jsonify({'error': 'no_api_key',
                         'note': 'Kein Anthropic API-Key in den Add-on-Einstellungen hinterlegt'}), 400
@@ -2202,7 +2317,7 @@ def api_ai_guide():
                                 climate=(_climate_load(giata) or {}).get('data')))
     if not label:
         return jsonify({'error': 'no_dest'}), 400
-    api_key, model = _ai_config()
+    api_key, model = _ai_config('guide')
     if not api_key:
         return jsonify({'error': 'no_api_key',
                         'note': 'Kein KI-API-Key in den Add-on-Einstellungen hinterlegt'}), 400
@@ -2370,7 +2485,7 @@ def api_ai_search_advice():
     der DB — die Suche wird ja nicht persistiert."""
     if (err := A._require_api()):
         return err
-    api_key, model = _ai_config()
+    api_key, model = _ai_config('analysis')
     if not api_key:
         return jsonify({'error': 'no_api_key',
                         'note': 'Kein Anthropic API-Key in den Add-on-Einstellungen hinterlegt'}), 400
@@ -2451,7 +2566,7 @@ def api_ai_ask():
       die Frage lässt sich mit leerem Portfolio genauso stellen."""
     if (err := A._require_api()):
         return err
-    api_key, model = _ai_config()
+    api_key, model = _ai_config('ask')
     if not api_key:
         return jsonify({'error': 'no_api_key',
                         'note': 'Kein Anthropic API-Key in den Add-on-Einstellungen hinterlegt'}), 400
@@ -2570,7 +2685,19 @@ def api_ai_provider():
                     'configured_providers': configured,
                     'anthropic_configured': 'anthropic' in configured,
                     'gemini_configured': 'gemini' in configured,
-                    'perplexity_configured': 'perplexity' in configured})
+                    'perplexity_configured': 'perplexity' in configured,
+                    'litellm_configured': 'litellm' in configured})
+
+
+@bp.route('/api/ai/models')
+def api_ai_models():
+    """Modelle aller nutzbaren Anbieter für die Auswahllisten „Modell je
+    Funktion“ und „LiteLLM-Standardmodell“. `?refresh=1` lädt die LiteLLM-Liste
+    neu statt aus dem 10-Minuten-Zwischenspeicher."""
+    if (err := A._require_api()):
+        return err
+    force = request.args.get('refresh') in ('1', 'true')
+    return jsonify(_ai_model_catalog(A.load_config(), force=force))
 
 
 # Felder/Labels/Typen kommen aus derselben JSON wie der Wizard im Frontend
@@ -2798,7 +2925,7 @@ def api_ai_travel_advisor():
     Empfehlung aus KI-Wissen + Websuche, unabhängig vom eigenen Angebots-Portfolio."""
     if (err := A._require_api()):
         return err
-    api_key, model = _ai_config()
+    api_key, model = _ai_config('advisor')
     if not api_key:
         return jsonify({'error': 'no_api_key',
                         'note': 'Kein Anthropic API-Key in den Add-on-Einstellungen hinterlegt'}), 400
@@ -2866,7 +2993,7 @@ def api_ai_hotel_compare():
     Hotel für wen (Familie, Paar, Ruhe, …) am besten passt."""
     if (err := A._require_api()):
         return err
-    api_key, model = _ai_config()
+    api_key, model = _ai_config('compare')
     if not api_key:
         return jsonify({'error': 'no_api_key',
                         'note': 'Kein Anthropic API-Key in den Add-on-Einstellungen hinterlegt'}), 400
@@ -2941,7 +3068,7 @@ def api_ai_region_compare():
     TUI-API nur als {giata, label, level} ohne Wetter-/Sicherheits-/Preisdaten)."""
     if (err := A._require_api()):
         return err
-    api_key, model = _ai_config()
+    api_key, model = _ai_config('compare')
     if not api_key:
         return jsonify({'error': 'no_api_key',
                         'note': 'Kein Anthropic API-Key in den Add-on-Einstellungen hinterlegt'}), 400

@@ -6295,6 +6295,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     function setWidth(f){
       if(f.kind === 'int' || f.kind === 'float') return ' style="max-width:150px"';
       if(f.kind === 'choice') return ' style="max-width:260px"';
+      if(f.kind === 'model') return ' style="max-width:420px"';
       return '';
     }
 
@@ -6323,6 +6324,18 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           `<option value="${esc(c)}"${String(f.value) === String(c) ? ' selected' : ''}>${esc(c)}</option>`).join('');
         return row(`<div class="set-lbl-row"><label class="set-lbl" for="${id}">${esc(f.label)}</label>${info}</div>
           <select id="${id}" data-set="${f.key}"${setWidth(f)}>${opts}</select>`);
+      }
+      if(f.kind === 'model'){
+        // Die Modelle kommen erst nach dem Rendern aus /api/ai/models (LiteLLM
+        // fragt TUIWatch zur Laufzeit ab). Bis dahin steht nur der gespeicherte
+        // Wert drin — so bleibt er erhalten und der Änderungszähler ruhig.
+        const cur = String(f.value || '');
+        const reload = f.filter === 'litellm'
+          ? ` <button class="btn sec" type="button" title="Modellliste neu aus LiteLLM laden" onclick="setModelSelectsFill(true)">↻</button>` : '';
+        return row(`<div class="set-lbl-row"><label class="set-lbl" for="${id}">${esc(f.label)}</label>${info}</div>
+          <div style="display:flex;gap:8px;align-items:center"><select id="${id}" data-set="${f.key}" data-model-filter="${esc(f.filter || 'all')}"${setWidth(f)}>
+            <option value="${esc(cur)}" selected>${cur ? esc(cur) : '—'}</option></select>${reload}</div>
+          <div class="hint set-model-note" data-model-note="${f.key}" hidden></div>`);
       }
       if(f.kind === 'int' || f.kind === 'float'){
         const step = f.kind === 'float' ? ' step="0.1"' : '';
@@ -6367,11 +6380,51 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       body.querySelectorAll('[data-clear]').forEach(b =>
         b.addEventListener('click', () => clearSecret(b.dataset.clear)));
       setBuildNav();
+      setModelSelectsFill(false);
       setSelectCat(SET_CAT && SET_GROUPS.some(g => g.group === SET_CAT)
                    ? SET_CAT : (SET_GROUPS[0] || {}).group);
       setSnapshot();
       const suche = $('#set-search');
       if(suche && suche.value) setSearch(suche.value);
+    }
+
+    // Auswahllisten vom Typ „model“ füllen: alle Modelle der eingerichteten
+    // Anbieter, bei „LiteLLM-Standardmodell“ nur die aus LiteLLM. Ein
+    // gespeichertes Modell, das (gerade) nicht in der Liste steht, bleibt als
+    // „nicht verfügbar“ stehen — sonst ginge es beim nächsten Speichern verloren.
+    const SET_MODEL_ERR = {
+      not_configured: 'LiteLLM-URL und -Key eintragen und speichern, dann erscheinen hier die Modelle.',
+      unreachable: 'LiteLLM ist nicht erreichbar — URL prüfen.',
+      unauthorized: 'LiteLLM lehnt den Key ab.',
+      failed: 'Modellliste aus LiteLLM konnte nicht geladen werden.',
+    };
+    async function setModelSelectsFill(refresh){
+      const sels = [...document.querySelectorAll('#settings-body select[data-model-filter]')];
+      if(!sels.length) return;
+      let d;
+      try {
+        const r = await fetch(api('/api/ai/models' + (refresh ? '?refresh=1' : '')));
+        if(!r.ok) throw 0;
+        d = await r.json();
+      } catch(e){ if(refresh) toast('Modellliste konnte nicht geladen werden'); return; }
+      const models = d.models || [];
+      sels.forEach(sel => {
+        const key = sel.dataset.set, litellmOnly = sel.dataset.modelFilter === 'litellm';
+        const cur = sel.value;
+        const list = models.filter(m => !litellmOnly || m.provider === 'litellm');
+        const opt = (v, label) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(label)}</option>`;
+        let html = opt('', litellmOnly ? '— erstes Modell der Liste —' : '— Standard (aktiver Anbieter) —');
+        html += list.map(m => opt(m.id, m.label + (m.web_search === false ? ' (ohne Websuche)' : ''))).join('');
+        if(cur && !list.some(m => m.id === cur)) html += opt(cur, cur + ' (nicht verfügbar)');
+        sel.innerHTML = html;
+        const note = document.querySelector(`[data-model-note="${key}"]`);
+        if(note){
+          const msg = litellmOnly && d.litellm_error ? (SET_MODEL_ERR[d.litellm_error] || '') : '';
+          note.textContent = msg;
+          note.hidden = !msg;
+        }
+      });
+      if(refresh) toast('Modellliste neu geladen');
     }
 
     // ── Kategorien, Suche, Änderungszähler ────────────────────────────────────
@@ -9065,7 +9118,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     loadAiUsageFooter();
     setInterval(whenVisible(loadAiUsageFooter), 300000);
 
-    const AI_PROVIDER_LABEL = { anthropic: 'Claude', gemini: 'Gemini', perplexity: 'Perplexity' };
+    const AI_PROVIDER_LABEL = { anthropic: 'Claude', gemini: 'Gemini', perplexity: 'Perplexity', litellm: 'LiteLLM' };
     const AI_PROVIDER_NAME = Object.fromEntries(
       Object.entries(AI_PROVIDER_LABEL).map(([k,v]) => [k, v]));
     let _aiActiveProvider = null;  // zuletzt bekannter aktiver Provider, für "<Name> durchsucht…" in Ladetexten

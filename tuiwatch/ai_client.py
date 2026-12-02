@@ -1,4 +1,4 @@
-"""KI-Provider-Client (Anthropic + Gemini + Perplexity): Dispatcher, Requests,
+"""KI-Provider-Client (Anthropic + Gemini + Perplexity + LiteLLM): Dispatcher, Requests,
 Structured Output, Websuche — ausgelagert aus app.py (Backlog #12, 2. Tranche).
 Geteilte Primitiven über `import app as A` (spät gebunden, monkeypatch-
 sicher); anthropic/genai sind dieselben Modul-Objekte wie in app.py —
@@ -19,6 +19,7 @@ from google.genai import errors as genai_errors
 from google.genai import types as genai_types
 
 import app as A
+import litellm_client
 
 _PERPLEXITY_API_URL = "https://api.perplexity.ai/v1/agent"
 # Endzustände eines Laufs (docs.perplexity.ai). Alles andere ('queued',
@@ -203,6 +204,11 @@ def _ai_request(api_key: str, model: str, prompt: str, *, max_tokens: int,
     patchen teils gezielt `_ai_request_anthropic`/`_ai_request_gemini`/
     `_ai_request_perplexity`, das muss auf diesem Pfad weiterhin greifen."""
     model = A._MODEL_SUCCESSOR.get(model, model)
+    if litellm_client.is_litellm_model(model):
+        return _ai_request_litellm_messages(api_key, model, [{"role": "user", "content": prompt}],
+                                            max_tokens=max_tokens, log_ctx=log_ctx,
+                                            use_web_search=use_web_search,
+                                            output_schema=output_schema)
     if model in A._GEMINI_MODELS:
         return A._ai_request_gemini(api_key, model, prompt, max_tokens=max_tokens,
                                   log_ctx=log_ctx, use_web_search=use_web_search,
@@ -228,6 +234,10 @@ def _ai_request_messages(api_key: str, model: str, messages: list[dict], *, max_
     statt 'assistant' — die Umbenennung passiert in `_ai_request_gemini_messages`,
     nicht hier, damit Aufrufer sich nicht um Provider-Eigenheiten kümmern müssen)."""
     model = A._MODEL_SUCCESSOR.get(model, model)
+    if litellm_client.is_litellm_model(model):
+        return _ai_request_litellm_messages(api_key, model, messages, max_tokens=max_tokens,
+                                            log_ctx=log_ctx, use_web_search=use_web_search,
+                                            output_schema=output_schema)
     if model in A._GEMINI_MODELS:
         return A._ai_request_gemini_messages(api_key, model, messages, max_tokens=max_tokens,
                                            log_ctx=log_ctx, use_web_search=use_web_search,
@@ -239,6 +249,36 @@ def _ai_request_messages(api_key: str, model: str, messages: list[dict], *, max_
     return A._ai_request_anthropic_messages(api_key, model, messages, max_tokens=max_tokens,
                                           log_ctx=log_ctx, use_web_search=use_web_search,
                                           output_schema=output_schema)
+
+
+def _ai_request_litellm_messages(api_key: str, model: str, messages: list[dict], *,
+                                 max_tokens: int, log_ctx: str, use_web_search: bool = True,
+                                 output_schema: dict | None = None):
+    """LiteLLM-Variante (Modelle mit Präfix `litellm/`) — Rückgabe wie
+    `_ai_request_anthropic_messages`. `api_key` bleibt in der Signatur, damit der
+    Dispatcher einheitlich bleibt; maßgeblich sind URL und Key aus den
+    Einstellungen (siehe litellm_client)."""
+    cfg = A.load_config()
+    val = cfg.get('ai_max_web_searches')
+    try:
+        max_searches = int(val) if val is not None else 12
+    except (TypeError, ValueError):
+        max_searches = 12
+    return litellm_client.chat(cfg, model, messages, max_tokens=max_tokens, log_ctx=log_ctx,
+                               use_web_search=use_web_search, output_schema=output_schema,
+                               max_searches=max_searches)
+
+
+def _perplexity_target(api_key: str) -> tuple[str, dict]:
+    """(URL, Header) für die Agent API — direkt oder über den Pass-Through von
+    LiteLLM (Option `perplexity_via_litellm`). Über LiteLLM geht der LiteLLM-Key
+    in `x-litellm-api-key`; `Authorization` setzt LiteLLM selbst auf den echten
+    Perplexity-Key, ein eigener stünde dem im Weg."""
+    cfg = A.load_config()
+    if litellm_client.perplexity_via_litellm(cfg):
+        return litellm_client.perplexity_endpoint(cfg), litellm_client.perplexity_headers(cfg)
+    return _PERPLEXITY_API_URL, {"Authorization": f"Bearer {api_key}",
+                                 "Content-Type": "application/json"}
 
 
 def _perplexity_timeout() -> int:
@@ -261,7 +301,8 @@ def _perplexity_timeout() -> int:
     return min(max(val, 60), 900)
 
 
-def _perplexity_await_run(data, headers: dict, *, log_ctx: str):
+def _perplexity_await_run(data, headers: dict, *, log_ctx: str,
+                          base_url: str = _PERPLEXITY_API_URL):
     """Auf das Ende eines Hintergrund-Laufs warten und die fertige Antwort liefern
     (oder `None`, wenn er scheitert bzw. die Gesamtfrist reißt).
 
@@ -282,7 +323,7 @@ def _perplexity_await_run(data, headers: dict, *, log_ctx: str):
         # Kein Endzustand und keine ID: daraus lässt sich nichts mehr abholen.
         A.log.error("KI-Antwort (%s): Lauf ohne id, status=%s", log_ctx, data.get('status'))
         return None
-    url = f"{_PERPLEXITY_API_URL}/{run_id}"
+    url = f"{base_url}/{run_id}"
     deadline = time.monotonic() + _perplexity_timeout()
     while True:
         if time.monotonic() >= deadline:
@@ -417,9 +458,9 @@ def _ai_request_perplexity_messages(api_key: str, model: str, messages: list[dic
         payload["response_format"] = {"type": "json_schema",
                                       "json_schema": {"name": "tuiwatch_result",
                                                       "schema": output_schema}}
-    headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+    url, headers = _perplexity_target(api_key)
     try:
-        resp = requests.post(_PERPLEXITY_API_URL, headers=headers, json=payload,
+        resp = requests.post(url, headers=headers, json=payload,
                              timeout=_PERPLEXITY_HTTP_TIMEOUT)
         resp.raise_for_status()
         data = resp.json()
@@ -430,7 +471,7 @@ def _ai_request_perplexity_messages(api_key: str, model: str, messages: list[dic
     except ValueError as e:
         A.log.error("KI-Antwort (%s) kein gültiges JSON: %s", log_ctx, e)
         return None, None, 'failed'
-    data = _perplexity_await_run(data, headers, log_ctx=log_ctx)
+    data = _perplexity_await_run(data, headers, log_ctx=log_ctx, base_url=url)
     if data is None:
         return None, None, 'failed'
     if not isinstance(data, dict):
