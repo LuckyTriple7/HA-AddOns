@@ -10953,9 +10953,10 @@
         el('ai-txt-est').textContent = T.ai_est_none;
       }
       const img = aiPriceFor(el('ai-image-model').value);
+      const imgLit = el('ai-image-model').value.startsWith('litellm/');
       [['ai-img-est', 'ai-img-count'], ['logo-est', 'logo-count']].forEach(([box, sel]) => {
         const n = parseInt(el(sel).value, 10) || 1;
-        el(box).textContent = img.image
+        el(box).textContent = imgLit ? T.ai_est_litellm : img.image
           ? T.ai_est_images.replace('{v}', aiMoney(n * img.image)).replace('{n}', n)
           : T.ai_est_none;
       });

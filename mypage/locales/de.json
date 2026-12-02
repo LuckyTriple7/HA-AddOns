@@ -159,7 +159,7 @@
   "set_gemini_billing": "Abrechnungs-Key (optional)",
   "set_litellm_key": "LiteLLM-Key",
   "set_litellm_url": "LiteLLM-URL",
-  "set_litellm_hint": "Optional: eigener LiteLLM-Proxy für die Textfunktionen (Texte, SEO-Beschreibung, Alternativtexte, Reiseberichte, Übersetzung). Mit URL und virtuellem Key erscheinen die für den Key freigegebenen Modelle in der Textmodell-Auswahl im Reiter KI. Bilder entstehen weiter nur über Gemini. Nach dem Speichern die Seite neu laden.",
+  "set_litellm_hint": "Optional: eigener LiteLLM-Proxy für Texte (KI-Texte, SEO-Beschreibung, Alternativtexte, Reiseberichte, Übersetzung) und Bilder (Bild-Studio, KI-Logo, Titelbilder). Mit URL und virtuellem Key erscheinen die für den Key freigegebenen Modelle im Reiter KI: Chat-Modelle in der Textmodell-Auswahl, Bildmodelle (mode image_generation oder image_edit) in der Bildmodell-Auswahl. Nach dem Speichern die Seite neu laden.",
   "set_gemini_model": "Bildmodell",
   "set_gemini_ratio": "Seitenverhältnis",
   "set_files_heading": "Dateien und Mitgliederbereich",

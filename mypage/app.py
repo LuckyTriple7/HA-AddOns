@@ -7675,12 +7675,22 @@ def ai_text_enabled() -> bool:
 
 
 def gemini_image_enabled() -> bool:
-    """Ob der Knopf „Bild generieren" angeboten werden darf.
+    """Ob der Knopf „Bild generieren" angeboten werden darf — über Gemini oder
+    über ein Bildmodell aus LiteLLM.
 
-    Pillow gehört mit ins Gate: ohne sie ließe sich die Antwort von Gemini nicht
-    in ein WebP wandeln, der Knopf wäre also wirkungslos.
+    Pillow gehört mit ins Gate: ohne sie ließe sich die Antwort nicht in ein
+    WebP wandeln, der Knopf wäre also wirkungslos. Der Name ist historisch;
+    er steckt in vielen Aufrufen und Vorlagen.
     """
-    return gemini_text_enabled() and _HAS_PIL
+    return _HAS_PIL and (gemini_text_enabled() or bool(_litellm_image_models()))
+
+
+def _litellm_image_models() -> list[str]:
+    """Ids der LiteLLM-Bildmodelle des Keys (leer ohne LiteLLM)."""
+    if not litellm_enabled():
+        return []
+    models, _err = litellm_client.list_image_models(load_config())
+    return [m['id'] for m in models]
 
 
 _gemini_client_cache: tuple[str, object] | None = None
@@ -7731,9 +7741,28 @@ def _ai_model_or(candidate: str, fallback: str) -> str:
 
 
 def _gemini_image_model() -> str:
+    """Gewähltes Bildmodell — Gemini-Name oder `litellm/…`.
+
+    Wie beim Text: passt die Wahl nicht zum eingerichteten Anbieter, greift der,
+    der da ist. Ein LiteLLM-Modell gilt nur, solange der Key es als Bildmodell
+    freigibt — ein Chat-Modell aus einer alten Einstellung fiele sonst erst beim
+    Erzeugen auf.
+    """
     cfg = (load_config().get('gemini_image_model') or '').strip()
     default = cfg if cfg in GEMINI_IMAGE_MODELS else GEMINI_IMAGE_MODELS[0]
-    return _ai_model_or(_ai_settings().get('image_model'), default)
+    chosen = _ai_model_or(_ai_settings().get('image_model'), default)
+    if litellm_client.is_litellm_model(chosen):
+        lit = _litellm_image_models()
+        if chosen in lit:
+            return chosen
+        if gemini_text_enabled():
+            return default
+        return lit[0] if lit else default
+    if not gemini_text_enabled():
+        lit = _litellm_image_models()
+        if lit:
+            return lit[0]
+    return chosen
 
 
 def _ai_text_model() -> str:
@@ -7833,7 +7862,7 @@ def _resp_text(resp) -> str:
 def _gemini_generate_image(prompt: str, *, model: str = '', ratio: str = '',
                            ref: tuple[bytes, str] | None = None
                            ) -> tuple[bytes | None, str, str, str]:
-    """Erzeugt ein Bild über Gemini.
+    """Erzeugt ein Bild — über Gemini oder, bei `litellm/…`, über LiteLLM.
 
     Zurück: (Bilddaten, MIME-Typ, Fehlercode, Erläuterung). Die Erläuterung ist
     das, was Gemini selbst dazu geschrieben hat — bei einer Absage steht dort
@@ -7847,6 +7876,14 @@ def _gemini_generate_image(prompt: str, *, model: str = '', ratio: str = '',
     """
     model = model or _gemini_image_model()
     ratio = ratio or _gemini_image_ratio()
+    if litellm_client.is_litellm_model(model):
+        data, mime, code, detail, cost = litellm_client.generate_image(
+            load_config(), model, prompt=prompt, ratio=ratio, ref=ref)
+        # Gebucht wird jeder Versuch, der den Proxy erreicht hat — auch eine
+        # Absage kann kosten; die Zahl kommt von LiteLLM selbst
+        if data is not None or cost is not None:
+            _ai_usage_add(model, 0, 0, images=1 if data is not None else 0, cost=cost)
+        return data, mime, code, detail
     contents: list = [prompt]
     if ref is not None:
         contents.append(genai_types.Part.from_bytes(data=ref[0], mime_type=ref[1]))
@@ -8013,6 +8050,8 @@ def _ai_model_lists() -> dict:
         models, _err = litellm_client.list_models(load_config())
         lit = [m['id'] for m in models]
         out['text'] = (list(out['text']) if gemini_text_enabled() else []) + lit
+        out['image'] = ((list(out['image']) if gemini_text_enabled() else [])
+                        + _litellm_image_models())
     return out
 
 
@@ -8095,8 +8134,8 @@ def api_ai_settings():
     raw = request.get_json(silent=True) or {}
     site = load_site()
     ai = site.get('ai') if isinstance(site.get('ai'), dict) else {}
-    v = _clean_str(raw.get('image_model'), 64)
-    if v and _AI_MODEL_RE.match(v):
+    v = _clean_str(raw.get('image_model'), 140)
+    if v and (_AI_MODEL_RE.match(v) or litellm_client.is_litellm_model(v)):
         ai['image_model'] = v
     # Textmodelle dürfen auch aus LiteLLM kommen — deren Namen sind länger und
     # freier (`litellm/openrouter/perplexity/sonar`)

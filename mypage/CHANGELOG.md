@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.12.1] - 2026-12-02
+- Neu: Bilder auch über LiteLLM (Bild-Studio, KI-Logo, Titelbilder der Bibliothek). Die Bildmodell-Auswahl zeigt die Bildmodelle des LiteLLM-Keys (`mode` `image_generation` oder `image_edit`) als „LiteLLM · …“; Chat-Modelle wie Haiku tauchen dort nicht auf. Neuerzeugung über `/v1/images/generations` (Gemini-Modelle mit `aspect_ratio`, andere mit `size`), Vorlagenbild über `/v1/images/edits`. Geht auch ganz ohne Gemini-Key
+- Ein gespeichertes Bildmodell, das der Key nicht (mehr) als Bildmodell freigibt, wird automatisch durch ein vorhandenes ersetzt; ein trotzdem gewähltes Chat-Modell meldet „Modell nicht verfügbar“ statt eines allgemeinen Fehlers
+- Bildkosten kommen bei LiteLLM vom Proxy und stehen im Verbrauch
+
 ## [0.12.0] - 2026-12-02
 - Neu: LiteLLM als zweiter KI-Anbieter für alle Textfunktionen (KI-Texte, SEO-Beschreibung, Alternativtexte, Reiseberichte und Rückblick, KI-Übersetzung). In den Einstellungen unter „KI“ LiteLLM-URL und virtuellen Key eintragen — die für den Key freigegebenen Modelle erscheinen dann als „LiteLLM · …“ in der Textmodell-Auswahl im Reiter KI. Funktioniert auch ganz ohne Gemini-Key; die Bilderzeugung bleibt bei Gemini
 - LiteLLM-Kosten kommen direkt vom Proxy (`x-litellm-response-cost`) und stehen im Verbrauch, ohne eigene Preistabelle

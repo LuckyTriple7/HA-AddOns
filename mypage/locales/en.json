@@ -159,7 +159,7 @@
   "set_gemini_billing": "Billing key (optional)",
   "set_litellm_key": "LiteLLM key",
   "set_litellm_url": "LiteLLM URL",
-  "set_litellm_hint": "Optional: your own LiteLLM proxy for the text features (texts, SEO description, alt texts, travel reports, translation). With URL and virtual key, the models allowed for that key appear in the text model list on the AI tab. Images are still generated via Gemini only. Reload the page after saving.",
+  "set_litellm_hint": "Optional: your own LiteLLM proxy for texts (AI texts, SEO description, alt texts, travel reports, translation) and images (image studio, AI logo, cover images). With URL and virtual key, the models allowed for that key appear on the AI tab: chat models in the text model list, image models (mode image_generation or image_edit) in the image model list. Reload the page after saving.",
   "set_gemini_model": "Image model",
   "set_gemini_ratio": "Aspect ratio",
   "set_files_heading": "Files and member area",

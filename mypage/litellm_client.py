@@ -8,9 +8,12 @@ LiteLLM, welche Modelle MyPage überhaupt anbietet.
 
 Intern tragen diese Modelle das Präfix `litellm/` (z. B. `litellm/claude-sonnet`).
 Daran erkennt der Dispatcher in app.py, wohin ein Aufruf geht, und der
-Verbrauch im KI-Tab zeigt, woher eine Antwort kam. Die Bilderzeugung bleibt bei
-Gemini: dort hängen Seitenverhältnis, Vorlagenbilder und die WebP-Pipeline an
-der Gemini-API.
+Verbrauch im KI-Tab zeigt, woher eine Antwort kam.
+
+Text läuft über `/v1/chat/completions`, Bilder über `/v1/images/generations`
+(neu) und `/v1/images/edits` (mit Vorlagenbild). Welche Modelle wofür taugen,
+sagt LiteLLM selbst über `model_info.mode` — ein Chat-Modell wie Haiku taucht
+in der Bildauswahl gar nicht erst auf.
 
 Mit jeder Anfrage gehen zwei Steuer-Header mit, die das Setup des Nutzers
 auswertet: `x-caveman-style: off` (ein LiteLLM-Plugin kürzt Antworten global —
@@ -39,6 +42,14 @@ MODEL_RE = re.compile(r'^litellm/[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$')
 
 _HTTP_TIMEOUT_LIST = 15
 _HTTP_TIMEOUT_CHAT = 180          # wie GEMINI_TEXT_TIMEOUT_MS: zwei Sprachen dauern
+_HTTP_TIMEOUT_IMAGE = 180
+_IMAGE_MAX_BYTES = 25 * 1024 * 1024
+CHAT_MODES = (None, '', 'chat', 'responses')
+IMAGE_MODES = ('image_generation', 'image_edit')
+# Rückfall ohne `mode` (Liste nur über /v1/models): am Namen raten. Lieber ein
+# Bildmodell zu wenig in der Bildauswahl als ein Chat-Modell zu viel.
+_IMAGE_NAME_HINTS = ('image', 'banana', 'dall-e', 'dalle', 'imagen', 'flux', 'kontext',
+                     'recraft', 'stable-diffusion', 'sdxl')
 # Ohne Angabe setzen manche Anbieter (Anthropic) eine knappe Vorgabe — ein
 # langer Artikel in zwei Sprachen liefe dann ins Limit.
 _MAX_TOKENS = 8192
@@ -89,11 +100,13 @@ def _caps(info: dict, key: str):
 
 
 def _parse_model_info(data) -> list[dict]:
-    """`/v1/model/info` → [{id, name, vision, schema}], je Modellname einmal.
+    """`/v1/model/info` → [{id, name, mode, provider, vision, schema}], je Name einmal.
 
-    Nur Chat-Modelle; fehlt `mode` (selbst angelegte Modelle), wird das Modell
-    trotzdem angeboten. Fähigkeiten bleiben `None`, wenn LiteLLM sie nicht kennt —
-    „unbekannt“ ist etwas anderes als „kann es nicht“."""
+    Behalten werden Chat- und Bildmodelle; fehlt `mode` (selbst angelegte
+    Modelle), zählt das Modell als Chat-Modell. Fähigkeiten bleiben `None`, wenn
+    LiteLLM sie nicht kennt — „unbekannt“ ist etwas anderes als „kann es nicht“.
+    `provider` (z. B. 'gemini') entscheidet bei Bildern, wie das
+    Seitenverhältnis übergeben wird."""
     rows = data.get('data') if isinstance(data, dict) else None
     out, seen = [], set()
     for row in rows or []:
@@ -104,10 +117,17 @@ def _parse_model_info(data) -> list[dict]:
         if not name or name in seen or not MODEL_RE.match(mid):
             continue
         info = row.get('model_info') if isinstance(row.get('model_info'), dict) else {}
-        if info.get('mode') not in (None, '', 'chat', 'responses'):
+        mode = info.get('mode')
+        if mode not in CHAT_MODES and mode not in IMAGE_MODES:
             continue
         seen.add(name)
+        params = row.get('litellm_params') if isinstance(row.get('litellm_params'), dict) else {}
+        target = str(params.get('model') or '')
+        provider = str(info.get('litellm_provider') or (target.split('/', 1)[0] if '/' in target
+                                                       else '')).lower()
         out.append({'id': mid, 'name': name,
+                    'mode': 'chat' if mode in CHAT_MODES else mode,
+                    'provider': provider,
                     'vision': _caps(info, 'supports_vision'),
                     'schema': _caps(info, 'supports_response_schema')})
     out.sort(key=lambda m: m['name'].lower())
@@ -119,12 +139,27 @@ def _parse_models(data) -> list[dict]:
     rows = data.get('data') if isinstance(data, dict) else None
     names = sorted({str(r.get('id')).strip() for r in rows or []
                     if isinstance(r, dict) and r.get('id')}, key=str.lower)
-    return [{'id': PREFIX + n, 'name': n, 'vision': None, 'schema': None}
+    return [{'id': PREFIX + n, 'name': n,
+             'mode': ('image_generation' if any(h in n.lower() for h in _IMAGE_NAME_HINTS)
+                      else 'chat'),
+             'provider': '', 'vision': None, 'schema': None}
             for n in names if MODEL_RE.match(PREFIX + n)]
 
 
 def list_models(cfg: dict, *, force: bool = False) -> tuple[list[dict], str | None]:
-    """Freigegebene Modelle des Keys, 10 Minuten zwischengespeichert.
+    """Freigegebene Chat-Modelle des Keys (für die Textfunktionen)."""
+    models, err = _all_models(cfg, force=force)
+    return [m for m in models if m['mode'] == 'chat'], err
+
+
+def list_image_models(cfg: dict) -> tuple[list[dict], str | None]:
+    """Freigegebene Bildmodelle des Keys (`image_generation` und `image_edit`)."""
+    models, err = _all_models(cfg)
+    return [m for m in models if m['mode'] in IMAGE_MODES], err
+
+
+def _all_models(cfg: dict, *, force: bool = False) -> tuple[list[dict], str | None]:
+    """Alle freigegebenen Modelle des Keys, 10 Minuten zwischengespeichert.
 
     Rückgabe `(modelle, fehler)` mit `fehler` in 'not_configured', 'unreachable',
     'unauthorized', 'failed'. Bei einem Fehler bleibt eine früher geladene Liste
@@ -174,11 +209,12 @@ def _fetch_models(cfg: dict) -> tuple[list[dict], str | None]:
 
 
 def model_caps(cfg: dict, model: str) -> dict:
-    models, _err = list_models(cfg)
+    models, _err = _all_models(cfg)
     for m in models:
         if m['id'] == model:
             return m
-    return {'id': model, 'name': strip_prefix(model), 'vision': None, 'schema': None}
+    return {'id': model, 'name': strip_prefix(model), 'mode': None, 'provider': '',
+            'vision': None, 'schema': None}
 
 
 def reset_cache() -> None:
@@ -341,3 +377,146 @@ def chat(cfg: dict, model: str, *, system: str, prompt: str, schema: dict | None
         log.warning("%s (%s): Antwort leer, finish_reason=%s", log_ctx, model, finish or '?')
         return None, usage, 'empty', finish
     return text, usage, '', finish
+
+
+# ── Bilder ───────────────────────────────────────────────────────────────────
+
+# Seitenverhältnis → OpenAI-`size`. LiteLLM rechnet `size` bei Gemini selbst in
+# ein Seitenverhältnis um (1792x1024 → 16:9), OpenAI-Modelle verstehen es direkt.
+# Gemini-Modelle bekommen bei der Neuerzeugung zusätzlich `aspect_ratio`, das
+# alle zehn Verhältnisse kennt — `size` deckt nicht jedes davon sauber ab.
+RATIO_SIZES = {'1:1': '1024x1024', '16:9': '1792x1024', '9:16': '1024x1792',
+               '3:2': '1536x1024', '2:3': '1024x1536', '4:3': '1024x768',
+               '3:4': '768x1024', '21:9': '1792x768'}
+_RATIO_PROVIDERS = ('gemini', 'vertex_ai', 'vertex_ai_beta', 'google')
+# Woran eine inhaltliche Absage im Fehlertext zu erkennen ist. Hier hilft nur
+# eine andere Beschreibung, kein neuer Versuch — deshalb ein eigener Code.
+_REFUSAL_HINTS = ('safety', 'content policy', 'content_policy', 'moderation', 'blocked',
+                  'prohibited', 'responsible ai', 'violat')
+
+
+def _sniff_mime(data: bytes) -> str:
+    if data[:8] == b'\x89PNG\r\n\x1a\n':
+        return 'image/png'
+    if data[:3] == b'\xff\xd8\xff':
+        return 'image/jpeg'
+    if data[:4] == b'RIFF' and data[8:12] == b'WEBP':
+        return 'image/webp'
+    if data[:6] in (b'GIF87a', b'GIF89a'):
+        return 'image/gif'
+    return ''
+
+
+def _image_from_response(resp) -> tuple[bytes | None, str]:
+    """Erstes Bild aus `data[]` — als `b64_json` oder, bei manchen Anbietern, als
+    `url`. Eine URL wird nur über https geholt und nur bis zur Größengrenze;
+    sie stammt aus der Antwort des eingerichteten Proxys, nicht vom Browser."""
+    try:
+        body = resp.json()
+    except ValueError:
+        return None, 'JSON'
+    rows = body.get('data') if isinstance(body, dict) else None
+    first = rows[0] if isinstance(rows, list) and rows and isinstance(rows[0], dict) else {}
+    b64 = first.get('b64_json')
+    if isinstance(b64, str) and b64:
+        try:
+            data = base64.b64decode(b64, validate=False)
+        except (ValueError, TypeError):
+            return None, 'base64'
+        return (data, '') if data else (None, 'leer')
+    url = first.get('url')
+    if isinstance(url, str) and url.startswith('https://'):
+        try:
+            r = requests.get(url, timeout=_HTTP_TIMEOUT_LIST, stream=True)
+            r.raise_for_status()
+            data = r.raw.read(_IMAGE_MAX_BYTES + 1, decode_content=True)
+        except (requests.RequestException, OSError) as e:
+            return None, type(e).__name__
+        if len(data) > _IMAGE_MAX_BYTES:
+            return None, 'zu groß'
+        return data, ''
+    return None, 'kein Bild'
+
+
+def generate_image(cfg: dict, model: str, *, prompt: str, ratio: str,
+                   ref: tuple[bytes, str] | None = None, log_ctx: str = 'KI-Bild'
+                   ) -> tuple[bytes | None, str, str, str, float | None]:
+    """Ein Bild über LiteLLM. Rückgabe `(daten, mime, fehlercode, erläuterung, kosten)`.
+
+    Ohne Vorlage → `/v1/images/generations` (JSON), mit Vorlage →
+    `/v1/images/edits` (multipart). `response_format` wird bewusst nicht
+    gesetzt: gpt-image lehnt es ab und liefert ohnehin Base64, andere liefern
+    dann eine URL — `_image_from_response` kann beides.
+
+    Lehnt ein Anbieter den Größen-Parameter ab, wird einmal ohne ihn
+    wiederholt: ein Bild im falschen Format ist besser als keins, und MyPage
+    schneidet für Logos ohnehin selbst zu. Codes wie bei Gemini:
+    'refused', 'empty', 'model_missing', 'failed'."""
+    if not configured(cfg):
+        return None, '', 'failed', 'LiteLLM nicht eingerichtet', None
+    name = strip_prefix(model)
+    caps = model_caps(cfg, model)
+    size = RATIO_SIZES.get(ratio, '1024x1024')
+    auth = {'Authorization': f'Bearer {api_key(cfg)}',
+            'x-caveman-style': 'off', 'x-headroom-bypass': 'true'}
+    base = base_url(cfg)
+    try:
+        if ref is None:
+            body = {'model': name, 'prompt': prompt, 'n': 1}
+            if caps.get('provider') in _RATIO_PROVIDERS:
+                body['aspect_ratio'] = ratio
+            else:
+                body['size'] = size
+
+            def _send(b):
+                return requests.post(base + '/v1/images/generations', json=b,
+                                     headers={**auth, 'Content-Type': 'application/json'},
+                                     timeout=_HTTP_TIMEOUT_IMAGE)
+            resp = _send(body)
+            low = _error_detail(resp).lower() if resp.status_code == 400 else ''
+            if low and any(k in low for k in ('size', 'aspect_ratio', 'unsupported param')):
+                log.warning("%s: %s lehnt die Größenangabe ab — wiederhole ohne", log_ctx, name)
+                resp = _send({k: v for k, v in body.items() if k not in ('size', 'aspect_ratio')})
+        else:
+            ext = {'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp',
+                   'image/gif': 'gif'}.get(ref[1], 'png')
+
+            def _send(with_size):
+                form = {'model': name, 'prompt': prompt, 'n': '1'}
+                if with_size:
+                    form['size'] = size
+                return requests.post(base + '/v1/images/edits', data=form,
+                                     files={'image': (f'vorlage.{ext}', ref[0], ref[1])},
+                                     headers=auth, timeout=_HTTP_TIMEOUT_IMAGE)
+            resp = _send(True)
+            low = _error_detail(resp).lower() if resp.status_code == 400 else ''
+            if low and 'size' in low:
+                log.warning("%s: %s lehnt die Größenangabe ab — wiederhole ohne", log_ctx, name)
+                resp = _send(False)
+    except requests.RequestException as e:
+        log.warning("%s fehlgeschlagen (%s): %s", log_ctx, model, type(e).__name__)
+        return None, '', 'failed', type(e).__name__, None
+    cost = _reported_cost(resp)
+    if resp.status_code >= 400:
+        detail = _error_detail(resp)
+        low = detail.lower()
+        log.warning("%s fehlgeschlagen (%s): LiteLLM HTTP %s — %s",
+                    log_ctx, model, resp.status_code, detail)
+        if any(h in low for h in _REFUSAL_HINTS):
+            return None, '', 'refused', detail[:300], cost
+        # Unbekanntes Modell oder eins, das gar keine Bilder kann (ein Chat-Modell
+        # über eine alte Einstellung): beides ist „falsch eingestellt“, nicht kaputt.
+        missing = resp.status_code == 404 or (resp.status_code == 400 and (
+            'invalid model' in low or 'no deployments' in low or 'not found' in low
+            or 'not support' in low or 'does not support' in low))
+        return (None, '', 'model_missing' if missing else 'failed',
+                f'HTTP {resp.status_code}', cost)
+    data, why = _image_from_response(resp)
+    if data is None:
+        log.warning("%s (%s): Antwort ohne verwertbares Bild (%s)", log_ctx, model, why)
+        return None, '', 'empty', why, cost
+    mime = _sniff_mime(data)
+    if not mime:
+        log.warning("%s (%s): Antwort ist kein bekanntes Bildformat", log_ctx, model)
+        return None, '', 'empty', 'Format', cost
+    return data, mime, '', '', cost

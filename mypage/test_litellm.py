@@ -33,12 +33,25 @@ def check(cond, msg):
         FAILS.append(msg)
 
 
+class FakeRaw:
+    def __init__(self, data):
+        self.data = data
+
+    def read(self, n=-1, decode_content=True):
+        return self.data[:n] if n and n > 0 else self.data
+
+
 class FakeResp:
-    def __init__(self, status=200, body=None, headers=None):
+    def __init__(self, status=200, body=None, headers=None, raw=None):
+        self.raw = FakeRaw(raw or b'')
         self.status_code = status
         self._body = body if body is not None else {}
         self.headers = headers or {}
         self.text = json.dumps(self._body) if not isinstance(self._body, str) else self._body
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise lc.requests.HTTPError(str(self.status_code))
 
     def json(self):
         if isinstance(self._body, str):
@@ -52,7 +65,11 @@ MODEL_INFO = {'data': [
     {'model_name': 'claude-sonnet', 'model_info': {'mode': 'chat'}},      # 2. Deployment
     {'model_name': 'old-llama', 'model_info': {'mode': 'chat',
                                                'supports_response_schema': False}},
-    {'model_name': 'dall-e-3', 'model_info': {'mode': 'image_generation'}},
+    {'model_name': 'nano-banana', 'model_info': {'mode': 'image_generation'},
+     'litellm_params': {'model': 'gemini/gemini-2.5-flash-image'}},
+    {'model_name': 'gpt-image', 'model_info': {'mode': 'image_generation',
+                                               'litellm_provider': 'openai'}},
+    {'model_name': 'flux-edit', 'model_info': {'mode': 'image_edit'}},
     {'model_name': 'text-embed', 'model_info': {'mode': 'embedding'}},
     {'model_name': 'openrouter/perplexity/sonar', 'model_info': {}},
 ]}
@@ -61,16 +78,28 @@ CALLS: list[dict] = []
 NEXT: list[FakeResp] = []
 
 
-def fake_get(url, headers=None, timeout=None):
+PNG = b'\x89PNG\r\n\x1a\n' + b'0' * 32
+
+
+def fake_get(url, headers=None, timeout=None, stream=False):
     CALLS.append({'method': 'GET', 'url': url, 'headers': headers})
     if url.endswith('/v1/model/info'):
         return FakeResp(200, MODEL_INFO)
+    if url.startswith('https://cdn.example/'):
+        return FakeResp(200, {}, raw=PNG)
     return FakeResp(404, {})
 
 
-def fake_post(url, headers=None, json=None, timeout=None):
-    CALLS.append({'method': 'POST', 'url': url, 'headers': headers, 'json': json})
+def fake_post(url, headers=None, json=None, timeout=None, data=None, files=None):
+    CALLS.append({'method': 'POST', 'url': url, 'headers': headers, 'json': json,
+                  'data': data, 'files': files})
     return NEXT.pop(0)
+
+
+def img_resp(cost='0.039', url=None):
+    import base64
+    row = {'url': url} if url else {'b64_json': base64.b64encode(PNG).decode()}
+    return FakeResp(200, {'data': [row]}, {'x-litellm-response-cost': cost})
 
 
 def chat_resp(content, cost='0.0123', finish='stop'):
@@ -109,7 +138,6 @@ print('app – Anbieterwahl')
 app.load_config = lambda: dict(CFG)          # nur LiteLLM, kein Gemini-Key
 app._ai_models_cache = None
 check(app.ai_text_enabled(), 'Textfunktionen mit LiteLLM allein an')
-check(not app.gemini_image_enabled(), 'Bilder bleiben ohne Gemini aus')
 check(app._ai_text_model() == 'litellm/claude-sonnet',
       'ohne Wahl und ohne Gemini: erstes LiteLLM-Modell')
 site = app.load_site()
@@ -194,6 +222,69 @@ check(row.get('calls', 0) >= 3 and row.get('in', 0) >= 300, f'Aufrufe und Tokens
 check(abs(app._ai_usage_cost(row, {'in': 999, 'out': 999}) - round(row['cost_usd'], 4)) < 1e-9,
       'Kosten von LiteLLM schlagen jede Preistabelle')
 check(row['cost_usd'] > 0.03, 'gemeldete Kosten summiert')
+
+print('Bilder – Modellauswahl')
+img_ids = [m['id'] for m in lc.list_image_models(CFG)[0]]
+check(img_ids == ['litellm/flux-edit', 'litellm/gpt-image', 'litellm/nano-banana'],
+      f'nur Bildmodelle in der Bildliste ({img_ids})')
+check('litellm/claude-sonnet' not in img_ids, 'Chat-Modell (wie Haiku) steht nicht in der Bildliste')
+check('litellm/nano-banana' not in [m['id'] for m in lc.list_models(CFG)[0]],
+      'Bildmodell steht nicht in der Textliste')
+check(app.gemini_image_enabled() == app._HAS_PIL, 'Bildfunktionen mit LiteLLM allein an (Pillow vorausgesetzt)')
+site = app.load_site()
+site['ai'] = {'image_model': 'litellm/claude-sonnet'}
+app.save_site(site)
+check(app._gemini_image_model() == 'litellm/flux-edit',
+      'gespeichertes Chat-Modell als Bildmodell: auf ein echtes Bildmodell ausweichen')
+site['ai'] = {'image_model': 'litellm/nano-banana'}
+app.save_site(site)
+check(app._gemini_image_model() == 'litellm/nano-banana', 'gespeichertes LiteLLM-Bildmodell gilt')
+check(app._ai_model_lists()['image'] == img_ids, 'Bildliste ohne Gemini nur mit LiteLLM-Bildmodellen')
+
+print('Bilder – Erzeugen')
+NEXT[:] = [img_resp()]
+data, mime, code, _d = app._gemini_generate_image('Ein Leuchtturm', model='litellm/nano-banana',
+                                                  ratio='16:9')
+sent = CALLS[-1]
+check(data == PNG and mime == 'image/png' and code == '', 'Bild kommt als PNG an')
+check(sent['url'].endswith('/v1/images/generations'), 'Neuerzeugung über /v1/images/generations')
+check(sent['json']['aspect_ratio'] == '16:9' and 'size' not in sent['json'],
+      'Gemini-Modell bekommt aspect_ratio')
+check('response_format' not in sent['json'], 'kein response_format (gpt-image lehnt es ab)')
+NEXT[:] = [img_resp()]
+app._gemini_generate_image('x', model='litellm/gpt-image', ratio='16:9')
+check(CALLS[-1]['json'].get('size') == '1792x1024' and 'aspect_ratio' not in CALLS[-1]['json'],
+      'OpenAI-Modell bekommt size')
+NEXT[:] = [FakeResp(400, {'error': 'Unsupported param: size'}), img_resp()]
+data, _m, code, _d = app._gemini_generate_image('x', model='litellm/gpt-image', ratio='21:9')
+check(data == PNG and 'size' not in CALLS[-1]['json'], 'abgelehnte Größe: einmal ohne wiederholt')
+NEXT[:] = [img_resp(url='https://cdn.example/bild.png')]
+data, _m, code, _d = app._gemini_generate_image('x', model='litellm/gpt-image', ratio='1:1')
+check(data == PNG, 'Bild als URL wird nachgeladen')
+
+print('Bilder – Vorlagenbild')
+NEXT[:] = [img_resp()]
+data, _m, code, _d = app._gemini_generate_image('heller', model='litellm/flux-edit', ratio='3:2',
+                                                ref=(PNG, 'image/png'))
+sent = CALLS[-1]
+check(data == PNG and sent['url'].endswith('/v1/images/edits'), 'mit Vorlage über /v1/images/edits')
+check(sent['files']['image'][1] == PNG and sent['data']['size'] == '1536x1024'
+      and sent['data']['model'] == 'flux-edit', 'Vorlage als Datei, Größe und Modell im Formular')
+
+print('Bilder – Fehlerfälle')
+NEXT[:] = [FakeResp(400, {'error': 'Your request was rejected by the safety system'})]
+_d, _m, code, detail = app._gemini_generate_image('x', model='litellm/nano-banana', ratio='1:1')
+check(code == 'refused' and 'safety' in detail, f'Absage → refused mit Grund ({code})')
+NEXT[:] = [FakeResp(400, {'error': 'claude-haiku does not support image generation'})]
+_d, _m, code, _d2 = app._gemini_generate_image('x', model='litellm/claude-haiku', ratio='1:1')
+check(code == 'model_missing', f'Chat-Modell für Bilder → model_missing ({code})')
+NEXT[:] = [FakeResp(200, {'data': [{'b64_json': ''}]})]
+_d, _m, code, _d2 = app._gemini_generate_image('x', model='litellm/nano-banana', ratio='1:1')
+check(code == 'empty', 'leere Antwort → empty')
+usage = app._ai_usage_load()['months'][app.date.today().strftime('%Y-%m')]
+row = usage.get('litellm/nano-banana') or {}
+check(row.get('images') == 1 and row.get('cost_usd', 0) >= 0.039,
+      f'Bild und Kosten gebucht ({row})')
 
 print()
 if FAILS:
