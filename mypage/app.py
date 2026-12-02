@@ -45,6 +45,7 @@ import markdown as md_lib
 import nh3
 from markupsafe import Markup, escape
 
+import litellm_client
 import pdfimport
 import settings as settings_store
 import travelblog as tb
@@ -6330,12 +6331,12 @@ def api_translate():
     dst = raw.get('to') if raw.get('to') in ('de', 'en') else 'en'
     if not text.strip() or src == dst:
         return jsonify({'text': text})
-    # Gemini nur, wenn im KI-Tab ausgewählt UND ein Key hinterlegt ist. Scheitert
-    # es, übernimmt MyMemory — eine schlechtere Übersetzung ist besser als keine.
+    # KI nur, wenn im KI-Tab ausgewählt UND ein Anbieter eingerichtet ist (der
+    # Wert heißt aus Kompatibilität weiter 'gemini'). Scheitert es, übernimmt MyMemory — eine schlechtere Übersetzung ist besser als keine.
     if _ai_translate_provider() == 'gemini' and _ai_rate_take(_ai_text_times,
                                                              AI_TEXT_MAX_PER_HOUR):
         try:
-            return jsonify({'text': _gemini_translate(text, src, dst)})
+            return jsonify({'text': _ai_translate(text, src, dst)})
         except Exception as e:
             log.warning("KI-Übersetzung fehlgeschlagen (%s) — weiche auf MyMemory aus",
                         type(e).__name__)
@@ -7658,8 +7659,19 @@ def _gemini_key() -> str:
 
 
 def gemini_text_enabled() -> bool:
-    """Ob Textfunktionen (Studio, KI-Übersetzung) angeboten werden dürfen."""
+    """Ob Gemini für Text nutzbar ist (Paket da, Key hinterlegt)."""
     return _HAS_GENAI and bool(_gemini_key())
+
+
+def litellm_enabled() -> bool:
+    """Ob ein LiteLLM-Proxy mit URL und Key eingetragen ist."""
+    return litellm_client.configured(load_config())
+
+
+def ai_text_enabled() -> bool:
+    """Ob Textfunktionen (Studio, SEO, Alt-Texte, Reisebericht, KI-Übersetzung)
+    angeboten werden dürfen — über Gemini oder über LiteLLM."""
+    return gemini_text_enabled() or litellm_enabled()
 
 
 def gemini_image_enabled() -> bool:
@@ -7713,6 +7725,8 @@ def _ai_settings(site: dict | None = None) -> dict:
 
 def _ai_model_or(candidate: str, fallback: str) -> str:
     c = GEMINI_RETIRED_MODELS.get((candidate or '').strip(), (candidate or '').strip())
+    if litellm_client.is_litellm_model(c):
+        return c
     return c if _AI_MODEL_RE.match(c) else fallback
 
 
@@ -7722,8 +7736,27 @@ def _gemini_image_model() -> str:
     return _ai_model_or(_ai_settings().get('image_model'), default)
 
 
-def _gemini_text_model() -> str:
-    return _ai_model_or(_ai_settings().get('text_model'), GEMINI_TEXT_MODELS[0])
+def _ai_text_model() -> str:
+    """Gewähltes Textmodell — Gemini-Name oder `litellm/…`.
+
+    Passt die Wahl nicht (mehr) zum eingerichteten Anbieter, etwa weil der
+    Gemini-Key entfernt wurde und nur noch LiteLLM da ist, greift der Anbieter,
+    der da ist. Sonst liefe jede Anfrage gegen einen Anbieter ohne Zugang.
+    """
+    chosen = _ai_model_or(_ai_settings().get('text_model'), '')
+    if chosen:
+        if litellm_client.is_litellm_model(chosen):
+            if litellm_enabled():
+                return chosen
+        elif gemini_text_enabled():
+            return chosen
+    if gemini_text_enabled():
+        return GEMINI_TEXT_MODELS[0]
+    if litellm_enabled():
+        models, _err = litellm_client.list_models(load_config())
+        if models:
+            return models[0]['id']
+    return GEMINI_TEXT_MODELS[0]
 
 
 def _gemini_image_ratio() -> str:
@@ -7766,7 +7799,7 @@ def _ai_translate_provider() -> str:
     if p not in AI_TRANSLATE_PROVIDERS:
         return 'mymemory'
     # Ohne Key wäre „gemini" ein Versprechen, das die Übersetzung nicht halten kann
-    return p if (p != 'gemini' or gemini_text_enabled()) else 'mymemory'
+    return p if (p != 'gemini' or ai_text_enabled()) else 'mymemory'
 
 
 def _ai_rate_take(times: list[float], limit: int, n: int = 1) -> bool:
@@ -7967,6 +8000,23 @@ def _ai_ref_image(url: str) -> tuple[bytes, str] | None:
 
 
 def _ai_model_lists() -> dict:
+    """Verfügbare Modelle: Gemini plus die LiteLLM-Modelle des Keys.
+
+    Die LiteLLM-Liste hat ihren eigenen Zwischenspeicher (10 Minuten, siehe
+    litellm_client) und wird hier jedes Mal frisch angehängt — so taucht ein
+    neu freigegebenes Modell auf, ohne dass die Gemini-Liste neu geladen wird.
+    Ohne Gemini-Key stehen nur die LiteLLM-Modelle zur Wahl; die
+    Gemini-Vorgabeliste wäre dort ein Angebot, das jede Anfrage scheitern ließe.
+    """
+    out = dict(_gemini_model_lists())
+    if litellm_enabled():
+        models, _err = litellm_client.list_models(load_config())
+        lit = [m['id'] for m in models]
+        out['text'] = (list(out['text']) if gemini_text_enabled() else []) + lit
+    return out
+
+
+def _gemini_model_lists() -> dict:
     """Verfügbare Modelle bei Google erfragen (eine Stunde gecacht).
 
     Google benennt Modelle laufend um und stellt alte ab. Eine fest verdrahtete
@@ -8014,8 +8064,9 @@ def api_ai_status():
     img_used = len([x for x in _ai_image_times if now - x < 3600])
     txt_used = len([x for x in _ai_text_times if now - x < 3600])
     return jsonify({
-        'image': gemini_image_enabled(), 'text': gemini_text_enabled(),
-        'image_model': _gemini_image_model(), 'text_model': _gemini_text_model(),
+        'image': gemini_image_enabled(), 'text': ai_text_enabled(),
+        'gemini': gemini_text_enabled(), 'litellm': litellm_enabled(),
+        'image_model': _gemini_image_model(), 'text_model': _ai_text_model(),
         'image_ratio': _gemini_image_ratio(), 'ratios': list(GEMINI_IMAGE_RATIOS),
         'translate_provider': _ai_translate_provider(),
         'instructions': _ai_instructions(),
@@ -8044,10 +8095,14 @@ def api_ai_settings():
     raw = request.get_json(silent=True) or {}
     site = load_site()
     ai = site.get('ai') if isinstance(site.get('ai'), dict) else {}
-    for key in ('image_model', 'text_model'):
-        v = _clean_str(raw.get(key), 64)
-        if v and _AI_MODEL_RE.match(v):
-            ai[key] = v
+    v = _clean_str(raw.get('image_model'), 64)
+    if v and _AI_MODEL_RE.match(v):
+        ai['image_model'] = v
+    # Textmodelle dürfen auch aus LiteLLM kommen — deren Namen sind länger und
+    # freier (`litellm/openrouter/perplexity/sonar`)
+    v = _clean_str(raw.get('text_model'), 140)
+    if v and (_AI_MODEL_RE.match(v) or litellm_client.is_litellm_model(v)):
+        ai['text_model'] = v
     ratio = _clean_str(raw.get('image_ratio'), 10)
     if ratio in GEMINI_IMAGE_RATIOS:
         ai['image_ratio'] = ratio
@@ -8775,8 +8830,121 @@ def _ai_revise_parts(*, kind: str, tone: str, topic: str, action: str, note: str
     return parts
 
 
-def _gemini_image_alt(ref: tuple[bytes, str], *, model: str
-                      ) -> tuple[dict | None, str, str]:
+# ── Ein Textaufruf, zwei Anbieter ─────────────────────────────────────────────
+#
+# Alle Textfunktionen gehen durch `_ai_call`: Gemini direkt über google-genai,
+# Modelle mit Präfix `litellm/` über den LiteLLM-Proxy. Die Antwortformate stehen
+# als schlichtes JSON-Schema da — LiteLLM nimmt es so, für Gemini übersetzt
+# `_genai_schema` es in die Schema-Objekte des SDK.
+
+_GENAI_TYPES = {'object': 'OBJECT', 'string': 'STRING', 'array': 'ARRAY',
+                'integer': 'INTEGER', 'number': 'NUMBER', 'boolean': 'BOOLEAN'}
+
+
+def _genai_schema(d: dict):
+    """JSON-Schema (nur die hier genutzte Teilmenge) → genai_types.Schema."""
+    kw = {'type': getattr(genai_types.Type, _GENAI_TYPES[d['type']])}
+    if 'properties' in d:
+        kw['properties'] = {k: _genai_schema(v) for k, v in d['properties'].items()}
+    if 'items' in d:
+        kw['items'] = _genai_schema(d['items'])
+    if 'required' in d:
+        kw['required'] = list(d['required'])
+    return genai_types.Schema(**kw)
+
+
+def _json_obj(props: dict, required: list | None = None) -> dict:
+    return {'type': 'object', 'properties': props,
+            'required': list(props) if required is None else required}
+
+
+_STR = {'type': 'string'}
+_STR_LIST = {'type': 'array', 'items': {'type': 'string'}}
+
+
+def _ai_call(*, model: str, system: str, prompt: str, schema: dict | None = None,
+             image: tuple[bytes, str] | None = None, log_ctx: str = 'KI-Anfrage'):
+    """Ein Textaufruf beim Anbieter, zu dem `model` gehört.
+
+    Rückgabe `(ergebnis, fehlercode, erläuterung)`: mit `schema` ist das Ergebnis
+    ein dict, ohne der Text. Codes: 'refused', 'empty', 'model_missing',
+    'failed' — '' bei Erfolg. Gebucht wird der Verbrauch hier, für beide Wege.
+    """
+    if litellm_client.is_litellm_model(model):
+        return _litellm_call(model=model, system=system, prompt=prompt, schema=schema,
+                             image=image, log_ctx=log_ctx)
+    return _gemini_call(model=model, system=system, prompt=prompt, schema=schema,
+                        image=image, log_ctx=log_ctx)
+
+
+def _litellm_call(*, model, system, prompt, schema, image, log_ctx):
+    text, usage, code, detail = litellm_client.chat(
+        load_config(), model, system=system, prompt=prompt, schema=schema,
+        image=image, log_ctx=log_ctx)
+    if usage is not None:
+        _ai_usage_add(model, usage['in'], usage['out'], cost=usage['cost'])
+    if code:
+        return None, code, detail
+    if schema is None:
+        return text, '', ''
+    try:
+        data = litellm_client.parse_json_text(text)
+    except ValueError:
+        log.warning("%s (%s): Antwort war kein gültiges JSON", log_ctx, model)
+        return None, 'empty', 'JSON'
+    if not isinstance(data, dict):
+        return None, 'empty', 'JSON'
+    return data, '', ''
+
+
+def _gemini_call(*, model, system, prompt, schema, image, log_ctx):
+    try:
+        client = _gemini_client()
+        contents = [prompt] if image is None else [
+            genai_types.Part.from_bytes(data=image[0], mime_type=image[1]), prompt]
+        conf = {'system_instruction': system,
+                'http_options': genai_types.HttpOptions(timeout=GEMINI_TEXT_TIMEOUT_MS)}
+        if schema is not None:
+            conf['response_mime_type'] = 'application/json'
+            conf['response_schema'] = _genai_schema(schema)
+        resp = client.models.generate_content(
+            model=model, contents=contents,
+            config=genai_types.GenerateContentConfig(**conf))
+        _ai_usage_record(model, resp)
+        cands = resp.candidates or []
+        finish = cands[0].finish_reason if cands else None
+        reason = getattr(finish, 'name', None) or (str(finish) if finish else '')
+        if finish in _GEMINI_TEXT_REFUSALS:
+            log.info("%s: Gemini hat abgelehnt: %s", log_ctx, finish)
+            return None, 'refused', reason
+        if schema is None:
+            out = (resp.text or '').strip()
+            return (out, '', '') if out else (None, 'empty', reason)
+        data = json.loads(resp.text or '')
+        if not isinstance(data, dict):
+            log.warning("%s (%s): Antwort ohne verwertbaren Inhalt — finish_reason=%s",
+                        log_ctx, model, reason or '?')
+            return None, 'empty', reason
+        return data, '', ''
+    except genai_errors.APIError as e:
+        # Nur der Statuscode: die SDK-Meldung kann die Anfrage-URL samt Key enthalten
+        code = getattr(e, 'code', None)
+        log.warning("%s fehlgeschlagen (%s): Status %s", log_ctx, model,
+                    code or type(e).__name__)
+        return (None, ('model_missing' if code == 404 else 'failed'),
+                f'HTTP {code}' if code else '')
+    except (ValueError, TypeError) as e:
+        log.warning("%s (%s): Antwort war kein gültiges JSON: %s", log_ctx, model,
+                    type(e).__name__)
+        return None, 'empty', type(e).__name__
+    except Exception as e:
+        log.error("%s (%s) unerwartet fehlgeschlagen: %s: %s", log_ctx, model,
+                  type(e).__name__, e)
+        return None, 'failed', type(e).__name__
+
+
+def _ai_image_alt(ref: tuple[bytes, str], *, model: str
+                  ) -> tuple[dict | None, str, str]:
     """Alternativtext zu einem Bild — deutsch und englisch in einem Aufruf.
 
     Bewusst knapp gehalten: ein Alternativtext beschreibt, was zu sehen ist, und
@@ -8788,57 +8956,26 @@ def _gemini_image_alt(ref: tuple[bytes, str], *, model: str
            "ein Satz ohne Punkt am Ende. Keine Einleitung wie 'Bild von' oder 'Foto zeigt', "
            "keine Vermutungen über Namen, Orte oder Marken, keine Deutung der Stimmung. "
            "Steht Text im Bild und trägt er die Aussage, gib ihn wieder.")
-    schema = genai_types.Schema(
-        type=genai_types.Type.OBJECT,
-        properties={'de': genai_types.Schema(type=genai_types.Type.STRING),
-                    'en': genai_types.Schema(type=genai_types.Type.STRING)},
-        required=['de', 'en'],
-    )
-    try:
-        client = _gemini_client()
-        resp = client.models.generate_content(
-            model=model,
-            contents=[genai_types.Part.from_bytes(data=ref[0], mime_type=ref[1]),
-                      'Schreibe den Alternativtext auf Deutsch (de) und auf Englisch (en).'],
-            config=genai_types.GenerateContentConfig(
-                system_instruction=sys,
-                response_mime_type='application/json',
-                response_schema=schema,
-                http_options=genai_types.HttpOptions(timeout=GEMINI_TEXT_TIMEOUT_MS),
-            ),
-        )
-        _ai_usage_record(model, resp)
-        cands = resp.candidates or []
-        finish = cands[0].finish_reason if cands else None
-        reason = getattr(finish, 'name', None) or (str(finish) if finish else '')
-        if finish in _GEMINI_TEXT_REFUSALS:
-            log.info("Gemini hat den Alternativtext abgelehnt: %s", finish)
-            return None, 'refused', reason
-        data = json.loads(resp.text or '')
-        if not isinstance(data, dict):
-            return None, 'empty', reason
-    except genai_errors.APIError as e:
-        code = getattr(e, 'code', None)
-        log.warning("Alternativtext fehlgeschlagen (%s): Status %s", model, code or type(e).__name__)
-        return (None, ('model_missing' if code == 404 else 'failed'),
-                f'HTTP {code}' if code else '')
-    except Exception as e:
-        log.error("Alternativtext (%s) unerwartet fehlgeschlagen: %s", model, type(e).__name__)
-        return None, 'failed', type(e).__name__
+    data, code, detail = _ai_call(
+        model=model, system=sys, image=ref, log_ctx='Alternativtext',
+        prompt='Schreibe den Alternativtext auf Deutsch (de) und auf Englisch (en).',
+        schema=_json_obj({'de': _STR, 'en': _STR}))
+    if code:
+        return None, code, detail
     out = {lg: _clean_str(data.get(lg), UPLOAD_ALT_MAX) for lg in ('de', 'en')}
     if not (out['de'] or out['en']):
-        return None, 'empty', reason
+        return None, 'empty', ''
     return out, '', ''
 
 
 _AI_SEO_LANG_DE = {'de': 'Deutsch', 'en': 'Englisch'}
 
 
-def _gemini_seo_desc(*, text: str, title: str, lang: str, model: str
-                     ) -> tuple[str | None, str, str]:
+def _ai_seo_desc(*, text: str, title: str, lang: str, model: str
+                 ) -> tuple[str | None, str, str]:
     """Eine SEO-Beschreibung aus dem fertigen Beitragstext.
 
-    Bewusst ein eigener Aufruf statt `_gemini_generate_text(kind='seo')`: dort
+    Bewusst ein eigener Aufruf statt `_ai_generate_text(kind='seo')`: dort
     entsteht ein Text aus einem Thema, hier fasst das Modell einen vorhandenen
     zusammen. Und es geht immer nur eine Sprache — die Vorschau fragt für die
     Sprache, die dort gerade gewählt ist.
@@ -8861,48 +8998,14 @@ def _gemini_seo_desc(*, text: str, title: str, lang: str, model: str
     if title:
         parts.append("Titel der Seite:\n" + title)
     parts.append("Text der Seite (Markdown):\n" + text)
-    schema = genai_types.Schema(
-        type=genai_types.Type.OBJECT,
-        properties={'desc': genai_types.Schema(type=genai_types.Type.STRING)},
-        required=['desc'],
-    )
-    try:
-        client = _gemini_client()
-        resp = client.models.generate_content(
-            model=model, contents=['\n\n'.join(parts)],
-            config=genai_types.GenerateContentConfig(
-                system_instruction=sys,
-                response_mime_type='application/json',
-                response_schema=schema,
-                http_options=genai_types.HttpOptions(timeout=GEMINI_TEXT_TIMEOUT_MS),
-            ),
-        )
-        _ai_usage_record(model, resp)
-        cands = resp.candidates or []
-        finish = cands[0].finish_reason if cands else None
-        reason = getattr(finish, 'name', None) or (str(finish) if finish else '')
-        if finish in _GEMINI_TEXT_REFUSALS:
-            log.info("Gemini hat die SEO-Beschreibung abgelehnt: %s", finish)
-            return None, 'refused', reason
-        data = json.loads(resp.text or '')
-        if not isinstance(data, dict):
-            return None, 'empty', reason
-    except genai_errors.APIError as e:
-        # Nur der Statuscode: die SDK-Meldung kann die Anfrage-URL samt Key enthalten
-        code = getattr(e, 'code', None)
-        log.warning("SEO-Beschreibung fehlgeschlagen (%s): Status %s",
-                    model, code or type(e).__name__)
-        return (None, ('model_missing' if code == 404 else 'failed'),
-                f'HTTP {code}' if code else '')
-    except (ValueError, TypeError) as e:
-        log.warning("SEO-Antwort (%s) war kein gültiges JSON: %s", model, type(e).__name__)
-        return None, 'empty', type(e).__name__
-    except Exception as e:
-        log.error("SEO-Beschreibung (%s) unerwartet fehlgeschlagen: %s", model, type(e).__name__)
-        return None, 'failed', type(e).__name__
+    data, code, detail = _ai_call(
+        model=model, system=sys, prompt='\n\n'.join(parts), log_ctx='SEO-Beschreibung',
+        schema=_json_obj({'desc': _STR}))
+    if code:
+        return None, code, detail
     out = _clean_str(data.get('desc'), 300)
     if not out:
-        return None, 'empty', reason
+        return None, 'empty', ''
     return out, '', ''
 
 
@@ -8912,29 +9015,15 @@ def _ai_text_schema(langs: list[str]):
     Ohne Schema liefert das Modell gern Fließtext mit Vorrede; damit bekommt das
     Frontend verlässlich Titel, SEO-Text, Fließtext und Schlagwörter getrennt.
     """
-    one = genai_types.Schema(
-        type=genai_types.Type.OBJECT,
-        properties={
-            'title': genai_types.Schema(type=genai_types.Type.STRING),
-            'meta':  genai_types.Schema(type=genai_types.Type.STRING),
-            'text':  genai_types.Schema(type=genai_types.Type.STRING),
-            'tags':  genai_types.Schema(type=genai_types.Type.ARRAY,
-                                        items=genai_types.Schema(type=genai_types.Type.STRING)),
-        },
-        required=['title', 'meta', 'text', 'tags'],
-    )
-    return genai_types.Schema(
-        type=genai_types.Type.OBJECT,
-        properties={lg: one for lg in langs},
-        required=list(langs),
-    )
+    one = _json_obj({'title': _STR, 'meta': _STR, 'text': _STR, 'tags': _STR_LIST})
+    return _json_obj({lg: one for lg in langs})
 
 
-def _gemini_generate_text(*, topic: str, kind: str, tone: str, length: str,
-                          langs: list[str], mode: str, model: str,
-                          action: str = '', note: str = '',
-                          source: dict | None = None
-                          ) -> tuple[dict | None, str, str]:
+def _ai_generate_text(*, topic: str, kind: str, tone: str, length: str,
+                      langs: list[str], mode: str, model: str,
+                      action: str = '', note: str = '',
+                      source: dict | None = None
+                      ) -> tuple[dict | None, str, str]:
     """Erzeugt Titel, SEO-Beschreibung, Fließtext und Schlagwörter je Sprache.
 
     Mit `action` (und dem vorhandenen Text in `source`) wird stattdessen
@@ -8942,7 +9031,7 @@ def _gemini_generate_text(*, topic: str, kind: str, tone: str, length: str,
     behandeln kann.
 
     Zurück: (Ergebnis, Fehlercode, Erläuterung) — dieselben Codes wie bei den
-    Bildern. Die Erläuterung ist Googles Abbruchgrund im Klartext; ohne sie
+    Bildern. Die Erläuterung ist der Abbruchgrund des Anbieters im Klartext; ohne sie
     steht im Admin nur „fehlgeschlagen" und niemand weiß, woran es lag.
     """
     words = AI_TEXT_LENGTHS.get(length, 400)
@@ -8972,43 +9061,10 @@ def _gemini_generate_text(*, topic: str, kind: str, tone: str, length: str,
             f"Zielumfang: rund {words} Wörter je Sprache.",
             _ai_lang_line(langs, mode),
         ]
-    try:
-        client = _gemini_client()
-        resp = client.models.generate_content(
-            model=model, contents=['\n\n'.join(parts)],
-            config=genai_types.GenerateContentConfig(
-                system_instruction=sys,
-                response_mime_type='application/json',
-                response_schema=_ai_text_schema(langs),
-                http_options=genai_types.HttpOptions(timeout=GEMINI_TEXT_TIMEOUT_MS),
-            ),
-        )
-        _ai_usage_record(model, resp)
-        cands = resp.candidates or []
-        finish = cands[0].finish_reason if cands else None
-        reason = getattr(finish, 'name', None) or (str(finish) if finish else '')
-        if finish in _GEMINI_TEXT_REFUSALS:
-            log.info("Gemini hat die Textanfrage abgelehnt: %s", finish)
-            return None, 'refused', reason
-        data = json.loads(resp.text or '')
-        if not isinstance(data, dict):
-            log.warning("Gemini-Textantwort (%s) ohne verwertbaren Inhalt — finish_reason=%s",
-                        model, reason or '?')
-            return None, 'empty', reason
-    except genai_errors.APIError as e:
-        # Nur der Statuscode: die SDK-Meldung kann die Anfrage-URL samt Key enthalten
-        code = getattr(e, 'code', None)
-        log.warning("Gemini-Textanfrage fehlgeschlagen (%s): Status %s",
-                    model, code or type(e).__name__)
-        return (None, ('model_missing' if code == 404 else 'failed'),
-                f'HTTP {code}' if code else '')
-    except (ValueError, TypeError) as e:
-        log.warning("Gemini-Textantwort (%s) war kein gültiges JSON: %s", model, type(e).__name__)
-        return None, 'empty', type(e).__name__
-    except Exception as e:
-        log.error("Gemini-Textanfrage (%s) unerwartet fehlgeschlagen: %s: %s",
-                  model, type(e).__name__, e)
-        return None, 'failed', type(e).__name__
+    data, code, detail = _ai_call(model=model, system=sys, prompt='\n\n'.join(parts),
+                                  schema=_ai_text_schema(langs), log_ctx='KI-Text')
+    if code:
+        return None, code, detail
     out = {}
     for lg in langs:
         d = data.get(lg) if isinstance(data.get(lg), dict) else {}
@@ -9020,7 +9076,7 @@ def _gemini_generate_text(*, topic: str, kind: str, tone: str, length: str,
             'tags':  [_clean_str(t, 40) for t in tags[:8] if _clean_str(t, 40)],
         }
     if not any(v['title'] or v['text'] for v in out.values()):
-        return None, 'empty', reason
+        return None, 'empty', ''
     return out, '', ''
 
 
@@ -9029,7 +9085,7 @@ def api_ai_text():
     err = _api_auth()
     if err:
         return err
-    if not gemini_text_enabled():
+    if not ai_text_enabled():
         return jsonify({'error': 'no_api_key'}), 400
     raw = request.get_json(silent=True) or {}
     topic = _clean_str(raw.get('topic'), AI_TEXT_TOPIC_MAX)
@@ -9049,7 +9105,7 @@ def api_ai_text():
     langs = [lg for lg in ('de', 'en') if isinstance(wanted, list) and lg in wanted]
     if not langs:
         langs = ['de']
-    model = _ai_model_or(raw.get('model'), _gemini_text_model())
+    model = _ai_model_or(raw.get('model'), _ai_text_model())
     source = {}
     if action:
         raw_src = raw.get('source') if isinstance(raw.get('source'), dict) else {}
@@ -9059,10 +9115,10 @@ def api_ai_text():
             return jsonify({'error': 'invalid'}), 400
     if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
         return jsonify({'error': 'rate_limited'}), 429
-    data, code, detail = _gemini_generate_text(topic=topic, kind=kind, tone=tone,
-                                               length=length, langs=langs, mode=mode,
-                                               model=model, action=action, note=note,
-                                               source=source)
+    data, code, detail = _ai_generate_text(topic=topic, kind=kind, tone=tone,
+                                           length=length, langs=langs, mode=mode,
+                                           model=model, action=action, note=note,
+                                           source=source)
     if code:
         return jsonify({'error': _AI_ERRORS.get(code, 'ai_failed'),
                         'detail': detail, 'model': model}), 502
@@ -9077,7 +9133,7 @@ def api_ai_seo():
     err = _api_auth()
     if err:
         return err
-    if not gemini_text_enabled():
+    if not ai_text_enabled():
         return jsonify({'error': 'no_api_key'}), 400
     raw = request.get_json(silent=True) or {}
     lang = 'en' if raw.get('lang') == 'en' else 'de'
@@ -9099,10 +9155,10 @@ def api_ai_seo():
     # nur, wenn es sonst nichts gibt — dann bleibt es eine Umschreibung.
     if len(text) < 40 and len(title) < 3:
         return jsonify({'error': 'invalid'}), 400
-    model = _ai_model_or(raw.get('model'), _gemini_text_model())
+    model = _ai_model_or(raw.get('model'), _ai_text_model())
     if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
         return jsonify({'error': 'rate_limited'}), 429
-    desc, code, detail = _gemini_seo_desc(text=text, title=title, lang=lang, model=model)
+    desc, code, detail = _ai_seo_desc(text=text, title=title, lang=lang, model=model)
     if code:
         return jsonify({'error': _AI_ERRORS.get(code, 'ai_failed'),
                         'detail': detail, 'model': model}), 502
@@ -9674,63 +9730,13 @@ def api_travel_day(tid: str, did: str):
 def _travel_article_schema(langs: list[str], photos: int):
     """Antwortformat: je Sprache Titel, Anriss und Text, dazu Schlagwörter und
     eine Bildunterschrift je Fotohinweis."""
-    per_lang = genai_types.Schema(
-        type=genai_types.Type.OBJECT,
-        properties={
-            'title':  genai_types.Schema(type=genai_types.Type.STRING),
-            'teaser': genai_types.Schema(type=genai_types.Type.STRING),
-            'body':   genai_types.Schema(type=genai_types.Type.STRING),
-        },
-        required=['title', 'teaser', 'body'],
-    )
+    per_lang = _json_obj({'title': _STR, 'teaser': _STR, 'body': _STR})
     props = {lg: per_lang for lg in langs}
-    props['tags'] = genai_types.Schema(
-        type=genai_types.Type.ARRAY,
-        items=genai_types.Schema(type=genai_types.Type.STRING))
+    props['tags'] = _STR_LIST
     if photos:
-        props['captions'] = genai_types.Schema(
-            type=genai_types.Type.ARRAY,
-            items=genai_types.Schema(
-                type=genai_types.Type.OBJECT,
-                properties={lg: genai_types.Schema(type=genai_types.Type.STRING)
-                            for lg in langs},
-                required=list(langs)))
-    return genai_types.Schema(type=genai_types.Type.OBJECT, properties=props,
-                              required=list(langs) + ['tags'])
-
-
-# ── Wetter aus Home Assistant ─────────────────────────────────────────────────
-#
-# Das Wetter von Hand einzutippen ist unterwegs die lästigste Stelle des
-# Formulars — und das Add-on läuft in Home Assistant, das den Wert kennt. Es
-# gilt aber eine Einschränkung, die nicht wegzudiskutieren ist: eine
-# Wetter-Entität misst dort, wo sie eingerichtet wurde, meist also zu Hause.
-# Für eine Reise nach Kreta muss in HA eine Entität für das Reiseziel
-# angelegt werden. Deshalb wird die Entität je Reise gewählt und nichts
-# automatisch geraten.
-#
-# Ohne Supervisor-Token (MyPage unter Docker, ohne HA) gibt es diese Funktion
-# nicht: dann fehlen die Knöpfe in der Oberfläche ganz, statt eine Meldung
-# anzubieten, aus der niemand einen Ausweg hat.
-
-_HA_STATES = 'http://supervisor/core/api/states'
-_HA_HISTORY = 'http://supervisor/core/api/history/period'
-_HA_ENTITY_RE = re.compile(r'^weather\.[a-z0-9_]{1,64}$')
-
-# Home Assistant kennt mehr Zustände als das Formular Auswahlpunkte hat. Was
-# sich nicht sinnvoll zuordnen lässt, bleibt bewusst leer — ein falsch geratenes
-# Wetter wäre schlimmer als ein leeres Feld, das nachfragt.
-_HA_CONDITIONS = {
-    'sunny': 'sonnig', 'clear-night': 'sonnig',
-    'partlycloudy': 'leicht bewölkt',
-    'cloudy': 'bewölkt',
-    'fog': 'neblig',
-    'rainy': 'regnerisch', 'pouring': 'regnerisch', 'snowy-rainy': 'regnerisch',
-    'snowy': 'Schneefall',
-    'hail': 'stürmisch', 'lightning': 'stürmisch', 'lightning-rainy': 'stürmisch',
-    'windy': 'stürmisch', 'windy-variant': 'stürmisch',
-    'exceptional': 'wechselhaft',
-}
+        props['captions'] = {'type': 'array',
+                             'items': _json_obj({lg: _STR for lg in langs})}
+    return _json_obj(props, list(langs) + ['tags'])
 
 
 def _ha_wind_label(speed, unit: str) -> str:
@@ -9871,35 +9877,14 @@ def _travel_article_call(*, prompt: str, system: str, langs: list[str],
     """Ein Reisebericht-Lauf. Erzeugen und Überarbeiten unterscheiden sich nur in
     Prompt und Systemanweisung — der Rest bis hin zur Fehlerbehandlung ist gleich,
     und zweimal derselbe Block wäre zweimal zu pflegen."""
-    try:
-        client = _gemini_client()
-        resp = client.models.generate_content(
-            model=model, contents=[prompt],
-            config=genai_types.GenerateContentConfig(
-                system_instruction=system,
-                response_mime_type='application/json',
-                response_schema=_travel_article_schema(langs, photos),
-                http_options=genai_types.HttpOptions(timeout=GEMINI_TEXT_TIMEOUT_MS),
-            ),
-        )
-        _ai_usage_record(model, resp)
-        cands = resp.candidates or []
-        finish = cands[0].finish_reason if cands else None
-        reason = getattr(finish, 'name', None) or (str(finish) if finish else '')
-        if finish in _GEMINI_TEXT_REFUSALS:
-            return None, {'error': 'ai_refused', 'detail': reason}, 502
-        raw = json.loads(resp.text or '')
-        if not isinstance(raw, dict):
-            return None, {'error': 'ai_empty', 'detail': reason}, 502
-    except genai_errors.APIError as e:
-        code = getattr(e, 'code', None)
-        log.warning("Reisebericht fehlgeschlagen (%s): Status %s", model, code)
-        return None, {'error': 'ai_model_missing' if code == 404 else 'ai_failed',
-                      'detail': f'HTTP {code}' if code else '', 'model': model}, 502
-    except Exception as e:
-        log.error("Reisebericht (%s) unerwartet fehlgeschlagen: %s: %s",
-                  model, type(e).__name__, e)
-        return None, {'error': 'ai_failed', 'detail': type(e).__name__, 'model': model}, 502
+    raw, code, detail = _ai_call(model=model, system=system, prompt=prompt,
+                                 schema=_travel_article_schema(langs, photos),
+                                 log_ctx='Reisebericht')
+    if code:
+        out = {'error': _AI_ERRORS.get(code, 'ai_failed'), 'detail': detail}
+        if code in ('model_missing', 'failed'):
+            out['model'] = model
+        return None, out, 502
     return tb.normalize_article(raw), {}, 200
 
 
@@ -9908,7 +9893,7 @@ def api_travel_generate(tid: str, did: str):
     err = _api_auth()
     if err:
         return err
-    if not gemini_text_enabled():
+    if not ai_text_enabled():
         return jsonify({'error': 'no_api_key'}), 400
     data = load_travel()
     trip = _trip(data, tid)
@@ -9924,7 +9909,7 @@ def api_travel_generate(tid: str, did: str):
     photo_notes = [p for p in (day.get('photos') or []) if p.get('photo_note')]
     if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
         return jsonify({'error': 'rate_limited'}), 429
-    model = _gemini_text_model()
+    model = _ai_text_model()
     article, err, status = _travel_article_call(
         prompt=prompt, system=tb.SYSTEM_PROMPT + _ai_address_note(), langs=langs,
         photos=len(photo_notes), model=model)
@@ -9946,7 +9931,7 @@ def api_travel_revise(tid: str, did: str):
     err = _api_auth()
     if err:
         return err
-    if not gemini_text_enabled():
+    if not ai_text_enabled():
         return jsonify({'error': 'no_api_key'}), 400
     raw = request.get_json(silent=True) or {}
     action = raw.get('action') if raw.get('action') in tb.REVISE_ACTIONS else ''
@@ -9976,7 +9961,7 @@ def api_travel_revise(tid: str, did: str):
         trip, article, langs, action, note,
         data_block=tb.build_prompt(trip, day, include_style=False),
         photo_notes=[p['photo_note'] for p in photo_notes])
-    model = _gemini_text_model()
+    model = _ai_text_model()
     fresh, err, status = _travel_article_call(
         prompt=prompt, system=tb.REVISE_SYSTEM_PROMPT + _ai_address_note(), langs=langs,
         photos=len(photo_notes), model=model)
@@ -10048,52 +10033,21 @@ def api_travel_geocode():
 # gar keiner.
 
 def _travel_recap_schema(langs: list[str]):
-    per_lang = genai_types.Schema(
-        type=genai_types.Type.OBJECT,
-        properties={'title':  genai_types.Schema(type=genai_types.Type.STRING),
-                    'teaser': genai_types.Schema(type=genai_types.Type.STRING),
-                    'body':   genai_types.Schema(type=genai_types.Type.STRING)},
-        required=['title', 'teaser', 'body'])
-    props = {lg: per_lang for lg in langs}
-    props['tags'] = genai_types.Schema(
-        type=genai_types.Type.ARRAY,
-        items=genai_types.Schema(type=genai_types.Type.STRING))
-    return genai_types.Schema(type=genai_types.Type.OBJECT, properties=props,
-                              required=list(langs) + ['tags'])
+    props = {lg: _json_obj({'title': _STR, 'teaser': _STR, 'body': _STR}) for lg in langs}
+    props['tags'] = _STR_LIST
+    return _json_obj(props, list(langs) + ['tags'])
 
 
 def _travel_recap_call(*, prompt: str, system: str, langs: list[str], model: str
                        ) -> tuple[dict | None, dict, int]:
     """Wie `_travel_article_call`, nur mit dem Schema ohne Bildunterschriften."""
-    try:
-        client = _gemini_client()
-        resp = client.models.generate_content(
-            model=model, contents=[prompt],
-            config=genai_types.GenerateContentConfig(
-                system_instruction=system,
-                response_mime_type='application/json',
-                response_schema=_travel_recap_schema(langs),
-                http_options=genai_types.HttpOptions(timeout=GEMINI_TEXT_TIMEOUT_MS),
-            ),
-        )
-        _ai_usage_record(model, resp)
-        cands = resp.candidates or []
-        finish = cands[0].finish_reason if cands else None
-        reason = getattr(finish, 'name', None) or (str(finish) if finish else '')
-        if finish in _GEMINI_TEXT_REFUSALS:
-            return None, {'error': 'ai_refused', 'detail': reason}, 502
-        raw = json.loads(resp.text or '')
-        if not isinstance(raw, dict):
-            return None, {'error': 'ai_empty', 'detail': reason}, 502
-    except genai_errors.APIError as e:
-        code = getattr(e, 'code', None)
-        log.warning("Reise-Rückblick fehlgeschlagen (%s): Status %s", model, code)
-        return None, {'error': 'ai_model_missing' if code == 404 else 'ai_failed',
-                      'detail': f'HTTP {code}' if code else '', 'model': model}, 502
-    except Exception as e:
-        log.error("Reise-Rückblick (%s) unerwartet fehlgeschlagen: %s: %s",
-                  model, type(e).__name__, e)
-        return None, {'error': 'ai_failed', 'detail': type(e).__name__, 'model': model}, 502
+    raw, code, detail = _ai_call(model=model, system=system, prompt=prompt,
+                                 schema=_travel_recap_schema(langs), log_ctx='Reise-Rückblick')
+    if code:
+        out = {'error': _AI_ERRORS.get(code, 'ai_failed'), 'detail': detail}
+        if code in ('model_missing', 'failed'):
+            out['model'] = model
+        return None, out, 502
     return tb.normalize_recap(raw), {}, 200
 
 
@@ -10124,7 +10078,7 @@ def api_travel_recap(tid: str):
         trip['recap_published'] = bool(raw.get('recap_published'))
         return _saved(save_travel(data))
 
-    if not gemini_text_enabled():
+    if not ai_text_enabled():
         return jsonify({'error': 'no_api_key'}), 400
     days = _recap_days(trip)
     if not days:
@@ -10133,7 +10087,7 @@ def api_travel_recap(tid: str):
     if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
         return jsonify({'error': 'rate_limited'}), 429
     prompt = tb.build_recap_prompt(trip, days)
-    model = _gemini_text_model()
+    model = _ai_text_model()
     recap, err, status = _travel_recap_call(
         prompt=prompt, system=tb.RECAP_SYSTEM_PROMPT + _ai_address_note(),
         langs=langs, model=model)
@@ -10150,7 +10104,7 @@ def api_travel_recap_revise(tid: str):
     err = _api_auth()
     if err:
         return err
-    if not gemini_text_enabled():
+    if not ai_text_enabled():
         return jsonify({'error': 'no_api_key'}), 400
     raw = request.get_json(silent=True) or {}
     action = raw.get('action') if raw.get('action') in tb.REVISE_ACTIONS else ''
@@ -10174,7 +10128,7 @@ def api_travel_recap_revise(tid: str):
     prompt = tb.build_revise_prompt(
         trip, recap, langs, action, note, recap=True,
         data_block=tb.build_recap_prompt(trip, _recap_days(trip)))
-    model = _gemini_text_model()
+    model = _ai_text_model()
     fresh, err, status = _travel_recap_call(
         prompt=prompt, system=tb.RECAP_SYSTEM_PROMPT + _ai_address_note(),
         langs=langs, model=model)
@@ -10277,15 +10231,28 @@ def _ai_usage_record(model: str, resp, images: int = 0) -> None:
 
     # Denk-Tokens werden wie Ausgabe abgerechnet und gehören deshalb dazu
     tin, tout = _n('prompt_token_count'), _n('candidates_token_count') + _n('thoughts_token_count')
+    _ai_usage_add(model, tin, tout, images=images)
+
+
+def _ai_usage_add(model: str, tin: int, tout: int, *, images: int = 0,
+                  cost: float | None = None) -> None:
+    """Bucht Token-Zahlen auf den laufenden Monat.
+
+    `cost` kommt von LiteLLM (Header `x-litellm-response-cost`) und ist dort die
+    echte Zahl — für die Modelle hinter dem Proxy gibt es keine Preistabelle.
+    Eine Zeile mit `cost_usd` rechnet `_ai_usage_cost` deshalb nur damit ab.
+    """
     month = date.today().strftime('%Y-%m')
     with _ai_usage_lock:
         data = _ai_usage_load()
         row = data['months'].setdefault(month, {}).setdefault(
             model, {'calls': 0, 'in': 0, 'out': 0, 'images': 0})
         row['calls'] += 1
-        row['in'] += tin
-        row['out'] += tout
+        row['in'] += max(0, int(tin or 0))
+        row['out'] += max(0, int(tout or 0))
         row['images'] += images
+        if litellm_client.is_litellm_model(model):
+            row['cost_usd'] = round(float(row.get('cost_usd') or 0) + (cost or 0), 6)
         for old in sorted(data['months'])[:-AI_USAGE_KEEP_MONTHS]:
             del data['months'][old]
         try:
@@ -10295,7 +10262,11 @@ def _ai_usage_record(model: str, resp, images: int = 0) -> None:
 
 
 def _ai_usage_cost(row: dict, price: dict) -> float:
-    """Kosten einer Zeile. Preise sind je Million Tokens bzw. je Bild."""
+    """Kosten einer Zeile. Preise sind je Million Tokens bzw. je Bild.
+
+    LiteLLM-Zeilen bringen ihre Kosten selbst mit (`cost_usd`)."""
+    if 'cost_usd' in row:
+        return round(float(row.get('cost_usd') or 0), 4)
     return round((row.get('in', 0) / 1e6) * float(price.get('in') or 0)
                  + (row.get('out', 0) / 1e6) * float(price.get('out') or 0)
                  + row.get('images', 0) * float(price.get('image') or 0), 4)
@@ -10320,8 +10291,11 @@ def api_ai_usage():
         out[month] = rows
     # Auch die gerade eingestellten Modelle anbieten, damit ein Preis schon vor
     # der ersten Anfrage hinterlegt werden kann
-    known = sorted({m for mo in months.values() for m in mo}
-                   | {_gemini_image_model(), _gemini_text_model()} | set(prices))
+    # LiteLLM-Modelle fehlen in der Preisliste: ihre Kosten meldet der Proxy
+    # selbst, ein eingetragener Preis würde nie gerechnet.
+    known = sorted(m for m in ({m for mo in months.values() for m in mo}
+                               | {_gemini_image_model(), _ai_text_model()} | set(prices))
+                   if not litellm_client.is_litellm_model(m))
     return jsonify({'months': out, 'prices': prices, 'models': known,
                     'defaults': GEMINI_DEFAULT_PRICES,
                     'can_fetch': bool(_billing_key()),
@@ -10614,34 +10588,27 @@ def api_ai_prices():
     return jsonify({'ok': True})
 
 
-def _gemini_translate(text: str, src: str, dst: str) -> str:
-    """Übersetzt in einem Rutsch — Gemini kommt mit 20 000 Zeichen zurecht.
+def _ai_translate(text: str, src: str, dst: str) -> str:
+    """Übersetzt in einem Rutsch — die KI kommt mit 20 000 Zeichen zurecht.
 
     Das Zerlegen in 450-Zeichen-Häppchen wie bei MyMemory würde hier schaden:
     ohne den Zusammenhang übersetzt jedes Stück für sich, und Markdown-Blöcke
-    zerfielen mitten im Satz. Ausnahmen fliegen bewusst nach oben — der Aufrufer
-    fällt dann auf MyMemory zurück.
+    zerfielen mitten im Satz. Fehler fliegen bewusst als Ausnahme nach oben —
+    der Aufrufer fällt dann auf MyMemory zurück.
     """
     names = {'de': 'Deutsch', 'en': 'Englisch'}
-    model = _gemini_text_model()
-    client = _gemini_client()
-    resp = client.models.generate_content(
-        model=model, contents=[text],
-        config=genai_types.GenerateContentConfig(
-            system_instruction=(
-                f"Übersetze den Text von {names[src]} nach {names[dst]}. "
-                "Antworte ausschließlich mit der Übersetzung — keine Vorrede, keine "
-                "Anführungszeichen, keine Erklärung. Markdown, Links, Code-Blöcke, "
-                "Zeilenumbrüche und Emojis bleiben unverändert erhalten. "
-                "Eigennamen und Produktnamen werden nicht übersetzt."
-            ),
-            http_options=genai_types.HttpOptions(timeout=GEMINI_TEXT_TIMEOUT_MS),
-        ),
-    )
-    _ai_usage_record(model, resp)
-    out = (resp.text or '').strip()
-    if not out:
-        raise ValueError('empty translation')
+    model = _ai_text_model()
+    out, code, detail = _ai_call(
+        model=model, prompt=text, log_ctx='KI-Übersetzung',
+        system=(
+            f"Übersetze den Text von {names[src]} nach {names[dst]}. "
+            "Antworte ausschließlich mit der Übersetzung — keine Vorrede, keine "
+            "Anführungszeichen, keine Erklärung. Markdown, Links, Code-Blöcke, "
+            "Zeilenumbrüche und Emojis bleiben unverändert erhalten. "
+            "Eigennamen und Produktnamen werden nicht übersetzt."
+        ))
+    if code or not out:
+        raise RuntimeError(f'translation {code or "empty"} {detail}'.strip())
     return out
 
 
@@ -12544,16 +12511,16 @@ def api_ai_alt():
     err = _api_auth()
     if err:
         return err
-    if not gemini_text_enabled():
+    if not ai_text_enabled():
         return jsonify({'error': 'no_api_key'}), 400
     name = Path(_clean_str((request.get_json(silent=True) or {}).get('name'), 120)).name
     ref = _ai_ref_image('/uploads/' + name) if name else None
     if ref is None:
         return jsonify({'error': 'bad_ref'}), 400
-    model = _ai_model_or((request.get_json(silent=True) or {}).get('model'), _gemini_text_model())
+    model = _ai_model_or((request.get_json(silent=True) or {}).get('model'), _ai_text_model())
     if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
         return jsonify({'error': 'rate_limited'}), 429
-    data, code, detail = _gemini_image_alt(ref, model=model)
+    data, code, detail = _ai_image_alt(ref, model=model)
     if code:
         return jsonify({'error': _AI_ERRORS.get(code, 'ai_failed'),
                         'detail': detail, 'model': model}), 502

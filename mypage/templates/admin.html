@@ -1195,13 +1195,13 @@
             <label>{{ t.ai_text_model }}</label>
             <select id="ai-text-model"></select>
           </div>
-          <div>
+          <div id="ai-image-model-box">
             <label>{{ t.ai_image_model }}</label>
             <select id="ai-image-model"></select>
           </div>
         </div>
         <div class="row">
-          <div>
+          <div id="ai-ratio-box">
             <label>{{ t.ai_ratio }}</label>
             <select id="ai-ratio" onchange="aiRatioChanged('ai-ratio')"></select>
           </div>
@@ -2662,6 +2662,15 @@
               <option>16:9</option><option>3:2</option><option>4:3</option><option>1:1</option>
               <option>3:4</option><option>2:3</option><option>9:16</option><option>21:9</option>
             </select>
+          </div>
+        </div>
+        <p class="hint" style="margin-top:14px">{{ t.set_litellm_hint }}</p>
+        <div class="row">
+          <div><label>{{ t.set_litellm_url }}</label><input data-set="litellm_url" autocomplete="off" placeholder="http://litellm:4000"></div>
+          <div>
+            <label>{{ t.set_litellm_key }} <span class="hint" id="set-state-litellm_api_key"></span></label>
+            <input type="password" data-set="litellm_api_key" data-secret autocomplete="new-password">
+            <button class="btn secondary small" style="margin-top:6px" onclick="clearSecret('litellm_api_key')">{{ t.set_secret_clear }}</button>
           </div>
         </div>
       </div>
@@ -10625,6 +10634,11 @@
       });
       // Der KI-Teil des Logo-Panels hängt am Bildmodell, der Rest nicht
       if (!AI_STATUS.image) el('logo-ai-box').style.display = 'none';
+      // Nur LiteLLM eingerichtet: Bilder gehen weiter nur über Gemini, die
+      // Bild-Einstellungen hätten dann nichts zu steuern
+      ['ai-image-model-box', 'ai-ratio-box'].forEach(id => {
+        el(id).style.visibility = AI_STATUS.image ? '' : 'hidden';
+      });
       // Der Status kommt später als die Vorschauen — Knöpfe erst jetzt anhängen
       snipAiButtons();
       if (AI_STATUS.text) el('seo-ai-all').style.display = '';
@@ -10876,6 +10890,10 @@
     // Ein in den Add-on-Optionen eingetragenes Modell kann fehlen, wenn Google es
     // nicht (mehr) auflistet. Trotzdem anbieten, sonst überschreibt das Speichern
     // die Einstellung stillschweigend mit etwas anderem.
+    // Modelle aus dem eigenen LiteLLM-Proxy tragen intern das Präfix litellm/
+    function aiModelLabel(v) {
+      return v.startsWith('litellm/') ? 'LiteLLM · ' + v.slice(8) : v;
+    }
     function aiFillSelect(id, values, current) {
       const sel = el(id);
       const list = (values || []).slice();
@@ -10888,7 +10906,8 @@
         // Ein gespeichertes Modell, das Google nicht (mehr) listet, bleibt
         // waehlbar -- aber sichtbar als das, was es ist. Sonst sucht man den
         // 404 bei sich selbst.
-        o.textContent = (stale && v === current) ? v + ' — ' + T.ai_model_stale : v;
+        const label = aiModelLabel(v);
+        o.textContent = (stale && v === current) ? label + ' — ' + T.ai_model_stale : label;
         sel.appendChild(o);
       });
       if (current) sel.value = current;
@@ -10920,7 +10939,10 @@
       const txt = aiPriceFor(el('ai-text-model').value);
       const words = (AI_EST_WORDS[el('ai-txt-length').value] || 400)
                   * (el('ai-txt-langs').value === 'both' ? 2 : 1);
-      if (txt.in || txt.out) {
+      if (el('ai-text-model').value.startsWith('litellm/')) {
+        // Preise der Modelle hinter dem Proxy kennt nur LiteLLM selbst
+        el('ai-txt-est').textContent = T.ai_est_litellm;
+      } else if (txt.in || txt.out) {
         const outTok = words * AI_EST_TOKENS_PER_WORD;
         const inTok = AI_EST_PROMPT_TOKENS
                     + (el('ai-txt-topic').value.length + el('ai-instructions').value.length) / 4;
@@ -11030,7 +11052,7 @@
       rows.forEach(r => {
         ['calls', 'images', 'in', 'out', 'cost'].forEach(k => sum[k] += r[k] || 0);
         const tr = document.createElement('tr');
-        tr.append(aiCell(r.model), aiCell(r.calls.toLocaleString()),
+        tr.append(aiCell(aiModelLabel(r.model)), aiCell(r.calls.toLocaleString()),
                   aiCell(r.images.toLocaleString()), aiCell(r.in.toLocaleString()),
                   aiCell(r.out.toLocaleString()), aiCell(aiCost(r.cost)));
         tbody.appendChild(tr);

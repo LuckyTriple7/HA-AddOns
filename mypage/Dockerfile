@@ -26,6 +26,7 @@ RUN pip install --no-cache-dir -r requirements.txt && \
 
 COPY app.py .
 COPY settings.py .
+COPY litellm_client.py .
 COPY travelblog.py .
 COPY visitexplorer.py .
 COPY pdfimport.py .

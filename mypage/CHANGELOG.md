@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.12.0] - 2026-12-02
+- Neu: LiteLLM als zweiter KI-Anbieter für alle Textfunktionen (KI-Texte, SEO-Beschreibung, Alternativtexte, Reiseberichte und Rückblick, KI-Übersetzung). In den Einstellungen unter „KI“ LiteLLM-URL und virtuellen Key eintragen — die für den Key freigegebenen Modelle erscheinen dann als „LiteLLM · …“ in der Textmodell-Auswahl im Reiter KI. Funktioniert auch ganz ohne Gemini-Key; die Bilderzeugung bleibt bei Gemini
+- LiteLLM-Kosten kommen direkt vom Proxy (`x-litellm-response-cost`) und stehen im Verbrauch, ohne eigene Preistabelle
+- Modelle ohne Structured Output bekommen das Antwortformat im Prompt; lehnt ein Anbieter `response_format` ab, wird einmal so wiederholt
+
 ## [0.11.75.1] - 2026-11-30
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
 

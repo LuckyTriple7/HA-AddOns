@@ -93,12 +93,16 @@ FIELDS: dict = {
                             'gemini-3-pro-image', 'gemini-2.5-flash-image')),
     'gemini_image_ratio': ('choice', '16:9',
                            ('16:9', '3:2', '4:3', '1:1', '3:4', '2:3', '9:16', '21:9')),
+    # KI über einen eigenen LiteLLM-Proxy (nur Textfunktionen). URL + Key
+    # zusammen schalten die LiteLLM-Modelle in der Textmodell-Auswahl frei.
+    'litellm_url':        ('str',    '',    400),
+    'litellm_api_key':    ('str',    '',    400),
 }
 
 # Verschlüsselt gespeichert und nie an den Browser zurückgegeben.
 SECRET_KEYS = frozenset({
     'telegram_bot_token', 'smtp_password', 'github_token',
-    'smb_password', 'gemini_api_key', 'gemini_billing_key',
+    'smb_password', 'gemini_api_key', 'gemini_billing_key', 'litellm_api_key',
 })
 
 # SMB-Felder: greifen sofort, wenn der Mountpunkt schon existiert (Remount).
