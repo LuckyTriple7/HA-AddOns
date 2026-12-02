@@ -405,3 +405,33 @@ def test_provider_route_reports_litellm(app_mod):
     r = app_mod.app.test_client().post("/api/ai/provider", headers=ING,
                                        json={"provider": "litellm"})
     assert r.status_code == 200 and r.get_json()["active"] == "litellm"
+
+
+def test_openrouter_sonar_citations_become_links(app_mod, fake_http):
+    """Sonar über OpenRouter: Quellen als `annotations` ohne Textpositionen, in der
+    Reihenfolge der Nummern — `[2]` wird zum Link auf die zweite URL."""
+    _write_options(app_mod, litellm_url=URL, litellm_api_key="sk-l")
+    payload = _chat_payload("Juni bis September.[2][1] Nebensaison[7]")
+    payload["choices"][0]["message"]["annotations"] = [
+        {"type": "url_citation", "url_citation": {"start_index": 0, "end_index": 0,
+                                                  "title": "A", "url": "https://a.example/"}},
+        {"type": "url_citation", "url_citation": {"start_index": 0, "end_index": 0,
+                                                  "title": "B", "url": "https://b.example/"}},
+    ]
+    fake_http["state"]["post"] = [_Resp(200, payload)]
+    text, _u, err = app_mod._ai_request("sk-l", "litellm/sonar-pro", "P", max_tokens=50,
+                                        log_ctx="Test")
+    assert err is None
+    assert "[2](https://b.example/)" in text and "[1](https://a.example/)" in text
+    assert "[7]" in text and "[7](" not in text     # ohne passende Quelle unverändert
+
+
+def test_citations_not_linked_in_structured_output(app_mod, fake_http):
+    _write_options(app_mod, litellm_url=URL, litellm_api_key="sk-l")
+    payload = _chat_payload('{"tags": ["Strand [1]"]}')
+    payload["choices"][0]["message"]["annotations"] = [
+        {"type": "url_citation", "url_citation": {"url": "https://a.example/"}}]
+    fake_http["state"]["post"] = [_Resp(200, payload)]
+    text, _u, _e = app_mod._ai_request("sk-l", "litellm/sonar-pro", "P", max_tokens=50,
+                                       log_ctx="Test", output_schema={"type": "object"})
+    assert text == '{"tags": ["Strand [1]"]}'

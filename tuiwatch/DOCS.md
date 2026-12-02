@@ -393,8 +393,22 @@ Einstellungen wird er zum vierten Anbieter:
   bei TUIWatch trifft das nur Folgefragen im KI-Verlauf. Fremde
   LiteLLM-Installationen ignorieren beide Header.
 
+- **Quellen:** Liefert ein Modell seine Quellen als `url_citation` mit (z. B.
+  Perplexity Sonar über OpenRouter), werden Nummern wie `[3]` im Text zu Links auf
+  die jeweilige Quelle — wie beim direkten Perplexity-Zugang.
+
 Läuft TUIWatch im selben Docker-Netz wie LiteLLM, genügt als URL der
 Container-Name, z. B. `http://litellm:4000` (ohne `/v1`).
+
+**Perplexity Sonar über OpenRouter:** Ist OpenRouter in LiteLLM eingerichtet,
+lassen sich die Sonar-Modelle als gewöhnliche LiteLLM-Modelle anlegen (Provider
+OpenRouter, Custom Model Name z. B. `perplexity/sonar-pro`, API Key
+`os.environ/OPENROUTER_API_KEY`). Die Kosten berechnet dann LiteLLM selbst aus
+OpenRouters Abrechnung, inklusive Suchgebühr; sie zählen aufs Budget des Keys.
+Unterschied zum Pass-Through unten: Das sind die Sonar-Modelle, nicht die Stufen
+der Agent API, und ein festes Antwortformat (JSON-Schema) kann bei OpenRouter nur
+`perplexity/sonar-pro-search` — für Auto-Tags, Buchungsscore, Region-Ausblick und
+Reise-PDF-Import also dieses Modell oder ein anderes wählen.
 
 #### Perplexity über LiteLLM
 

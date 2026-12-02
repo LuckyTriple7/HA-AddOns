@@ -243,9 +243,27 @@ def _reported_cost(resp) -> float | None:
     return cost
 
 
+def _citation_urls(message: dict) -> list:
+    """Quellen-URLs aus `message.annotations` (`url_citation`), in Lieferreihenfolge.
+
+    So liefern sie u. a. die Perplexity-Sonar-Modelle über OpenRouter: ohne
+    Textpositionen (`start_index`/`end_index` sind 0), aber in der Reihenfolge der
+    Nummern im Text — `[1]` ist die erste URL. Wie bei der Agent API zählt die
+    Position, eine falsche Zuordnung wäre schlimmer als gar keine; doppelte URLs
+    bleiben deshalb stehen, statt die Nummerierung zu verschieben."""
+    urls = []
+    for a in message.get('annotations') or []:
+        if not isinstance(a, dict) or a.get('type') != 'url_citation':
+            continue
+        c = a.get('url_citation') if isinstance(a.get('url_citation'), dict) else a
+        url = c.get('url') if isinstance(c, dict) else None
+        urls.append(url if isinstance(url, str) and url.startswith(('http://', 'https://')) else None)
+    return urls
+
+
 def chat(cfg: dict, model: str, messages: list[dict], *, max_tokens: int, log_ctx: str,
          use_web_search: bool = True, output_schema: dict | None = None,
-         max_searches: int = 12):
+         max_searches: int = 12, linkify=None):
     """Ein Aufruf an `/v1/chat/completions`. Rückgabe wie alle `_ai_request_*`:
     `(text, usage, error_code)`.
 
@@ -257,6 +275,9 @@ def chat(cfg: dict, model: str, messages: list[dict], *, max_tokens: int, log_ct
     - Der Antwort-Cache von LiteLLM wird übergangen (`no-cache`/`no-store`):
       „Neu prüfen“ und Wiederholen sollen wirklich neu fragen, nicht eine
       gespeicherte Antwort zurückbekommen.
+    - Quellen-Nummern wie `[3]` werden über `linkify(text, urls)` anklickbar,
+      wenn die Antwort Quellen mitbringt (nur bei Fließtext — in einem
+      JSON-String könnte ein eingesetzter Link die Struktur zerlegen).
     - Kosten liefert LiteLLM im Header `x-litellm-response-cost` — die echte
       Zahl inkl. Websuche, ohne eigene Preistabelle für fremde Modelle."""
     name = strip_prefix(model)
@@ -324,6 +345,10 @@ def chat(cfg: dict, model: str, messages: list[dict], *, max_tokens: int, log_ct
     if not text:
         log.warning("KI-Antwort (%s) leer: finish_reason=%s", log_ctx, finish)
         return None, None, 'empty'
+    if linkify is not None and output_schema is None:
+        urls = _citation_urls(message)
+        if urls:
+            text = linkify(text, urls)
     u = data.get('usage') if isinstance(data.get('usage'), dict) else {}
     details = u.get('prompt_tokens_details') if isinstance(u.get('prompt_tokens_details'), dict) else {}
     server_tools = u.get('server_tool_use') if isinstance(u.get('server_tool_use'), dict) else {}

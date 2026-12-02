@@ -266,7 +266,9 @@ def _ai_request_litellm_messages(api_key: str, model: str, messages: list[dict],
         max_searches = 12
     return litellm_client.chat(cfg, model, messages, max_tokens=max_tokens, log_ctx=log_ctx,
                                use_web_search=use_web_search, output_schema=output_schema,
-                               max_searches=max_searches)
+                               max_searches=max_searches,
+                               linkify=lambda text, urls: _perplexity_linkify_citations(
+                                   text, urls, log_ctx=log_ctx))
 
 
 def _perplexity_target(api_key: str) -> tuple[str, dict]:

@@ -5,6 +5,7 @@
 - Neu: LiteLLM als vierter KI-Anbieter. Mit LiteLLM-URL und virtuellem Key holt sich TUIWatch die freigegebenen Chat-Modelle (`/v1/model/info`) und bietet sie im Anbieter-Umschalter an; Websuche über `web_search_options`, echte Kosten aus `x-litellm-response-cost`, Antwort-Cache von LiteLLM je Anfrage umgangen
 - Neu: Modell je Funktion — eigenes Modell für KI-Fazit, Vergleich, TripPilot, Portfolio-Frage, Reiseführer & Klima, Preis-Analysen, Auto-Tags, Wochenüberblick und Reisen, quer über alle Anbieter (z. B. TripPilot mit pplx-high, Auto-Tags mit einem LiteLLM-Modell)
 - Neu: Perplexity optional über LiteLLM leiten (Pass-Through `/perplexity`); Stufen, Hintergrund-Recherche, Quellen und echte Kosten bleiben unverändert
+- Quellen-Nummern in LiteLLM-Antworten werden anklickbar, wenn das Modell Quellen als `url_citation` mitliefert (z. B. Perplexity Sonar über OpenRouter)
 - LiteLLM-Anfragen schicken `x-caveman-style: off` und, abschaltbar (Standard an), `x-headroom-bypass: true`
 
 ## [0.120.13.2] - 2026-11-30
