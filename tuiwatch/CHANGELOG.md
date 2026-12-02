@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.121.5] - 2026-12-02
+
+- Neu: Suchabo ohne Schwellenpreis = Verfügbarkeits-Alarm — meldet einmal „Jetzt buchbar: N Hotels ab X €“, sobald eine bisher leere Suche Treffer liefert (z. B. wenn TUI einen Zeitraum freischaltet), danach nur neu hinzugekommene Hotels
+- Neu: Prüfintervall je Suchabo (stündlich, alle 6 Std., 2× täglich, täglich oder wie das allgemeine Prüfintervall)
+- Wechsel zwischen Schwellenpreis und Verfügbarkeit bzw. eine geänderte Schwelle setzen das Meldegedächtnis zurück; Backup/Restore übernehmen das Intervall
+
 ## [0.121.4] - 2026-12-02
 
 - Log: Jeder KI-Aufruf schreibt jetzt eine Start- und eine Ergebniszeile (Funktion, Anbieter, Modell, Websuche/JSON-Schema, Dauer, Tokens, Kosten bzw. Fehlercode); Hintergrund-Aufträge melden Start, Ende mit Dauer und bei Fehlern den Grund; Abfragen unbekannter Aufträge (z. B. nach einem Neustart) und Treffer aus dem KI-Fazit-Zwischenspeicher stehen ebenfalls im Log. Prompt- und Antworttexte kommen nicht ins Log

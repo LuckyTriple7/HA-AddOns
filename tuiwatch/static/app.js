@@ -3841,12 +3841,20 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       row.classList.toggle('active', !!fav.watch);
       $('#watch-on').checked = !!fav.watch;
       $('#watch-max').value = fav.max_price!=null?Math.round(fav.max_price):'';
+      $('#watch-hours').value = fav.check_hours ? String(fav.check_hours) : '';
       const hits = fav.hits||[];
+      const avail = !fav.max_price;   // ohne Schwelle: Verfügbarkeits-Alarm
       let info = '';
       if(fav.watch){
-        info = hits.length
-          ? `<a href="#" onclick="showWatchHits(${fav.id});return false">${hits.length} Hotel(s) ≤ ${eur(fav.max_price)} — anzeigen</a>`
-          : 'aktuell kein Hotel unter der Schwelle';
+        if(avail){
+          info = hits.length
+            ? `<a href="#" onclick="showWatchHits(${fav.id});return false">${hits.length} Hotel(s) buchbar — anzeigen</a>`
+            : 'noch keine Angebote — Meldung, sobald welche da sind';
+        } else {
+          info = hits.length
+            ? `<a href="#" onclick="showWatchHits(${fav.id});return false">${hits.length} Hotel(s) ≤ ${eur(fav.max_price)} — anzeigen</a>`
+            : 'aktuell kein Hotel unter der Schwelle';
+        }
         if(fav.last_checked) info += ' · geprüft '+ago(fav.last_checked);
       }
       $('#watch-info').innerHTML = info;
@@ -3856,15 +3864,17 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       if(!id){ toast('Bitte eine gespeicherte Suche wählen'); return; }
       const on = $('#watch-on').checked;
       const mx = parseFloat($('#watch-max').value)||0;
-      if(on && !(mx>0)){ toast('Bitte einen Schwellenpreis angeben'); return; }
+      const hours = parseInt($('#watch-hours').value)||null;
       let ok=false;
       try {
         const r = await fetch(api('/api/searches/'+id), {method:'PATCH', headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({watch:on, max_price:mx||null})});
+          body: JSON.stringify({watch:on, max_price:mx||null, check_hours:hours})});
         ok = r.ok;
       } catch(e){}
       if(!ok){ toast('Speichern fehlgeschlagen'); return; }
-      toast(on?'Suchabo aktiv — erster Lauf startet':'Suchabo deaktiviert');
+      toast(!on ? 'Suchabo deaktiviert'
+        : (mx>0 ? 'Suchabo aktiv — erster Lauf startet'
+                : 'Verfügbarkeits-Alarm aktiv — Meldung, sobald es Angebote gibt'));
       await renderFavs(); $('#srch-favsel').value=id; favBtnState();
       if(on) watchCheckNow(true);
     }
@@ -3874,10 +3884,13 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       let r, d;
       try { r = await fetch(api('/api/searches/'+id+'/check'), {method:'POST'}); d = await r.json().catch(()=>({})); }
       catch(e){ toast('Prüfen fehlgeschlagen'); return; }
-      if(r.status===400){ toast('Suchabo zuerst aktivieren (Beobachten + Schwellenpreis)'); return; }
+      if(r.status===400){ toast('Suchabo zuerst aktivieren (Beobachten anhaken, Übernehmen)'); return; }
       if(r.status===429){ toast('Bitte kurz warten ('+(d.retry_after||30)+'s) — gerade erst geprüft'); return; }
       if(!r.ok){ toast('Prüfen fehlgeschlagen — Suche nicht ausführbar'); return; }
-      toast((d.hits||[]).length+' Hotel(s) unter der Schwelle'+(d.new?(' ('+d.new+' neu gemeldet)'):''));
+      const favNow = srchFavs.find(x=>String(x.id)===String(id));
+      const availMode = favNow && !favNow.max_price;
+      toast((d.hits||[]).length+(availMode ? ' Hotel(s) buchbar' : ' Hotel(s) unter der Schwelle')
+            +(d.new?(' ('+d.new+' neu gemeldet)'):''));
       await renderFavs(); $('#srch-favsel').value=id; favBtnState();
       if((d.hits||[]).length) showWatchHits(parseInt(id));
     }

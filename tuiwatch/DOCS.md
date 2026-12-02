@@ -125,15 +125,26 @@ Im Einstellungen-Dialog ganz unten. Der Export verpackt `settings.key` mit einer
   **geräteübergreifend** verfügbar (gleiche Liste auf Handy, Tablet, PC).
 - **🔔 Suchabo (Sammel-Alarm):** Jede gespeicherte Suche lässt sich **beobachten** — ist
   eine Suche im Dropdown gewählt, erscheint die Abo-Zeile: **„Beobachten"** anhaken,
-  **Schwellenpreis** (pro Person) setzen, **Übernehmen**. TUIWatch führt die Suche dann
-  regelmäßig aus (im Takt von `poll_interval`, mindestens stündlich) und **meldet per
-  Telegram/HA**, wenn ein Hotel **neu unter die Schwelle** fällt oder ein bereits
-  gemeldetes **noch günstiger** wird (kein Spam: je Hotel wird der tiefste gemeldete
-  Preis gemerkt; steigt es über die Schwelle und fällt später wieder darunter, kommt
-  erneut eine Meldung). **„Jetzt prüfen"** führt das Abo sofort aus; die aktuellen
-  Treffer unter der Schwelle lassen sich jederzeit über den Link in der Abo-Zeile als
-  normale Trefferliste **anzeigen** (inkl. „Tracken"). Aktive Abos sind im Dropdown mit
-  🔔 markiert.
+  optional einen **Schwellenpreis** (pro Person) und das **Prüfintervall** wählen,
+  **Übernehmen**. Zwei Arten:
+  - **Mit Schwellenpreis:** TUIWatch **meldet per Telegram/HA**, wenn ein Hotel **neu
+    unter die Schwelle** fällt oder ein bereits gemeldetes **noch günstiger** wird (kein
+    Spam: je Hotel wird der tiefste gemeldete Preis gemerkt; steigt es über die Schwelle
+    und fällt später wieder darunter, kommt erneut eine Meldung).
+  - **Ohne Schwellenpreis = Verfügbarkeits-Alarm** (seit 0.121.5): für Suchen, die noch
+    keine Treffer liefern, z. B. weil TUI den Zeitraum noch nicht freigeschaltet hat.
+    Sobald es Angebote gibt, kommt **einmal** „Jetzt buchbar: N Hotels ab X € p. P."
+    mit den günstigsten Hotels, danach nur noch Meldungen über **neu hinzugekommene
+    Hotels** — Preisbewegungen werden hier nicht gemeldet. Gezählt wird, was die
+    Sterne-/Weiterempfehlungs-Filter der Suche passiert.
+
+  **Prüfintervall je Abo:** stündlich, alle 6 Stunden, 2× täglich oder täglich; „wie
+  Prüfintervall" nimmt das allgemeine `poll_interval` (mindestens stündlich). Für einen
+  Verfügbarkeits-Alarm reicht 2× täglich. **„Jetzt prüfen"** führt das Abo sofort aus;
+  die aktuellen Treffer lassen sich jederzeit über den Link in der Abo-Zeile als normale
+  Trefferliste **anzeigen** (inkl. „Tracken"). Aktive Abos sind im Dropdown mit 🔔
+  markiert. Wechselt man zwischen Schwellenpreis und Verfügbarkeit (oder ändert die
+  Schwelle), beginnt das Meldegedächtnis von vorn.
 
 **2. Aus einem Angebot:** Bei jedem aktiven Angebot der Button **Region** sucht **weitere
 Hotels derselben Region** für dieselben Reisedaten/Dauer/Reisende/Abflughafen; Veranstalter

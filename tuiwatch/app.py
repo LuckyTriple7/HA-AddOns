@@ -102,7 +102,7 @@ class _BufferHandler(logging.Handler):
 
 logging.getLogger().addHandler(_BufferHandler())
 
-APP_VERSION = "0.121.4"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
+APP_VERSION = "0.121.5"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
 
 # ── Pfade / Flask ──────────────────────────────────────────────────────────────
 _BASE = os.environ.get('TUIWATCH_BASE', '/app')
@@ -936,6 +936,9 @@ def init_db() -> None:
             con.execute("ALTER TABLE saved_searches ADD COLUMN seen TEXT DEFAULT '{}'")
         if 'hits' not in scols:
             con.execute("ALTER TABLE saved_searches ADD COLUMN hits TEXT DEFAULT '[]'")
+        # check_hours = eigenes Prüfintervall des Abos in Stunden (NULL = allgemein)
+        if 'check_hours' not in scols:
+            con.execute("ALTER TABLE saved_searches ADD COLUMN check_hours INTEGER")
         # Verlauf der KI-Fazits/-Vergleiche (dauerhaft, unabhängig vom 24h-Cache in
         # _ai_summary_cache) — damit frühere Analysen später wieder einsehbar sind.
         con.execute('''CREATE TABLE IF NOT EXISTS ai_analyses (
@@ -4717,15 +4720,17 @@ def _schedule_overview() -> dict:
         interval = POLL_INTERVAL_DEFAULT
     tasks = [dict(key='prices', label='Preis-Checks', **_next_prices_task(now, interval))]
 
-    # Suchabos — je Abo 1×/Intervall, mindestens stündlich (siehe watch._maybe_check_watches)
-    watch_interval = max(3600, interval)
+    # Suchabos — je Abo im eigenen Takt oder 1×/Intervall, mindestens stündlich
+    # (siehe watch._maybe_check_watches)
     with db() as con:
-        row = con.execute(
-            'SELECT COUNT(*) n, MIN(COALESCE(last_checked,0)) m FROM saved_searches '
-            'WHERE COALESCE(watch,0)=1 AND COALESCE(max_price,0)>0').fetchone()
+        wrows = con.execute(
+            'SELECT last_checked, check_hours FROM saved_searches '
+            'WHERE COALESCE(watch,0)=1').fetchall()
+    wnext = min(((r['last_checked'] or 0) + watch._watch_interval(r['check_hours'], interval)
+                 for r in wrows), default=None)
     tasks.append({'key': 'watches', 'label': 'Suchabos',
-                  'next': _sched_next((row['m'] or 0) + watch_interval, now) if row['n'] else None,
-                  'note': f"{row['n']} beobachtete Suche(n)" if row['n']
+                  'next': _sched_next(wnext, now) if wrows else None,
+                  'note': f"{len(wrows)} beobachtete Suche(n)" if wrows
                           else 'keine beobachtete Suche'})
 
     # Preiskalender — 1×/Tag je Angebot, max. 10 Angebote je Durchlauf

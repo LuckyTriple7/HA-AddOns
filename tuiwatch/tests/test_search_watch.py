@@ -158,3 +158,87 @@ def test_maybe_check_watches_respects_interval(m, monkeypatch):
                     (sid,))
     m._maybe_check_watches()
     assert runs == [sid]
+
+
+# ── Verfügbarkeits-Alarm (Abo ohne Schwellenpreis) und Intervall je Abo ──────
+
+def test_availability_alarm_reports_once_then_only_new_hotels(m, monkeypatch):
+    """Ohne Schwellenpreis: solange TUI nichts hat, keine Meldung; sobald es
+    Angebote gibt, einmal „Jetzt buchbar“; danach nur neu hinzugekommene Hotels,
+    keine Preisbewegungen."""
+    c = m.app.test_client()
+    sid = _mk_watch(m, c, max_price=None)
+    _fake_search(m, monkeypatch, [])
+    d = c.post(f"/api/searches/{sid}/check", headers=ING).get_json()
+    assert d["ok"] and d["hits"] == [] and d["new"] == 0 and m._tg == []
+
+    _fake_search(m, monkeypatch, [_result(1, "Hotel A", 1400), _result(2, "Hotel B", 1200),
+                                  _result(3, "Hotel C", 900, stars=3)])
+    m._route_cooldowns.clear()
+    d = c.post(f"/api/searches/{sid}/check", headers=ING).get_json()
+    assert sorted(h["name"] for h in d["hits"]) == ["Hotel A", "Hotel B"]   # Sterne-Filter greift
+    assert len(m._tg) == 1
+    assert "Jetzt buchbar: 2 Hotels ab" in m._tg[0] and "1.200" in m._tg[0]
+    # günstigstes zuerst
+    assert m._tg[0].index("Hotel B") < m._tg[0].index("Hotel A")
+
+    # Preis fällt, nichts Neues → keine Meldung
+    _fake_search(m, monkeypatch, [_result(1, "Hotel A", 1300), _result(2, "Hotel B", 1100)])
+    m._route_cooldowns.clear()
+    d = c.post(f"/api/searches/{sid}/check", headers=ING).get_json()
+    assert d["new"] == 0 and len(m._tg) == 1
+
+    # Hotel B rutscht aus der Ergebnisseite, kommt zurück + ein neues D → nur D gemeldet
+    _fake_search(m, monkeypatch, [_result(1, "Hotel A", 1300)])
+    m._route_cooldowns.clear()
+    c.post(f"/api/searches/{sid}/check", headers=ING)
+    _fake_search(m, monkeypatch, [_result(1, "Hotel A", 1300), _result(2, "Hotel B", 1100),
+                                  _result(4, "Hotel D", 1500)])
+    m._route_cooldowns.clear()
+    d = c.post(f"/api/searches/{sid}/check", headers=ING).get_json()
+    assert d["new"] == 1 and len(m._tg) == 2
+    assert "1 neues Hotel" in m._tg[1] and "Hotel D" in m._tg[1] and "Hotel B" not in m._tg[1]
+
+
+def test_switching_threshold_resets_memory(m, monkeypatch):
+    c = m.app.test_client()
+    sid = _mk_watch(m, c, max_price=1000)
+    _fake_search(m, monkeypatch, [_result(1, "Hotel A", 900)])
+    c.post(f"/api/searches/{sid}/check", headers=ING)
+    assert len(m._tg) == 1
+    # auf Verfügbarkeit umstellen → Hotel A gilt dort als erstmals buchbar
+    c.patch(f"/api/searches/{sid}", headers=ING, json={"max_price": None})
+    m._route_cooldowns.clear()
+    c.post(f"/api/searches/{sid}/check", headers=ING)
+    assert len(m._tg) == 2 and "Jetzt buchbar" in m._tg[1]
+
+
+def test_check_hours_per_watch(m, monkeypatch):
+    c = m.app.test_client()
+    sid = _mk_watch(m, c, max_price=None)
+    assert c.patch(f"/api/searches/{sid}", headers=ING,
+                   json={"check_hours": 12}).status_code == 200
+    fav = next(s for s in c.get("/api/searches", headers=ING).get_json()["searches"]
+               if s["id"] == sid)
+    assert fav["check_hours"] == 12 and fav["max_price"] is None and fav["watch"] is True
+    # ungültiger Wert → zurück auf allgemeines Intervall
+    c.patch(f"/api/searches/{sid}", headers=ING, json={"check_hours": 5})
+    fav = next(s for s in c.get("/api/searches", headers=ING).get_json()["searches"]
+               if s["id"] == sid)
+    assert fav["check_hours"] is None
+    c.patch(f"/api/searches/{sid}", headers=ING, json={"check_hours": 12})
+
+    runs = []
+    monkeypatch.setattr(m, "_check_search_watch", lambda s: runs.append(s))
+    monkeypatch.setattr(m, "load_config", lambda: {"poll_interval": 3600})
+    import time as _t
+    with m.db() as con:   # vor 2 h geprüft: bei 1 h fällig, bei 12 h nicht
+        con.execute("UPDATE saved_searches SET last_checked=? WHERE id=?",
+                    (int(_t.time()) - 7200, sid))
+    m._maybe_check_watches()
+    assert runs == []
+    with m.db() as con:   # vor 13 h geprüft → fällig
+        con.execute("UPDATE saved_searches SET last_checked=? WHERE id=?",
+                    (int(_t.time()) - 13 * 3600, sid))
+    m._maybe_check_watches()
+    assert runs == [sid]
