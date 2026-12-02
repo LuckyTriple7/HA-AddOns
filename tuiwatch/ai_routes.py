@@ -814,12 +814,10 @@ _AI_PROVIDER_KEY_FIELDS = {'anthropic': 'anthropic_api_key', 'gemini': 'gemini_a
 
 
 def _provider_configured(provider: str, cfg: dict) -> bool:
-    """Ist dieser Anbieter nutzbar? LiteLLM braucht URL + Key; Perplexity reicht
-    alternativ der Umweg über LiteLLM (Option `perplexity_via_litellm`)."""
+    """Ist dieser Anbieter nutzbar? LiteLLM braucht URL + Key, die übrigen ihren
+    API-Key."""
     if provider == 'litellm':
         return litellm_client.configured(cfg)
-    if provider == 'perplexity' and litellm_client.perplexity_via_litellm(cfg):
-        return True
     return bool((cfg.get(_AI_PROVIDER_KEY_FIELDS[provider]) or '').strip())
 
 
@@ -1084,9 +1082,7 @@ def _ai_config_for(provider: str) -> tuple[str, str]:
             model = 'gemini-3.1-pro'
         return api_key, model
     if provider == 'perplexity':
-        # Über LiteLLM zählt dessen Key; der echte Perplexity-Key liegt dann dort.
-        api_key = (litellm_client.api_key(cfg) if litellm_client.perplexity_via_litellm(cfg)
-                   else (cfg.get('perplexity_api_key') or '').strip())
+        api_key = (cfg.get('perplexity_api_key') or '').strip()
         model = cfg.get('perplexity_model') or ''
         # Alte Sonar-Auswahl auf das entsprechende Preset heben, statt sie als
         # ungültig zu verwerfen — sonst landete jede bestehende Installation

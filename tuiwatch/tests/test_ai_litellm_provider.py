@@ -1,5 +1,4 @@
-"""Tests für LiteLLM als vierten KI-Anbieter, „Modell je Funktion“ und
-Perplexity über den Pass-Through von LiteLLM.
+"""Tests für LiteLLM als vierten KI-Anbieter und „Modell je Funktion“.
 
 Kein echter LiteLLM nötig: `requests.get`/`requests.post` werden ersetzt, das
 gepatchte Modul ist dasselbe Objekt wie in litellm_client/ai_client.
@@ -324,63 +323,6 @@ def test_feature_override_reaches_route(app_mod, monkeypatch):
     assert seen == [("p-key", "pplx-fast")]
 
 
-# ── Perplexity über LiteLLM ─────────────────────────────────────────────────
-
-def test_perplexity_via_litellm_counts_as_configured_without_own_key(app_mod):
-    _write_options(app_mod, litellm_url=URL, litellm_api_key="sk-l", perplexity_via_litellm=True)
-    r = _routes()
-    assert "perplexity" in r._configured_ai_providers(app_mod.load_config())
-    assert r._ai_config_for("perplexity") == ("sk-l", "pplx-low")
-
-
-def test_perplexity_via_litellm_uses_pass_through_route(app_mod, monkeypatch):
-    _write_options(app_mod, litellm_url=URL, litellm_api_key="sk-l", perplexity_via_litellm=True,
-                   perplexity_api_key="echter-key")
-    posts, gets = [], []
-    running = {"id": "run1", "status": "in_progress"}
-    done = {"id": "run1", "status": "completed",
-            "output": [{"type": "message", "content": [{"type": "output_text", "text": "Fertig"}]}],
-            "usage": {"input_tokens": 5, "output_tokens": 5,
-                      "cost": {"currency": "USD", "total_cost": 0.02}}}
-
-    def fake_post(url, headers=None, json=None, timeout=None, **kw):
-        posts.append((url, headers))
-        return _Resp(200, running)
-
-    def fake_get(url, headers=None, timeout=None, **kw):
-        gets.append((url, headers))
-        return _Resp(200, done)
-    monkeypatch.setattr(requests, "post", fake_post)
-    monkeypatch.setattr(requests, "get", fake_get)
-    ac = importlib.import_module("ai_client")
-    monkeypatch.setattr(ac, "_PERPLEXITY_POLL_INTERVAL", 0)
-    text, usage, err = app_mod._ai_request("sk-l", "pplx-low", "Prompt", max_tokens=50,
-                                           log_ctx="Test")
-    assert err is None and text == "Fertig"
-    url, headers = posts[0]
-    assert url == URL + "/perplexity/v1/agent"
-    assert headers["x-litellm-api-key"] == "sk-l"
-    assert "Authorization" not in headers          # setzt LiteLLM selbst
-    assert headers["x-caveman-style"] == "off"
-    assert gets[0][0] == URL + "/perplexity/v1/agent/run1"
-    assert usage["cost_usd"] == pytest.approx(0.02)
-
-
-def test_perplexity_direct_unchanged_when_switch_off(app_mod, monkeypatch):
-    _write_options(app_mod, litellm_url=URL, litellm_api_key="sk-l", perplexity_api_key="p-key")
-    posts = []
-
-    def fake_post(url, headers=None, json=None, timeout=None, **kw):
-        posts.append((url, headers))
-        return _Resp(200, {"id": "r", "status": "completed", "output": [
-            {"type": "message", "content": [{"type": "output_text", "text": "ok"}]}],
-            "usage": {"input_tokens": 1, "output_tokens": 1}})
-    monkeypatch.setattr(requests, "post", fake_post)
-    app_mod._ai_request("p-key", "pplx-low", "Prompt", max_tokens=50, log_ctx="Test")
-    assert posts[0][0] == "https://api.perplexity.ai/v1/agent"
-    assert posts[0][1]["Authorization"] == "Bearer p-key"
-
-
 # ── Einstellungen ───────────────────────────────────────────────────────────
 
 def test_settings_model_kind_and_bound_secret(app_mod):
@@ -452,3 +394,22 @@ def test_saving_ai_provider_overrides_footer_choice(app_mod):
     c.post("/api/ai/provider", headers=ING, json={"provider": "perplexity"})
     c.post("/api/settings", headers=ING, json={"values": {"litellm_bypass_headroom": False}})
     assert app_mod._ai_active_provider() == "perplexity"
+
+
+def test_perplexity_stays_direct_with_litellm_configured(app_mod, monkeypatch):
+    """Die echten Perplexity-Stufen laufen immer direkt, auch wenn LiteLLM
+    eingerichtet ist (der frühere Umweg über den Pass-Through ist entfernt)."""
+    _write_options(app_mod, litellm_url=URL, litellm_api_key="sk-l", perplexity_api_key="p-key",
+                   perplexity_via_litellm=True)
+    posts = []
+
+    def fake_post(url, headers=None, json=None, timeout=None, **kw):
+        posts.append((url, headers))
+        return _Resp(200, {"id": "r", "status": "completed", "output": [
+            {"type": "message", "content": [{"type": "output_text", "text": "ok"}]}],
+            "usage": {"input_tokens": 1, "output_tokens": 1}})
+    monkeypatch.setattr(requests, "post", fake_post)
+    assert _routes()._ai_config_for("perplexity") == ("p-key", "pplx-low")
+    app_mod._ai_request("p-key", "pplx-low", "Prompt", max_tokens=50, log_ctx="Test")
+    assert posts[0][0] == "https://api.perplexity.ai/v1/agent"
+    assert posts[0][1]["Authorization"] == "Bearer p-key"

@@ -1,22 +1,13 @@
-"""LiteLLM als KI-Anbieter: Modellliste, Chat-Aufruf, Perplexity-Weiterleitung.
+"""LiteLLM als KI-Anbieter: Modellliste und Chat-Aufruf.
 
-LiteLLM ist ein Proxy vor vielen KI-Anbietern. TUIWatch spricht ihn auf zwei
-Wegen an:
-
-1. **Eigene Modelle** über die OpenAI-kompatible Schnittstelle
-   `/v1/chat/completions`. Welche Modelle es gibt, liefert `/v1/model/info` —
-   gefiltert auf das, was der virtuelle Key darf. So steuert der Nutzer zentral
-   in LiteLLM, welche Modelle TUIWatch überhaupt anbietet. Intern tragen diese
-   Modelle das Präfix `litellm/` (z. B. `litellm/qwen3.7-flash`), damit der
-   Dispatcher sie sicher von den direkt angesprochenen Anbietern trennt und
-   Nutzungsstatistik/KI-Verlauf zeigen, woher eine Antwort kam.
-
-2. **Perplexity** über einen Pass-Through-Eintrag in der LiteLLM-Konfiguration
-   (`/perplexity` → `https://api.perplexity.ai`). Die Agent API wird dabei 1:1
-   durchgereicht — Hintergrund-Lauf, Abfrage per `GET /v1/agent/<id>`, Quellen
-   und die von Perplexity gemeldeten Kosten bleiben wie beim direkten Zugang.
-   Der LiteLLM-Key geht dort im Header `x-litellm-api-key` mit: den
-   `Authorization`-Header setzt LiteLLM selbst auf den echten Perplexity-Key.
+LiteLLM ist ein Proxy vor vielen KI-Anbietern. TUIWatch spricht ihn über die
+OpenAI-kompatible Schnittstelle `/v1/chat/completions` an. Welche Modelle es
+gibt, liefert `/v1/model/info` — gefiltert auf das, was der virtuelle Key darf.
+So steuert der Nutzer zentral in LiteLLM, welche Modelle TUIWatch überhaupt
+anbietet. Intern tragen diese Modelle das Präfix `litellm/` (z. B.
+`litellm/sonar-pro`), damit der Dispatcher sie sicher von den direkt
+angesprochenen Anbietern trennt und Nutzungsstatistik/KI-Verlauf zeigen, woher
+eine Antwort kam.
 
 Mit jeder Anfrage gehen zwei Steuer-Header mit, die das Setup des Nutzers
 auswertet: `x-caveman-style: off` (ein LiteLLM-Plugin, das Antworten global
@@ -70,24 +61,11 @@ def configured(cfg: dict) -> bool:
     return bool(base_url(cfg) and api_key(cfg))
 
 
-def perplexity_via_litellm(cfg: dict) -> bool:
-    return bool(cfg.get('perplexity_via_litellm')) and configured(cfg)
-
-
 def control_headers(cfg: dict) -> dict:
     headers = {'x-caveman-style': 'off'}
     if cfg.get('litellm_bypass_headroom', True):
         headers['x-headroom-bypass'] = 'true'
     return headers
-
-
-def perplexity_endpoint(cfg: dict) -> str:
-    return base_url(cfg) + '/perplexity/v1/agent'
-
-
-def perplexity_headers(cfg: dict) -> dict:
-    return {'x-litellm-api-key': api_key(cfg), 'Content-Type': 'application/json',
-            **control_headers(cfg)}
 
 
 def is_litellm_model(model: str | None) -> bool:

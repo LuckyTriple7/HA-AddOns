@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.121.2] - 2026-12-02
+
+- Option „Perplexity über LiteLLM leiten“ entfernt: der Pass-Through verbuchte in LiteLLM keine echten Kosten. Perplexity über LiteLLM läuft stattdessen als Sonar-Modell (z. B. über OpenRouter), die Perplexity-Stufen weiterhin direkt mit eigenem Key
+
 ## [0.121.1] - 2026-12-02
 
 - Fix: Wer in den Einstellungen den KI-Anbieter ändert, bekommt ihn jetzt auch — vorher behielt eine frühere Wahl im Footer-Umschalter Vorrang, und die Anfragen liefen still weiter über den alten Anbieter

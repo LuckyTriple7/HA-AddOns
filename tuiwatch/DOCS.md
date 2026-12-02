@@ -405,34 +405,10 @@ lassen sich die Sonar-Modelle als gewöhnliche LiteLLM-Modelle anlegen (Provider
 OpenRouter, Custom Model Name z. B. `perplexity/sonar-pro`, API Key
 `os.environ/OPENROUTER_API_KEY`). Die Kosten berechnet dann LiteLLM selbst aus
 OpenRouters Abrechnung, inklusive Suchgebühr; sie zählen aufs Budget des Keys.
-Unterschied zum Pass-Through unten: Das sind die Sonar-Modelle, nicht die Stufen
-der Agent API, und ein festes Antwortformat (JSON-Schema) kann bei OpenRouter nur
+Unterschied zum direkten Perplexity-Anbieter: Das sind die Sonar-Modelle, nicht
+die Stufen der Agent API (die laufen weiterhin nur direkt mit eigenem Perplexity-Key), und ein festes Antwortformat (JSON-Schema) kann bei OpenRouter nur
 `perplexity/sonar-pro-search` — für Auto-Tags, Buchungsscore, Region-Ausblick und
 Reise-PDF-Import also dieses Modell oder ein anderes wählen.
-
-#### Perplexity über LiteLLM
-
-Mit **„Perplexity über LiteLLM leiten"** gehen Perplexity-Anfragen über einen
-Pass-Through-Eintrag in LiteLLM. Die Agent API wird dabei 1:1 durchgereicht:
-Stufen, Hintergrund-Recherche, Quellen und die von Perplexity gemeldeten echten
-Kosten funktionieren wie beim direkten Zugang. Der echte Perplexity-Key liegt nur
-noch in LiteLLM; in TUIWatch reicht der LiteLLM-Key. Eintrag in der
-`litellm_config.yaml`:
-
-```yaml
-general_settings:
-  pass_through_endpoints:
-    - path: "/perplexity"
-      target: "https://api.perplexity.ai"
-      include_subpath: true
-      headers:
-        Authorization: "Bearer os.environ/PERPLEXITYAI_API_KEY"
-```
-
-TUIWatch ruft dann `<LiteLLM-URL>/perplexity/v1/agent` auf und schickt den
-LiteLLM-Key im Header `x-litellm-api-key` (den `Authorization`-Header setzt LiteLLM
-selbst auf den Perplexity-Key). LiteLLM verbucht Pass-Through-Aufrufe nur mit einem
-festen Preis je Anfrage (`cost_per_request`); die echten Kosten zeigt TUIWatch.
 
 ### Modell je Funktion (seit 0.121.0)
 

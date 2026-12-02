@@ -271,18 +271,6 @@ def _ai_request_litellm_messages(api_key: str, model: str, messages: list[dict],
                                    text, urls, log_ctx=log_ctx))
 
 
-def _perplexity_target(api_key: str) -> tuple[str, dict]:
-    """(URL, Header) für die Agent API — direkt oder über den Pass-Through von
-    LiteLLM (Option `perplexity_via_litellm`). Über LiteLLM geht der LiteLLM-Key
-    in `x-litellm-api-key`; `Authorization` setzt LiteLLM selbst auf den echten
-    Perplexity-Key, ein eigener stünde dem im Weg."""
-    cfg = A.load_config()
-    if litellm_client.perplexity_via_litellm(cfg):
-        return litellm_client.perplexity_endpoint(cfg), litellm_client.perplexity_headers(cfg)
-    return _PERPLEXITY_API_URL, {"Authorization": f"Bearer {api_key}",
-                                 "Content-Type": "application/json"}
-
-
 def _perplexity_timeout() -> int:
     """Wie lange insgesamt auf das Ergebnis eines Laufs gewartet wird, in Sekunden
     (Option `perplexity_timeout`).
@@ -303,8 +291,7 @@ def _perplexity_timeout() -> int:
     return min(max(val, 60), 900)
 
 
-def _perplexity_await_run(data, headers: dict, *, log_ctx: str,
-                          base_url: str = _PERPLEXITY_API_URL):
+def _perplexity_await_run(data, headers: dict, *, log_ctx: str):
     """Auf das Ende eines Hintergrund-Laufs warten und die fertige Antwort liefern
     (oder `None`, wenn er scheitert bzw. die Gesamtfrist reißt).
 
@@ -325,7 +312,7 @@ def _perplexity_await_run(data, headers: dict, *, log_ctx: str,
         # Kein Endzustand und keine ID: daraus lässt sich nichts mehr abholen.
         A.log.error("KI-Antwort (%s): Lauf ohne id, status=%s", log_ctx, data.get('status'))
         return None
-    url = f"{base_url}/{run_id}"
+    url = f"{_PERPLEXITY_API_URL}/{run_id}"
     deadline = time.monotonic() + _perplexity_timeout()
     while True:
         if time.monotonic() >= deadline:
@@ -460,9 +447,9 @@ def _ai_request_perplexity_messages(api_key: str, model: str, messages: list[dic
         payload["response_format"] = {"type": "json_schema",
                                       "json_schema": {"name": "tuiwatch_result",
                                                       "schema": output_schema}}
-    url, headers = _perplexity_target(api_key)
+    headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
     try:
-        resp = requests.post(url, headers=headers, json=payload,
+        resp = requests.post(_PERPLEXITY_API_URL, headers=headers, json=payload,
                              timeout=_PERPLEXITY_HTTP_TIMEOUT)
         resp.raise_for_status()
         data = resp.json()
@@ -473,7 +460,7 @@ def _ai_request_perplexity_messages(api_key: str, model: str, messages: list[dic
     except ValueError as e:
         A.log.error("KI-Antwort (%s) kein gültiges JSON: %s", log_ctx, e)
         return None, None, 'failed'
-    data = _perplexity_await_run(data, headers, log_ctx=log_ctx, base_url=url)
+    data = _perplexity_await_run(data, headers, log_ctx=log_ctx)
     if data is None:
         return None, None, 'failed'
     if not isinstance(data, dict):
