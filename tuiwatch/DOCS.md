@@ -412,7 +412,7 @@ general_settings:
       target: "https://api.perplexity.ai"
       include_subpath: true
       headers:
-        Authorization: "Bearer os.environ/PERPLEXITY_API_KEY"
+        Authorization: "Bearer os.environ/PERPLEXITYAI_API_KEY"
 ```
 
 TUIWatch ruft dann `<LiteLLM-URL>/perplexity/v1/agent` auf und schickt den
