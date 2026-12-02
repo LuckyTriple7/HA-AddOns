@@ -283,6 +283,27 @@ function saveChatMedia() {
   } catch (e) { console.error('[ERROR] saveChatMedia:', e.message); }
 }
 
+// Stummgeschaltete Chats: wie in der Handy-App. Sie rutschen ans Ende der Liste,
+// zaehlen nicht zur Ungelesen-Summe (Messenger Portal) und loesen weder die
+// HA-Benachrichtigung noch einen neuen "last received" aus. Der Zaehler am Chat
+// selbst laeuft weiter (grau), damit man sieht, dass dort etwas liegt.
+// Rein lokal — WhatsApp und das Handy bekommen davon nichts mit.
+const MUTED_FILE = '/config/muted_chats.json';
+const mutedChats = new Set();
+try {
+  if (existsSync(MUTED_FILE)) {
+    const data = JSON.parse(fs.readFileSync(MUTED_FILE, 'utf8'));
+    for (const id of (Array.isArray(data) ? data : [])) if (typeof id === 'string' && id) mutedChats.add(id);
+    if (mutedChats.size) console.log(`[INFO] ${mutedChats.size} chat(s) muted`);
+  }
+} catch (e) { console.error('[ERROR] loadMutedChats:', e.message); }
+
+function saveMutedChats() {
+  try {
+    fs.writeFileSync(MUTED_FILE, JSON.stringify([...mutedChats]));
+  } catch (e) { console.error('[ERROR] saveMutedChats:', e.message); }
+}
+
 // Darf fuer diesen Chat ueberhaupt etwas geladen werden? Der globale Schalter
 // bleibt die Obergrenze, der Chat-Schalter kann nur zusaetzlich abschalten.
 function mediaAllowed(chatId) {
@@ -294,6 +315,7 @@ try {
   for (const [chatId, msgs] of messagesByChatId.entries()) {
     const chat = chatMap.get(chatId);
     if (HA_NOTIFY_SKIP_GROUPS && chat?.isGroup) continue;
+    if (mutedChats.has(chatId)) continue;
     for (const m of msgs) {
       if (!m.fromMe && !m.deleted && (!best || m.timestamp > best.timestamp)) {
         best = {
@@ -860,7 +882,7 @@ client.on('message', async (msg) => {
     if (_ci) _ci.unread = (_ci.unread || 0) + 1;
     const isGroup = _ci?.isGroup ?? chatId.endsWith('@g.us');
     const skipGroup = HA_NOTIFY_SKIP_GROUPS && isGroup;
-    if (!skipGroup) {
+    if (!skipGroup && !mutedChats.has(chatId)) {
       bumpReceivedSeq();
       lastReceivedMsg = {
         timestamp: msg.timestamp * 1000,
@@ -1244,8 +1266,20 @@ app.get('/api/chats', (req, res) => {
   // Offene LID-Aufloesungen im Hintergrund nachziehen (No-op, sobald alles bekannt ist),
   // damit unter dem Chatnamen die echte Rufnummer steht und nicht die LID
   if (status === 'connected') resolveChatNumbers().catch(() => {});
-  const list = [...chatMap.values()].sort((a, b) => (b.lastTime || 0) - (a.lastTime || 0));
+  const list = [...chatMap.values()]
+    .map(c => mutedChats.has(c.id) ? { ...c, muted: true } : c)
+    .sort((a, b) => (!!a.muted - !!b.muted) || ((b.lastTime || 0) - (a.lastTime || 0)));
   res.json(list);
+});
+
+app.post('/api/chat-mute', (req, res) => {
+  const chatId = String(req.body?.chatId || '');
+  if (!chatId) return res.status(400).json({ error: 'chatId required' });
+  const muted = req.body?.muted !== false;
+  if (muted) mutedChats.add(chatId); else mutedChats.delete(chatId);
+  saveMutedChats();
+  _logSilent('INFO', `chat-mute: ${chatId} → ${muted ? 'stumm' : 'laut'}`);
+  res.json({ success: true, chatId, muted });
 });
 
 // Chat in der Oberflaeche geoeffnet: Ungelesen-Zaehler zuruecksetzen (nur lokal,
@@ -1799,7 +1833,7 @@ function totalUnread() {
   let n = 0;
   for (const c of chatMap.values()) {
     const isGroup = c.isGroup ?? String(c.id).endsWith('@g.us');
-    if (c.unread > 0 && !(HA_NOTIFY_SKIP_GROUPS && isGroup)) n += c.unread;
+    if (c.unread > 0 && !(HA_NOTIFY_SKIP_GROUPS && isGroup) && !mutedChats.has(c.id)) n += c.unread;
   }
   return n;
 }
@@ -4839,6 +4873,8 @@ const _SVG = {
   trash:      '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
   bell:       '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
   bellOn:     '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0" fill="none"/></svg>',
+  volume:     '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
+  volumeOff:  '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>',
   imageSlash: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="4.5" y1="19.5" x2="19.5" y2="4.5"/></svg>',
   chevUp:     '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>',
   chevDown:   '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
@@ -4906,6 +4942,18 @@ app.get('/', (req, res) => {
     #chat-media-btn { background: none; border: 1px solid rgba(134,150,160,0.5); color: #8696a0; padding: 5px 8px; border-radius: 6px; cursor: pointer; flex-shrink: 0; line-height: 1; display: inline-flex; align-items: center; justify-content: center; transition: color 0.15s, border-color 0.15s; }
     #chat-media-btn:hover { border-color: #3cdb7c; color: #3cdb7c; }
     #chat-media-btn.off, #chat-media-btn.off:hover { border-color: #f0a500; color: #f0a500; }
+    #chat-mute-btn { background: none; border: 1px solid rgba(134,150,160,0.5); color: #8696a0; padding: 5px 8px; border-radius: 6px; cursor: pointer; flex-shrink: 0; line-height: 1; display: none; align-items: center; justify-content: center; transition: color 0.15s, border-color 0.15s; }
+    #chat-mute-btn:hover { border-color: #3cdb7c; color: #3cdb7c; }
+    #chat-mute-btn.on, #chat-mute-btn.on:hover { border-color: #f0a500; color: #f0a500; }
+    html.light #chat-mute-btn:hover { border-color: #25d366; color: #25d366; }
+    html.light #chat-mute-btn.on, html.light #chat-mute-btn.on:hover { border-color: #f0a500; color: #f0a500; }
+    .chat-item.muted .chat-name, .chat-item.muted .chat-preview { opacity: 0.55; }
+    .chat-item.muted .avatar { opacity: 0.6; }
+    .chat-muted-icon { display: inline-flex; color: #8696a0; opacity: 0.8; }
+    .chat-muted-icon svg { width: 13px; height: 13px; }
+    .unread-badge.muted, html.light .unread-badge.muted { background: #667781; color: #fff; }
+    .chat-list-muted-sep { padding: 10px 16px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #8696a0; display: flex; align-items: center; gap: 6px; }
+    .chat-list-muted-sep svg { width: 12px; height: 12px; }
     #online-watch-btn { background: none; border: 1px solid rgba(134,150,160,0.5); color: #8696a0; padding: 5px 8px; border-radius: 6px; cursor: pointer; flex-shrink: 0; line-height: 1; display: none; align-items: center; justify-content: center; transition: color 0.15s, border-color 0.15s; }
     #online-watch-btn:hover, #online-watch-btn.on { border-color: #3cdb7c; color: #3cdb7c; }
     html.light #online-watch-btn:hover, html.light #online-watch-btn.on { border-color: #25d366; color: #25d366; }
@@ -5649,6 +5697,7 @@ app.get('/', (req, res) => {
           <div id="ch-phone"></div>
         </div>
         ${DOWNLOAD_MEDIA ? `<button id="chat-media-btn" onclick="toggleChatMedia()" title="Medien in diesem Chat: AN">${_SVG.imageOn}</button>` : ''}
+        <button id="chat-mute-btn" onclick="toggleChatMute()" title="">${_SVG.volume}</button>
         <button id="online-watch-btn" onclick="toggleOnlineWatch()" title="">${_SVG.bell}</button>
         <button id="msg-search-btn" onclick="toggleMsgSearch()" data-i18n-title="ttMsgSearch" title="Nachrichten durchsuchen"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
         <button id="export-btn" onclick="exportChat()" data-i18n-title="ttExport" title="Chat exportieren">${_SVG.download}</button>
@@ -5962,6 +6011,9 @@ app.get('/', (req, res) => {
         watchVisibleInterval:(n)=>'Alle '+n+' Minuten erscheinst du für ein paar Sekunden online, solange eine Glocke an ist. Nach der ersten Meldung geht die Glocke von selbst aus.',
         watchWasOnline:(n,t)=>n+' war um '+t+' online',
         ttChatMediaOff:'Medien in diesem Chat: AUS — vorhandene sind nur ausgeblendet, Klick schaltet sie wieder an',
+        ttMuteOff:'Chat stummschalten — rutscht ans Listenende, keine Benachrichtigung, zählt nicht mehr bei neuen Nachrichten',
+        ttMuteOn:'Chat ist stummgeschaltet — Klick hebt die Stummschaltung auf',
+        mutedSection:'Stummgeschaltet',
         ttMsgSearch:'Nachrichten durchsuchen', msgSearchPlaceholder:'Suchen…', msgSearchNoResult:'Keine Treffer',
         deleteMode:'Nachrichten löschen', deleteModeCancel:'Abbrechen', deleteConfirm:(n)=>n+(n===1?' Nachricht':' Nachrichten')+' wirklich löschen?',
         btnEmoji:'Emoji', btnAttach:'Datei anhängen', btnLocation:'Standort senden', msgInput:'Nachricht…', attachCaption:'Bildunterschrift (optional)…', btnSend:'Senden',
@@ -6124,6 +6176,9 @@ app.get('/', (req, res) => {
         watchVisibleInterval:(n)=>'Every '+n+' minutes you appear online for a few seconds while a bell is on. The bell turns itself off after the first notification.',
         watchWasOnline:(n,t)=>n+' was online at '+t,
         ttChatMediaOff:'Media in this chat: OFF — existing files are only hidden, click to turn back on',
+        ttMuteOff:'Mute chat — moves to the end of the list, no notifications, no longer counted for new messages',
+        ttMuteOn:'Chat is muted — click to unmute',
+        mutedSection:'Muted',
         ttMsgSearch:'Search messages', msgSearchPlaceholder:'Search…', msgSearchNoResult:'No results',
         deleteMode:'Delete messages', deleteModeCancel:'Cancel', deleteConfirm:(n)=>'Really delete '+n+' message'+(n===1?'':'s')+'?',
         btnEmoji:'Emoji', btnAttach:'Attach file', btnLocation:'Send location', msgInput:'Message…', attachCaption:'Caption (optional)…', btnSend:'Send',
@@ -6286,6 +6341,9 @@ app.get('/', (req, res) => {
         watchVisibleInterval:(n)=>'Cada '+n+' minutos apareces en línea unos segundos mientras haya una campana activa. La campana se apaga sola tras el primer aviso.',
         watchWasOnline:(n,t)=>n+' estuvo en línea a las '+t,
         ttChatMediaOff:'Multimedia en este chat: DESACTIVADO — los archivos existentes solo se ocultan; haz clic para volver a activarlo',
+        ttMuteOff:'Silenciar chat — pasa al final de la lista, sin notificaciones, ya no cuenta para mensajes nuevos',
+        ttMuteOn:'Chat silenciado — haz clic para quitar el silencio',
+        mutedSection:'Silenciados',
         ttMsgSearch:'Buscar mensajes', msgSearchPlaceholder:'Buscar…', msgSearchNoResult:'Sin resultados',
         deleteMode:'Eliminar mensajes', deleteModeCancel:'Cancelar', deleteConfirm:(n)=>'¿Seguro que quieres eliminar '+n+(n===1?' mensaje':' mensajes')+'?',
         btnEmoji:'Emoji', btnAttach:'Adjuntar archivo', btnLocation:'Enviar ubicación', msgInput:'Mensaje…', attachCaption:'Pie de foto (opcional)…', btnSend:'Enviar',
@@ -6782,8 +6840,51 @@ app.get('/', (req, res) => {
     pollOnlineWatch();
     setInterval(pollOnlineWatch, 15000);
 
+    // ── Stummschalten ──
+    // Der Server liefert muted an jedem Chat und sortiert die Stummen ans Ende;
+    // hier wird nur sofort lokal nachgezogen, damit der Klick ohne Poll wirkt.
+    function sortChatsMuted(chats) {
+      return chats.sort((a, b) => (!!a.muted - !!b.muted) || ((b.lastTime || 0) - (a.lastTime || 0)));
+    }
+    function applyChatMuteState() {
+      const btn = document.getElementById('chat-mute-btn');
+      if (!btn) return;
+      const chat = selectedChatId ? allChats.find(c => c.id === selectedChatId) : null;
+      btn.style.display = selectedChatId ? 'inline-flex' : 'none';
+      const on = !!(chat && chat.muted);
+      btn.classList.toggle('on', on);
+      btn.innerHTML = on ? '${_SVG.volumeOff}' : '${_SVG.volume}';
+      btn.title = on ? t('ttMuteOn') : t('ttMuteOff');
+    }
+    async function toggleChatMute() {
+      if (!selectedChatId) return;
+      const chatId = selectedChatId;
+      const chat = allChats.find(c => c.id === chatId);
+      const muted = !(chat && chat.muted);
+      const setLocal = (v) => {
+        const c = allChats.find(x => x.id === chatId);
+        if (c) c.muted = v;
+        sortChatsMuted(allChats);
+        applyChatMuteState();
+        renderChatList(allChats);
+      };
+      setLocal(muted);
+      try {
+        const r = await fetch('api/chat-mute', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chatId, muted }),
+        });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+      } catch (e) {
+        // Server hat es nicht angenommen — Anzeige zurueckdrehen
+        setLocal(!muted);
+        alert(tf('msError', e.message || String(e)));
+      }
+    }
+
     function applyChatMediaState() {
       applyOnlineWatchState();
+      applyChatMuteState();
       const btn = document.getElementById('chat-media-btn');
       const off = !!selectedChatId && _mediaOffChats.has(selectedChatId);
       document.body.classList.toggle('chat-media-off', off);
@@ -7935,9 +8036,19 @@ app.get('/', (req, res) => {
         return;
       }
       list.innerHTML = '';
+      // Trenner vor den stummgeschalteten Chats, sobald es auch laute gibt
+      const hasLoud = filtered.some(c => !c.muted);
+      let sepDone = false;
       for (const chat of filtered) {
+        if (chat.muted && hasLoud && !sepDone) {
+          const sep = document.createElement('div');
+          sep.className = 'chat-list-muted-sep';
+          sep.innerHTML = '${_SVG.volumeOff}<span>' + esc(t('mutedSection')) + '</span>';
+          list.appendChild(sep);
+          sepDone = true;
+        }
         const item = document.createElement('div');
-        item.className = 'chat-item' + (chat.id === selectedChatId ? ' active' : '');
+        item.className = 'chat-item' + (chat.id === selectedChatId ? ' active' : '') + (chat.muted ? ' muted' : '');
         item.dataset.id = chat.id;
         item.onclick = () => openChat(chat);
 
@@ -7966,12 +8077,21 @@ app.get('/', (req, res) => {
         time.className = 'chat-time';
         time.textContent = chat.lastTime ? fmtChatTime(chat.lastTime) : '';
         meta.appendChild(time);
+        const badgeRow = document.createElement('div');
+        badgeRow.style.cssText = 'display:flex;align-items:center;gap:4px;';
+        if (chat.muted) {
+          const mi = document.createElement('span');
+          mi.className = 'chat-muted-icon';
+          mi.innerHTML = '${_SVG.volumeOff}';
+          badgeRow.appendChild(mi);
+        }
         if (chat.id !== selectedChatId && chat.unread > 0) {
           const badge = document.createElement('div');
-          badge.className = 'unread-badge';
+          badge.className = 'unread-badge' + (chat.muted ? ' muted' : '');
           badge.textContent = chat.unread > 99 ? '99+' : String(chat.unread);
-          meta.appendChild(badge);
+          badgeRow.appendChild(badge);
         }
+        if (badgeRow.childNodes.length) meta.appendChild(badgeRow);
 
         item.appendChild(av); item.appendChild(info); item.appendChild(meta);
         list.appendChild(item);
@@ -9260,6 +9380,7 @@ app.get('/', (req, res) => {
           if (c.id === selectedChatId && c.unread) { markSeen(c.id); c.unread = 0; }
         });
         allChats = chats;
+        applyChatMuteState();
         renderChatList(chats);           // 1. Kontakte sofort anzeigen (Initialen)
         setTimeout(() => queueAvatars(chats), 200); // 2. Avatare nachgelagert laden
       } catch(e) {}
