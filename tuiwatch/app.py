@@ -102,7 +102,7 @@ class _BufferHandler(logging.Handler):
 
 logging.getLogger().addHandler(_BufferHandler())
 
-APP_VERSION = "0.121.0"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
+APP_VERSION = "0.121.1"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
 
 # ── Pfade / Flask ──────────────────────────────────────────────────────────────
 _BASE = os.environ.get('TUIWATCH_BASE', '/app')
@@ -3888,6 +3888,11 @@ def api_settings_save():
         log.warning("Einstellungen konnten nicht geschrieben werden: %s", e)
         return jsonify({'error': 'write failed'}), 500
     _settings_changed()
+    if 'ai_provider' in changed:
+        # Die Wahl im Footer-Umschalter hat sonst Vorrang (siehe
+        # ai_routes._ai_active_provider) — wer den Anbieter hier ausdrücklich
+        # ändert, erwartet, dass er ab sofort gilt.
+        _meta_set('ai_provider_active', '')
     restart = any(k in settings_store.RESTART_KEYS for k in changed)
     # Wegen geänderter Adresse verworfene Geheimnisse (siehe settings.save)
     cleared = [s for _u, s in settings_store.BOUND_SECRETS

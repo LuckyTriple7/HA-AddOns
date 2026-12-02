@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.121.1] - 2026-12-02
+
+- Fix: Wer in den Einstellungen den KI-Anbieter ändert, bekommt ihn jetzt auch — vorher behielt eine frühere Wahl im Footer-Umschalter Vorrang, und die Anfragen liefen still weiter über den alten Anbieter
+
 ## [0.121.0] - 2026-12-02
 
 - Neu: LiteLLM als vierter KI-Anbieter. Mit LiteLLM-URL und virtuellem Key holt sich TUIWatch die freigegebenen Chat-Modelle (`/v1/model/info`) und bietet sie im Anbieter-Umschalter an; Websuche über `web_search_options`, echte Kosten aus `x-litellm-response-cost`, Antwort-Cache von LiteLLM je Anfrage umgangen

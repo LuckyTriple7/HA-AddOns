@@ -435,3 +435,20 @@ def test_citations_not_linked_in_structured_output(app_mod, fake_http):
     text, _u, _e = app_mod._ai_request("sk-l", "litellm/sonar-pro", "P", max_tokens=50,
                                        log_ctx="Test", output_schema={"type": "object"})
     assert text == '{"tags": ["Strand [1]"]}'
+
+
+def test_saving_ai_provider_overrides_footer_choice(app_mod):
+    """Footer stand auf Perplexity; wer in den Einstellungen LiteLLM wählt, muss
+    LiteLLM bekommen (vorher gewann still die alte Footer-Wahl)."""
+    _write_options(app_mod, perplexity_api_key="p-key", litellm_url=URL, litellm_api_key="sk-l",
+                   litellm_model="sonar-pro")
+    app_mod._meta_set("ai_provider_active", "perplexity")
+    assert app_mod._ai_active_provider() == "perplexity"
+    c = app_mod.app.test_client()
+    r = c.post("/api/settings", headers=ING, json={"values": {"ai_provider": "litellm"}})
+    assert r.status_code == 200
+    assert app_mod._ai_active_provider() == "litellm"
+    # Andere Einstellungen speichern lässt die Footer-Wahl in Ruhe
+    c.post("/api/ai/provider", headers=ING, json={"provider": "perplexity"})
+    c.post("/api/settings", headers=ING, json={"values": {"litellm_bypass_headroom": False}})
+    assert app_mod._ai_active_provider() == "perplexity"
