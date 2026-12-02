@@ -83,6 +83,8 @@
   "act_refresh": "Refresh",
   "act_details": "Details",
   "act_close": "Close",
+  "act_restore": "Restore",
+  "act_maximize": "Maximize",
   "act_copy": "Copy",
   "nb_title": "Create a new ban",
   "nb_scope": "Scope",

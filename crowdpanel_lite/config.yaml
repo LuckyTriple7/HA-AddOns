@@ -2,7 +2,7 @@ name: CrowdPanel Lite
 description: CrowdSec-Bedienpanel mit minimalen Rechten — ohne Zugriff auf die HA-Konfiguration und die Core-API
 # Muss immer gleich der Version in crowdpanel/config.yaml sein: Lite benutzt
 # dasselbe Image, und das gibt es nur unter dieser Versionsnummer.
-version: "0.7.4"
+version: "0.7.5"
 slug: crowdpanel_lite
 url: https://github.com/LuckyTriple7/HA-AddOns
 

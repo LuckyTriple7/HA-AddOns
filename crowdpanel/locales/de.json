@@ -83,6 +83,8 @@
   "act_refresh": "Aktualisieren",
   "act_details": "Details",
   "act_close": "Schließen",
+  "act_restore": "Verkleinern",
+  "act_maximize": "Vergrößern",
   "act_copy": "Kopieren",
   "nb_title": "Neue Sperre anlegen",
   "nb_scope": "Bereich",

@@ -41,6 +41,22 @@ curl http://<HA-IP>:17786/api/chat-media -H "Authorization: Bearer <Token>"
 curl -X POST http://<HA-IP>:17786/api/chat-media -H "Authorization: Bearer <Token>"   -H 'Content-Type: application/json'   -d '{"chatId":"4915112345678@c.us","enabled":false}'
 ```
 
+### Chats stummschalten
+
+Wie in der Handy-App: In der Chat-Kopfzeile auf das Lautsprecher-Symbol klicken. Ein stummgeschalteter Chat
+
+- rutscht ans Ende der Chatliste, unter die Zeile **Stummgeschaltet**, und ist blasser dargestellt,
+- zeigt neue Nachrichten nur noch mit einem **grauen** Zähler an,
+- zählt nicht mehr zur Ungelesen-Summe (Messenger Portal), löst keine HA-Benachrichtigung aus und ändert `/api/last-received` nicht.
+
+Erneut klicken hebt die Stummschaltung auf. Die Einstellung gilt nur im Add-on, WhatsApp und das Handy bekommen davon nichts mit. Sie steht in `/config/muted_chats.json` und überlebt Neustarts. Über die API:
+
+```bash
+curl -X POST http://<HA-IP>:17786/api/chat-mute -H "Authorization: Bearer <Token>"   -H 'Content-Type: application/json'   -d '{"chatId":"4915112345678@c.us","muted":true}'
+```
+
+`GET /api/chats` liefert an stummen Chats `"muted": true`.
+
 ### Benachrichtigen, wenn ein Kontakt online geht
 
 In der Kopfzeile eines Einzelchats auf die Glocke klicken. Ist sie gefüllt, meldet das Add-on, sobald der Kontakt online geht:
@@ -122,6 +138,7 @@ POST /api/send-media                 → Bild/Dokument senden
 GET  /api/presence-overview          → Zuletzt online aller Kontakte; ?refresh=1 startet einen Rundlauf
 GET  /api/presence-watch             → Kontakte mit Online-Glocke und letzte Online-Meldungen (?since=<ms>)
 POST /api/presence-watch             → Glocke schalten: {"chatId":"…@c.us","on":true}
+POST /api/chat-mute                  → Chat stummschalten: {"chatId":"…","muted":true}
 GET  /api/search?q=<text>            → Suche über alle Chats (eigener Verlauf + WhatsApp-Suche)
 GET  /api/check-number?number=<nr>   → Ist die Rufnummer bei WhatsApp? (max. 20 Abfragen/Minute)
 GET  /api/contact/:chatId/extra      → Gemeinsame Gruppen und Anzahl verknüpfter Geräte
@@ -327,6 +344,22 @@ curl http://<HA-IP>:17786/api/chat-media -H "Authorization: Bearer <token>"
 curl -X POST http://<HA-IP>:17786/api/chat-media -H "Authorization: Bearer <token>"   -H 'Content-Type: application/json'   -d '{"chatId":"4915112345678@c.us","enabled":false}'
 ```
 
+### Muting chats
+
+Like in the phone app: click the speaker icon in the chat header. A muted chat
+
+- moves to the end of the chat list, below the **Muted** row, and is shown dimmed,
+- shows new messages with a **grey** counter only,
+- no longer counts towards the unread total (Messenger Portal), triggers no HA notification and leaves `/api/last-received` untouched.
+
+Click again to unmute. The setting only applies inside the add-on; WhatsApp and your phone are not affected. It lives in `/config/muted_chats.json` and survives restarts. Via the API:
+
+```bash
+curl -X POST http://<HA-IP>:17786/api/chat-mute -H "Authorization: Bearer <token>"   -H 'Content-Type: application/json'   -d '{"chatId":"4915112345678@c.us","muted":true}'
+```
+
+`GET /api/chats` returns `"muted": true` on muted chats.
+
 ### Notify when a contact comes online
 
 Click the bell in the header of a one-to-one chat. While it is filled, the add-on reports when the contact comes online:
@@ -392,6 +425,7 @@ POST /api/send-media                 → Send image/document
 GET  /api/presence-overview          → Last seen of all contacts; ?refresh=1 starts a sweep
 GET  /api/presence-watch             → Contacts with an online bell and recent online events (?since=<ms>)
 POST /api/presence-watch             → Toggle a bell: {"chatId":"…@c.us","on":true}
+POST /api/chat-mute                  → Mute a chat: {"chatId":"…","muted":true}
 GET  /api/search?q=<text>            → Search across all chats (local history + WhatsApp search)
 GET  /api/check-number?number=<nr>   → Is this number on WhatsApp? (max. 20 requests/minute)
 GET  /api/contact/:chatId/extra      → Groups in common and number of linked devices

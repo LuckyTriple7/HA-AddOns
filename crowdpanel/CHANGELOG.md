@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.5] - 2026-12-02
+
+- Alarm-Details: Lange Szenarien, Meldungen, Netznamen und Pfade werden umbrochen statt abgeschnitten, die Ereignisfelder ebenso. Der Dialog ist breiter (bis 1100 px) und lässt sich mit „Vergrößern“ auf die ganze Fläche ziehen ([#563](https://github.com/LuckyTriple7/HA-AddOns/issues/563))
+
 ## [0.7.4] - 2026-12-01
 
 - Neu: **CrowdPanel Lite** als eigenes Add-on aus demselben Image — ohne Zugriff auf die Home-Assistant-Konfiguration und ohne Core-API, direkter Port ab Werk aus ([#560](https://github.com/LuckyTriple7/HA-AddOns/issues/560)). Erkennt das Programm Lite, blendet es den Reiter Hub und die Whitelist-Dateien aus, nennt bei Bouncern und Maschinen den Reiter Metriken als Ersatz und meldet keine Sensoren
