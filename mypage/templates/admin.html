@@ -141,6 +141,8 @@
     .panel.acc.acc-hidden { opacity: .5; }
     /* Ausgeblendete Module einklappbar; .acc-keep = gerade ausgeblendet oder per Chip/Suche geholt */
     #section-acc.fold-hidden > .acc.acc-hidden:not(.acc-keep) { display: none; }
+    /* Beim Ausblenden im eingeklappten Zustand kurz verblassen, dann zu den Namensknöpfen wandern. */
+    #section-acc > .acc.acc-leaving { opacity: 0 !important; transform: scale(.985); transition: opacity .35s ease, transform .35s ease; }
     .acc-fold-bar { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 0 0 12px; }
     .acc-fold-bar .btn { margin: 0; }
     .acc-fold-chip { background: var(--surf2); border: 1px solid var(--border); color: var(--muted); border-radius: 999px;
@@ -6582,9 +6584,20 @@
       const d = btn.closest('.acc');
       const nowHidden = !d.classList.contains('acc-hidden');
       d.classList.toggle('acc-hidden', nowHidden);
-      d.classList.toggle('acc-keep', nowHidden);   // nicht unter der Hand verschwinden lassen
       btn.innerHTML = nowHidden ? EYE_OFF : EYE_ON;
       btn.title = nowHidden ? T.section_show : T.section_hide;
+      clearTimeout(d._leaveT);
+      d.classList.remove('acc-leaving');
+      if (nowHidden && accFoldHidden) {
+        // sichtbar verblassen lassen, dann einklappen (Name erscheint oben als Knopf)
+        d.classList.add('acc-keep', 'acc-leaving');
+        d._leaveT = setTimeout(() => {
+          d.classList.remove('acc-keep', 'acc-leaving', 'open');
+          updateHiddenFold();
+        }, 380);
+      } else {
+        d.classList.remove('acc-keep');
+      }
       updateHiddenFold();
       const hidden = [...document.querySelectorAll('#section-acc .acc.acc-hidden')].map(x => x.dataset.key);
       const r = await apiJson('api/sections', 'POST', { hidden_sections: hidden });

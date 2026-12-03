@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.17.1] - 2026-12-03
+- Geändert: Ein Modul, das du im Reiter Inhalte mit dem Auge ausblendest, verblasst kurz und klappt dann sofort zu den Namensknöpfen weg. Vorher blieb es stehen, bis man „ausgeblendete Module“ zweimal umschaltete
+
 ## [0.17.0] - 2026-12-03
 - Geändert: **Strich-Icons statt Emojis** im ganzen Admin – an Knöpfen, Überschriften, Kennzeichen und in den Benutzer-, Backup- und Dateilisten (rund 50 einheitliche Icons, in Textfarbe). Die Emoji-Auswahl im Markdown-Editor und die Symbolfelder für Leistungen und Kategorien bleiben Emojis
 - Geändert: **einheitliche Bedienelemente.** Aufklapp-Pfeile als Chevron in Akzentfarbe, Auge und Schloss an den Modulen als Strich-Icons, Sekundärknöpfe auf der Fläche mit Rahmen, Sprung-Chips eckig statt Pillen, Panels etwas ruhiger, Checkboxen in Akzentfarbe

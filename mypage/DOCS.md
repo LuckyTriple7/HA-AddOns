@@ -127,7 +127,7 @@ Der Tab **Inhalt** zeigt alle Startseiten-Bereiche als einklappbare Karten (Akko
 
 - **Reihenfolge:** Am Griff per **Drag & Drop** sortieren (Maus + Touch) — die Startseite übernimmt die Reihenfolge sofort. Der Kopfbereich bleibt immer oben, das Kontaktformular immer unten. Auch **Projekte**, **Blog** und **Bibliothek** lassen sich hier positionieren (bearbeitet werden sie in ihren eigenen Tabs).
 - **Sichtbarkeit:** Mit dem Auge blendest du einen Bereich von der Startseite (und der Navigation) aus, ohne seinen Inhalt zu löschen.
-- **Ausgeblendete einklappen:** Über der Liste steht dann **„▸ N ausgeblendete Module zeigen“**. Eingeklappt verschwinden die ausgeblendeten Karten aus der Liste und stehen nur noch als kleine Namensknöpfe daneben; ein Klick auf einen Namen holt genau dieses Modul aufgeklappt zurück. Ein gerade ausgeblendetes Modul bleibt stehen, bis du umschaltest oder neu lädst, und die Suche (Strg+K) findet Felder in eingeklappten Modulen weiterhin. Der Browser merkt sich, ob eingeklappt ist (Standard: eingeklappt); an der Startseite ändert das nichts.
+- **Ausgeblendete einklappen:** Über der Liste steht dann **„▸ N ausgeblendete Module zeigen“**. Eingeklappt verschwinden die ausgeblendeten Karten aus der Liste und stehen nur noch als kleine Namensknöpfe daneben; ein Klick auf einen Namen holt genau dieses Modul aufgeklappt zurück. Blendest du ein Modul mit dem Auge aus, verblasst es kurz und wandert dann zu den Namensknöpfen; die Suche (Strg+K) findet Felder in eingeklappten Modulen weiterhin. Der Browser merkt sich, ob eingeklappt ist (Standard: eingeklappt); an der Startseite ändert das nichts.
 
 Verfügbare Bereiche:
 
