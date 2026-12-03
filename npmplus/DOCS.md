@@ -376,9 +376,43 @@ docker exec <npmplus-container> ls /usr/local/share/lua/5.1/plugins/crowdsec/cha
 
 Worauf achten:
 
-- **Nur Browser bestehen die Prüfung.** Sie braucht JavaScript und Cookies. Home-Assistant-App, Nextcloud-Clients, CalDAV/CardDAV, Uptime-Monitore und andere Programme ohne Browser müssen in CrowdSec ausgenommen oder auf die Allowlist gesetzt werden.
+- **Nur Browser bestehen die Prüfung.** Sie braucht JavaScript und Cookies. Home-Assistant-App, Nextcloud-Clients, CalDAV/CardDAV, Uptime-Monitore und andere Programme ohne Browser müssen ausgenommen werden — siehe unten.
 - **Keine eigene `Content-Security-Policy`** auf Hosts mit Bot-Erkennung setzen (z. B. über „Custom Nginx Configuration“). Die Prüfseite bringt ihre eigene mit; eine zweite blockiert deren Skript, und die Prüfung beginnt immer wieder von vorn.
 - Die CrowdSec-Engine braucht für die Prüfseite eine WebAssembly-Laufzeit: `aarch64` oder `amd64` mit SSE4.1. Fehlt sie, startet CrowdSec mit `wasm compiler mode unavailable` nicht.
+
+#### Ausnahmen, z. B. für die Home-Assistant-App
+
+Die Companion-App ruft `/auth/token`, `/api/websocket` und `/api/webhook/…` direkt auf, ohne Browser. Sie kann die Prüfung nie lösen: die Token-Erneuerung scheitert, die Anmeldung gerät durcheinander, und man sperrt sich aus. Abhilfe ist eine kleine eigene AppSec-Konfiguration mit `ExemptFromChallenge()`. Nicht über den User-Agent freigeben — den kann jeder Bot fälschen.
+
+Datei im Ordner `appsec-configs` neben der `config.yaml` von CrowdSec anlegen (beim CrowdSec-Add-on typischerweise `/config/.storage/crowdsec/config/appsec-configs/`), z. B. `local-exempt-homeassistant.yaml`:
+
+```yaml
+name: local/appsec-bot-challenge-exempt-homeassistant
+inband:
+  pre_eval:
+    - filter: req.Host == "ha.example.com"
+      apply:
+        - ExemptFromChallenge("homeassistant")
+```
+
+Soll die Weboberfläche im Browser weiter geprüft werden und nur das frei sein, was die App direkt aufruft, stattdessen diesen Filter nehmen:
+
+```yaml
+    - filter: req.Host == "ha.example.com" && (req.URL.Path startsWith "/api/" || req.URL.Path startsWith "/auth/")
+```
+
+Mehrere Hosts (Nextcloud, CalDAV …) lassen sich als weitere `filter`-Einträge im selben `pre_eval` ergänzen.
+
+Dann in der AppSec-Acquisition eintragen. Das Muster `appsec-bot-*` erfasst den Präfix `local/` nicht, die Konfiguration muss also ausdrücklich in die Liste:
+
+```yaml
+appsec_configs:
+  - crowdsecurity/appsec-default
+  - crowdsecurity/appsec-bot-*
+  - local/appsec-bot-challenge-exempt-homeassistant
+```
+
+CrowdSec neu starten. Die normalen AppSec/WAF-Regeln und der Anmeldeschutz von Home Assistant gelten für den ausgenommenen Host weiter, nur die Bot-Prüfung entfällt. Wer sich schon ausgesperrt hat: zusätzlich `ip_bans.yaml` in der HA-Konfiguration prüfen, falls `ip_ban_enabled` von Home Assistant die eigene IP nach den gescheiterten Token-Abrufen gesperrt hat.
 
 ### Selbsttest
 
