@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.17.0] - 2026-12-03
+- Geändert: **Strich-Icons statt Emojis** im ganzen Admin – an Knöpfen, Überschriften, Kennzeichen und in den Benutzer-, Backup- und Dateilisten (rund 50 einheitliche Icons, in Textfarbe). Die Emoji-Auswahl im Markdown-Editor und die Symbolfelder für Leistungen und Kategorien bleiben Emojis
+- Geändert: **einheitliche Bedienelemente.** Aufklapp-Pfeile als Chevron in Akzentfarbe, Auge und Schloss an den Modulen als Strich-Icons, Sekundärknöpfe auf der Fläche mit Rahmen, Sprung-Chips eckig statt Pillen, Panels etwas ruhiger, Checkboxen in Akzentfarbe
+- Geändert: **Formularraster in den Einstellungen** – links Titel und Erklärung je Bereich, rechts die Felder; auf schmalen Bildschirmen untereinander
+- Behoben: Felder ohne Typangabe und Passwortfelder (u. a. SMTP-Server, Tokens in den Einstellungen) erschienen als weiße Browser-Standardfelder statt im Admin-Stil
+
 ## [0.16.0] - 2026-12-03
 - Neu: **Seitenleiste statt Reiterleiste.** Die 17 Bereiche stehen links in vier Gruppen (Inhalt, Gestaltung, Besucher, System), jeder mit einem schlichten Strich-Icon; scrollen in der Reiterleiste entfällt. Suche oben, Sprache, Hell/Dunkel und Abmelden unten in der Leiste. Einstellungen steht jetzt in der Gruppe System statt als Zahnrad rechts oben
 - Neu: **Seitenleiste einklappbar** auf eine Icon-Spalte (Namen als Tooltip), der Browser merkt sich die Wahl. Unter 860 px Breite wird sie zum Menü hinter einem Menüknopf
