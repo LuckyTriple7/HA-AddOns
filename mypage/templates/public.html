@@ -127,6 +127,12 @@
        Zeilenumbruch bereits ein <br>, und das im HTML verbliebene \n käme
        zusätzlich als Umbruch an — jede Zeile stünde doppelt abgesetzt da. */
     .bio { color: var(--muted); max-width: 640px; }
+    /* Zentrierter Fließtext ließ einzelne Wörter allein in der letzten Zeile
+       stehen („Lösungen.“, „Infrastruktur.“). `pretty` verteilt die letzten
+       Zeilen gleichmäßiger, `balance` macht eine umbrechende Tagline zu zwei
+       etwa gleich langen Zeilen. Browser ohne Unterstützung umbrechen wie bisher. */
+    .bio p, .bio li, .freetext p { text-wrap: pretty; }
+    .tagline { text-wrap: balance; }
     .social { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
     .social a {
       display: inline-flex; align-items: center; gap: 6px;

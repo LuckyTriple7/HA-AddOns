@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.13.7] - 2026-12-03
+- Behoben: Im zentrierten „Über mich“-Text und im Freitext-Modul blieb oft ein einzelnes Wort allein in der letzten Zeile stehen. Die letzten Zeilen eines Absatzes werden jetzt gleichmäßiger umbrochen, eine zweizeilige Tagline in zwei etwa gleich lange Zeilen (`text-wrap`; Firefox umbricht noch wie bisher)
+
 ## [0.13.6] - 2026-12-03
 - Neu: **Suche über das Admin-Panel.** Lupe oben rechts, **Strg+K** (Mac: ⌘K) oder **/** öffnet ein Suchfeld: „Passwort“, „Favicon“, „SMTP“, „Wasserzeichen“ eintippen, Treffer mit Pfad (Reiter › Bereich) auswählen — MyPage wechselt in den Reiter, klappt den Bereich auf, scrollt hin, hebt die Stelle kurz hervor und setzt den Cursor ins Feld. Gefunden werden Reiter, Bereichsüberschriften, Feldbeschriftungen, Auswahlwerte und Hinweistexte, unabhängig von Groß-/Kleinschreibung und Umlauten („ubersetzung“ = „uebersetzung“ = „Übersetzung“), dazu Suchwörter in beiden Sprachen für Stellen, die man unter anderem Namen sucht (2FA, Domain, Backup, 404 …). Ausgeblendetes (KI ohne Anbieter, abgeschaltete Module) erscheint nicht. Der Index entsteht aus der Oberfläche selbst — neue Felder sind ohne Pflege auffindbar
 
