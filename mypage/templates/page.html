@@ -97,6 +97,30 @@
     .page-content th, .page-content td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
     .page-content hr { border: none; border-top: 1px solid var(--border); margin: 1.6em 0; }
     footer { border-top: 1px solid var(--border); padding: 20px 0; text-align: center; font-size: 0.78rem; color: var(--muted); }
+    /* Blockvorlagen aus dem Freitext (Call-to-Action, Karten) */
+    .md-cta { border: 1px solid var(--border); border-radius: 14px; padding: 26px 28px; margin: 1.4em 0;
+      background: color-mix(in srgb, var(--accent) 9%, var(--surf)); text-align: center; }
+    .md-cta > :first-child { margin-top: 0; }
+    .md-cta > :last-child { margin-bottom: 0; }
+    .md-cta > p:last-child a { display: inline-block; background: var(--accent); color: #fff; border-radius: 8px;
+      padding: 10px 20px; font-weight: 600; font-size: 0.92rem; text-decoration: none; }
+    .md-cta > p:last-child a:hover { filter: brightness(1.1); }
+    .md-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 1.4em 0; }
+    .md-card { border: 1px solid var(--border); border-radius: 12px; padding: 18px; background: var(--surf); }
+    .md-card > :first-child { margin-top: 0; }
+    .md-card > :last-child { margin-bottom: 0; }
+    .md-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; }
+    .md-card h3 { font-size: 1.1rem; margin: 0 0 .4em; }
+    /* Inhaltsverzeichnis (`md_toc()`), Häkchen bei Seite, Freitext, Bibliothek */
+    .md-toc { border: 1px solid var(--border); border-radius: 10px; background: var(--surf);
+      padding: 12px 18px; margin: 0 0 26px; max-width: 560px; font-size: 0.92rem; }
+    .md-toc-title { font-size: 0.74rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
+    .md-toc ul { list-style: none; margin: 0; padding: 0; }
+    .md-toc ul ul { padding-left: 1.1em; }
+    .md-toc li { margin: .25em 0; }
+    .md-toc a { color: var(--text); }
+    .md-toc a:hover { color: var(--accent); }
+    [id^="h-"] { scroll-margin-top: 80px; }
     {{ site.design.custom_css|safe }}
   </style>
 </head>
@@ -125,6 +149,7 @@
   <main class="wrap">
     <h1 class="page-title">{{ title }}</h1>
     {% if members_only %}<div style="margin:-12px 0 16px"><span style="display:inline-block;background:var(--surf);color:var(--muted);border:1px solid var(--border);border-radius:6px;padding:2px 9px;font-size:.78rem">🔒 {{ t.members_only_badge }}</span></div>{% endif %}
+    {{ toc_html|safe }}
     <div class="page-content">{{ body_html|safe }}</div>
     {% if locked %}{% include '_locked.html' %}{% endif %}
   </main>

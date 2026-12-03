@@ -708,6 +708,10 @@
     .md-preview table { border-collapse: collapse; width: 100%; margin: 0.6em 0; }
     .md-preview th, .md-preview td { border: 1px solid var(--border); padding: 5px 9px; text-align: left; }
     .md-preview .md-empty { color: var(--muted); font-style: italic; }
+    .md-preview .md-cta { border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; margin: .6em 0; text-align: center;
+      background: color-mix(in srgb, var(--accent) 9%, transparent); }
+    .md-preview .md-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: .6em 0; }
+    .md-preview .md-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
     .preset-wrap { position: relative; }
     .preset-gallery { display: flex; gap: 12px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; -ms-overflow-style: none; padding-bottom: 2px; }
     .preset-gallery::-webkit-scrollbar { display: none; }
@@ -1179,6 +1183,14 @@
           <textarea data-md id="ft-content_en" rows="6" placeholder="{{ t.ph_markdown }}"></textarea>
           <button type="button" class="btn secondary small" onclick="ftInsertImage('ft-content_en')">{{ ic('image') }}{{ t.freetext_upload }}</button>
         </div>
+        <div class="ft-blocks" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px">
+          <span class="hint" style="margin:0">{{ t.blk_insert }}</span>
+          <button type="button" class="btn secondary small" onclick="ftInsertBlock('cta')">{{ ic('megaphone') }}{{ t.blk_cta }}</button>
+          <button type="button" class="btn secondary small" onclick="ftInsertBlock('cards')">{{ ic('layout') }}{{ t.blk_cards }}</button>
+        </div>
+        <p class="hint">{{ t.blk_hint }}</p>
+        <label class="checkbox" style="margin-top:10px"><input type="checkbox" id="ft-toc"> {{ ic('list') }}{{ t.toc_label }}</label>
+        <p class="hint">{{ t.toc_hint }}</p>
       </div>
       <div class="panel acc" data-key="poll">
         <div class="acc-head" onclick="toggleAcc(event, this)"><span class="drag-handle" title="{{ t.drag_section }}">⠿</span><button type="button" class="sec-eye" title="{{ t.toggle_visible }}" onclick="toggleSectionVisible(this, event)">{{ ic('eye', true) }}</button>{{ t.poll_section }}</div>
@@ -3784,6 +3796,7 @@
           <select id="le-cat"></select>
           <label class="checkbox" style="margin-top:10px"><input type="checkbox" id="le-visible" checked> {{ t.status_published }}</label>
           <label class="checkbox" style="margin-top:6px"><input type="checkbox" id="le-members_only"> {{ ic('lock') }}{{ t.members_only_label }}</label>
+          <label class="checkbox" style="margin-top:6px" title="{{ t.toc_hint }}"><input type="checkbox" id="le-toc"> {{ ic('list') }}{{ t.toc_label }}</label>
         </div>
       </div>
       <div class="row">
@@ -3902,6 +3915,7 @@
           </select>
           <label class="checkbox" style="margin-top:10px"><input type="checkbox" id="pg-nav" checked> {{ t.page_in_nav }}</label>
           <label class="checkbox" style="margin-top:6px"><input type="checkbox" id="pg-members_only"> {{ ic('lock') }}{{ t.members_only_label }}</label>
+          <label class="checkbox" style="margin-top:6px" title="{{ t.toc_hint }}"><input type="checkbox" id="pg-toc"> {{ ic('list') }}{{ t.toc_label }}</label>
         </div>
       </div>
       <div class="row">
@@ -4465,6 +4479,32 @@
       else { browseUploads(u => mdInsertImage(ta, u)); }   // leer → Galerie (dort auch Upload)
     }
     // Freitext-Panel: direkt hochladen und als Markdown-Bild an Cursorposition einfügen
+    // ── Blockvorlagen im Freitext ──
+    // Fügt die Vorlage in das zuletzt benutzte Freitext-Feld ein (sonst DE),
+    // mit den Platzhaltertexten in dessen Sprache. Die Zeilen
+    // `<div class="…" markdown="1">` erkennen `md_in_html` auf dem Server und
+    // `mdToHtml()` in der Vorschau; die Leerzeilen darum braucht Markdown.
+    const BLK = {{ blk|tojson }};
+    let ftLastTa = 'ft-content_de';
+    ['ft-content_de', 'ft-content_en'].forEach(id => { const ta = el(id); if (ta) ta.addEventListener('focus', () => { ftLastTa = id; }); });
+    function ftBlockText(kind, lg) {
+      const x = BLK[lg] || BLK.de;
+      if (kind === 'cta') {
+        return '<div class="md-cta" markdown="1">\n\n## ' + x.blk_t_cta_heading + '\n\n' + x.blk_t_cta_text
+          + '\n\n[' + x.blk_t_cta_button + '](/#contact)\n\n</div>';
+      }
+      const card = n => '<div class="md-card" markdown="1">\n\n### ' + x.blk_t_card_title + ' ' + n + '\n\n'
+        + x.blk_t_card_text + '\n\n[' + x.blk_t_card_link + '](#)\n\n</div>';
+      return '<div class="md-cards" markdown="1">\n\n' + [1, 2, 3].map(card).join('\n\n') + '\n\n</div>';
+    }
+    function ftInsertBlock(kind) {
+      const ta = el(ftLastTa);
+      if (!ta) return;
+      const lg = ftLastTa.endsWith('_en') ? 'en' : 'de';
+      const before = ta.value.slice(0, ta.selectionStart);
+      const pre = !before || before.endsWith('\n\n') ? '' : (before.endsWith('\n') ? '\n' : '\n\n');
+      mdReplaceSel(ta, pre + ftBlockText(kind, lg) + '\n\n');
+    }
     function ftInsertImage(id) {
       const ta = el(id);
       if (ta) browseUploads(u => mdInsertImage(ta, u));
@@ -4522,6 +4562,9 @@
           html += '</tbody></table>';
           continue;
         }
+        // Blockvorlagen: nur genau diese Zeilen werden zu HTML, alles andere bleibt maskiert.
+        if (m = line.match(/^\s*<div class="(md-cta|md-cards|md-card)" markdown="1">\s*$/)) { closeList(); html += '<div class="' + m[1] + '">'; continue; }
+        if (/^\s*<\/div>\s*$/.test(line)) { closeList(); html += '</div>'; continue; }
         if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { closeList(); html += '<hr>'; continue; }
         if (m = line.match(/^(#{1,6})\s+(.*)$/)) { closeList(); const lv = m[1].length; html += '<h' + lv + '>' + mdInline(m[2]) + '</h' + lv + '>'; continue; }
         if (m = line.match(/^>\s?(.*)$/)) { closeList(); html += '<blockquote>' + mdInline(m[1]) + '</blockquote>'; continue; }
@@ -5899,6 +5942,7 @@
       el('pg-visible').value = (id && p.visible === false) ? '0' : '1';
       el('pg-nav').checked = (id ? p.nav !== false : true);
       el('pg-members_only').checked = !!p.members_only;
+      el('pg-toc').checked = !!p.toc;
       el('pg-meta_de').value = p.meta_de || '';
       el('pg-meta_en').value = p.meta_en || '';
       el('pg-title_de').value = p.title_de || '';
@@ -5914,6 +5958,7 @@
         visible:  el('pg-visible').value === '1',
         nav:      el('pg-nav').checked,
         members_only: el('pg-members_only').checked,
+        toc:          el('pg-toc').checked,
         meta_de:  el('pg-meta_de').value,
         meta_en:  el('pg-meta_en').value,
         title_de: el('pg-title_de').value,
@@ -6201,6 +6246,7 @@
       el('le-slug').value = e.slug || '';
       el('le-visible').checked = id ? e.visible !== false : true;
       el('le-members_only').checked = !!e.members_only;
+      el('le-toc').checked = !!e.toc;
       el('le-title_de').value = e.title_de || '';
       el('le-title_en').value = e.title_en || '';
       el('le-summary_de').value = e.summary_de || '';
@@ -6234,6 +6280,7 @@
         cat:          el('le-cat').value,
         visible:      el('le-visible').checked,
         members_only: el('le-members_only').checked,
+        toc:          el('le-toc').checked,
         title_de:     el('le-title_de').value,
         title_en:     el('le-title_en').value,
         summary_de:   el('le-summary_de').value,
@@ -6547,6 +6594,7 @@
       el('ft-title_en').value = FT.title_en || '';
       el('ft-content_de').value = FT.content_de || '';
       el('ft-content_en').value = FT.content_en || '';
+      el('ft-toc').checked = !!FT.toc;
       const PL = s.poll || {};
       el('pl-id').value = PL.id || '';
       el('pl-question_de').value = PL.question_de || '';
@@ -7509,6 +7557,7 @@
         title_en:   el('ft-title_en').value,
         content_de: el('ft-content_de').value,
         content_en: el('ft-content_en').value,
+        toc:        el('ft-toc').checked,
       };
       const poll = {
         id:          el('pl-id').value,

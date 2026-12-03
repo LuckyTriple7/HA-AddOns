@@ -182,6 +182,21 @@ Verfügbare Bereiche:
 ### Markdown-Editor
 Alle Markdown-Textfelder (Blog-Beiträge, eigene Seiten, Bibliothek-Einträge und -Einleitung, Projekt-Details, Bio, Freitext-Abschnitt, Newsletter, Formular-Einleitung & -Danke-Text, Tipps, FAQ-Antworten, Impressum & Datenschutz, Wartungsmodus-Text, Login-Nachricht je Benutzer, Standort-Öffnungszeiten, KI-Textausgabe) bieten über den Button **„✏️ Bearbeiten"** einen **Markdown-Editor mit Werkzeugleiste und Live-Vorschau**: Fett, Kursiv, Überschrift, Aufzählung, nummerierte Liste, Zitat, Code, **Link**, **Bild**, **Tabelle**, **Trennlinie** und Emoji. Beim **Bild** kannst du eine URL eingeben oder das Feld leer lassen — dann öffnet sich der **Medien-Browser** mit allen bereits hochgeladenen Bildern (siehe [Bilder](#bilder)), aus dem heraus sich auch ein neues hochladen lässt (wird automatisch auf max. 1600 px verkleinert, als WebP gespeichert und um Metadaten/GPS bereinigt). Tabellen und Codeblöcke werden auf der öffentlichen Seite korrekt dargestellt. Ob ein Feld den Editor bekommt, steht am Feld selbst — neue Wiederholfelder (FAQ, Tipps) bekommen ihn beim Anlegen der Zeile automatisch.
 
+#### Sprungmarken und Inhaltsverzeichnis
+
+Jede Überschrift in einem Markdown-Text bekommt automatisch eine **Sprungmarke**: aus `## Anreise & Hotel` wird `#h-anreise-hotel`. Damit lässt sich direkt auf einen Abschnitt verlinken, etwa `/seite/rhodos#h-anreise-hotel` oder innerhalb des Textes `[zur Anreise](#h-anreise-hotel)`. Umlaute werden dabei vereinfacht (`## Über uns` → `#h-uber-uns`), doppelte Überschriften bekommen `_1`, `_2` angehängt. Das `h-` vorne verhindert, dass eine Überschrift wie „News“ mit den Abschnitten der Startseite (`#news`) in Konflikt gerät.
+
+**Inhaltsverzeichnis voranstellen:** Häkchen bei **eigenen Seiten** (Seiten-Editor), **Bibliothek-Einträgen** (Eintrags-Editor) und beim **Freitext-Abschnitt** (Reiter Inhalte). Dann steht über dem Text ein Kasten „Inhalt“ mit Sprunglinks zu den Überschriften der Ebenen `#` bis `###`, eingerückt nach Ebene. Bei weniger als zwei Überschriften erscheint kein Verzeichnis. Bei Mitglieder-Inhalten sehen Gäste das Verzeichnis nicht, die Überschriften würden sonst den gesperrten Inhalt verraten. Meta-Beschreibung und Lesezeit bleiben davon unberührt.
+
+#### Bausteine im Freitext (Call-to-Action, Karten)
+
+Unter den Freitext-Feldern (Reiter Inhalte → Freitext) stehen zwei Knöpfe, die eine fertige Vorlage an der Cursor-Position einfügen, im zuletzt angeklickten Feld (DE oder EN) und mit Platzhaltertexten in dessen Sprache:
+
+- **Call-to-Action**: ein hervorgehobener Kasten mit Überschrift, einem Satz und einem Knopf. Der letzte Link im Kasten wird als Knopf dargestellt; vorgegeben ist `/#contact` (Kontaktbereich der Startseite).
+- **Karten**: drei Karten nebeneinander, je mit Überschrift, Text und Link. Auf schmalen Bildschirmen stehen sie untereinander. Ein Bild in einer Karte (`![](…)`, über „Bild einfügen“) wird oben im Format 16:9 gezeigt.
+
+Die Vorlagen sind Markdown in einem `<div class="md-cta" markdown="1">` bzw. `md-cards`/`md-card`. Texte und Links einfach überschreiben; eine Karte entfernen oder ergänzen geht mit den Zeilen von `<div class="md-card" markdown="1">` bis zum zugehörigen `</div>`. Die Leerzeilen innerhalb der Blöcke müssen bleiben. Dieselben Blöcke funktionieren auch in eigenen Seiten und Bibliothek-Einträgen, wenn man sie dort hineinkopiert. Die Live-Vorschau im großen Editor zeigt die Kästen vereinfacht an.
+
 ### Projekte
 - **GitHub-Import**: Benutzernamen eingeben → „Repos laden" → Repos anhaken → importieren. Forks werden ausgeblendet, bereits importierte Repos sind ausgegraut. Sterne-Zahlen importierter Projekte werden stündlich automatisch aktualisiert.
 - **Manuell**: Projekte mit Titel, Beschreibung (DE/EN), Bild, Demo-Link, GitHub-Link, Tags und Sprache anlegen.
@@ -227,6 +242,7 @@ Eigenständige Unterseiten neben Startseite und Blog — z. B. **„Über uns"**
 - **In der Navigation zeigen**: Schalter je Seite — sichtbare Seiten mit aktiviertem Schalter erscheinen als Link in der Navigationsleiste (auf der Startseite und auf den Seiten selbst).
 - **Status**: „Veröffentlicht" oder „Entwurf". Entwürfe sind öffentlich nicht erreichbar (404), lassen sich im Admin aber über **Vorschau** ansehen.
 - **Reihenfolge**: Per **Drag & Drop** in der Seitenliste sortieren.
+- **Inhaltsverzeichnis voranstellen**: Häkchen im Seiten-Editor, siehe *Sprungmarken und Inhaltsverzeichnis*.
 - **SEO**: Veröffentlichte Seiten landen automatisch in `sitemap.xml` und im statischen Export; optional je Seite eine eigene Meta-Beschreibung. Die Seiten liegen in `site.json` (im Backup).
 
 ### Bibliothek

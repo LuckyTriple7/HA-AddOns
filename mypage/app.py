@@ -44,6 +44,7 @@ from pathlib import Path
 from urllib.parse import urlencode, urlparse, urlsplit, urlunsplit
 
 import markdown as md_lib
+import markdown.extensions.toc as md_toc_ext
 import nh3
 from markupsafe import Markup, escape
 
@@ -1145,10 +1146,64 @@ def sanitize_html(html: str) -> str:
                      link_rel=None, strip_comments=True)
 
 
+# Überschriften bekommen seit 0.22.1 eine ID, damit man auf einen Abschnitt
+# verlinken kann (`/seite/rhodos#h-anreise`). Das Präfix `h-` hält sie von den
+# festen IDs der Seiten fern — die Startseite hat schon `#news`, `#contact`,
+# `#services`, und eine Freitext-Überschrift „News“ hätte sonst das Menü auf
+# sich umgelenkt. Kein `[TOC]`-Marker: ein Text, in dem das zufällig steht,
+# soll nicht plötzlich ein Verzeichnis zeigen; dafür gibt es das Häkchen.
+# Die Ebenen 1–3 gehen ins Verzeichnis, IDs bekommen alle Überschriften.
+def _md_slug(value: str, separator: str) -> str:
+    return 'h-' + (md_toc_ext.slugify(value, separator) or 'abschnitt')
+
+
+def _md_extensions() -> list:
+    # `md_in_html`: Markdown in `<div … markdown="1">` — darauf bauen die
+    # Blockvorlagen im Freitext (Call-to-Action, Karten). HTML-Blöcke ohne das
+    # Attribut bleiben wie bisher unangetastet.
+    return ['nl2br', 'sane_lists', 'tables', 'fenced_code', 'md_in_html',
+            md_toc_ext.TocExtension(marker='', toc_depth='1-3', slugify=_md_slug)]
+
+
 def render_md(text: str, lang: str = '') -> str:
     """Markdown → HTML, bereinigt (Admin-Inhalte, aber auch KI-Entwuerfe)."""
-    out = md_lib.markdown(text or '', extensions=['nl2br', 'sane_lists', 'tables', 'fenced_code'])
+    out = md_lib.markdown(text or '', extensions=_md_extensions())
     return _add_srcset(_fill_img_alts(sanitize_html(out), lang or _req_lang()))
+
+
+MD_TOC_MIN = 2   # ab so vielen Überschriften lohnt ein Verzeichnis
+
+
+def md_toc(text: str, lang: str = '') -> str:
+    """Inhaltsverzeichnis zu `text` als fertiges HTML, oder '' bei weniger als
+    zwei Überschriften.
+
+    Getrennt von `render_md`, nicht vorangestellt: Meta-Beschreibung,
+    Mitglieder-Anriss und Lesezeit entstehen aus dem Text-HTML — ein
+    Verzeichnis darin stünde dort als „Inhalt Anreise Hotel …“. Die IDs
+    entstehen mit denselben Erweiterungen und passen deshalb zu `render_md`.
+    """
+    md = md_lib.Markdown(extensions=_md_extensions())
+    md.convert(text or '')
+    tokens = getattr(md, 'toc_tokens', None) or []
+
+    def count(ts):
+        return sum(1 + count(t.get('children') or []) for t in ts)
+    if count(tokens) < MD_TOC_MIN:
+        return ''
+
+    def items(ts):
+        out = []
+        for t in ts:
+            # `name` ist schon maskiert (&amp;) — einmal zurück, einmal sicher hin.
+            name = html_mod.escape(html_mod.unescape(re.sub(r'<[^>]+>', '', t.get('name') or '')))
+            sub = items(t.get('children') or [])
+            out.append(f'<li><a href="#{html_mod.escape(t.get("id") or "", quote=True)}">{name}</a>'
+                       + (f'<ul>{sub}</ul>' if sub else '') + '</li>')
+        return ''.join(out)
+    title = load_translations(lang or _req_lang()).get('toc_title', 'Inhalt')
+    return (f'<nav class="md-toc" aria-label="{html_mod.escape(title, quote=True)}">'
+            f'<div class="md-toc-title">{html_mod.escape(title)}</div><ul>{items(tokens)}</ul></nav>')
 
 
 # Tags, die `render_md` erzeugen kann. Bewusst eine Liste statt `<[^>]+>`: der
@@ -1771,6 +1826,7 @@ admin_app.jinja_env.globals['breadcrumb_ld'] = breadcrumb_ld
 
 public_app.jinja_env.globals['parse_video'] = parse_video
 public_app.jinja_env.globals['render_md'] = render_md
+public_app.jinja_env.globals['md_toc'] = md_toc
 public_app.jinja_env.globals['alt_for'] = alt_for
 public_app.jinja_env.globals['avatar_class'] = avatar_class
 
@@ -1779,6 +1835,7 @@ admin_app.jinja_env.globals['alt_for'] = alt_for
 admin_app.jinja_env.globals['avatar_class'] = avatar_class
 admin_app.jinja_env.globals['parse_video'] = parse_video
 admin_app.jinja_env.globals['render_md'] = render_md
+admin_app.jinja_env.globals['md_toc'] = md_toc
 admin_app.jinja_env.globals['link_platform'] = link_platform
 admin_app.jinja_env.globals['support_platform'] = support_platform
 
@@ -6084,6 +6141,7 @@ def _normalize_page(raw: dict, existing: dict | None = None) -> dict:
     p['nav']      = bool(raw.get('nav', True))
     p['visible']  = bool(raw.get('visible', True))
     p['members_only'] = bool(raw.get('members_only'))
+    p['toc'] = bool(raw.get('toc'))
     return p
 
 
@@ -6177,6 +6235,7 @@ def _normalize_lib_entry(site: dict, raw: dict, existing: dict | None = None) ->
     e['tags'] = [_clean_str(x, 30) for x in tags if _clean_str(x, 30)][:8]
     e['visible']      = bool(raw.get('visible', True))
     e['members_only'] = bool(raw.get('members_only'))
+    e['toc']          = bool(raw.get('toc'))
     mode = raw.get('pdf_mode')
     e['pdf_mode'] = mode if mode in LIB_PDF_MODES else 'none'
     # Dateinamen nie aus der Anfrage übernehmen — nur bereits gespeicherte, exakt
@@ -6860,7 +6919,12 @@ def admin_index():
         return redir
     lang = detect_language(request)
     t = load_translations(lang)
-    return render_template('admin.html', t=t, lang=lang, ingress=_is_ingress(),
+    # Platzhaltertexte der Blockvorlagen in beiden Sprachen: ins deutsche Feld
+    # kommt der deutsche Text, ins englische der englische — egal, in welcher
+    # Sprache das Panel gerade läuft.
+    blk = {lg: {k: v for k, v in load_translations(lg).items() if k.startswith('blk_t_')}
+           for lg in ('de', 'en')}
+    return render_template('admin.html', t=t, lang=lang, ingress=_is_ingress(), blk=blk,
                            on_ha=ON_SUPERVISOR)
 
 
@@ -7279,6 +7343,7 @@ def api_sections():
             'title_en':   _clean_str(ft.get('title_en'), 160),
             'content_de': _clean_str(ft.get('content_de'), 20000),
             'content_en': _clean_str(ft.get('content_en'), 20000),
+            'toc':        bool(ft.get('toc')),
         }
     if isinstance(raw.get('about'), dict):
         sec['about'] = clean_about(raw['about'])
@@ -18543,6 +18608,7 @@ def admin_page_preview(pid: str):
     return render_template('page.html', t=t, lang=lang, site=site, loc=loc,
                            title=(loc(page, 'title') or t.get('page_untitled', '')),
                            body_html=body_html, nav_items=_nav_links(site, loc, t),
+                           toc_html=md_toc(loc(page, 'body'), lang) if page.get('toc') else '',
                            page_slug=page.get('slug', ''),
                            members_only=bool(page.get('members_only')),
                            font_family=font_family, font_faces=font_faces,
@@ -19429,6 +19495,9 @@ def custom_page(slug: str):
     font_family, font_faces = font_css(site['design'])
     return render_template('page.html', t=t, lang=lang, site=site, loc=loc,
                            title=title, body_html=body_html, nav_items=nav_items,
+                           # Gesperrt kein Verzeichnis: die Überschriften verrieten den Inhalt.
+                           toc_html=(md_toc(loc(page, 'body'), lang)
+                                     if page.get('toc') and not locked else ''),
                            page_slug=slug, locked=locked,
                            members_only=bool(page.get('members_only')),
                            font_family=font_family, font_faces=font_faces,
@@ -19557,6 +19626,7 @@ def _render_library_entry(site: dict, entry: dict, lang: str, preview: bool = Fa
         heading=_library_label(site, loc, t),
         title=loc(entry, 'title') or t.get('library_untitled', ''),
         body_html=body_html, locked=locked,
+        toc_html=(md_toc(loc(entry, 'body'), lang) if entry.get('toc') and not locked else ''),
         members_only=bool(entry.get('members_only')),
         cat_name=(loc(cat, 'name') if cat else ''),
         cat_icon=((cat.get('icon') or '') if cat else ''),

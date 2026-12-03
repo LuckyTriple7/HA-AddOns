@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.23.0] - 2026-12-03
+- Neu: **Inhaltsverzeichnis.** Häkchen „Inhaltsverzeichnis voranstellen“ bei eigenen Seiten, Bibliothek-Einträgen und im Freitext-Abschnitt: über dem Text steht dann ein Kasten mit Sprunglinks zu den Überschriften (ab zwei Überschriften)
+- Neu: **Sprungmarken an Überschriften.** Jede Markdown-Überschrift hat eine Adresse, z. B. `/seite/rhodos#h-anreise` — zum Verlinken einzelner Abschnitte
+- Neu: **Bausteine im Freitext.** Zwei Knöpfe fügen eine fertige Vorlage ein: Call-to-Action (hervorgehobener Kasten mit Knopf) und drei Karten nebeneinander. Texte überschreiben, fertig; die Live-Vorschau zeigt die Kästen mit an
+
 ## [0.22.0] - 2026-12-03
 - Neu: **Strg+K findet Inhalte.** Die Suche im Admin zeigt unter den Einstellungen eine Gruppe „Inhalte“: Blog-Beiträge (auch Entwürfe und geplante), Seiten, Projekte, Bibliothek, Formulare, Reisen und Reisetage, Nachrichten. Jeder Treffer mit Textauszug, Stand und Datum; ein Klick öffnet den Eintrag direkt zum Bearbeiten, eine Nachricht wird im Reiter Nachrichten hervorgehoben. ß/ss und Umlaute werden gleich behandelt
 

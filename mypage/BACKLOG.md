@@ -653,7 +653,25 @@ also nur die sichtbaren Bezeichnungen in `de.json`/`en.json`:
 
 Keine Migration nötig, da keine Schlüssel wandern.
 
-### 3. Inhaltsverzeichnis aus den Markdown-Überschriften
+### ~~3. Inhaltsverzeichnis aus den Markdown-Überschriften~~ — erledigt mit v0.23.0
+
+Umgesetzt mit `TocExtension` in `_md_extensions()`: IDs an **allen** Überschriften,
+mit Präfix `h-` (eigene `_md_slug()`), ohne `[TOC]`-Marker. Das Verzeichnis baut
+`md_toc()` **getrennt** vom Text, die Vorlagen setzen es davor — vorangestellt im
+`render_md()`-Ergebnis stünde es in Meta-Beschreibung, Mitglieder-Anriss und
+Lesezeit. Häkchen `toc` an Seite, Bibliothek-Eintrag und `sections.freetext`.
+
+**Fallstricke für später:**
+- `render_md()` und `md_toc()` müssen dieselben Erweiterungen benutzen (beide über
+  `_md_extensions()`), sonst zeigen die Links auf IDs, die es nicht gibt.
+- IDs sind nur **innerhalb eines Textes** eindeutig. Stehen zwei Markdown-Texte auf
+  einer Seite (Startseite: Freitext, Über uns, FAQ …) mit gleicher Überschrift,
+  gibt es die ID doppelt; der Sprung geht dann zur ersten. Bisher hingenommen.
+- Bei gesperrten Mitglieder-Inhalten kein Verzeichnis (`not locked` an den Routen).
+- `legal()` erkennt eine eigene Hauptüberschrift an `startswith('<h1')` — das
+  greift auch mit ID-Attribut noch.
+
+Ursprünglicher Plan:
 
 `render_md()` läuft mit `nl2br, sane_lists, tables, fenced_code` — **ohne** `toc`. Deshalb
 bekommen Überschriften keine `id`, es gibt also keine Sprungziele. Die Extension nachrüsten
@@ -709,9 +727,14 @@ Layout-Bausteine dagegen weiterhin **nicht** als Module:
   das Hero-Layout `banner` (`design.hero_layout` + `design.hero_image`), Buttons über
   `profile.cta` (erster primär, weitere als Rahmen-Knopf), dazu der abschaltbare
   E-Mail-Knopf (v0.21.0).
-- **Call-to-Action** und **Teaser/Karten** lassen sich als **Blockvorlagen** im
-  Freitext-Abschnitt lösen (Markdown mit Bildern kann er bereits). Das spart je ein Modul,
-  einen Schema-Zweig und eine Übersetzungsrunde.
+- ~~**Call-to-Action** und **Teaser/Karten** lassen sich als **Blockvorlagen** im
+  Freitext-Abschnitt lösen.~~ — **erledigt mit v0.23.0.** Knöpfe unter den
+  Freitext-Feldern (`ftInsertBlock()`), Markdown in `<div class="md-cta|md-cards|md-card"
+  markdown="1">` über die Erweiterung `md_in_html`. Platzhaltertexte `blk_t_*` kommen in
+  beiden Sprachen als `blk` aus der Admin-Route. CSS steht in `public.html`, `page.html`
+  und `library_entry.html` — **nicht** in `post.html`, ein in einen Beitrag kopierter
+  Block bleibt dort ungestaltet. Die Admin-Vorschau (`mdToHtml()`) lässt genau diese
+  drei `<div>`-Zeilen und `</div>` als HTML durch, alles andere bleibt maskiert.
 - **Galerie** und **Banner/Hinweis** sind bereits vorhanden (Fotoalben mit Diashow;
   `design.banner_*` samt `_banner.html`, wegklickbar über localStorage).
 
@@ -728,9 +751,8 @@ dazu, gehört der Dialog zu den globalen Funktionen, nicht in die Modulliste.
 
 ### Empfohlene Reihenfolge
 
-1 (freie Überschriften, erledigt) und 4 (vier neue Module, erledigt) sind durch. Offen:
-3 (Inhaltsverzeichnis) → CTA/Teaser als Freitext-Vorlagen. Die Hero-Erweiterung ist
-erledigt (siehe 4), die Umbenennungen mit v0.21.4.
+Alles erledigt: 1 (v0.11.36), 2 (v0.21.4), 3 und die CTA/Teaser-Vorlagen (v0.23.0),
+4 (v0.11.37) samt Hero-Erweiterung.
 
 ---
 
