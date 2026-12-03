@@ -12437,7 +12437,18 @@ def api_settings_save():
 
 _MAIL_TEST_KEYS = ('smtp_host', 'smtp_port', 'smtp_user', 'smtp_password',
                    'smtp_from', 'smtp_to', 'smtp_tls')
-_MAIL_RX = re.compile(r'^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$')
+_MAIL_BAD_CHARS = frozenset(' \t\r\n<>,;"()[]\\')
+
+
+def _plain_mail_ok(addr: str) -> bool:
+    """Grobe Adressprüfung ohne Regex: genau ein @, Domain mit Punkt."""
+    if not addr or len(addr) > 254 or any(c in _MAIL_BAD_CHARS for c in addr):
+        return False
+    local, sep, domain = addr.partition('@')
+    if not sep or not local or '@' in domain:
+        return False
+    head, dot, tail = domain.rpartition('.')
+    return bool(dot and head and tail)
 _mail_test_last = {'t': 0.0}
 
 
@@ -12475,7 +12486,7 @@ def api_settings_mail_test():
     to = str(body.get('to') or '').strip() or (conf.get('smtp_to') or '').strip()
     if not to:
         return jsonify({'error': 'no_to'}), 400
-    if not _MAIL_RX.match(to) or len(to) > 254:
+    if not _plain_mail_ok(to):
         return jsonify({'error': 'bad_to'}), 400
     lang = 'en' if str(body.get('lang') or '') == 'en' else 'de'
     host = escape(conf['smtp_host'].strip())
