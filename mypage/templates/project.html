@@ -32,6 +32,7 @@
   {%- set ld_image = (p.image or site.profile.avatar or '')|abs_url %}
   {%- if ld_image %}{% set _ = ld.update({'image': [ld_image]}) %}{% endif %}
   <script type="application/ld+json">{{ ld|tojson }}</script>
+  {{ breadcrumb_ld((p.title, None)) }}
   <style>
     :root {
       --bg:#0d1117; --surf:#161b22; --border:#30363d;

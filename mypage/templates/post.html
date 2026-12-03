@@ -29,7 +29,11 @@
   {%- set ld_image = (p.image or site.profile.avatar or '')|abs_url %}
   {%- if ld_image %}{% set _ = ld.update({'image': [ld_image]}) %}{% endif %}
   {%- if p.tags %}{% set _ = ld.update({'keywords': p.tags|join(', ')}) %}{% endif %}
+  {#- Nur, wenn wirklich nach der Veröffentlichung geändert — ein Datum für
+      Beiträge von vor 0.13.4 zu erfinden, wäre geraten. -#}
+  {%- if p.updated and p.updated > (p.date or '') %}{% set _ = ld.update({'dateModified': p.updated}) %}{% endif %}
   <script type="application/ld+json">{{ ld|tojson }}</script>
+  {{ breadcrumb_ld((t.blog_heading, '/blog'), (loc(p, 'title'), None)) }}
   <style>
     :root {
       --bg:#0d1117; --surf:#161b22; --border:#30363d;

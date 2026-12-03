@@ -110,8 +110,20 @@ noch die Stolperstellen für spätere Arbeit.
 
 ## SEO: strukturierte Daten und Snippet-Vorschau
 
-**Stand:** zurückgestellt am 2026-08-25 nach einer Bestandsaufnahme. Nichts davon
-ist angefangen.
+**Stand:** Punkte 1–5 und `dateModified` aus Punkt 8 erledigt mit **v0.13.4**
+(2026-12-03). Offen sind nur noch 7 (SEO-Ampel je Beitrag) und der Rest von 8.
+
+**Wie gebaut (v0.13.4):** Die Startseite baut ihr JSON-LD jetzt in Python
+(`home_jsonld()` in `app.py`), nicht mehr in der Vorlage — Öffnungszeiten,
+Adresse, Termin-Datum und Preis sind Freitext und brauchen Parser
+(`ld_opening_hours`, `ld_postal_address`, `ld_event_date`, `ld_price`), die bei
+Unklarem `None` liefern. Die übrigen Seitentypen bleiben in ihren Vorlagen.
+Brotkrumen über `breadcrumb_ld()` direkt unter dem jeweiligen Block.
+`updated` am Beitrag setzt nur `api_post_edit`, und nur wenn sich ein Feld aus
+`_POST_CONTENT_KEYS` geändert hat. Die Hauptobjekte der fünf alten Blöcke stehen
+weiterhin auch ohne `allow_indexing` im Kopf (siehe unten), alles Neue nicht.
+
+Ursprüngliche Bestandsaufnahme vom 2026-08-25:
 
 **Warum überhaupt:** Die Daten für Rich Results liegen bereits gepflegt in
 `site.json`, werden aber nirgends als schema.org ausgegeben. JSON-LD gibt es nur

@@ -1370,6 +1370,318 @@ for _k, _v in (('SIZES_CONTENT', SIZES_CONTENT), ('SIZES_WIDE', SIZES_WIDE),
     public_app.jinja_env.globals[_k] = _v
     admin_app.jinja_env.globals[_k] = _v
 
+# ── schema.org: Startseite als @graph, Brotkrumen ──
+# Die Startseite meldete bis 0.13.3 nur Person/Organisation/Betrieb — FAQ,
+# Termine und Leistungen standen gepflegt im Admin, aber nicht im JSON-LD. Und
+# die Öffnungszeiten gingen als Freitext in `openingHours`, was Google nicht
+# lesen kann. Gebaut wird hier in Python statt in der Vorlage, weil Freitext
+# (Öffnungszeiten, Adresse, Termin-Datum, Preis) geparst werden muss — und das
+# Parsen muss bei Unklarem *weglassen*, nie raten: falsche Öffnungszeiten oder
+# Termine in Google sind schlimmer als gar keine.
+_LD_DAY_NAMES = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')
+_LD_DAY_TOKENS = {}
+for _i, _toks in enumerate((
+        ('mo', 'mon', 'montag', 'monday'),
+        ('di', 'die', 'tue', 'tues', 'dienstag', 'tuesday'),
+        ('mi', 'mit', 'wed', 'mittwoch', 'wednesday'),
+        ('do', 'don', 'thu', 'thur', 'thurs', 'donnerstag', 'thursday'),
+        ('fr', 'fri', 'freitag', 'friday'),
+        ('sa', 'sam', 'sat', 'samstag', 'sonnabend', 'saturday'),
+        ('so', 'son', 'sun', 'sonntag', 'sunday'))):
+    for _t in _toks:
+        _LD_DAY_TOKENS[_t] = _i
+_LD_DAY_GROUPS = {'täglich': range(7), 'taeglich': range(7), 'daily': range(7),
+                  'werktags': range(5), 'weekdays': range(5)}
+_LD_TIME_RANGE_RE = re.compile(r'(\d{1,2})(?:[:.](\d{2}))?\s*-\s*(\d{1,2})(?:[:.](\d{2}))?')
+_LD_DAY_ALT = '|'.join(sorted(list(_LD_DAY_TOKENS) + list(_LD_DAY_GROUPS), key=len, reverse=True))
+_LD_SPLIT_RE = re.compile(r'(?<=\d)\s*[,;]\s*(?=(?:' + _LD_DAY_ALT + r')\b)')
+
+
+def _ld_clock(h: str, m: str | None) -> str | None:
+    hh, mm = int(h), int(m or 0)
+    if hh == 24 and mm == 0:
+        return '23:59'
+    if not (0 <= hh <= 23 and 0 <= mm <= 59):
+        return None
+    return f'{hh:02d}:{mm:02d}'
+
+
+def _ld_days(part: str) -> list[int] | None:
+    """„mo-fr", „mo, mi, fr", „sa/so", „täglich" → Tagesnummern; None bei Unbekanntem."""
+    part = part.strip().strip(':').strip()
+    if not part:
+        return None
+    days: list[int] = []
+    for piece in re.split(r'\s*(?:,|/|\bund\b|\band\b|&)\s*', part):
+        piece = piece.strip().strip('.').strip()
+        if not piece:
+            continue
+        if piece in _LD_DAY_GROUPS:
+            days += list(_LD_DAY_GROUPS[piece])
+            continue
+        ends = [x.strip().strip('.') for x in re.split(r'\s*-\s*', piece)]
+        if len(ends) == 1 and ends[0] in _LD_DAY_TOKENS:
+            days.append(_LD_DAY_TOKENS[ends[0]])
+        elif len(ends) == 2 and all(e in _LD_DAY_TOKENS for e in ends):
+            a, b = _LD_DAY_TOKENS[ends[0]], _LD_DAY_TOKENS[ends[1]]
+            days += [(a + k) % 7 for k in range((b - a) % 7 + 1)]
+        else:
+            return None
+    return days or None
+
+
+def ld_opening_hours(text: str) -> list[dict] | None:
+    """Freitext-Öffnungszeiten → openingHoursSpecification; None, wenn unklar.
+
+    Versteht „Mo–Fr 9–17 Uhr", „Mo, Mi 8:30-12 und 14-18", „Sa 10.00–14.00",
+    „So geschlossen", mehrere Angaben je Zeile („Mo–Fr 9–17, Sa 10–14") und
+    reine Hinweiszeilen ohne Zahl („Feiertage nach Absprache"), die übergangen
+    werden. Alles andere — eine Uhrzeit ohne erkennbare Tage, ein Tag doppelt
+    auf zwei Zeilen, unbekannte Wörter vor der Uhrzeit — macht das Ganze
+    ungültig: dann lieber gar keine Öffnungszeiten an Google.
+    """
+    if not text:
+        return None
+    seen_days: set[int] = set()
+    slots: dict[tuple[str, str], list[int]] = {}
+    for raw_line in text.splitlines():
+        line = re.sub(r'[*_#>`]', ' ', raw_line).lower()
+        line = re.sub(r'^\s*[-•]\s+', '', line)
+        line = re.sub(r'[–—−]', '-', line)
+        line = re.sub(r'\s+bis\s+|\s+to\s+', '-', line)
+        line = re.sub(r'(?<=\d)\s*(?:uhr|h)\b', '', line)
+        line = re.sub(r'\buhr\b', '', line).strip()
+        if not line:
+            continue
+        line_days: set[int] = set()
+        for seg in _LD_SPLIT_RE.split(line):
+            seg = seg.strip()
+            m = re.search(r'\d', seg)
+            if not m:
+                # Hinweis ohne Uhrzeit („Feiertage nach Absprache") oder ein
+                # geschlossener Tag („Sonn- und Feiertage geschlossen") — beides
+                # steht in der Spezifikation schlicht nicht drin.
+                continue
+            days = _ld_days(seg[:m.start()])
+            if days is None:
+                return None
+            if seen_days.intersection(days):
+                return None                  # derselbe Tag auf zwei Zeilen: widersprüchlich
+            line_days.update(days)
+            time_part = seg[m.start():]
+            ranges = list(_LD_TIME_RANGE_RE.finditer(time_part))
+            rest = _LD_TIME_RANGE_RE.sub(' ', time_part)
+            if not ranges or re.sub(r'[\s,;/&]|\bund\b|\band\b', '', rest):
+                return None
+            for r in ranges:
+                opens, closes = _ld_clock(r.group(1), r.group(2)), _ld_clock(r.group(3), r.group(4))
+                if not opens or not closes or opens == closes:
+                    return None
+                slots.setdefault((opens, closes), [])
+                slots[(opens, closes)] += [d for d in days if d not in slots[(opens, closes)]]
+        seen_days |= line_days
+    if not slots:
+        return None
+    return [{'@type': 'OpeningHoursSpecification',
+             'dayOfWeek': [_LD_DAY_NAMES[d] for d in sorted(days)],
+             'opens': o, 'closes': c}
+            for (o, c), days in sorted(slots.items(), key=lambda kv: (min(kv[1]), kv[0]))]
+
+
+_LD_ADDR_RE = re.compile(
+    r'^(?:.*[,\n]\s*)?(?P<street>[^,\n]+?)\s*[,\n]\s*(?:(?P<cc>[A-Z]{1,2})-)?(?P<zip>\d{4,5})\s+(?P<city>[^,\n]+?)'
+    r'(?:\s*[,\n]\s*(?P<country>[^,\n]+?))?\s*$')
+_LD_COUNTRIES = {'deutschland': 'DE', 'germany': 'DE', 'd': 'DE', 'de': 'DE',
+                 'österreich': 'AT', 'oesterreich': 'AT', 'austria': 'AT', 'a': 'AT', 'at': 'AT',
+                 'schweiz': 'CH', 'switzerland': 'CH', 'ch': 'CH'}
+
+
+def ld_postal_address(text: str) -> dict | None:
+    """„Musterstraße 1, 12345 Musterstadt" → PostalAddress mit Einzelfeldern.
+    Passt das Muster nicht, bleibt die ganze Angabe als streetAddress — das war
+    der bisherige Stand und ist für Google gültig, nur weniger genau."""
+    text = (text or '').strip()
+    if not text:
+        return None
+    m = _LD_ADDR_RE.match(text)
+    if not m:
+        return {'@type': 'PostalAddress', 'streetAddress': text}
+    out = {'@type': 'PostalAddress', 'streetAddress': m['street'].strip(),
+           'postalCode': m['zip'], 'addressLocality': m['city'].strip()}
+    cc = _LD_COUNTRIES.get((m['country'] or m['cc'] or '').strip().lower())
+    if not cc and not m['country'] and len(m['zip']) == 5:
+        cc = 'DE'                            # fünfstellig ohne Angabe: Deutschland
+    if cc:
+        out['addressCountry'] = cc
+    return out
+
+
+def ld_event_date(text: str) -> str | None:
+    """„2026-07-15", „2026-07-15 19:00", „15.07.2026", „15.7.2026, 19 Uhr" → ISO.
+    Ohne Zeitzone: ein falscher Versatz wäre schlimmer als keiner."""
+    t = (text or '').strip().lower().replace('uhr', '').strip()
+    m = (re.fullmatch(r'(\d{4})-(\d{1,2})-(\d{1,2})(?:[ t]+(\d{1,2})(?:[:.](\d{2}))?)?', t)
+         or None)
+    if m:
+        y, mo, d, hh, mi = m.groups()
+    else:
+        m = re.fullmatch(r'(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s*,?\s*(\d{1,2})(?:[:.](\d{2}))?)?', t)
+        if not m:
+            return None
+        d, mo, y, hh, mi = m.groups()
+    try:
+        day = date(int(y), int(mo), int(d))
+    except ValueError:
+        return None
+    if hh is None:
+        return day.isoformat()
+    clock = _ld_clock(hh, mi)
+    return f'{day.isoformat()}T{clock}' if clock else None
+
+
+_LD_PRICE_RE = re.compile(
+    r'^(?P<from>ab|from|ca\.?|approx\.?)?\s*(?:€\s*)?(?P<num>\d{1,3}(?:\.\d{3})+|\d+)(?:,(?P<dec>\d{1,2}))?'
+    r'\s*(?:€|eur|euro)?\s*$', re.I)
+
+
+def ld_price(text: str) -> dict | None:
+    """„990 €", „ab 990 €", „1.200,50 €" → PriceSpecification; alles mit
+    Einheit („75 €/h") oder Spanne bleibt weg — dafür bräuchte es eine
+    UnitPriceSpecification, und eine halb richtige Angabe nützt niemandem."""
+    t = (text or '').strip()
+    if '€' not in t and not re.search(r'\beur', t, re.I):
+        return None
+    m = _LD_PRICE_RE.match(t)
+    if not m:
+        return None
+    num = m['num'].replace('.', '') + (('.' + m['dec']) if m['dec'] else '')
+    if m['from'] and m['from'].lower().startswith(('ca', 'approx')):
+        return None                          # „ca." ist kein Preis, sondern eine Schätzung
+    key = 'minPrice' if m['from'] else 'price'
+    return {'@type': 'PriceSpecification', key: num, 'priceCurrency': 'EUR'}
+
+
+def _ld_section_on(site: dict, key: str) -> bool:
+    return (key not in set(site.get('hidden_sections') or [])
+            and key not in set(site.get('members_sections') or []))
+
+
+def home_jsonld(site: dict, meta_desc: str, canonical_url: str) -> dict:
+    """JSON-LD der Startseite. Hauptobjekt wie bisher (Person, Organisation oder
+    lokaler Betrieb); bei erlaubter Indexierung dazu Leistungen (`makesOffer`),
+    kommende Termine (`Event`) und FAQ (`FAQPage`), verbunden über `@graph`."""
+    loc = _loc_factory(_req_lang())
+    d, prof = site.get('design', {}), site.get('profile', {})
+    sections = site.get('sections') or {}
+    ent = d.get('entity_type') or 'person'
+    main = {
+        '@type': {'organization': 'Organization', 'localbusiness': 'LocalBusiness'}.get(ent, 'Person'),
+        'name': (d.get('site_title') or prof.get('name')) if ent != 'person' else prof.get('name'),
+        'description': meta_desc,
+        'sameAs': ['https://github.com/' + prof['github']] if prof.get('github') else [],
+    }
+    if canonical_url:
+        main['@id'] = canonical_url + '#main'
+        main['url'] = canonical_url
+        main['mainEntityOfPage'] = {'@type': 'WebPage', '@id': canonical_url}
+    if prof.get('avatar'):
+        main['image'] = _abs_url(prof['avatar'])
+    lb = sections.get('location') or {}
+    biz_addr = ld_postal_address(lb.get('address'))
+    if ent == 'localbusiness':
+        if biz_addr:
+            main['address'] = biz_addr
+        hours = ld_opening_hours(lb.get('hours_de') or '') or ld_opening_hours(lb.get('hours_en') or '')
+        if hours:
+            main['openingHoursSpecification'] = hours
+        if lb.get('lat') and lb.get('lng'):
+            main['geo'] = {'@type': 'GeoCoordinates', 'latitude': lb['lat'], 'longitude': lb['lng']}
+    graph = [main]
+    if d.get('allow_indexing'):
+        if _ld_section_on(site, 'services'):
+            offers = []
+            for s in sections.get('services') or []:
+                name = loc(s, 'title')
+                if not name:
+                    continue
+                svc = {'@type': 'Service', 'name': name}
+                if loc(s, 'desc'):
+                    svc['description'] = loc(s, 'desc')
+                offer = {'@type': 'Offer', 'itemOffered': svc}
+                price = ld_price(s.get('price'))
+                if price:
+                    offer['priceSpecification'] = price
+                offers.append(offer)
+            if offers:
+                main['makesOffer'] = offers
+        if _ld_section_on(site, 'events'):
+            today = date.today().isoformat()
+            for e in sections.get('events') or []:
+                start = ld_event_date(e.get('date'))
+                name = loc(e, 'title')
+                if not start or not name or start[:10] < today:
+                    continue
+                if e.get('location'):
+                    addr = ld_postal_address(e['location'])
+                    place = {'@type': 'Place', 'name': e['location'],
+                             'address': addr if 'postalCode' in addr else e['location']}
+                elif biz_addr:
+                    place = {'@type': 'Place', 'name': lb.get('name') or main['name'] or '',
+                             'address': biz_addr}
+                else:
+                    continue                 # Google verlangt einen Ort mit Adresse
+                ev = {'@type': 'Event', 'name': name, 'startDate': start, 'location': place}
+                if e.get('url') or canonical_url:
+                    ev['url'] = e.get('url') or canonical_url + '#events'
+                if canonical_url:
+                    ev['organizer'] = {'@id': canonical_url + '#main'}
+                graph.append(ev)
+        if _ld_section_on(site, 'faq'):
+            qs = []
+            for f in sections.get('faq') or []:
+                q, a = loc(f, 'q'), _plain_excerpt(render_md(loc(f, 'a')), 2000)
+                if q and a:
+                    qs.append({'@type': 'Question', 'name': q,
+                               'acceptedAnswer': {'@type': 'Answer', 'text': a}})
+            if qs:
+                faq = {'@type': 'FAQPage', 'mainEntity': qs}
+                if canonical_url:
+                    faq['url'] = canonical_url
+                graph.append(faq)
+    if len(graph) == 1:
+        return {'@context': 'https://schema.org', **main}
+    return {'@context': 'https://schema.org', '@graph': graph}
+
+
+def breadcrumb_ld(*crumbs) -> Markup:
+    """`BreadcrumbList` als fertiger Skriptblock: Startseite, dann (Name, Pfad)-
+    Paare; das letzte Glied ohne Pfad ist die Seite selbst (Google nimmt dann
+    deren Adresse). Nur bei erlaubter Indexierung und mit mindestens zwei Gliedern."""
+    if not has_request_context():
+        return Markup('')
+    site = load_site()
+    if not site.get('design', {}).get('allow_indexing'):
+        return Markup('')
+    home = site['design'].get('site_title') or site.get('profile', {}).get('name') or 'MyPage'
+    items = [(home, '/')] + [c for c in crumbs if c and c[0]]
+    if len(items) < 2:
+        return Markup('')
+    out = []
+    for i, (name, path) in enumerate(items, 1):
+        li = {'@type': 'ListItem', 'position': i, 'name': name}
+        if path:
+            li['item'] = _abs_url(path)
+        out.append(li)
+    data = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': out}
+    return Markup('<script type="application/ld+json">%s</script>') % Markup(
+        json.dumps(data, ensure_ascii=False).replace('<', '\\u003c'))
+
+
+public_app.jinja_env.globals['home_jsonld'] = home_jsonld
+public_app.jinja_env.globals['breadcrumb_ld'] = breadcrumb_ld
+admin_app.jinja_env.globals['home_jsonld'] = home_jsonld
+admin_app.jinja_env.globals['breadcrumb_ld'] = breadcrumb_ld
+
 public_app.jinja_env.globals['parse_video'] = parse_video
 public_app.jinja_env.globals['render_md'] = render_md
 public_app.jinja_env.globals['alt_for'] = alt_for
@@ -5074,6 +5386,11 @@ def _weekly_review_worker() -> None:
 
 # ── Blog-Posts ────────────────────────────────────────────────────────────────
 
+# Felder, deren Änderung als „Beitrag aktualisiert" zählt (dateModified)
+_POST_CONTENT_KEYS = ('title_de', 'title_en', 'text_de', 'text_en', 'image', 'video',
+                      'gallery', 'meta_de', 'meta_en')
+
+
 def _normalize_post(raw: dict, existing: dict | None = None) -> dict:
     p = existing or {'id': uuid.uuid4().hex[:12]}
     p['date']      = _clean_str(raw.get('date'), 10)
@@ -7676,7 +7993,13 @@ def api_post_edit(pid: str):
     if request.method == 'DELETE':
         posts.pop(idx)
     else:
+        before = {k: posts[idx].get(k) for k in _POST_CONTENT_KEYS}
         posts[idx] = _normalize_post(request.get_json(silent=True) or {}, posts[idx])
+        # Änderungsdatum nur, wenn sich der Inhalt geändert hat — ein bloßes
+        # Speichern (oder Umschalten von „veröffentlicht") ist keine Änderung,
+        # die Suchmaschinen als aktualisierten Beitrag melden sollten.
+        if any(posts[idx].get(k) != v for k, v in before.items()):
+            posts[idx]['updated'] = date.today().isoformat()
     save_site(site)
     if request.method == 'PUT':
         _indexnow_ping_post(site, posts[idx])

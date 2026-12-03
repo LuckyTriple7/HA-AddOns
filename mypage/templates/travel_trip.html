@@ -33,6 +33,7 @@
        'url': ('/reiseblog/' ~ trip.slug ~ '/' ~ d.slug)|abs_url}) %}
   {%- endfor %}
   <script type="application/ld+json">{{ ld|tojson }}</script>
+  {{ breadcrumb_ld((heading, '/reiseblog'), (trip.name, None)) }}
   {%- endif %}
   <meta name="theme-color" content="#0d1117">
   <link rel="apple-touch-icon" href="/icon.png">

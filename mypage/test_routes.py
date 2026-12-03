@@ -290,6 +290,96 @@ def main():
         check(app._wm_cache_forget('gross.png') >= 1 and not list(app.WM_CACHE_DIR.glob('gross-w480*')),
               'Ersetzen/Löschen räumt die Fassungen mit weg')
 
+    # schema.org: Startseite als @graph (Betrieb mit Öffnungszeiten, Leistungen,
+    # Terminen, FAQ), Brotkrumen auf den Unterseiten, dateModified am Beitrag.
+    import re as _re
+    def _lds(html):
+        return [json.loads(x) for x in _re.findall(
+            r'<script type="application/ld\+json">(.*?)</script>', html, _re.S)]
+    site = app.load_site()
+    site['design'].update({'entity_type': 'localbusiness', 'allow_indexing': True,
+                           'site_title': 'Pruefbetrieb'})
+    site['sections']['location'] = {'name': 'Laden', 'address': 'Musterstraße 1, 12345 Musterstadt',
+                                    'hours_de': 'Mo–Fr 9–17 Uhr\nSa 10–14 Uhr\nSo geschlossen',
+                                    'hours_en': '', 'lat': '52.520000', 'lng': '13.405000',
+                                    'show_map': False}
+    site['sections']['services'] = [
+        {'icon': '', 'title_de': 'Webseiten', 'title_en': 'Websites', 'desc_de': 'Mit WordPress.',
+         'desc_en': '', 'price': 'ab 990 €'},
+        {'icon': '', 'title_de': 'Support', 'title_en': '', 'desc_de': '', 'desc_en': '', 'price': '75 €/h'}]
+    site['sections']['events'] = [
+        {'date': '2099-05-01 19:00', 'title_de': 'Tag der offenen Tür', 'title_en': '',
+         'location': '', 'url': ''},
+        {'date': '2099-06-01', 'title_de': 'Stadtfest', 'title_en': '',
+         'location': 'Marktplatz, 12345 Musterstadt', 'url': 'https://example.com/fest'},
+        {'date': '2001-01-01', 'title_de': 'Vorbei', 'title_en': '', 'location': 'X', 'url': ''},
+        {'date': 'irgendwann', 'title_de': 'Unklar', 'title_en': '', 'location': 'X', 'url': ''}]
+    site['sections']['faq'] = [{'q_de': 'Parken?', 'q_en': '', 'a_de': 'Ja, **hinter** dem Haus.', 'a_en': ''}]
+    app.save_site(site)
+    ld = _lds(pub.get('/').get_data(as_text=True))
+    g = ld[0].get('@graph') if ld else None
+    check(bool(g), 'Startseite: JSON-LD als @graph')
+    if g:
+        main = g[0]
+        check(main['@type'] == 'LocalBusiness' and main['address'].get('postalCode') == '12345'
+              and main['address'].get('addressCountry') == 'DE', 'LocalBusiness mit zerlegter Adresse')
+        oh = main.get('openingHoursSpecification') or []
+        check([(x['dayOfWeek'], x['opens'], x['closes']) for x in oh] ==
+              [(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], '09:00', '17:00'),
+               (['Saturday'], '10:00', '14:00')], f'Öffnungszeiten als Spezifikation ({oh})')
+        check('openingHours' not in main, 'kein Freitext mehr in openingHours')
+        offers = main.get('makesOffer') or []
+        check(len(offers) == 2 and offers[0]['priceSpecification'] ==
+              {'@type': 'PriceSpecification', 'minPrice': '990', 'priceCurrency': 'EUR'}
+              and 'priceSpecification' not in offers[1], 'Leistungen: Preis nur, wenn eindeutig')
+        evs = [x for x in g if x['@type'] == 'Event']
+        check([e['name'] for e in evs] == ['Tag der offenen Tür', 'Stadtfest'],
+              f'nur kommende, lesbare Termine ({[e["name"] for e in evs]})')
+        if len(evs) == 2:
+            check(evs[0]['startDate'] == '2099-05-01T19:00'
+                  and evs[0]['location']['address'].get('streetAddress') == 'Musterstraße 1',
+                  'Termin ohne Ort: Adresse des Betriebs')
+            check(evs[1]['location']['address'].get('postalCode') == '12345'
+                  and evs[1]['url'] == 'https://example.com/fest', 'Termin mit eigenem Ort und Link')
+        faq = [x for x in g if x['@type'] == 'FAQPage']
+        check(faq and faq[0]['mainEntity'][0]['acceptedAnswer']['text'] == 'Ja, hinter dem Haus.',
+              'FAQ als Klartext')
+    site['sections']['location']['hours_de'] = 'Mo–Fr 9–17 Uhr, außer in den Ferien'
+    site['hidden_sections'] = ['faq', 'events']
+    app.save_site(site)
+    top = (_lds(pub.get('/').get_data(as_text=True)) or [{}])[0]
+    g = top.get('@graph') or [top]
+    check(g[0].get('@type') == 'LocalBusiness' and 'openingHoursSpecification' not in g[0],
+          'unklare Öffnungszeiten werden weggelassen')
+    check(not any(x['@type'] in ('Event', 'FAQPage') for x in g), 'ausgeblendete Abschnitte nicht im JSON-LD')
+    site['design']['allow_indexing'] = False
+    app.save_site(site)
+    ld = _lds(pub.get('/').get_data(as_text=True))
+    check(ld and '@graph' not in ld[0] and 'makesOffer' not in ld[0],
+          'ohne Indexierung nur das Hauptobjekt')
+    check(not any(x.get('@type') == 'BreadcrumbList' for x in _lds(pub.get(f'/blog/{POST_ID}').get_data(as_text=True))),
+          'ohne Indexierung keine Brotkrumen')
+    site['design']['allow_indexing'] = True
+    app.save_site(site)
+    bc = [x for x in _lds(pub.get(f'/blog/{POST_ID}').get_data(as_text=True)) if x.get('@type') == 'BreadcrumbList']
+    check(bc and [i['name'] for i in bc[0]['itemListElement']] == ['Pruefbetrieb', 'Blog', 'Testbeitrag']
+          and bc[0]['itemListElement'][1]['item'] == 'https://beispiel.invalid/blog'
+          and 'item' not in bc[0]['itemListElement'][2], 'Brotkrumen am Beitrag')
+    bc = [x for x in _lds(pub.get('/reiseblog/testreise').get_data(as_text=True)) if x.get('@type') == 'BreadcrumbList']
+    check(bc and len(bc[0]['itemListElement']) == 3, 'Brotkrumen an der Reise')
+    # dateModified: nur nach echter Inhaltsänderung
+    post = next(p for p in app.load_site()['posts'] if p['id'] == POST_ID)
+    ingress = dict(headers={'X-Ingress-Path': '/x'}, environ_base={'REMOTE_ADDR': '172.30.32.2'})
+    rr = app.admin_app.test_client().put(f'/api/posts/{POST_ID}', json=dict(post), **ingress)
+    check(rr.status_code == 200, f'Beitrag speichern ({rr.status_code})')
+    check('updated' not in next(p for p in app.load_site()['posts'] if p['id'] == POST_ID),
+          'Speichern ohne Änderung setzt kein Änderungsdatum')
+    app.admin_app.test_client().put(f'/api/posts/{POST_ID}', json=dict(post, text_de='Neuer Text.'), **ingress)
+    upd = next(p for p in app.load_site()['posts'] if p['id'] == POST_ID).get('updated')
+    check(upd == app.date.today().isoformat(), f'Inhaltsänderung setzt updated ({upd})')
+    bp = [x for x in _lds(pub.get(f'/blog/{POST_ID}').get_data(as_text=True)) if x.get('@type') == 'BlogPosting']
+    check(upd and bp and bp[0].get('dateModified') == upd, 'BlogPosting mit dateModified')
+
     # Ohne Anmeldung darf keine Admin-API Daten herausgeben.
     anon = app.admin_app.test_client()
     for url in ('/api/site', '/api/health', '/api/stats/notfound', '/api/uploads/list'):

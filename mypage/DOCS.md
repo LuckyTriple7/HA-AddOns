@@ -478,16 +478,25 @@ Wiederholungen derselben Quelle aktualisieren dieselbe Meldung, statt sie zu ver
 
 | Seite | Typ |
 | --- | --- |
-| Startseite | `Person` + `WebPage` |
-| Blog-Beitrag, Reisetag | `BlogPosting` |
+| Startseite | `Person`, `Organization` oder `LocalBusiness` (je nach *Design → Art der Website*); dazu Leistungen als `makesOffer`, kommende Termine als `Event` und die FAQ als `FAQPage`, verbunden über `@graph` |
+| Blog-Beitrag, Reisetag | `BlogPosting` (Beitrag mit `dateModified`, sobald er nach dem Erscheinen inhaltlich geändert wurde) |
 | Projekt | `SoftwareSourceCode` |
 | Bibliothek-Eintrag | `Article` |
 | Eigene Seite (`/seite/<slug>`) | `WebPage` |
 | Blog-Übersicht, Bibliothek, Reiseblog, Tagesliste einer Reise | `ItemList` |
+| Beitrag, eigene Seite, Projekt, Bibliothek-Eintrag, Reise, Reisetag | zusätzlich `BreadcrumbList` (Startseite › Bereich › Seite) — Google zeigt dann den Pfad statt der nackten Adresse |
+
+**Startseite im Detail (seit 0.13.4).** Einiges davon ist im Admin Freitext und wird für Google übersetzt. Was sich nicht eindeutig lesen lässt, **bleibt weg** — falsche Öffnungszeiten oder Termine im Suchergebnis wären schlimmer als keine.
+- **Öffnungszeiten** (Bereich *Standort*, nur bei „Lokales Geschäft“) werden zu `openingHoursSpecification`. Verstanden werden Zeilen wie `Mo–Fr 9–17 Uhr`, `Mo, Mi, Fr 8:30–12 und 14–18 Uhr`, `Sa 10.00–14.00`, `Täglich 11–23`, `Fr 18–02` (über Mitternacht) und mehrere Angaben in einer Zeile (`Mo–Fr 9–17, Sa 10–14`). Zeilen ohne Uhrzeit (`So geschlossen`, `Feiertage nach Absprache`) werden übergangen. **Alle** Öffnungszeiten entfallen, wenn eine Uhrzeit ohne erkennbare Tage dasteht, ein Tag auf zwei Zeilen vorkommt oder vor bzw. nach der Uhrzeit unbekannte Wörter stehen (`… außer in den Ferien`). Dann am besten den Zusatz in eine eigene Zeile schreiben. Es zählt die deutsche Fassung, ist sie leer oder unlesbar, die englische.
+- **Adresse** im Format `Straße 1, 12345 Ort` (auch mit vorangestelltem Namen, mit `CH-8001` oder `…, Österreich`) wird in Straße, PLZ, Ort und Land zerlegt; eine fünfstellige PLZ ohne Landesangabe gilt als Deutschland. Passt das Format nicht, geht die Adresse wie bisher als Ganzes mit.
+- **Leistungen**: Titel und Beschreibung als `Service`; ein Preis nur, wenn er eindeutig ist (`990 €`, `ab 990 €` → Mindestpreis, `1.200,50 €`). `75 €/h`, Spannen, `ca.` oder `auf Anfrage` lassen den Preis weg, die Leistung bleibt.
+- **Termine**: nur kommende, mit lesbarem Datum (`2026-07-15`, `2026-07-15 19:00`, `15.07.2026`, `15.7.2026, 19 Uhr`). Ohne eigenen Ort gilt die Adresse aus *Standort*; gibt es auch die nicht, entfällt der Termin, denn Google verlangt einen Ort. Ohne Zeitzone, weil ein falscher Versatz schlimmer wäre als keiner.
+- **FAQ** als Klartext. Seit Mai 2026 erzeugt Google daraus **keinen** erweiterten Treffer mehr; die Angabe schadet nicht und wird von KI-Crawlern gelesen.
+- Ausgeblendete und reine Mitglieder-Bereiche tauchen nicht auf. Bewertungen (*Stimmen*) gehen bewusst **nicht** als `Review` raus — selbst eingetragene Bewertungen wertet Google als Verstoß.
 
 - **Es wird nichts gespeichert und nichts umgestellt.** Der Block entsteht bei jedem Aufruf aus den Feldern, die die Seite ohnehin anzeigt. Bestehende Beiträge haben ihn ab dem Update genauso wie neue; es gibt keinen Stapellauf und keine zweite Ablage, die veralten könnte.
 - **Die Listen führen nur, was die Seite zeigt.** Auf Seite 3 der Blog-Übersicht stehen die Beiträge 21 bis 26 mit genau diesen Platznummern. Ein Schlagwort- oder Suchfilter verkleinert die Liste entsprechend.
-- **Ohne Indexierung kein Block.** Ist *Design → Von Suchmaschinen indexieren lassen* aus, entfällt er — wie `canonical` und `hreflang` auch.
+- **Ohne Indexierung kein Block.** Ist *Design → Von Suchmaschinen indexieren lassen* aus, entfällt er — wie `canonical` und `hreflang` auch. Ausnahme wie bisher: Startseite, Beitrag, Projekt, Bibliothek-Eintrag und Reisetag behalten ihr Hauptobjekt; Leistungen, Termine, FAQ und Brotkrumen entfallen.
 - **Prüfen** lässt sich das Ergebnis mit dem [Schema Markup Validator](https://validator.schema.org) (nimmt auch eingefügten Quelltext, funktioniert also vor der Veröffentlichung). Der [Rich Results Test](https://search.google.com/test/rich-results) von Google zeigt dagegen **nur Typen, die einen erweiterten Treffer erzeugen** — `WebPage` und `ItemList` erscheinen dort nicht, obwohl sie korrekt sind.
 
 **Search-Console-Verifizierung (optional):** Im Design-Tab gibt es Felder für den **Google-Search-Console-** und **Bing-Webmaster-Code**. Trägst du dort den Bestätigungs-Code ein (oder fügst das komplette Meta-Tag ein — der Code wird automatisch herausgelesen), setzt MyPage das passende `<meta>`-Tag in den Kopf der Startseite, sodass du die Seite per „HTML-Tag"-Methode bestätigen kannst. Leer lassen, wenn deine Seite dort bereits bestätigt ist.

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.13.4] - 2026-12-03
+- SEO: **schema.org auf der Startseite erweitert.** Lokale Betriebe melden Google ihre Öffnungszeiten jetzt als `openingHoursSpecification` (vorher Freitext, den Google nicht lesen konnte) und die Adresse zerlegt in Straße, PLZ, Ort und Land. Dazu Leistungen (`makesOffer`, Preis nur wenn eindeutig), kommende Termine (`Event`) und FAQ, verbunden über `@graph`. Unklare Angaben bleiben weg statt geraten zu werden
+- SEO: **Brotkrumen** (`BreadcrumbList`) auf Beitrag, eigener Seite, Projekt, Bibliothek-Eintrag, Reise und Reisetag — Google zeigt dann den Pfad statt der Adresse
+- SEO: Blog-Beiträge merken sich das Datum der letzten inhaltlichen Änderung und melden es als `dateModified`
+
 ## [0.13.3] - 2026-12-03
 - Sicherheit: Dateipfad der verkleinerten Bildfassungen (srcset, 0.13.1) wird über `safe_join` gebildet statt zusammengesetzt (CodeQL `py/path-injection`, Alerts #271–#275). Ausnutzbar war es nicht — der Name lief schon durch `secure_filename` —, aber so ist die Prüfung auch für die Code-Analyse sichtbar
 

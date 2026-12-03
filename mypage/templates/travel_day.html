@@ -28,6 +28,7 @@
   {%- set ld_image = (day.image or site.profile.avatar or '')|abs_url %}
   {%- if ld_image %}{% set _ = ld.update({'image': [ld_image]}) %}{% endif %}
   <script type="application/ld+json">{{ ld|tojson }}</script>
+  {{ breadcrumb_ld((heading, '/reiseblog'), (trip.name, '/reiseblog/' ~ trip.slug), (title, None)) }}
   <style>
     :root {
       --bg:#0d1117; --surf:#161b22; --surf2:#1c2230; --border:#30363d;

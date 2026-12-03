@@ -26,23 +26,11 @@
       bekommt kein Kartenblatt mit Adresse und Öffnungszeiten, ein lokales
       Geschäft schon. Bei „Organisation" und „Lokales Geschäft" führt der
       Seitentitel den Namen, denn dort steht der Betrieb und nicht der Mensch. -#}
-  {%- set ent = site.design.entity_type or 'person' %}
-  {%- set ld_type = {'organization': 'Organization', 'localbusiness': 'LocalBusiness'}.get(ent, 'Person') %}
-  {%- set ld = {
-    '@context': 'https://schema.org',
-    '@type': ld_type,
-    'name': (site.design.site_title or site.profile.name) if ent != 'person' else site.profile.name,
-    'description': meta_desc,
-    'sameAs': (['https://github.com/' + site.profile.github] if site.profile.github else [])
-  } %}
-  {%- if ent == 'localbusiness' %}
-    {%- set lb = site.sections.location or {} %}
-    {%- if lb.address %}{% set _ = ld.update({'address': {'@type': 'PostalAddress', 'streetAddress': lb.address}}) %}{% endif %}
-    {%- if loc(lb, 'hours') %}{% set _ = ld.update({'openingHours': loc(lb, 'hours')}) %}{% endif %}
-    {%- if lb.lat and lb.lng %}{% set _ = ld.update({'geo': {'@type': 'GeoCoordinates', 'latitude': lb.lat, 'longitude': lb.lng}}) %}{% endif %}
-  {%- endif %}
-  {%- if canonical_url %}{% set _ = ld.update({'url': canonical_url, 'mainEntityOfPage': {'@type': 'WebPage', '@id': canonical_url}}) %}{% endif %}
-  {%- if site.profile.avatar %}{% set _ = ld.update({'image': site.profile.avatar|abs_url}) %}{% endif %}
+  {#- Gebaut in app.py (`home_jsonld`): Öffnungszeiten, Adresse, Termin-Daten
+      und Preise sind Freitext und werden dort geparst — bei Unklarem bleibt
+      die Angabe weg. Leistungen, Termine und FAQ kommen nur bei erlaubter
+      Indexierung dazu, verbunden über @graph. -#}
+  {%- set ld = home_jsonld(site, meta_desc, canonical_url) %}
   <script type="application/ld+json">{{ ld|tojson }}</script>
   <style>
     :root {
