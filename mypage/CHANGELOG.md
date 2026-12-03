@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.15.1] - 2026-12-03
+- Behoben: Der Systemzustand zeigte „KI-Schlüssel: nicht eingerichtet“, wenn nur LiteLLM eingerichtet war — gezählt wurde allein der Gemini-Key. Die Zeile nennt jetzt den Zugang (Gemini, LiteLLM oder beide) und meldet einen nicht erreichbaren Proxy
+- Geändert: „PDF-Erzeugung“ zeigt „bereit“ statt „nicht eingerichtet“, solange kein Bibliothek-Eintrag sie nutzt — es gibt dafür keinen Schalter, genutzt wird sie über „Aus dem Text erzeugen“ beim PDF eines Eintrags. Die Suche findet „PDF“ jetzt beim Reiter Bibliothek
+
 ## [0.15.0] - 2026-12-03
 - Neu: **Hilfe in der Suche (Strg+K).** Eine Frage eintippen („Wie lege ich eine Weiterleitung an?“) und „✦ Hilfe fragen“ wählen: MyPage sucht die passenden Abschnitte der Dokumentation heraus, die KI antwortet kurz mit den Schritten, und Sprungknöpfe führen direkt zum Feld. Die Ziele wählt die KI nur aus den Treffern der Einstellungssuche aus, Menüpunkte erfinden kann sie nicht; steht etwas nicht in der Doku, sagt sie das. Ohne KI-Anbieter zeigt die Hilfe die passenden Doku-Abschnitte und mögliche Ziele. Englische Fragen funktionieren trotz deutscher Doku
 - Neu: **eigenes Modell für die Hilfe** im Reiter KI → KI-Einstellungen (leer = Textmodell)

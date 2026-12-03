@@ -423,6 +423,11 @@ check(CALLS[-1]['json'].get('model') == 'claude-haiku', f'Hilfe nutzt eigenes Mo
 client.post('/api/ai/settings', json={'help_model': ''}, **ING)
 check(app._ai_help_model() == app._ai_text_model(), 'leer = Textmodell')
 
+print('Systemzustand')
+row = next((r for r in app.health_checks() if r['id'] == 'ai'), {})
+check(row.get('level') == 'ok' and 'LiteLLM' in row.get('detail', ''),
+      f'KI-Zeile erkennt LiteLLM ({row})')
+
 print('Bilder – Vorlagenbild')
 NEXT[:] = [img_resp()]
 data, _m, code, _d = app._gemini_generate_image('heller', model='litellm/flux-edit', ratio='3:2',

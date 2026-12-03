@@ -451,6 +451,10 @@ def main():
     site['hidden_sections'] = []
     app.save_site(site)
 
+    hc = {r['id']: r for r in app.health_checks()}
+    check(hc['ai']['level'] == 'off', 'Systemzustand: ohne KI-Zugang „nicht eingerichtet“')
+    check(hc['weasy']['level'] == 'off' and hc['weasy']['detail'] in ('', 'missing'),
+          'Systemzustand: PDF-Erzeugung ungenutzt, je nach Installation bereit oder fehlend')
     # Hilfe ohne KI-Anbieter: passende Doku-Abschnitte statt einer Antwort
     r = ac.post('/api/help/ask', json={'q': 'Wie richte ich eine Weiterleitung ein?'}, **ing2)
     d = r.get_json() or {}

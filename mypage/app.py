@@ -13519,14 +13519,32 @@ def health_checks() -> list:
     else:
         add('github', 'err' if 'github' in notes else 'ok')
 
-    # KI-Schlüssel
-    add('ai', 'ok' if (cfg.get('gemini_api_key') or '').strip() else 'off')
+    # KI-Zugang: Gemini-Key und/oder LiteLLM. Bis 0.15.0 zählte nur der
+    # Gemini-Key, ein eingerichtetes LiteLLM stand als „nicht eingerichtet“ da.
+    # Beim Proxy zählt auch, ob er antwortet (Modellliste, zwischengespeichert).
+    gem, lit = gemini_text_enabled(), litellm_enabled()
+    if not (gem or lit):
+        add('ai', 'off')
+    else:
+        detail = ' + '.join(n for n, on in (('Gemini', gem), ('LiteLLM', lit)) if on)
+        level = 'ok'
+        if lit:
+            _models, lit_err = litellm_client.list_models(cfg)
+            if lit_err:
+                level = 'warn' if gem else 'err'
+                detail += f' — {lit_err}'
+        add('ai', level, detail)
 
     # Bildverarbeitung und PDF-Erzeugung
     add('pillow', 'ok' if _HAS_PIL else 'err')
     lib_pdf = any((e.get('pdf_mode') or '') == 'generated'
                   for e in _library(site).get('entries', []))
-    add('weasy', 'off' if not lib_pdf else ('ok' if _HAS_WEASY else 'err'))
+    # Kein Schalter: genutzt wird sie, sobald ein Bibliothek-Eintrag sein PDF
+    # erzeugen lässt. Bis dahin „bereit“ statt „nicht eingerichtet“.
+    if not lib_pdf:
+        add('weasy', 'off', '' if _HAS_WEASY else 'missing')
+    else:
+        add('weasy', 'ok' if _HAS_WEASY else 'err')
 
     # Länderdaten der Statistik
     try:

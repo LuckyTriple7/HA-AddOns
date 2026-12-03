@@ -4982,7 +4982,8 @@
       '#d-newsletter_enabled': 'newsletter abonnenten subscribers mail',
       '[data-set="telegram_bot_token"]': 'telegram benachrichtigung notification push',
       '[data-set="litellm_bypass_headroom"]': 'headroom litellm proxy komprimierung compression',
-      '[data-set="gemini_api_key"]': 'ki ai gemini api key schlüssel',
+      '[data-set="gemini_api_key"]': 'ki ai gemini api key schlüssel litellm proxy',
+      '#tab-library': 'pdf pdf-erzeugung weasyprint druck download',
     };
     const spNorm = s => (s || '').toLowerCase().replace(/ß/g, 'ss').normalize('NFD')
       .replace(/[̀-ͯ]/g, '').replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u');
@@ -8049,7 +8050,7 @@
         label.className = 'health-label';
         label.textContent = T['health_' + c.id + '_label'] || c.id;
         row.append(dot, label);
-        if (c.detail) {
+        if (c.detail && c.level !== 'off') {
           const d = document.createElement('span');
           d.className = 'health-detail';
           d.textContent = c.detail;
@@ -8074,7 +8075,9 @@
         if (c.level === 'off') {
           const o = document.createElement('span');
           o.className = 'health-detail';
-          o.textContent = T.health_off;
+          // Eigener Text je Zeile, wo „nicht eingerichtet“ in die Irre führt
+          // (PDF-Erzeugung ist bereit, nur ungenutzt).
+          o.textContent = T['health_' + c.id + '_off' + (c.detail ? '_' + c.detail : '')] || T.health_off;
           row.appendChild(o);
         }
         box.appendChild(row);

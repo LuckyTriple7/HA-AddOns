@@ -3615,5 +3615,8 @@
   "sp_ask_error": "Help is not reachable right now.",
   "ai_help_model": "Model for help (search)",
   "ai_help_model_hint": "Answers questions in the Ctrl+K search from the documentation. A small, fast model is usually enough; empty = the text model.",
-  "ai_help_model_same": "same as text model"
+  "ai_help_model_same": "same as text model",
+  "health_ai_off": "not set up — Settings → AI (Gemini key or LiteLLM)",
+  "health_ai_hint": "The LiteLLM proxy does not respond or rejects the key — AI features via LiteLLM fail. Check address and key under Settings → AI.",
+  "health_weasy_off": "ready — used as soon as a library entry sets its PDF to “Generate from the text”"
 }
