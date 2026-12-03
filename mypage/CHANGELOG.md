@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.22.0] - 2026-12-03
+- Neu: **Strg+K findet Inhalte.** Die Suche im Admin zeigt unter den Einstellungen eine Gruppe „Inhalte“: Blog-Beiträge (auch Entwürfe und geplante), Seiten, Projekte, Bibliothek, Formulare, Reisen und Reisetage, Nachrichten. Jeder Treffer mit Textauszug, Stand und Datum; ein Klick öffnet den Eintrag direkt zum Bearbeiten, eine Nachricht wird im Reiter Nachrichten hervorgehoben. ß/ss und Umlaute werden gleich behandelt
+
 ## [0.21.4] - 2026-12-03
 - Behoben: **OpenStreetMap-Karte blieb bei durchgesetzter CSP leer.** Mit „Sicherheits-Kopfzeilen: Durchsetzen“ blockierte der Browser die Karte nach dem Klick, weil `www.openstreetmap.org` in `frame-src` fehlte
 - Geändert: **Modulnamen.** „Leistungen“ heißt jetzt **Angebote**, „Aktuelles“ **Meldungen**, im Admin heißt „Werdegang“ **Zeitleiste**. Das gilt auch für die Standard-Überschrift auf der Seite (außer beim Werdegang, der dort bleibt). Wer den alten Namen behalten will, trägt ihn im Modul als Überschrift ein. Die Strg+K-Suche findet die Module auch unter den alten Namen

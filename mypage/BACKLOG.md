@@ -9,7 +9,7 @@ Meta-Voraussetzungen, Rezept über den RSS-Feed).
 
 ---
 
-## Admin-Suche (Strg+K) — gebaut mit v0.13.6, Volltext offen
+## Admin-Suche (Strg+K) — gebaut mit v0.13.6, Volltext mit v0.22.0
 
 Steht: Suchpalette über die Einstellungen (Lupe, Strg+K, `/`). Der Index wird
 beim ersten Öffnen aus dem DOM gebaut (`spBuild()` in `admin.html`: Reiter,
@@ -28,8 +28,24 @@ nur Beispielwörter auf). Englische Fragen laufen über `_help_en_to_de()`
 Funktionen ohne DOCS-Eintrag kennt die Hilfe nicht. `DOCS.md` muss im
 Dockerfile bleiben.
 
-**Offen: Volltextsuche über Inhalte** (Beiträge, Seiten, Projekte,
-Bibliothek, Reisen, Nachrichten) als zweite Trefferquelle. Ansatz:
+**Volltextsuche über Inhalte — erledigt mit v0.22.0.** `GET /api/admin/search`
+→ `admin_content_search()` in `app.py`; im Admin `spContentFetch()`,
+`spContentHtml()` und `spOpenContent()` neben `spSearch()`.
+
+Fallstricke für spätere Arbeit:
+- Die Faltung `_admin_fold()` muss zu `spNorm()` passen (ß→ss, Akzente weg,
+  ae/oe/ue). Weichen sie ab, findet „Strasse“ in den Einstellungen etwas
+  anderes als in den Inhalten.
+- Neue Inhaltsart: Zweig in `admin_content_search()`, Eintrag in
+  `SP_KIND_ICON`/`SP_KIND_TAB`, Fall in `spOpenContent()`, Locale-Schlüssel
+  `sp_kind_<art>` in beiden Sprachen.
+- `spOpenContent()` prüft vor dem Öffnen, ob der Eintrag im geladenen `SITE`
+  bzw. `TRAVEL` noch steht. Ohne diese Prüfung öffnete ein gerade gelöschter
+  Treffer den Dialog leer — und Speichern legte ihn neu an.
+- Nachrichten werden über `data-mid` am `.msg-item` angesprungen; wer
+  `loadMessages()` umbaut, muss das Attribut behalten.
+
+Ursprünglicher Ansatz:
 - Server: `GET /api/admin/search?q=` sucht in den JSON-Daten (die
   öffentliche Volltextsuche gibt es schon, siehe DOCS „Volltextsuche“; für
   den Admin zusätzlich Entwürfe, geplante und Mitglieder-Beiträge).

@@ -7404,6 +7404,148 @@ def api_album_move(aid: str):
     return jsonify({'ok': True})
 
 
+# ── Admin-Suche über Inhalte (Strg+K, Gruppe „Inhalte“) ──
+#
+# Zweite Trefferquelle neben der Einstellungssuche im Browser. Anders als
+# `site_search()` sieht sie alles, was der Admin bearbeiten kann: Entwürfe,
+# geplante und versteckte Beiträge, ausgeblendete Seiten, unveröffentlichte
+# Reisetage, Formulare und eingegangene Nachrichten. Die Faltung entspricht
+# `spNorm()` in admin.html (ß→ss, Akzente weg, ae/oe/ue→a/o/u), damit
+# „Strasse“ und „Straße“ hier wie dort dasselbe finden.
+ADMIN_SEARCH_PER_KIND = 6
+ADMIN_SEARCH_MAX = 30
+ADMIN_SEARCH_SNIPPET = 120
+
+
+def _admin_fold(s: str) -> str:
+    s = (s or '').lower().replace('ß', 'ss')
+    s = ''.join(c for c in unicodedata.normalize('NFD', s) if not unicodedata.combining(c))
+    return s.replace('ae', 'a').replace('oe', 'o').replace('ue', 'u')
+
+
+def _admin_strings(obj, skip=('photos', 'image', 'avatar', 'id')) -> list:
+    """Alle Texte eines verschachtelten Eintrags (für Reisetage und Formulare,
+    deren Felder sonst einzeln aufzuzählen wären). Bild- und Kennungsfelder
+    bleiben draußen — ein Dateiname ist kein Inhalt."""
+    out: list = []
+
+    def walk(o):
+        if isinstance(o, str):
+            out.append(o)
+        elif isinstance(o, dict):
+            for k, v in o.items():
+                if k not in skip:
+                    walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    walk(obj)
+    return out
+
+
+def admin_content_search(query: str, site: dict, travel: dict, messages: list,
+                         lang: str = 'de') -> list:
+    words = [_admin_fold(w) for w in (query or '').split() if w][:SEARCH_MAX_WORDS]
+    if not words:
+        return []
+    other = 'en' if lang == 'de' else 'de'
+    found: dict = {}
+
+    def pick(d: dict, key: str) -> str:
+        return (d.get(f'{key}_{lang}') or d.get(f'{key}_{other}') or '').strip()
+
+    def consider(kind, ref, title, body, extra='', status='', date_='', trip=''):
+        ftitle = _admin_fold(title)
+        hay = ftitle + ' ' + _admin_fold(body) + ' ' + _admin_fold(extra)
+        if not all(w in hay for w in words):
+            return
+        # Erst Markdown → HTML, dann Klartext: sonst stünden `**` und Link-Adressen
+        # im Auszug. Nur für Treffer, also höchstens ein paar Dutzend Aufrufe.
+        plain = _plain_excerpt(md_lib.markdown(body or ''), 100000)
+        snip = _search_snippet(plain, [w.lower() for w in (query or '').split() if w])
+        if len(snip) > ADMIN_SEARCH_SNIPPET:
+            snip = snip[:ADMIN_SEARCH_SNIPPET].rstrip() + ' …'
+        found.setdefault(kind, []).append({
+            'kind': kind, 'id': ref, 'trip': trip, 'title': (title or '').strip() or '…',
+            'snippet': snip, 'status': status, 'date': date_ or '',
+            # Treffer im Titel zuerst, danach die neueren.
+            '_rank': (0 if all(w in ftitle for w in words) else 1),
+        })
+
+    for p in site.get('posts', []):
+        st = post_status(p)
+        consider('post', p.get('id'), pick(p, 'title'),
+                 ' '.join([p.get('text_de') or '', p.get('text_en') or '']),
+                 ' '.join([p.get('title_de') or '', p.get('title_en') or '',
+                           ' '.join(p.get('tags') or []), pick(p, 'meta')]),
+                 '' if st == 'published' else st, p.get('date', ''))
+    for p in site.get('pages', []):
+        consider('page', p.get('id'), pick(p, 'title'),
+                 ' '.join([p.get('body_de') or '', p.get('body_en') or '']),
+                 ' '.join([p.get('title_de') or '', p.get('title_en') or '', p.get('slug') or '']),
+                 '' if p.get('visible') else 'hidden')
+    for p in site.get('projects', []):
+        consider('project', p.get('id'), p.get('title') or '',
+                 ' '.join([pick(p, 'desc'), p.get('long_de') or '', p.get('long_en') or '']),
+                 ' '.join(p.get('tags') or []),
+                 '' if project_visible(p) else 'draft')
+    for e in (site.get('library') or {}).get('entries', []):
+        consider('library', e.get('id'), pick(e, 'title'),
+                 ' '.join([pick(e, 'summary'), e.get('body_de') or '', e.get('body_en') or '']),
+                 ' '.join([e.get('title_de') or '', e.get('title_en') or '',
+                           ' '.join(e.get('tags') or []), e.get('slug') or '']),
+                 '' if e.get('visible', True) is not False else 'hidden')
+    for f in site.get('forms', []):
+        consider('form', f.get('id'), pick(f, 'title') or f.get('slug') or '',
+                 ' '.join(_admin_strings(f)), status='' if f.get('enabled') else 'hidden')
+    for t in (travel or {}).get('trips', []):
+        rc = t.get('recap') or {}
+        rc_l = rc.get(lang) or rc.get(other) or {}
+        consider('trip', t.get('id'), t.get('name') or '',
+                 ' '.join([rc_l.get('body') or '', t.get('destination') or '']),
+                 ' '.join(_admin_strings({k: v for k, v in t.items() if k != 'days'})),
+                 date_=t.get('travel_start') or '', trip=t.get('id'))
+        for d in t.get('days') or []:
+            art = _trav_article(d, lang)
+            title = art.get('title') or (f"{t.get('name') or ''} · {d.get('day_number') or ''}").strip(' ·')
+            consider('day', d.get('id'), title,
+                     art.get('body') or d.get('additional_notes') or '',
+                     ' '.join(_admin_strings(d)),
+                     '' if _trav_day_public(d) else 'draft', d.get('date') or '', t.get('id'))
+    for m in messages or []:
+        fields = ' '.join(f"{x.get('label', '')}: {x.get('value', '')}" for x in (m.get('fields') or []))
+        body = (m.get('text') or '') + ' ' + fields
+        ts = m.get('ts')
+        try:
+            day = datetime.fromtimestamp(float(ts)).date().isoformat() if ts else ''
+        except (TypeError, ValueError, OSError):
+            day = ''
+        consider('message', m.get('id'), m.get('name') or m.get('email') or '…', body,
+                 ' '.join([m.get('email') or '', m.get('form') or '']), date_=day)
+
+    out: list = []
+    for kind in ('post', 'page', 'project', 'library', 'trip', 'day', 'form', 'message'):
+        hits = sorted(found.get(kind, []), key=lambda h: h['date'] or '', reverse=True)
+        hits.sort(key=lambda h: h['_rank'])
+        out.extend(hits[:ADMIN_SEARCH_PER_KIND])
+    for h in out:
+        h.pop('_rank', None)
+    return out[:ADMIN_SEARCH_MAX]
+
+
+@admin_app.route('/api/admin/search')
+def api_admin_search():
+    err = _api_auth()
+    if err:
+        return err
+    q = (request.args.get('q') or '').strip()[:200]
+    if len(q) < 2:
+        return jsonify({'results': []})
+    lang = 'en' if request.args.get('lang') == 'en' else 'de'
+    return jsonify({'results': admin_content_search(q, load_site(), load_travel(),
+                                                    load_messages(), lang)})
+
+
 @admin_app.route('/api/messages')
 def api_messages():
     err = _api_auth()

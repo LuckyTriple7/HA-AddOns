@@ -777,6 +777,7 @@
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sp-item mark { background: none; color: var(--accent); font-weight: 500; }
     .sp-ask { color: var(--accent); }
+    .sp-content > .ic { color: var(--muted); }
     .sp-answer { padding: 8px 14px 4px; font-size: 0.9rem; line-height: 1.5; }
     .sp-answer p { margin-bottom: 8px; }
     .sp-answer ol { margin: 4px 0 8px 22px; }
@@ -5327,6 +5328,71 @@
           return spReachable(it);
         }).slice(0, 30);
     }
+    // ── Inhalte (Beiträge, Seiten, Bibliothek, Reisen, Nachrichten …) ──
+    // Kommen vom Server (`/api/admin/search`), entprellt, und erscheinen als
+    // eigene Gruppe unter den Einstellungstreffern. Die Einstellungen bleiben
+    // sofort da; die Inhalte schieben sich nach, sobald die Antwort kommt.
+    let spContent = { q: '', items: [] }, spContentWant = '', spContentTimer = null;
+    const SP_KIND_ICON = { post: 'news', page: 'file', project: 'folder', library: 'book', trip: 'map-pin',
+                           day: 'map-pin', form: 'list', message: 'inbox' };
+    const SP_KIND_TAB = { post: 'blog', page: 'pages', project: 'projects', library: 'library', trip: 'travel',
+                          day: 'travel', form: 'forms', message: 'messages' };
+    const spDate = d => { const x = new Date(d + 'T00:00:00'); return isNaN(x) ? d : x.toLocaleDateString(); };
+    function spContentFetch(qt) {
+      if (qt.length < 2) { clearTimeout(spContentTimer); spContentWant = ''; spContent = { q: qt, items: [] }; return; }
+      if (spContent.q === qt || spContentWant === qt) return;
+      spContentWant = qt;
+      clearTimeout(spContentTimer);
+      spContentTimer = setTimeout(async () => {
+        let d = null;
+        try {
+          const r = await api('api/admin/search?q=' + encodeURIComponent(qt) + '&lang=' + document.documentElement.lang);
+          if (r.ok) d = await r.json();
+        } catch (e) { /* Netzfehler: dann eben nur Einstellungen */ }
+        if (spContentWant !== qt) return;
+        spContentWant = '';
+        spContent = { q: qt, items: ((d && d.results) || []).map(x => Object.assign({}, x, { kind: 'content', ckind: x.kind })) };
+        if (el('sp-overlay').classList.contains('open') && el('sp-input').value.trim() === qt) spRender();
+      }, 250);
+    }
+    function spContentHtml(it, i, q) {
+      const st = it.status ? (T['sp_st_' + it.status] || it.status) : '';
+      const path = [T['sp_kind_' + it.ckind] || it.ckind, st, it.date ? spDate(it.date) : ''].filter(Boolean).join(' · ');
+      return '<button type="button" class="sp-item sp-content' + (i === spSel ? ' sel' : '') + '" data-i="' + i + '">'
+        + ICO(SP_KIND_ICON[it.ckind] || 'file') + spMark(it.title, q)
+        + (it.snippet ? '<span class="sp-snip">' + spMark(it.snippet, q) + '</span>' : '')
+        + '<span class="sp-path">' + escHtml(path) + '</span></button>';
+    }
+    async function spOpenContent(it) {
+      const btn = document.querySelector('.tab-btn[data-tab="' + SP_KIND_TAB[it.ckind] + '"]');
+      if (btn && !btn.classList.contains('active')) btn.click();
+      const gone = () => toast(T.sp_content_gone, true);
+      const has = (list, id) => (list || []).some(x => x.id === id);
+      switch (it.ckind) {
+        case 'post': return has(SITE.posts, it.id) ? openPostModal(it.id) : gone();
+        case 'page': return has(SITE.pages, it.id) ? openPageModal(it.id) : gone();
+        case 'project': return has(SITE.projects, it.id) ? openProjectModal(it.id) : gone();
+        case 'library': return has(libData().entries, it.id) ? openLibEntryModal(it.id) : gone();
+        case 'form': return has(SITE.forms, it.id) ? openFormModal(it.id) : gone();
+        case 'trip':
+        case 'day': {
+          if (!has(TRAVEL.trips, it.trip)) await loadTravel();
+          const trip = TRAVEL.trips.find(t => t.id === it.trip);
+          if (!trip) return gone();
+          curTripId = trip.id; renderTrips(); renderDays();
+          if (it.ckind === 'trip') return openTripModal(trip.id);
+          return has(trip.days, it.id) ? openDayModal(it.id) : gone();
+        }
+        case 'message': {
+          await loadMessages();
+          const box = document.querySelector('#msg-list .msg-item[data-mid="' + CSS.escape(String(it.id)) + '"]');
+          if (!box) return gone();
+          box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          box.classList.remove('sp-flash'); void box.offsetWidth; box.classList.add('sp-flash');
+          setTimeout(() => box.classList.remove('sp-flash'), 1900);
+        }
+      }
+    }
     function spMark(text, q) {
       const words = spNorm(q).split(/\s+/).filter(Boolean);
       const out = escHtml(text);
@@ -5337,6 +5403,7 @@
       return out.replace(re, '<mark>$1</mark>');
     }
     function spItemHtml(it, i, q) {
+      if (it.kind === 'content') return spContentHtml(it, i, q);
       if (it.kind === 'ask') {
         return '<button type="button" class="sp-item sp-ask' + (i === spSel ? ' sel' : '') + '" data-i="' + i + '">' + ICO('sparkles')
           + escHtml(AI_STATUS && AI_STATUS.text ? T.sp_ask : T.sp_ask_docs) + ': „' + escHtml(it.text) + '“'
@@ -5357,6 +5424,8 @@
       const q = el('sp-input').value;
       spHits = spSearch(q);
       const qt = q.trim();
+      spContentFetch(qt);
+      if (spContent.q === qt) spHits = spHits.concat(spContent.items);
       if (qt.length >= 3) {
         const ask = { kind: 'ask', text: qt };
         if (SP_QUESTION_RE.test(qt) || qt.split(/\s+/).length >= 3) spHits.unshift(ask);
@@ -5366,7 +5435,9 @@
       const box = el('sp-results');
       if (!qt) { box.innerHTML = '<div class="sp-empty">' + escHtml(T.sp_start) + '</div>'; return; }
       if (!spHits.length) { box.innerHTML = '<div class="sp-empty">' + escHtml(T.sp_empty) + '</div>'; return; }
-      box.innerHTML = spHits.map((it, i) => spItemHtml(it, i, q)).join('');
+      const first = spHits.findIndex(it => it.kind === 'content');
+      box.innerHTML = spHits.map((it, i) => (i === first ? '<div class="sp-group">' + escHtml(T.sp_content) + '</div>' : '')
+        + spItemHtml(it, i, q)).join('');
     }
     // ── Hilfe: Frage an die Doku ──
     // Sprungziele für die Antwort: Einträge der Einstellungssuche, die
@@ -5464,6 +5535,7 @@
     function spJump(it) {
       if (it.kind === 'ask') { spAsk(it.text); return; }
       spClose();
+      if (it.kind === 'content') { spOpenContent(it); return; }
       const btn = document.querySelector('.tab-btn[data-tab="' + it.tab + '"]');
       if (btn && !btn.classList.contains('active')) btn.click();
       if (it.kind === 'tab') { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
@@ -7584,6 +7656,7 @@
       data.messages.forEach(m => {
         const div = document.createElement('div');
         div.className = 'msg-item';
+        div.dataset.mid = m.id;
         div.innerHTML = `<div class="msg-head">
             <span class="msg-from"></span>
             <span style="display:flex;gap:10px;align-items:center">
