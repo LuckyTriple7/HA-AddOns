@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.19.0] - 2026-12-03
+- Neu: **Testmail senden.** In den Einstellungen unter Mailversand (SMTP) verschickt ein Knopf eine Probe-Mail – mit den Werten, die gerade im Formular stehen, auch ungespeichert. Empfänger frei wählbar, leer = Empfänger für Benachrichtigungen. Bei Fehlern erscheint der Grund in Klartext, etwa „Anmeldung abgelehnt“ oder „Port 465 → STARTTLS aus“
+
 ## [0.18.0] - 2026-12-03
 - Geändert: **Schalter statt Ja/Nein-Auswahl.** Alle 26 Ja/Nein-Felder im Admin (Bereiche an und aus, Bildschutz, Karte anzeigen, Suchmaschinen …) sind jetzt Schalter; blau heißt an
 - Geändert: **Einstellungsliste im Reiter Design.** Jede Option steht in einer eigenen Zeile – links Name und Erklärung, rechts das Feld – statt in zwei Spalten nebeneinander; auf schmalen Bildschirmen wie bisher untereinander

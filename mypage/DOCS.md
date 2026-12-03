@@ -77,6 +77,8 @@ Mailversand (SMTP), Benachrichtigungen (Telegram), Dienste (GitHub-Token, Übers
 | `litellm_api_key` | Virtueller Key aus LiteLLM (*Keys → Create Key*). Welche Modelle MyPage anbietet, bestimmt die Modell-Freigabe dieses Keys; ein Budget am Key begrenzt die Kosten. Gilt für Text- und Bildfunktionen |
 | `litellm_bypass_headroom` | Schickt bei jeder LiteLLM-Anfrage `x-headroom-bypass: true` mit, damit Headroom (Kompression älterer Nachrichten im Proxy) umgangen wird. **Standard aus**: MyPage schickt jede Anfrage einzeln ohne Verlauf, Headroom kürzt dort nichts |
 
+**Testmail:** Unter den Mail-Feldern verschickt „Testmail senden“ eine Probe-Mail – an die eingetragene Adresse daneben oder, wenn das Feld leer bleibt, an den Empfänger für Benachrichtigungen. Es zählen die Werte, die gerade im Formular stehen, auch ungespeicherte; ein leeres Passwortfeld nimmt das gespeicherte Passwort. Klappt es nicht, steht dort der Grund in Klartext (Anmeldung abgelehnt, falsche Verschlüsselung für den Port, Server nicht gefunden, Absender nicht erlaubt …); die vollständige Fehlermeldung steht im Add-on-Log.
+
 ## Ports
 
 | Port | Zweck |

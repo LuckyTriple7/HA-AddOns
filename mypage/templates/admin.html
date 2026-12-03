@@ -616,6 +616,11 @@
     .find-bar input { flex: 1 1 320px; margin: 0; }
     .opt-hide { display: none !important; }
     /* Schalter statt Ja/Nein-Auswahl (initSwitches: das <select> bleibt unsichtbar die Quelle). */
+    .mail-test { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .mail-test-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .mail-test-row input { flex: 1 1 220px; min-width: 0; }
+    .mail-test-row .btn { flex: 0 0 auto; margin: 0; }
+    #mail-test-result { margin: 6px 0 0; }
     .switch { position: relative; display: inline-block; width: 36px; height: 20px; border-radius: 10px; border: 0; padding: 0;
       background: color-mix(in srgb, var(--border) 60%, var(--muted)); cursor: pointer; flex: 0 0 auto; vertical-align: middle; transition: background .15s; }
     .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
@@ -2998,6 +3003,14 @@
           <div><label>{{ t.set_smtp_to }}</label><input data-set="smtp_to" autocomplete="off"></div>
         </div>
         <label class="checkbox"><input type="checkbox" data-set="smtp_tls"> {{ t.set_smtp_tls }}</label>
+        <div class="mail-test" data-nodirty>
+          <label>{{ t.set_mail_test }}</label>
+          <div class="mail-test-row">
+            <input type="email" id="mail-test-to" autocomplete="off" placeholder="{{ t.set_mail_test_to_ph }}">
+            <button class="btn secondary" onclick="sendTestMail(this)">{{ ic('send') }}{{ t.set_mail_test_btn }}</button>
+          </div>
+          <p class="hint" id="mail-test-result">{{ t.set_mail_test_hint }}</p>
+        </div>
       </div>
 
       <div class="panel" data-jump-panel>
@@ -8672,6 +8685,35 @@
         const d = await r.json();
         toast(d.restart ? T.set_saved_restart : T.saved);
         await loadSettings();
+      } finally { btn.disabled = false; }
+    }
+    // Testmail: nimmt die Werte aus dem Formular, auch ungespeicherte.
+    async function sendTestMail(btn) {
+      const values = {};
+      document.querySelectorAll('#tab-settings [data-set^="smtp_"]').forEach(inp => {
+        const k = inp.dataset.set;
+        if (inp.hasAttribute('data-secret')) { if (inp.value) values[k] = inp.value; return; }
+        values[k] = inp.type === 'checkbox' ? inp.checked : inp.value;
+      });
+      const out = el('mail-test-result');
+      out.style.color = '';
+      out.textContent = T.set_mail_test_sending;
+      btn.disabled = true;
+      try {
+        const r = await apiJson('api/settings/mail-test', 'POST', {
+          values, clear: [...SET_CLEAR].filter(k => k.startsWith('smtp_')),
+          to: el('mail-test-to').value.trim(), lang: document.documentElement.lang });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok && d.ok) {
+          out.style.color = 'var(--green)';
+          out.textContent = T.set_mail_test_ok.replace('{to}', d.to);
+        } else {
+          out.style.color = 'var(--red)';
+          out.textContent = T['set_mail_err_' + d.error] || T.set_mail_err_failed;
+        }
+      } catch (e) {
+        out.style.color = 'var(--red)';
+        out.textContent = T.set_mail_err_failed;
       } finally { btn.disabled = false; }
     }
     // Schlüssel sichern: verlässt das Add-on nur mit Passphrase verpackt, und

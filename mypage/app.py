@@ -2906,46 +2906,88 @@ def smtp_configured() -> bool:
     return bool((load_config().get('smtp_host') or '').strip())
 
 
+def _smtp_deliver(conf: dict, subject: str, html_body: str, to: str,
+                  from_addr: str | None = None) -> str:
+    """Eine Mail mit den SMTP-Werten aus `conf` zustellen — wirft bei Fehlern.
+
+    Gemeinsamer Kern für den normalen Versand (gespeicherte Werte) und die
+    Testmail (Werte direkt aus dem Formular). Liefert den Absender zurück.
+    """
+    host     = (conf.get('smtp_host') or '').strip()
+    port     = int(conf.get('smtp_port') or 587)
+    user     = (conf.get('smtp_user') or '').strip()
+    password = (conf.get('smtp_password') or '').strip()
+    use_tls  = bool(conf.get('smtp_tls', True))
+    # Absender: expliziter from_addr (z. B. noreply-Alias) > globaler smtp_from > Login-User
+    sender   = (from_addr or conf.get('smtp_from') or user or f'mypage@{host}').strip()
+    msg = MIMEMultipart('alternative')
+    msg['Subject']    = subject
+    msg['From']       = sender
+    msg['To']         = to
+    msg['Date']       = formatdate(localtime=True)
+    msg['Message-ID'] = make_msgid(domain=host)
+    msg.attach(MIMEText(html_body, 'html', 'utf-8'))
+    # Envelope-Sender = sichtbarer Absender (Alias muss am Postfach erlaubt sein)
+    if use_tls:
+        with smtplib.SMTP(host, port, timeout=15) as s:
+            s.ehlo()
+            s.starttls()
+            s.ehlo()
+            if user and password:
+                s.login(user, password)
+            s.sendmail(sender, [to], msg.as_string())
+    else:
+        with smtplib.SMTP_SSL(host, port, timeout=15) as s:
+            if user and password:
+                s.login(user, password)
+            s.sendmail(sender, [to], msg.as_string())
+    return sender
+
+
 def send_email(subject: str, html_body: str, to: str | None = None,
                from_addr: str | None = None) -> None:
-    cfg      = load_config()
-    host     = (cfg.get('smtp_host') or '').strip()
-    port     = int(cfg.get('smtp_port') or 587)
-    user     = (cfg.get('smtp_user') or '').strip()
-    password = (cfg.get('smtp_password') or '').strip()
-    to       = (to or cfg.get('smtp_to') or '').strip()
-    use_tls  = bool(cfg.get('smtp_tls', True))
-    # Absender: expliziter from_addr (z. B. noreply-Alias) > globaler smtp_from > Login-User
-    sender   = (from_addr or cfg.get('smtp_from') or user or f'mypage@{host}').strip()
+    cfg = load_config()
+    host = (cfg.get('smtp_host') or '').strip()
+    to   = (to or cfg.get('smtp_to') or '').strip()
     if not host or not to:
         return
     try:
-        msg = MIMEMultipart('alternative')
-        msg['Subject']    = subject
-        msg['From']       = sender
-        msg['To']         = to
-        msg['Date']       = formatdate(localtime=True)
-        msg['Message-ID'] = make_msgid(domain=host)
-        msg.attach(MIMEText(html_body, 'html', 'utf-8'))
-        # Envelope-Sender = sichtbarer Absender (Alias muss am Postfach erlaubt sein)
-        if use_tls:
-            with smtplib.SMTP(host, port, timeout=15) as s:
-                s.ehlo()
-                s.starttls()
-                s.ehlo()
-                if user and password:
-                    s.login(user, password)
-                s.sendmail(sender, [to], msg.as_string())
-        else:
-            with smtplib.SMTP_SSL(host, port, timeout=15) as s:
-                if user and password:
-                    s.login(user, password)
-                s.sendmail(sender, [to], msg.as_string())
+        sender = _smtp_deliver(cfg, subject, html_body, to, from_addr)
         log.info("E-Mail an '%s' gesendet (Absender: %s)", to, sender)
         health_note('smtp', ok=True)
     except Exception as e:
         log.error("E-Mail senden fehlgeschlagen: %s", e)
         health_note('smtp', str(e)[:200])
+
+
+def _smtp_error_code(e: BaseException) -> str:
+    """Ausnahme beim Mailversand auf einen festen Code abbilden.
+
+    Die Oberfläche bekommt nur den Code und zeigt dazu einen übersetzten
+    Hinweis — der Originaltext der Ausnahme bleibt im Log.
+    Reihenfolge zählt: alle SMTP- und SSL-Fehler sind zugleich OSError.
+    """
+    import socket
+    import ssl
+    if isinstance(e, smtplib.SMTPAuthenticationError):
+        return 'auth'
+    if isinstance(e, smtplib.SMTPNotSupportedError):
+        return 'starttls'
+    if isinstance(e, smtplib.SMTPSenderRefused):
+        return 'sender'
+    if isinstance(e, smtplib.SMTPRecipientsRefused):
+        return 'recipient'
+    if isinstance(e, (smtplib.SMTPServerDisconnected, ssl.SSLError)):
+        return 'tls'
+    if isinstance(e, smtplib.SMTPException):
+        return 'smtp'
+    if isinstance(e, socket.gaierror):
+        return 'dns'
+    if isinstance(e, TimeoutError):
+        return 'timeout'
+    if isinstance(e, OSError):
+        return 'connect'
+    return 'failed'
 
 
 def _email_html(title: str, lines: list[str]) -> str:
@@ -12391,6 +12433,73 @@ def api_settings_save():
         # Nur die Feldnamen ins Protokoll, niemals die Werte
         log_audit('settings_update', ', '.join(sorted(changed))[:200])
     return jsonify({'ok': True, 'changed': sorted(changed), 'restart': restart})
+
+
+_MAIL_TEST_KEYS = ('smtp_host', 'smtp_port', 'smtp_user', 'smtp_password',
+                   'smtp_from', 'smtp_to', 'smtp_tls')
+_MAIL_RX = re.compile(r'^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$')
+_mail_test_last = {'t': 0.0}
+
+
+@admin_app.route('/api/settings/mail-test', methods=['POST'])
+def api_settings_mail_test():
+    """Testmail mit den Werten, die gerade im Formular stehen.
+
+    Ungespeicherte Änderungen zählen schon — so lässt sich der Versand
+    ausprobieren, bevor man speichert. Ein leeres Passwortfeld heißt wie beim
+    Speichern „das gespeicherte nehmen“, außer es ist zum Löschen vorgemerkt.
+    """
+    err = _api_auth()
+    if err:
+        return err
+    body = request.get_json(silent=True) or {}
+    values = body.get('values')
+    clear = body.get('clear') or []
+    if not isinstance(values, dict) or not isinstance(clear, list):
+        return jsonify({'error': 'invalid'}), 400
+    now = time.time()
+    if now - _mail_test_last['t'] < 3:
+        return jsonify({'error': 'busy'}), 429
+    _mail_test_last['t'] = now
+    stored = load_config()
+    conf = {}
+    for k in _MAIL_TEST_KEYS:
+        v = settings_store.coerce(k, values[k]) if k in values else None
+        conf[k] = stored.get(k) if v is None else v
+    if not values.get('smtp_password') and 'smtp_password' not in clear:
+        conf['smtp_password'] = stored.get('smtp_password') or ''
+    elif 'smtp_password' in clear and not values.get('smtp_password'):
+        conf['smtp_password'] = ''
+    if not (conf.get('smtp_host') or '').strip():
+        return jsonify({'error': 'no_host'}), 400
+    to = str(body.get('to') or '').strip() or (conf.get('smtp_to') or '').strip()
+    if not to:
+        return jsonify({'error': 'no_to'}), 400
+    if not _MAIL_RX.match(to) or len(to) > 254:
+        return jsonify({'error': 'bad_to'}), 400
+    lang = 'en' if str(body.get('lang') or '') == 'en' else 'de'
+    host = escape(conf['smtp_host'].strip())
+    mode = 'STARTTLS' if conf.get('smtp_tls') else 'SSL/TLS'
+    if lang == 'en':
+        subject = 'MyPage: test mail'
+        lines = ['This test mail was sent from the MyPage admin.',
+                 f'Server: {host}:{int(conf.get("smtp_port") or 587)} ({mode})',
+                 'If you can read this, mail delivery works.']
+    else:
+        subject = 'MyPage: Testmail'
+        lines = ['Diese Testmail wurde aus dem MyPage-Admin verschickt.',
+                 f'Server: {host}:{int(conf.get("smtp_port") or 587)} ({mode})',
+                 'Wenn du das lesen kannst, funktioniert der Mailversand.']
+    try:
+        sender = _smtp_deliver(conf, subject, _email_html(subject, lines), to)
+    except Exception as e:      # noqa: BLE001 — jeder Fehler wird zum Code
+        code = _smtp_error_code(e)
+        log.warning("Testmail an '%s' fehlgeschlagen (%s): %s", to, code, e)
+        log_audit('mail_test_failed', code)
+        return jsonify({'error': code}), 502
+    log.info("Testmail an '%s' gesendet (Absender: %s)", to, sender)
+    log_audit('mail_test', '')
+    return jsonify({'ok': True, 'to': to})
 
 
 # Schlüssel-Export ist die einzige Stelle, an der ein Geheimnis das Add-on
