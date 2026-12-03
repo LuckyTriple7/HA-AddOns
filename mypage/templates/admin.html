@@ -6,10 +6,18 @@
   <title>MyPage – {{ t.admin_title }}</title>
   <meta name="theme-color" content="#0d1117">
   <style>
-    :root { --bg:#0d1117; --surf:#161b22; --surf2:#1c2230; --border:#30363d; --text:#c9d1d9; --muted:#8b949e; --accent:#58a6ff; --green:#238636; --green-h:#2ea043; --red:#f85149; --yellow:#e3b341; }
-    [data-theme="light"] { --bg:#f0f2f5; --surf:#ffffff; --surf2:#f6f8fa; --border:#d0d7de; --text:#1f2328; --muted:#636c76; --accent:#0969da; --green:#1a7f37; --green-h:#2da44e; --red:#cf222e; }
+    /* Inter als variable Schrift (OFL, selbst gehostet, auf lateinische Zeichen
+       gekürzt): eine Datei für alle Stärken. Vorher fiel der Admin auf die
+       Systemschrift zurück, unter Linux das breite, kräftige Noto Sans. */
+    @font-face { font-family: 'Inter'; src: url('fonts/InterVariable.woff2') format('woff2');
+      font-weight: 100 900; font-style: normal; font-display: swap; }
+    /* --accent = Schrift/Rahmen/Auswahl, --accent-fill = gefüllte Knöpfe (weiße Schrift lesbar). */
+    :root { --bg:#0f1115; --surf:#15181e; --surf2:#1b1f27; --border:#2c323d; --text:#e6e8eb; --muted:#9aa2ad; --accent:#6ea2ff; --accent-fill:#2e6be6; --green:#238636; --green-h:#2ea043; --red:#f0716b; --yellow:#e3b341; --sb-w:232px; }
+    [data-theme="light"] { --bg:#f5f6f8; --surf:#ffffff; --surf2:#f1f3f6; --border:#d9dde3; --text:#16191d; --muted:#59626e; --accent:#0b5fd0; --accent-fill:#0969da; --green:#1a7f37; --green-h:#2da44e; --red:#cf222e; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; transition: background .2s, color .2s; }
+    body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; transition: background .2s, color .2s; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; padding-left: var(--sb-w); }
+    h1, h2, h3, h4 { font-weight: 600; letter-spacing: -0.005em; }
+    b, strong { font-weight: 600; }
     a { color: var(--accent); text-decoration: none; }
     /* Die Arbeitsflaeche nutzt die Breite des Fensters. 1100 px waren fuer
        Formulare gedacht, kosten auf einem breiten Bildschirm aber viel
@@ -17,21 +25,67 @@
        bei 1900 px gedeckelt, damit Zeilen nicht unlesbar lang werden. */
     .wrap { max-width: 1900px; margin: 0 auto; padding: 0 24px; }
 
-    header { background: var(--surf); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
-    .header-inner { display: flex; align-items: center; gap: 14px; padding: 10px 0; flex-wrap: wrap; }
-    .logo { font-weight: 700; font-size: 1.05rem; color: var(--accent); display: flex; align-items: center; gap: 8px; }
-    .logo svg { width: 20px; height: 20px; fill: var(--accent); }
-    .nav-wrap { flex: 1; min-width: 0; position: relative; }
-    nav { display: flex; gap: 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; scroll-behavior: smooth; }
-    nav::-webkit-scrollbar { display: none; }
-    .nav-arrow { position: absolute; top: 0; bottom: 0; width: 30px; display: none; align-items: center; justify-content: center; border: none; cursor: pointer; color: var(--text); font-size: 1.4rem; line-height: 1; z-index: 3; padding: 0; }
-    .nav-arrow.show { display: flex; }
-    .nav-arrow.nav-left { left: 0; background: linear-gradient(to right, var(--surf) 60%, transparent); }
-    .nav-arrow.nav-right { right: 0; background: linear-gradient(to left, var(--surf) 60%, transparent); }
-    .nav-arrow:hover { color: var(--accent); }
-    .tab-btn { background: none; border: none; color: var(--muted); padding: 7px 13px; border-radius: 6px; font-size: 0.86rem; cursor: pointer; white-space: nowrap; flex: 0 0 auto; }
+    /* ── Seitenleiste (links, fest) ── Gruppen statt einer scrollenden Reiterleiste.
+       Einklappbar auf eine Icon-Spalte (body.sb-collapsed, je Browser gemerkt);
+       unter 860 px wird sie zum Menü über dem Inhalt (body.sb-open). */
+    .sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: var(--sb-w); z-index: 40; background: var(--surf);
+      border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 14px; padding: 14px 10px 12px;
+      overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; transition: width .15s ease, transform .2s ease; }
+    .sb-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px 0 8px; min-height: 30px; }
+    .logo { font-weight: 600; font-size: 0.95rem; color: var(--text); display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+    .logo svg { width: 18px; height: 18px; fill: var(--accent); flex: 0 0 auto; }
+    .sb-ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+    .sb-iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 0; border-radius: 6px;
+      background: none; color: var(--muted); cursor: pointer; text-decoration: none; flex: 0 0 auto; }
+    .sb-iconbtn:hover { background: var(--surf2); color: var(--text); }
+    .sb-search { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 6px 0 10px; border: 1px solid var(--border);
+      border-radius: 6px; background: var(--bg); color: var(--muted); font: inherit; font-size: 0.82rem; cursor: pointer; }
+    .sb-search:hover { border-color: var(--muted); color: var(--text); }
+    .sb-search .sb-text { flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sb-search kbd { flex: 0 0 auto; font: inherit; font-size: 0.66rem; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; line-height: 16px; }
+    .sb-nav { display: flex; flex-direction: column; gap: 14px; }
+    .sb-group { display: flex; flex-direction: column; gap: 1px; }
+    .sb-cap { font-size: 0.68rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 0 10px 5px; white-space: nowrap; }
+    .tab-btn { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: none; color: var(--muted);
+      padding: 7px 10px; border-radius: 6px; font: inherit; font-size: 0.85rem; text-align: left; cursor: pointer; white-space: nowrap; }
     .tab-btn:hover { color: var(--text); background: var(--surf2); }
-    .tab-btn.active { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); font-weight: 600; }
+    .tab-btn.active { color: var(--accent); background: color-mix(in srgb, var(--accent-fill) 16%, transparent); font-weight: 500; }
+    .tab-btn .sb-label { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+    .sb-foot { margin-top: auto; border-top: 1px solid var(--border); padding: 12px 2px 0; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .sb-lang { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; margin-right: 4px; }
+    .lang-btn { color: var(--muted); font-size: 0.75rem; padding: 3px 9px; text-decoration: none; }
+    .lang-btn.active { background: var(--surf2); color: var(--text); font-weight: 500; }
+    .icon-btn { background: none; border: 1px solid var(--border); color: var(--muted); padding: 3px 8px; border-radius: 5px; font-size: 0.75rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+    .icon-btn svg { width: 13px; height: 13px; fill: currentColor; }
+    .icon-moon { display: block; } .icon-sun { display: none; }
+    [data-theme="light"] .icon-moon { display: none; } [data-theme="light"] .icon-sun { display: block; }
+    .sb-ic-collapse { display: block; } .sb-ic-expand { display: none; }
+    .topbar, .sb-backdrop { display: none; }
+    @media (min-width: 861px) {
+      body.sb-collapsed { --sb-w: 60px; }
+      body.sb-collapsed .sb-text, body.sb-collapsed .sb-label, body.sb-collapsed .sb-cap,
+      body.sb-collapsed .sb-search kbd, body.sb-collapsed .logo-text { display: none; }
+      body.sb-collapsed .sb-top { flex-direction: column; gap: 10px; padding: 0; }
+      body.sb-collapsed .tab-btn, body.sb-collapsed .sb-search { justify-content: center; padding-left: 0; padding-right: 0; }
+      body.sb-collapsed .sb-search { border-color: transparent; background: none; }
+      body.sb-collapsed .sb-group + .sb-group { border-top: 1px solid var(--border); padding-top: 12px; }
+      body.sb-collapsed .sb-nav { gap: 12px; }
+      body.sb-collapsed .sb-foot { flex-direction: column; padding-left: 0; padding-right: 0; }
+      body.sb-collapsed .sb-lang { flex-direction: column; margin: 0 0 4px; }
+      body.sb-collapsed .sb-lang .lang-btn { text-align: center; padding: 3px 6px; }
+      body.sb-collapsed .msg-badge { position: absolute; top: 2px; right: 6px; margin: 0; padding: 0 5px; }
+      body.sb-collapsed .sb-ic-collapse { display: none; } body.sb-collapsed .sb-ic-expand { display: block; }
+    }
+    @media (max-width: 860px) {
+      body { padding-left: 0; }
+      .sidebar { width: 264px; transform: translateX(-100%); }
+      body.sb-open .sidebar { transform: none; box-shadow: 0 0 40px rgba(0,0,0,.45); }
+      body.sb-open .sb-backdrop { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 39; }
+      #sb-toggle { display: none; }
+      .topbar { display: flex; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 20; padding: 8px 12px;
+        background: var(--surf); border-bottom: 1px solid var(--border); }
+      .topbar .logo { flex: 1; }
+    }
     /* Sprungleiste innerhalb eines langen Reiters. Klebt unter der Kopfzeile,
        deren Hoehe umbruchbedingt schwankt und deshalb aus JS als --hdr-h
        kommt. Der Rueckfallwert gilt nur fuer den Sekundenbruchteil vor dem
@@ -40,7 +94,7 @@
     .jumpbar::-webkit-scrollbar { display: none; }
     .jump-chip { background: var(--surf); border: 1px solid var(--border); color: var(--muted); padding: 5px 12px; border-radius: 999px; font-size: 0.8rem; cursor: pointer; white-space: nowrap; flex: 0 0 auto; }
     .jump-chip:hover { color: var(--text); border-color: var(--accent); }
-    .jump-chip.active { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); font-weight: 600; }
+    .jump-chip.active { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); font-weight: 500; }
     /* Der Klick-Fokusring des Browsers stand hier als greller Kasten um den
        Chip und blieb nach dem Sprung liegen. Bei Tastaturbedienung braucht es
        ihn aber -- deshalb nur :focus-visible, und in den eigenen Farben. */
@@ -50,21 +104,6 @@
        Beide Hoehen kommen gemessen aus JS: geraten waere der Abstand mal zu
        klein (Bereich verschwindet hinter der Leiste) und mal zu gross. */
     [data-jump-panel] { scroll-margin-top: calc(var(--hdr-h, 52px) + var(--jump-h, 50px) + 8px); }
-    .header-actions { display: flex; align-items: center; gap: 6px; }
-    .icon-btn, .lang-btn { background: none; border: 1px solid var(--border); color: var(--muted); padding: 3px 8px; border-radius: 5px; font-size: 0.75rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
-    .lang-btn.active { border-color: var(--accent); color: var(--accent); }
-    .icon-btn svg { width: 13px; height: 13px; fill: currentColor; }
-    /* Das Zahnrad ist eine Strichzeichnung — mit `fill` waere es ein Klecks.
-       Als Reiter-Knopf ausserhalb der Leiste braucht es ausserdem die
-       Aktiv-Markierung der Sprachknoepfe statt der der Reiter. */
-    .icon-btn svg.icon-gear { width: 15px; height: 15px; fill: none;
-      stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .header-actions .tab-btn { padding: 3px 8px; }
-    .header-actions .tab-btn:hover { color: var(--text); background: none; }
-    .header-actions .tab-btn.active { border-color: var(--accent); color: var(--accent);
-      background: none; }
-    .icon-moon { display: block; } .icon-sun { display: none; }
-    [data-theme="light"] .icon-moon { display: none; } [data-theme="light"] .icon-sun { display: block; }
 
     main { padding: 24px 0 60px; }
     .tab { display: none; }
@@ -72,7 +111,7 @@
     h2 { font-size: 1.15rem; margin-bottom: 16px; }
     .panel { background: var(--surf); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 18px; }
     .panel h3 { font-size: 0.95rem; margin-bottom: 14px; color: var(--text); }
-    .acc-head { cursor: pointer; font-size: 0.95rem; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px; }
+    .acc-head { cursor: pointer; font-size: 0.95rem; font-weight: 500; color: var(--text); display: flex; align-items: center; gap: 8px; }
     /* Aufklapp-Pfeile in der Akzentfarbe: grau gingen sie neben der
        Überschrift unter, und zugeklappte Karten sahen leer aus. */
     .acc-head::before { content: '▸'; color: var(--accent); font-size: 1.1em; transition: transform .15s; display: inline-block; }
@@ -124,8 +163,8 @@
     .row > * { min-width: 0; }
     .hint + .row, .hint + label, .hint + .upload-row { margin-top: 20px; }
     @media (max-width: 700px) { .row { grid-template-columns: 1fr; } }
-    .btn { background: var(--green); border: 1px solid var(--green-h); color: #fff; padding: 8px 16px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; margin-top: 16px; }
-    .btn:hover { background: var(--green-h); }
+    .btn { background: var(--accent-fill); border: 1px solid var(--accent-fill); color: #fff; padding: 8px 16px; border-radius: 6px; font-size: 0.85rem; font-weight: 500; font-family: inherit; cursor: pointer; margin-top: 16px; }
+    .btn:hover { background: color-mix(in srgb, var(--accent-fill) 86%, white); }
     .btn.secondary { background: var(--surf2); border-color: var(--border); color: var(--text); font-weight: 500; }
     .btn.secondary:hover { border-color: var(--accent); }
     .btn.danger { background: none; border-color: var(--red); color: var(--red); }
@@ -135,11 +174,10 @@
     .proj-item { background: var(--surf); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
     .proj-thumb { width: 52px; height: 52px; border-radius: 6px; object-fit: cover; background: var(--surf2); flex-shrink: 0; }
     .proj-info { flex: 1; min-width: 0; }
-    .proj-name { font-weight: 600; font-size: 0.92rem; display: flex; align-items: center; gap: 8px; }
+    .proj-name { font-weight: 500; font-size: 0.92rem; display: flex; align-items: center; gap: 8px; }
     .proj-meta { font-size: 0.76rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .proj-actions { display: flex; gap: 5px; flex-shrink: 0; }
     @media (max-width: 640px) {
-      .logo-text { display: none; }
       .proj-item { flex-direction: column; align-items: stretch; gap: 10px; }
       .proj-actions { flex-wrap: wrap; flex-shrink: 1; }
       .proj-meta { white-space: normal; }
@@ -160,7 +198,7 @@
     .audit-row { display: flex; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 0.8rem; align-items: baseline; }
     .audit-row:last-child { border-bottom: none; }
     .audit-time { color: var(--muted); white-space: nowrap; min-width: 132px; }
-    .audit-act { font-weight: 600; min-width: 150px; }
+    .audit-act { font-weight: 500; min-width: 150px; }
     .audit-row.warn .audit-act { color: var(--red); }
     .audit-detail { flex: 1; color: var(--muted); word-break: break-word; }
     .audit-ip { color: var(--muted); white-space: nowrap; }
@@ -220,7 +258,7 @@
 
     .stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
     .stat-card { background: var(--surf); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
-    .stat-card .num { font-size: 1.7rem; font-weight: 700; color: var(--accent); }
+    .stat-card .num { font-size: 1.7rem; font-weight: 600; color: var(--accent); }
     .stat-card .lbl { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
     .bar-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 0.78rem; }
     .bar-date { width: 84px; color: var(--muted); flex-shrink: 0; }
@@ -256,7 +294,7 @@
     .badge-new { font-size: 0.66rem; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--green-h) 18%, transparent); color: var(--green-h); }
     /* Filterleiste über dem Besucher-Log */
     .vfilter { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 10px; }
-    .vfilter .btn.active { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); font-weight: 600; }
+    .vfilter .btn.active { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); font-weight: 500; }
     .vfilter .hint { margin: 0; }
     .msg-badge { font-size: 0.66rem; padding: 1px 7px; border-radius: 999px; background: var(--red); color: #fff; margin-left: 4px; }
 
@@ -302,7 +340,7 @@
 
     .msg-item { background: var(--surf); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 10px; }
     .msg-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
-    .msg-from { font-weight: 600; font-size: 0.9rem; }
+    .msg-from { font-weight: 500; font-size: 0.9rem; }
     .msg-from a { font-weight: 400; font-size: 0.8rem; }
     .msg-time { font-size: 0.74rem; color: var(--muted); }
     .msg-text { font-size: 0.87rem; white-space: pre-wrap; }
@@ -320,7 +358,7 @@
     .preview-frame { width: 100%; height: 540px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
     .preview-blocked { border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin: 0; }
     .preview-toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
-    .maint-on { color: var(--yellow); font-weight: 600; }
+    .maint-on { color: var(--yellow); font-weight: 500; }
 
     .upload-row { display: flex; gap: 8px; align-items: center; }
     .upload-row input[type="text"] { flex: 1; }
@@ -333,7 +371,7 @@
     /* Reiseblog-Wizard */
     .wiz-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 16px; }
     .wiz-step { background: var(--surf2); border: 1px solid var(--border); color: var(--muted); padding: 5px 11px; border-radius: 99px; font-size: 0.78rem; cursor: pointer; }
-    .wiz-step.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    .wiz-step.active { border-color: var(--accent); color: var(--accent); font-weight: 500; }
     .wiz-step.filled { color: var(--text); }
     .trav-item { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 10px; background: var(--surf2); }
     /* Der Prompt des letzten Laufs: zugeklappt, weil er lang ist — aufgeklappt
@@ -436,11 +474,11 @@
     .health-label { min-width: 190px; }
     .health-detail { color: var(--muted); font-size: 0.8rem; }
     .health-note { color: var(--muted); font-size: 0.8rem; flex: 1 1 220px; }
-    .health-row.err .health-label, .health-row.warn .health-label { font-weight: 600; }
+    .health-row.err .health-label, .health-row.warn .health-label { font-weight: 500; }
     .log-row { display: flex; flex-wrap: wrap; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 0.82rem; }
     .log-row:last-child { border-bottom: none; }
     .log-when { color: var(--muted); min-width: 128px; font-variant-numeric: tabular-nums; }
-    .log-level { min-width: 62px; font-weight: 600; font-size: 0.72rem; align-self: center; }
+    .log-level { min-width: 62px; font-weight: 500; font-size: 0.72rem; align-self: center; }
     .log-row.ERROR .log-level, .log-row.CRITICAL .log-level { color: #f85149; }
     .log-row.WARNING .log-level { color: #d29922; }
     .log-msg { flex: 1 1 320px; word-break: break-word; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
@@ -538,7 +576,7 @@
                          border-radius: 5px; padding: 2px 9px; font-size: 0.78rem; cursor: pointer; }
     .snip-langs button.on { border-color: var(--accent); color: var(--accent); }
     .snip-len { font-size: 0.78rem; color: var(--muted); }
-    .snip-len b { font-weight: 600; }
+    .snip-len b { font-weight: 500; }
     .snip-len.ok b { color: #3fb950; }
     .snip-len.warn b { color: #d29922; }
     .snip-len.over b { color: #f85149; }
@@ -561,15 +599,15 @@
     .save-bar .btn { margin: 0; padding: 4px 14px; font-size: 0.8rem; }
     .save-bar .hint { font-size: 0.76rem; }
     /* Ungespeicherte Änderungen: Knopf pulsiert, daneben ein Hinweis. */
-    .dirty-note { display: none; color: #d29922; font-size: 0.82rem; font-weight: 600; }
+    .dirty-note { display: none; color: #d29922; font-size: 0.82rem; font-weight: 500; }
     .save-bar.is-dirty .dirty-note { display: inline; }
     .save-bar .btn.dirty { animation: dirty-pulse 1.8s ease-out infinite; }
     @keyframes dirty-pulse {
-      0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 75%, transparent); }
+      0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-fill) 75%, transparent); }
       70%, 100% { box-shadow: 0 0 0 7px transparent; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .save-bar .btn.dirty { animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 55%, transparent); }
+      .save-bar .btn.dirty { animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-fill) 55%, transparent); }
     }
     .fold[open] > summary .fold-hint { display: none; }   /* offen erklaert sich der Bereich selbst */
     .fold > summary .count { color: var(--muted); font-size: 0.78rem; font-weight: 400; }
@@ -595,7 +633,7 @@
     .seo-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin-bottom: 5px; }
     .seo-kind { font-size: 0.72rem; letter-spacing: 0.03em; text-transform: uppercase;
                 border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; color: var(--muted); }
-    .seo-name { font-weight: 600; overflow-wrap: anywhere; }
+    .seo-name { font-weight: 500; overflow-wrap: anywhere; }
     .seo-row .hint { margin: 4px 0 0; }
     .seo-fields { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .seo-fields input { flex: 1 1 320px; margin: 0; }
@@ -633,7 +671,7 @@
     .preset-line { height: 6px; border-radius: 3px; opacity: .85; }
     .preset-dot { position: absolute; right: 9px; bottom: 8px; width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255,255,255,.35); }
     .preset-body { padding: 7px 10px 9px; }
-    .preset-name { font-weight: 600; font-size: 0.88rem; }
+    .preset-name { font-weight: 500; font-size: 0.88rem; }
     .preset-meta { font-size: 0.71rem; color: var(--muted); margin-top: 2px; }
     .fm-field-row { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; background: var(--bg); }
     .fm-field-top { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
@@ -661,12 +699,12 @@
     body.ai-text-on .sv-ai { display: inline-flex; }
     .sv-undo.show { display: inline-flex; }
     #sv-ai-bar { margin: 6px 0 14px; padding: 10px 12px; border: 1px dashed var(--border); border-radius: 8px; }
-    #sv-ai-bar summary { cursor: pointer; font-weight: 600; margin-top: 6px; }
+    #sv-ai-bar summary { cursor: pointer; font-weight: 500; margin-top: 6px; }
     #sv-ai-bar textarea { margin-top: 8px; }
     /* SEO-Ampel im Beitragseditor und als Punkt in der Beitragsliste */
     .seo-amp { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }
     .seo-amp h4 { margin: 0 0 6px; font-size: .95rem; }
-    .seo-amp .seo-lang { font-weight: 600; font-size: .8rem; color: var(--muted); margin: 8px 0 2px; }
+    .seo-amp .seo-lang { font-weight: 500; font-size: .8rem; color: var(--muted); margin: 8px 0 2px; }
     .seo-amp ul { list-style: none; margin: 0; padding: 0; }
     .seo-amp li { display: flex; gap: 8px; align-items: baseline; font-size: .88rem; padding: 2px 0; }
     .seo-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
@@ -688,7 +726,7 @@
     .sp-item .sp-path { display: block; font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
     .sp-item .sp-snip { display: block; font-size: 0.78rem; color: var(--muted); margin-top: 2px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .sp-item mark { background: none; color: var(--accent); font-weight: 600; }
+    .sp-item mark { background: none; color: var(--accent); font-weight: 500; }
     .sp-ask { color: var(--accent); }
     .sp-answer { padding: 8px 14px 4px; font-size: 0.9rem; line-height: 1.5; }
     .sp-answer p { margin-bottom: 8px; }
@@ -708,54 +746,68 @@
   </style>
 </head>
 <body>
-  <header>
-    <div class="wrap header-inner">
-      <div class="logo">
-        <svg viewBox="0 0 24 24"><path d="M12 2 2 9h2v11h6v-6h4v6h6V9h2L12 2zm0 2.5L18 9v9h-2v-6H8v6H6V9l6-4.5z"/></svg>
-        <span class="logo-text">MyPage</span>
+  <script>if (window.matchMedia('(min-width: 861px)').matches && localStorage.getItem('mp_sb') === '1') document.body.classList.add('sb-collapsed');</script>
+  <header class="topbar">
+    <button type="button" class="sb-iconbtn" onclick="toggleSidebar()" aria-label="{{ t.sb_menu }}" title="{{ t.sb_menu }}"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
+    <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 2 2 9h2v11h6v-6h4v6h6V9h2L12 2zm0 2.5L18 9v9h-2v-6H8v6H6V9l6-4.5z"/></svg><span>MyPage</span></div>
+    <button type="button" class="sb-iconbtn" onclick="spOpen()" aria-label="{{ t.sp_title }}" title="{{ t.sp_title }}"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+  </header>
+  <div class="sb-backdrop" onclick="toggleSidebar(false)"></div>
+  <aside class="sidebar" id="sidebar" aria-label="{{ t.nav_main }}">
+    <div class="sb-top">
+      <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 2 2 9h2v11h6v-6h4v6h6V9h2L12 2zm0 2.5L18 9v9h-2v-6H8v6H6V9l6-4.5z"/></svg><span class="logo-text">MyPage</span></div>
+      <button type="button" class="sb-iconbtn" id="sb-toggle" onclick="toggleSidebar()" aria-expanded="true"
+              title="{{ t.sb_collapse }}" aria-label="{{ t.sb_collapse }}">
+        <svg class="sb-ic sb-ic-collapse" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d="m15 10-2 2 2 2"/></svg>
+        <svg class="sb-ic sb-ic-expand" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d="m13 10 2 2-2 2"/></svg>
+      </button>
+    </div>
+    <button type="button" class="sb-search" id="sp-open" onclick="spOpen()" title="{{ t.sp_title }}" aria-label="{{ t.sp_title }}">
+      <svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sb-text">{{ t.sb_search }}</span><kbd>{{ t.sp_kbd }}</kbd>
+    </button>
+    <nav class="sb-nav">
+      <div class="sb-group">
+        <div class="sb-cap">{{ t.nav_grp_content }}</div>
+        <button class="tab-btn active" data-tab="profile"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="sb-label">{{ t.tab_profile }}</span></button>
+        <button class="tab-btn" data-tab="content"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span class="sb-label">{{ t.tab_content }}</span></button>
+        <button class="tab-btn" data-tab="projects" id="tab-btn-projects"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg><span class="sb-label">{{ t.tab_projects }}</span></button>
+        <button class="tab-btn" data-tab="blog" id="tab-btn-blog"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span class="sb-label">{{ t.tab_blog }}</span></button>
+        <button class="tab-btn" data-tab="travel" id="tab-btn-travel"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14"/><path d="M15 6v14"/></svg><span class="sb-label">{{ t.tab_travel }}</span></button>
+        <button class="tab-btn" data-tab="pages"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></svg><span class="sb-label">{{ t.tab_pages }}</span></button>
+        <button class="tab-btn" data-tab="library" id="tab-btn-library"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span class="sb-label">{{ t.tab_library }}</span></button>
+        <button class="tab-btn" data-tab="forms" id="tab-btn-forms"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="1"/><path d="M9 4V3h6v1"/><path d="M9 10h6"/><path d="M9 14h6"/></svg><span class="sb-label">{{ t.tab_forms }}</span></button>
       </div>
-      <div class="nav-wrap">
-      <button type="button" class="nav-arrow nav-left" aria-label="◄" onclick="navScroll(-1)">‹</button>
-      <nav>
-        <button class="tab-btn active" data-tab="profile">{{ t.tab_profile }}</button>
-        <button class="tab-btn" data-tab="content">{{ t.tab_content }}</button>
-        <button class="tab-btn" data-tab="projects" id="tab-btn-projects">{{ t.tab_projects }}</button>
-        <button class="tab-btn" data-tab="blog" id="tab-btn-blog">{{ t.tab_blog }}</button>
-        <button class="tab-btn" data-tab="travel" id="tab-btn-travel">{{ t.tab_travel }}</button>
-        <button class="tab-btn" data-tab="pages">{{ t.tab_pages }}</button>
-        <button class="tab-btn" data-tab="library" id="tab-btn-library">{{ t.tab_library }}</button>
-        <button class="tab-btn" data-tab="ai" id="tab-btn-ai" style="display:none">✦ {{ t.tab_ai }}</button>
-        <button class="tab-btn" data-tab="forms" id="tab-btn-forms">{{ t.tab_forms }}</button>
-        <button class="tab-btn" data-tab="design">{{ t.tab_design }}</button>
-        <button class="tab-btn" data-tab="legal">{{ t.tab_legal }}</button>
-        <button class="tab-btn" data-tab="messages">{{ t.tab_messages }} <span class="msg-badge" id="msg-badge" style="display:none"></span></button>
-        <button class="tab-btn" data-tab="users">{{ t.tab_users }}</button>
-        <button class="tab-btn" data-tab="stats">{{ t.tab_stats }}</button>
-        <button class="tab-btn" data-tab="explorer">{{ t.tab_explorer }}</button>
-        <button class="tab-btn" data-tab="system">{{ t.tab_system }}</button>
-      </nav>
-      <button type="button" class="nav-arrow nav-right" aria-label="►" onclick="navScroll(1)">›</button>
+      <div class="sb-group">
+        <div class="sb-cap">{{ t.nav_grp_design }}</div>
+        <button class="tab-btn" data-tab="design"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/><path d="M12 21a2 2 0 0 1 0-4h2a3 3 0 0 0 3-3"/></svg><span class="sb-label">{{ t.tab_design }}</span></button>
+        <button class="tab-btn" data-tab="legal"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="M5 21h14"/><path d="M5 7h14"/><path d="m5 7-3 7a3 3 0 0 0 6 0z"/><path d="m19 7-3 7a3 3 0 0 0 6 0z"/></svg><span class="sb-label">{{ t.tab_legal }}</span></button>
       </div>
-      <div class="header-actions">
-        <button type="button" class="icon-btn" id="sp-open" onclick="spOpen()"
-                title="{{ t.sp_title }}" aria-label="{{ t.sp_title }}">
-          <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-          <kbd>{{ t.sp_kbd }}</kbd>
-        </button>
-        <button type="button" class="tab-btn icon-btn" data-tab="settings"
-                title="{{ t.tab_settings }}" aria-label="{{ t.tab_settings }}">
-          <svg class="icon-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        </button>
+      <div class="sb-group">
+        <div class="sb-cap">{{ t.nav_grp_visitors }}</div>
+        <button class="tab-btn" data-tab="messages"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="m3 7 9 6 9-6"/></svg><span class="sb-label">{{ t.tab_messages }}</span> <span class="msg-badge" id="msg-badge" style="display:none"></span></button>
+        <button class="tab-btn" data-tab="users"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14a6.5 6.5 0 0 1 3.5 6"/></svg><span class="sb-label">{{ t.tab_users }}</span></button>
+        <button class="tab-btn" data-tab="stats"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M3 20h18"/></svg><span class="sb-label">{{ t.tab_stats }}</span></button>
+        <button class="tab-btn" data-tab="explorer"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg><span class="sb-label">{{ t.tab_explorer }}</span></button>
+      </div>
+      <div class="sb-group">
+        <div class="sb-cap">{{ t.nav_grp_system }}</div>
+        <button class="tab-btn" data-tab="ai" id="tab-btn-ai" style="display:none"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span class="sb-label">{{ t.tab_ai }}</span></button>
+        <button class="tab-btn" data-tab="system"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="1"/><rect x="3" y="13" width="18" height="7" rx="1"/><path d="M7 7.5h.01"/><path d="M7 16.5h.01"/></svg><span class="sb-label">{{ t.tab_system }}</span></button>
+        <button class="tab-btn" data-tab="settings"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10"/><path d="M18 6h2"/><circle cx="16" cy="6" r="2"/><path d="M4 12h4"/><path d="M12 12h8"/><circle cx="10" cy="12" r="2"/><path d="M4 18h12"/><circle cx="18" cy="18" r="2"/></svg><span class="sb-label">{{ t.tab_settings }}</span></button>
+      </div>
+    </nav>
+    <div class="sb-foot">
+      <div class="sb-lang">
         <a href="{{ url_for('set_lang', lang='de', next=url_for('admin_index')) }}" class="lang-btn {% if lang == 'de' %}active{% endif %}">DE</a>
         <a href="{{ url_for('set_lang', lang='en', next=url_for('admin_index')) }}" class="lang-btn {% if lang == 'en' %}active{% endif %}">EN</a>
-        <button class="icon-btn" onclick="toggleTheme()" type="button">
-          <svg class="icon-moon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></svg>
-          <svg class="icon-sun" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2v-2H2v2zm18 0h2v-2h-2v2zM11 2v2h2V2h-2zm0 18v2h2v-2h-2zM5.99 4.58 4.58 5.99l1.41 1.41 1.41-1.41L5.99 4.58zm12.03 12.03-1.41 1.41 1.41 1.41 1.41-1.41-1.41-1.41zm1.41-12.44-1.41-1.41-1.41 1.41 1.41 1.41 1.41-1.41zM5.99 19.42l1.41 1.41 1.41-1.41-1.41-1.41-1.41 1.41z"/></svg>
-        </button>
-        {% if not ingress %}<a class="icon-btn" href="{{ url_for('logout') }}">{{ t.logout }}</a>{% endif %}
       </div>
+      <button class="sb-iconbtn" onclick="toggleTheme()" type="button" title="{{ t.sb_theme }}" aria-label="{{ t.sb_theme }}">
+        <svg class="sb-ic icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+        <svg class="sb-ic icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      {% if not ingress %}<a class="sb-iconbtn" href="{{ url_for('logout') }}" title="{{ t.logout }}" aria-label="{{ t.logout }}"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></a>{% endif %}
     </div>
-  </header>
+  </aside>
 
   <main class="wrap">
     <!-- Profil -->
@@ -2526,7 +2578,7 @@
       <div class="panel">
         <h3>{{ t.storage_heading }}</h3>
         <p class="hint">{{ t.storage_hint }}</p>
-        <div class="hint" id="st-active" style="margin-bottom:4px;font-weight:600"></div>
+        <div class="hint" id="st-active" style="margin-bottom:4px;font-weight:500"></div>
         <div class="hint" id="st-current" style="margin-bottom:8px"></div>
         <div id="st-dirs" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
         <button class="btn small" onclick="useStorageDir()">{{ t.storage_use }}</button>
@@ -10471,19 +10523,45 @@
       });
     }
 
-    // ── Tableiste: Scroll-Pfeile, wenn nicht alles passt ──
-    function navScroll(dir) {
-      const nav = document.querySelector('header nav');
-      if (nav) nav.scrollBy({ left: dir * 180, behavior: 'smooth' });
+    // ── Seitenleiste: einklappen (breit) bzw. als Menü öffnen (schmal) ──
+    const SB_MOBILE = window.matchMedia('(max-width: 860px)');
+    function sbSyncTitles() {
+      const collapsed = document.body.classList.contains('sb-collapsed') && !SB_MOBILE.matches;
+      document.querySelectorAll('.sidebar .tab-btn').forEach(b => {
+        const lab = b.querySelector('.sb-label');
+        if (collapsed && lab) b.title = lab.textContent.trim(); else b.removeAttribute('title');
+      });
+      const t = el('sb-toggle');
+      if (t) {
+        const label = collapsed ? T.sb_expand : T.sb_collapse;
+        t.title = label; t.setAttribute('aria-label', label);
+        t.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      }
     }
-    function updateNavArrows() {
-      const nav = document.querySelector('header nav');
-      if (!nav) return;
-      const wrap = nav.parentNode;
-      const max = nav.scrollWidth - nav.clientWidth;
-      wrap.querySelector('.nav-left').classList.toggle('show', nav.scrollLeft > 4);
-      wrap.querySelector('.nav-right').classList.toggle('show', nav.scrollLeft < max - 4);
+    function toggleSidebar(force) {
+      if (SB_MOBILE.matches) {
+        const open = force === undefined ? !document.body.classList.contains('sb-open') : force;
+        document.body.classList.toggle('sb-open', open);
+        return;
+      }
+      const c = !document.body.classList.contains('sb-collapsed');
+      document.body.classList.toggle('sb-collapsed', c);
+      localStorage.setItem('mp_sb', c ? '1' : '0');
+      sbSyncTitles();
+      setTimeout(() => window.dispatchEvent(new Event('resize')), 200);   // Tabellen/Diagramme neu messen
     }
+    SB_MOBILE.addEventListener('change', () => {
+      document.body.classList.remove('sb-open');
+      document.body.classList.toggle('sb-collapsed', !SB_MOBILE.matches && localStorage.getItem('mp_sb') === '1');
+      sbSyncTitles();
+    });
+    document.querySelectorAll('.sidebar .tab-btn').forEach(b => b.addEventListener('click', () => {
+      if (SB_MOBILE.matches) document.body.classList.remove('sb-open');
+    }));
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && document.body.classList.contains('sb-open')) document.body.classList.remove('sb-open');
+    });
+    sbSyncTitles();
     // Design-Vorlagen: gleiche Scroll-Pfeile wie die Tableiste
     function presetScroll(dir) {
       const g = el('preset-gallery');
@@ -10498,17 +10576,6 @@
       if (r) r.classList.toggle('show', g.scrollLeft < max - 4);
     }
     (function () {
-      const nav = document.querySelector('header nav');
-      if (nav) {
-        nav.addEventListener('scroll', updateNavArrows, { passive: true });
-        window.addEventListener('resize', updateNavArrows);
-        // aktiven Tab beim Wechsel in den sichtbaren Bereich rücken
-        document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => {
-          b.scrollIntoView({ inline: 'nearest', block: 'nearest' });
-          setTimeout(updateNavArrows, 250);
-        }));
-        updateNavArrows();
-      }
       const pg = el('preset-gallery');
       if (pg) {
         pg.addEventListener('scroll', updatePresetArrows, { passive: true });

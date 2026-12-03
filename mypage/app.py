@@ -14737,6 +14737,16 @@ def public_fonts(filename: str):
     return send_from_directory(FONTS_DIR, safe, max_age=2592000)  # 30 Tage
 
 
+@admin_app.route('/fonts/<path:filename>')
+def admin_fonts(filename: str):
+    """Schrift des Admin-Bereichs (Inter). Ohne Login, wie jede Schriftdatei."""
+    safe = secure_filename(filename)
+    target = safe_under(FONTS_DIR, safe)
+    if target is None or not target.is_file():
+        abort(404)
+    return send_from_directory(FONTS_DIR, safe, max_age=2592000)  # 30 Tage
+
+
 @public_app.route('/cards/<deck>/<path:filename>')
 def public_cards(deck: str, filename: str):
     """Kartendeck-Grafiken (mitgeliefert, gemeinfrei) — pro Deck ein Unterordner."""

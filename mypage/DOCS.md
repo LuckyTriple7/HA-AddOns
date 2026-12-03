@@ -20,7 +20,7 @@ Die übrigen Optionen sind seit **0.11.2** aus dem Schema entfernt und tauchen i
 
 ### Reiter „Einstellungen" (Admin-Panel)
 
-Zu erreichen über das **Zahnrad** rechts oben in der Kopfzeile, neben Sprachwahl und Design-Umschalter.
+Zu erreichen über **Einstellungen** in der Seitenleiste, Gruppe „System“.
 
 Gespeichert wird in `settings.json` im Add-on-Konfigurationsordner. Geheime Felder (GitHub-Token, SMTP-Passwort, Telegram-Token, SMB-Passwort, Gemini-Keys, LiteLLM-Key) werden mit `settings.key` verschlüsselt, im Browser nie angezeigt (nur „gesetzt"/„nicht gesetzt") und im Protokoll nur als Feldname geführt.
 
@@ -96,11 +96,17 @@ Mailversand (SMTP), Benachrichtigungen (Telegram), Dienste (GitHub-Token, Übers
 
 ## Admin-Panel
 
+**Seitenleiste:** Alle Bereiche stehen links in vier Gruppen: **Inhalt** (Profil, Inhalte, Projekte, Blog, Reiseblog, Seiten, Bibliothek, Formulare), **Gestaltung** (Design, Rechtliches), **Besucher** (Nachrichten, Benutzer, Statistik, Explorer) und **System** (KI, System, Einstellungen). Bereiche, deren Funktion abgeschaltet ist, fehlen in der Liste. Oben stehen das Suchfeld, unten Sprache, Hell/Dunkel und Abmelden.
+- **Einklappen:** Der Knopf rechts neben „MyPage“ schrumpft die Leiste auf eine schmale Icon-Spalte; beim Überfahren eines Icons erscheint sein Name. Ein zweiter Klick klappt sie wieder aus. Der Browser merkt sich die Wahl.
+- **Handy und schmale Fenster** (unter 860 px): Die Leiste ist ausgeblendet, oben steht eine schmale Leiste mit Menüknopf und Lupe. Der Menüknopf schiebt die Seitenleiste über den Inhalt; nach der Auswahl, mit Esc oder einem Tipp daneben schließt sie wieder.
+
+**Schrift:** Der Admin nutzt durchgehend **Inter** (mitgeliefert, kein externer Abruf), unabhängig davon, welche Schriften auf dem Gerät installiert sind.
+
 **Speichern bleibt immer sichtbar.** In den Reitern Profil, Inhalte, Design, Rechtliches und Einstellungen klebt die Leiste mit „Speichern“ am unteren Fensterrand, du musst also nicht ans Ende scrollen. Sobald du dort etwas änderst, pulsiert der Knopf und daneben steht **„● Ungespeicherte Änderungen“**. Nach dem Speichern oder „Neu laden“ verschwindet die Anzeige. Nicht mitgezählt werden Felder mit eigener Aktion, etwa die KI-Leisten, die Suchfelder oder die Passphrase zum Sichern des Schlüssels.
 
 ### Suche (Strg+K)
 <!-- hilfe:aus -->
-Die Lupe oben rechts, **Strg+K** (Mac: ⌘K) oder **/** (außerhalb von Eingabefeldern) öffnet die Suche über das ganze Admin-Panel. Eintippen, was man einstellen will — „Passwort“, „Favicon“, „Impressum“, „Weiterleitung“ —, mit ↑/↓ auswählen und Enter drücken oder klicken: MyPage wechselt in den passenden Reiter, klappt den Bereich auf, scrollt hin, hebt die Stelle kurz hervor und setzt den Cursor ins Feld. Esc schließt.
+Das Suchfeld oben in der Seitenleiste, **Strg+K** (Mac: ⌘K) oder **/** (außerhalb von Eingabefeldern) öffnet die Suche über das ganze Admin-Panel. Eintippen, was man einstellen will — „Passwort“, „Favicon“, „Impressum“, „Weiterleitung“ —, mit ↑/↓ auswählen und Enter drücken oder klicken: MyPage wechselt in den passenden Reiter, klappt den Bereich auf, scrollt hin, hebt die Stelle kurz hervor und setzt den Cursor ins Feld. Esc schließt.
 
 Durchsucht werden Reiternamen, Bereichsüberschriften, Feldbeschriftungen, die Werte von Auswahllisten und die Hinweistexte unter den Feldern. Groß-/Kleinschreibung und Umlaute spielen keine Rolle („ubersetzung“, „uebersetzung“ und „Übersetzung“ finden dasselbe), mehrere Wörter müssen alle vorkommen. Für Stellen, die man oft unter anderem Namen sucht, gibt es zusätzliche Suchwörter in beiden Sprachen (z. B. „2FA“ → Zwei-Faktor-Anmeldung, „Domain“ → öffentliche URL, „Backup“ → automatisches Backup, „404“ → Nicht gefunden). Was gerade ausgeblendet ist — der Reiter KI ohne Anbieter, abgeschaltete Module —, taucht nicht auf. Inhalte (Beiträge, Seiten, Projekte) durchsucht die Suche nicht, nur die Einstellungen.
 

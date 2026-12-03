@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.16.0] - 2026-12-03
+- Neu: **Seitenleiste statt Reiterleiste.** Die 17 Bereiche stehen links in vier Gruppen (Inhalt, Gestaltung, Besucher, System), jeder mit einem schlichten Strich-Icon; scrollen in der Reiterleiste entfällt. Suche oben, Sprache, Hell/Dunkel und Abmelden unten in der Leiste. Einstellungen steht jetzt in der Gruppe System statt als Zahnrad rechts oben
+- Neu: **Seitenleiste einklappbar** auf eine Icon-Spalte (Namen als Tooltip), der Browser merkt sich die Wahl. Unter 860 px Breite wird sie zum Menü hinter einem Menüknopf
+- Geändert: **ruhigere Schrift und Farben.** Der Admin bringt Inter als variable Schrift mit (vorher fiel er auf die Systemschrift zurück, unter Linux das breite Noto Sans), Überschriften halbfett statt fett, übrige Hervorhebungen mittel. Hauptknöpfe sind blau statt grün; Grün bleibt für Erfolgsmeldungen. Etwas ruhigere Grau- und Flächentöne in Dunkel und Hell
+
 ## [0.15.3] - 2026-12-03
 - Neu: **Ausgeblendete Module einklappen.** Im Reiter Inhalte verschwinden ausgeblendete Module auf Knopfdruck aus der Liste und stehen als kleine Namensknöpfe darüber; ein Klick holt ein einzelnes Modul zurück. Die Einstellung merkt sich der Browser, die Suche findet Felder darin weiterhin
 - Neu: **Kontaktformular erst aufklappen.** Im Design-Tab lässt sich wählen, ob das Formular immer offen ist oder nur ein Knopf „✉ Nachricht schreiben“ erscheint. Links auf #kontakt öffnen es direkt
