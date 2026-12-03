@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.24.0] - 2026-12-03
+- Neu: **Hilfe in der Suche wählt die Doku-Abschnitte selbst aus.** Bisher entschied eine reine Wortsuche, welche Abschnitte die KI zu sehen bekommt. Bei anderen Worten als in der Doku („Elemente auf der Homepage verschieben“ statt „Reihenfolge der Bereiche“) war der richtige nicht dabei, und die Hilfe sagte „steht nicht drin“. Jetzt sieht die KI zuerst das Inhaltsverzeichnis (Überschrift + Textanfang) und wählt nach Bedeutung; die Wortsuche liefert weitere Abschnitte als Reserve. Scheitert die Auswahl, antwortet die Hilfe wie bisher
+- Eine Frage zählt weiterhin einmal ins Stundenkontingent, kostet aber zwei kleine KI-Aufrufe
+
 ## [0.23.2] - 2026-12-03
 - Sicherheit: Markdown-Vorschau im Admin baut die Baustein-Kästen (Call-to-Action, Karten) aus einer festen Tabelle statt aus dem eingegebenen Text, und die Snippet-Vorschau wandelt Entities ohne `innerHTML` zurück (CodeQL js/xss-through-dom, Alerts #277/#278)
 - Test: Prüfung „Abschnitt mit Beispielwörtern ausgelassen“ an die gegliederte Doku angepasst, neuer Test für die Synonymsuche

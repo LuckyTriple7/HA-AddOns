@@ -10536,6 +10536,8 @@ HELP_BUDGET = 12000                 # Zeichen Doku pro Frage (~3 000 Tokens)
 HELP_Q_MAX = 300
 HELP_SKIP_MARK = '<!-- hilfe:aus -->'
 HELP_TARGETS_MAX = 20
+HELP_TOC_GIST = 140                 # Zeichen Textanfang je Eintrag im Inhaltsverzeichnis
+HELP_PICK_MAX = 5                   # Abschnitte, die die KI selbst auswählen darf
 _help_cache: dict = {'mtime': None, 'chunks': []}
 _HELP_STOP = frozenset((
     'wie wo was wann warum wer welche welcher welches kann konnen muss soll mochte will '
@@ -10747,6 +10749,69 @@ def help_search(question: str, budget: int = HELP_BUDGET, lang: str = 'de') -> l
     return out
 
 
+# ── Abschnitte von der KI auswählen lassen ──
+# Die Stichwortsuche zählt nur gleiche Wörter: „Elemente auf der Homepage
+# verschieben“ findet „Reihenfolge der Bereiche der Startseite“ nicht, und die
+# KI sagt dann ehrlich „steht nicht drin“. Statt Synonyme nachzupflegen, sieht
+# die KI vorab das Inhaltsverzeichnis (Überschrift + Textanfang, ~2 500 Tokens)
+# und wählt nach Bedeutung. Die Stichworttreffer kommen dahinter als Reserve;
+# scheitert die Auswahl, bleibt es bei ihnen.
+
+def _help_toc() -> list:
+    """[(Titel, Textanfang)] je Abschnitt, in der Reihenfolge von DOCS.md."""
+    seen: dict = {}
+    for c in _help_chunks():
+        if c['title'] in seen:
+            continue
+        gist = re.sub(r'<!--.*?-->|[*_`#>|\[\]]', '', c['text'])
+        seen[c['title']] = re.sub(r'\s+', ' ', gist).strip()[:HELP_TOC_GIST]
+    return list(seen.items())
+
+
+def _ai_help_pick(question: str, model: str) -> list:
+    """Titel der Abschnitte, die die KI für die Frage auswählt — [] bei Fehler."""
+    toc = _help_toc()
+    if not toc:
+        return []
+    sys = (
+        "Du bist die Hilfe im Admin-Bereich von MyPage, einem Homepage-Baukasten. "
+        "Wähle aus dem Inhaltsverzeichnis der Dokumentation die Abschnitte, die die "
+        "Frage beantworten. Entscheide nach der Bedeutung, nicht nach gleichen "
+        "Wörtern: Nutzer sagen etwa „Homepage“ für Startseite, „Elemente“ oder "
+        "„Blöcke“ für Bereiche, „verschieben“ für die Reihenfolge ändern. Die Frage "
+        "kann englisch sein, die Doku ist deutsch. Feld 'sections' = höchstens "
+        f"{HELP_PICK_MAX} Nummern aus dem Verzeichnis, wichtigste zuerst; leer, "
+        "wenn nichts passt."
+    )
+    lines = '\n'.join(f"{i}: {t} — {g}" for i, (t, g) in enumerate(toc, 1))
+    prompt = f"Frage: {question}\n\nInhaltsverzeichnis (Nummer: Abschnitt — Textanfang):\n{lines}"
+    data, code, _detail = _ai_call(model=model, system=sys, prompt=prompt,
+                                   schema=_json_obj({'sections': _STR_LIST}),
+                                   log_ctx='KI-Hilfe (Auswahl)')
+    if code:
+        return []
+    out = []
+    for x in data.get('sections') if isinstance(data.get('sections'), list) else []:
+        s = str(x).strip()
+        if s.isdigit() and 1 <= int(s) <= len(toc) and toc[int(s) - 1][0] not in out:
+            out.append(toc[int(s) - 1][0])
+    return out[:HELP_PICK_MAX]
+
+
+def _help_merge(titles: list, found: list, budget: int = HELP_BUDGET) -> list:
+    """Von der KI gewählte Abschnitte zuerst, dann die Stichworttreffer — im Budget."""
+    chunks = _help_chunks()
+    picked = [c for t in titles for c in chunks if c['title'] == t]
+    out, ids, used = [], set(), 0
+    for c in picked + found:
+        if id(c) in ids or (out and used + len(c['text']) > budget):
+            continue
+        out.append(c)
+        ids.add(id(c))
+        used += len(c['text'])
+    return out
+
+
 def _ai_help(question: str, sections: list, targets: list, lang: str, model: str
              ) -> tuple[dict | None, str, str]:
     site = load_site()
@@ -10809,20 +10874,23 @@ def api_help_ask():
         if tid.isdigit() and label:
             targets.append({'id': tid, 'label': label})
     secs = help_search(q, lang=lang)
-    sources = [{'title': c['title'], 'text': c['text'][:1500]} for c in secs[:4]]
     if not ai_text_enabled():
+        sources = [{'title': c['title'], 'text': c['text'][:1500]} for c in secs[:4]]
         return jsonify({'ok': True, 'ai': False, 'sections': sources})
-    if not secs:
-        return jsonify({'ok': True, 'ai': True, 'found': False, 'answer': '', 'steps': [],
-                        'targets': [], 'sections': []})
     if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
         return jsonify({'error': 'rate_limited'}), 429
     model = _ai_help_model()
+    picked = _ai_help_pick(q, model)
+    secs = _help_merge(picked, secs)
+    sources = [{'title': c['title'], 'text': c['text'][:1500]} for c in secs[:4]]
+    if not secs:
+        return jsonify({'ok': True, 'ai': True, 'found': False, 'answer': '', 'steps': [],
+                        'targets': [], 'sections': []})
     data, code, detail = _ai_help(q, secs, targets, lang, model)
     if code:
         return jsonify({'error': _AI_ERRORS.get(code, 'ai_failed'),
                         'detail': detail, 'model': model, 'sections': sources}), 502
-    log.info("KI-Hilfe (%s, %d Abschnitte)", model, len(secs))
+    log.info("KI-Hilfe (%s, %d Abschnitte, %d von der KI gewählt)", model, len(secs), len(picked))
     return jsonify({'ok': True, 'ai': True, 'model': model, 'sections': sources, **data})
 
 

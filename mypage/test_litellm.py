@@ -397,7 +397,27 @@ check(not any('Was die Suche durchsucht' in c['title'] for c in app._help_chunks
 check(any('Inhalte' in c['title'] for c in app.help_search('Elemente auf der Homepage verschieben')[:1]),
       'Alltagswörter finden den Abschnitt über Synonyme')
 check(app.help_search('How do I add a redirect?', lang='en'), 'englische Frage findet deutsche Doku')
-NEXT[:] = [chat_resp(json.dumps({'found': 'ja', 'answer': 'Im Reiter System unter Weiterleitungen.',
+# Auswahl durch die KI: Inhaltsverzeichnis rein, Nummern raus
+toc = app._help_toc()
+check(len(toc) > 20 and all(t and len(g) <= app.HELP_TOC_GIST for t, g in toc),
+      f'Inhaltsverzeichnis mit Textanfang ({len(toc)} Einträge)')
+check(not any('hilfe:aus' in g for _t, g in toc), 'Inhaltsverzeichnis ohne Steuerkommentare')
+n_move = next(i for i, (t, _g) in enumerate(toc, 1) if 'verschieben' in t)
+n_sys = next(i for i, (t, _g) in enumerate(toc, 1) if 'System' in t)
+PICK_SYS = chat_resp(json.dumps({'sections': [str(n_sys)]}))
+NEXT[:] = [chat_resp(json.dumps({'sections': [n_move, '0', '9999', 'x', str(n_move)]})),
+           chat_resp(json.dumps({'found': 'ja', 'answer': 'Am Griff ziehen.', 'steps': [], 'targets': []}))]
+d = client.post('/api/help/ask', json={'q': 'Kacheln umstellen'}, **ING).get_json() or {}
+check(d.get('found') and 'verschieben' in (d.get('sections') or [{}])[0].get('title', ''),
+      f'KI-Auswahl steht vorn, ungültige Nummern verworfen ({[s["title"] for s in d.get("sections", [])][:2]})')
+pick_prompt = '\n'.join(str(m.get('content')) for m in CALLS[-2]['json'].get('messages'))
+check(f'{n_move}: ' in pick_prompt and 'Kacheln umstellen' in pick_prompt, 'Prompt Auswahl: Verzeichnis und Frage')
+NEXT[:] = [FakeResp(500, 'kaputt'),
+           chat_resp(json.dumps({'found': 'ja', 'answer': 'Im Reiter System.', 'steps': [], 'targets': []}))]
+d = client.post('/api/help/ask', json={'q': 'Wie lege ich eine Weiterleitung an?'}, **ING).get_json() or {}
+check(d.get('found') and any('System' in s['title'] for s in d.get('sections', [])),
+      'Auswahl gescheitert → Stichworttreffer reichen')
+NEXT[:] = [PICK_SYS, chat_resp(json.dumps({'found': 'ja', 'answer': 'Im Reiter System unter Weiterleitungen.',
                                  'steps': ['Reiter System öffnen', 'Weiterleitung anlegen'],
                                  'targets': ['7', '99', '7']}))]
 rr = client.post('/api/help/ask', json={'q': 'Wie lege ich eine Weiterleitung an?', 'lang': 'de',
@@ -410,7 +430,7 @@ check(len(d.get('steps', [])) == 2 and d.get('sections'), 'Schritte und Quellen 
 prompt = '\n'.join(str(m.get('content')) for m in CALLS[-1]['json'].get('messages'))
 check('7: System › Weiterleitungen' in prompt and 'ZIELUNGUELTIG' not in prompt and 'Weiterleitung' in prompt,
       'Prompt: Doku-Auszug und nur gültige Sprungziele')
-NEXT[:] = [chat_resp(json.dumps({'found': 'nein', 'answer': 'Dazu steht nichts in der Doku.', 'steps': ['x'], 'targets': ['7']}))]
+NEXT[:] = [PICK_SYS, chat_resp(json.dumps({'found': 'nein', 'answer': 'Dazu steht nichts in der Doku.', 'steps': ['x'], 'targets': ['7']}))]
 d = client.post('/api/help/ask', json={'q': 'Wie lege ich eine Weiterleitung an?',
                                        'targets': [{'id': '7', 'label': 'A'}]}, **ING).get_json() or {}
 check(d.get('found') is False and not d.get('steps') and not d.get('targets'), 'nicht gefunden: keine Schritte, keine Ziele')
@@ -419,9 +439,10 @@ check(client.post('/api/help/ask', json={'q': 'Weiterleitung'}).status_code == 4
 # eigenes Modell für die Hilfe
 r = client.post('/api/ai/settings', json={'help_model': 'litellm/claude-haiku'}, **ING)
 check(r.status_code == 200 and app._ai_help_model() == 'litellm/claude-haiku', 'Hilfe-Modell gespeichert')
-NEXT[:] = [chat_resp(json.dumps({'found': 'ja', 'answer': 'Ok.', 'steps': [], 'targets': []}))]
+NEXT[:] = [PICK_SYS, chat_resp(json.dumps({'found': 'ja', 'answer': 'Ok.', 'steps': [], 'targets': []}))]
 client.post('/api/help/ask', json={'q': 'Weiterleitung anlegen'}, **ING)
-check(CALLS[-1]['json'].get('model') == 'claude-haiku', f'Hilfe nutzt eigenes Modell ({CALLS[-1]["json"].get("model")})')
+check(CALLS[-1]['json'].get('model') == 'claude-haiku' and CALLS[-2]['json'].get('model') == 'claude-haiku',
+      f'Hilfe nutzt eigenes Modell für Auswahl und Antwort ({CALLS[-1]["json"].get("model")})')
 client.post('/api/ai/settings', json={'help_model': ''}, **ING)
 check(app._ai_help_model() == app._ai_text_model(), 'leer = Textmodell')
 
