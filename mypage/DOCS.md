@@ -121,6 +121,7 @@ Der Tab **Inhalt** zeigt alle Startseiten-Bereiche als einklappbare Karten (Akko
 
 - **Reihenfolge:** Am Griff per **Drag & Drop** sortieren (Maus + Touch) — die Startseite übernimmt die Reihenfolge sofort. Der Kopfbereich bleibt immer oben, das Kontaktformular immer unten. Auch **Projekte**, **Blog** und **Bibliothek** lassen sich hier positionieren (bearbeitet werden sie in ihren eigenen Tabs).
 - **Sichtbarkeit:** Mit dem Auge blendest du einen Bereich von der Startseite (und der Navigation) aus, ohne seinen Inhalt zu löschen.
+- **Ausgeblendete einklappen:** Über der Liste steht dann **„▸ N ausgeblendete Module zeigen“**. Eingeklappt verschwinden die ausgeblendeten Karten aus der Liste und stehen nur noch als kleine Namensknöpfe daneben; ein Klick auf einen Namen holt genau dieses Modul aufgeklappt zurück. Ein gerade ausgeblendetes Modul bleibt stehen, bis du umschaltest oder neu lädst, und die Suche (Strg+K) findet Felder in eingeklappten Modulen weiterhin. Der Browser merkt sich, ob eingeklappt ist (Standard: eingeklappt); an der Startseite ändert das nichts.
 
 Verfügbare Bereiche:
 
@@ -163,7 +164,9 @@ Alle Markdown-Textfelder (Blog-Beiträge, eigene Seiten, Bibliothek-Einträge un
 - Reihenfolge per ↑/↓-Buttons ändern.
 
 ### Nachrichten
-Das Kontaktformular (im Design-Tab aktivierbar) speichert Nachrichten im Tab „Nachrichten". Spam-Schutz dreifach: unsichtbares Honeypot-Feld, ein einfaches Rechen-Captcha („7 + 3 = ?", selbst gehostet, kein externer Dienst) und Rate-Limit (5 Nachrichten/Stunde pro IP). Benachrichtigungen bei neuen Nachrichten wahlweise per **Telegram** (Bot-Token + Chat-ID), **E-Mail** (SMTP-Optionen) und/oder als **Home-Assistant-Benachrichtigung** (`ha_notify`).
+Das Kontaktformular (im Design-Tab aktivierbar) speichert Nachrichten im Tab „Nachrichten". Spam-Schutz dreifach: unsichtbares Honeypot-Feld, ein einfaches Rechen-Captcha („7 + 3 = ?", selbst gehostet, kein externer Dienst) und Rate-Limit (5 Nachrichten/Stunde pro IP). Benachrichtigungen bei neuen Nachrichten wahlweise per **Telegram** (Bot-Token + Chat-ID), **E-Mail** (SMTP-Optionen) und/oder als **Home-Assistant-Benachrichtigung** (`ha_notify`). Unter dem Schalter im Design-Tab steht, über welche dieser Wege neue Nachrichten gerade gemeldet werden; ist keiner eingerichtet, warnt der Hinweis gelb und führt mit „E-Mail oder Telegram einrichten“ direkt zu den Mail-Einstellungen.
+
+**Immer offen oder erst aufklappen:** Daneben legt „Kontaktformular auf der Seite“ fest, ob das Formular immer ganz zu sehen ist oder unter der Überschrift nur ein Knopf **„✉ Nachricht schreiben“** steht, der es auf Klick öffnet. Links auf `#kontakt`, etwa der Knopf aus „Über uns“, öffnen das eingeklappte Formular direkt.
 
 Im selben Tab werden unter **„Blog-Kommentare"** alle Mitglieder-Kommentare zur Moderation gelistet (mit Beitragstitel, verlinkt zur Vorschau). Einzelne Kommentare lassen sich per ✕ entfernen.
 

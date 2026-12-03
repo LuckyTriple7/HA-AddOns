@@ -345,6 +345,13 @@
     }
     .contact button:hover { filter: brightness(1.12); }
     .contact button:disabled { opacity: .6; cursor: default; }
+    /* Eingeklapptes Kontaktformular: nur der Knopf, das Formular öffnet sich auf Klick oder über #kontakt */
+    .contact-open {
+      margin: 4px 0 48px; background: var(--accent); border: none; color: #fff;
+      padding: 9px 22px; border-radius: 6px; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    }
+    .contact-open:hover { filter: brightness(1.12); }
+    .contact-open[hidden], .contact[hidden] { display: none; }
     .contact-status { margin-top: 10px; font-size: 0.84rem; min-height: 1.2em; }
     .contact-status.ok { color: #2ea043; }
     .contact-status.err { color: #f85149; }
@@ -1351,7 +1358,8 @@
 
     {% if contact_enabled %}
     <h2 class="section-title" id="kontakt">{{ t.contact_heading }}</h2>
-    <form class="contact" id="contact-form">
+    {% if site.design.contact_collapsed %}<button type="button" class="contact-open" id="contact-open" aria-expanded="false" aria-controls="contact-form">✉ {{ t.contact_open_btn }}</button>{% endif %}
+    <form class="contact" id="contact-form"{% if site.design.contact_collapsed %} hidden{% endif %}>
       <div class="contact-row">
         <div>
           <label for="c-name">{{ t.contact_name }} *</label>
@@ -1502,6 +1510,25 @@
         } catch {}
       }
       loadCaptcha();
+      // Eingeklappt: Knopf oder ein Link auf #kontakt (z. B. aus „Über uns“) öffnet das Formular.
+      const openBtn = document.getElementById('contact-open');
+      if (openBtn) {
+        const openContact = focus => {
+          if (!form.hidden) return;
+          form.hidden = false;
+          openBtn.hidden = true;
+          openBtn.setAttribute('aria-expanded', 'true');
+          if (focus) document.getElementById('c-name').focus({ preventScroll: true });
+        };
+        openBtn.addEventListener('click', () => openContact(true));
+        const fromHash = () => { if (location.hash === '#kontakt') openContact(false); };
+        fromHash();
+        window.addEventListener('hashchange', fromHash);
+        document.addEventListener('click', e => {
+          const a = e.target.closest('a[href$="#kontakt"]');
+          if (a) openContact(false);
+        });
+      }
       form.addEventListener('submit', async e => {
         e.preventDefault();
         const btn = form.querySelector('button');

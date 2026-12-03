@@ -84,6 +84,15 @@
     .drag-handle:hover { color: var(--accent); }
     .panel.acc.dragging { opacity: .45; border-color: var(--accent); }
     .panel.acc.acc-hidden { opacity: .5; }
+    /* Ausgeblendete Module einklappbar; .acc-keep = gerade ausgeblendet oder per Chip/Suche geholt */
+    #section-acc.fold-hidden > .acc.acc-hidden:not(.acc-keep) { display: none; }
+    .acc-fold-bar { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 0 0 12px; }
+    .acc-fold-bar .btn { margin: 0; }
+    .acc-fold-chip { background: var(--surf2); border: 1px solid var(--border); color: var(--muted); border-radius: 999px;
+      padding: 2px 10px; font-size: 0.76rem; cursor: pointer; }
+    .acc-fold-chip:hover { color: var(--text); border-color: var(--accent); }
+    .contact-notify.warn { color: #d29922; }
+    .contact-notify .linkish { background: none; border: none; padding: 0; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; }
     .acc-ext { color: var(--muted); font-size: 0.8rem; }
     .sec-eye { order: 99; margin-left: auto; background: none; border: none; cursor: pointer; line-height: 0; padding: 2px 4px; color: var(--muted); }
     .sec-eye svg { width: 18px; height: 18px; fill: currentColor; display: block; }
@@ -818,6 +827,10 @@
 {%- endmacro %}
     <section class="tab" id="tab-content">
       <p class="hint" style="margin-bottom:14px">{{ t.content_acc_hint }} {{ t.content_dnd_hint }}</p>
+      <div class="acc-fold-bar" id="acc-fold-bar" hidden>
+        <button type="button" class="btn small secondary" id="acc-fold-btn" onclick="toggleHiddenFold()"></button>
+        <span id="acc-fold-names" style="display:contents"></span>
+      </div>
       <div id="section-acc">
       <div class="panel acc" data-key="about">
         <div class="acc-head" onclick="toggleAcc(event, this)"><span class="drag-handle" title="{{ t.drag_section }}">⠿</span><button type="button" class="sec-eye" title="{{ t.toggle_visible }}" onclick="toggleSectionVisible(this, event)"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 110-10 5 5 0 010 10zm0-8a3 3 0 100 6 3 3 0 000-6z"/></svg></button>{{ t.about_heading }}</div>
@@ -2146,7 +2159,15 @@
               <option value="0">{{ t.no }}</option>
               <option value="1">{{ t.yes }}</option>
             </select>
-            <p class="hint">{{ t.contact_telegram_hint }}</p>
+            <p class="hint contact-notify" id="contact-notify"></p>
+          </div>
+          <div class="opt">
+            <label>{{ t.field_contact_collapsed }}</label>
+            <select id="d-contact_collapsed">
+              <option value="0">{{ t.contact_mode_open }}</option>
+              <option value="1">{{ t.contact_mode_collapsed }}</option>
+            </select>
+            <p class="hint">{{ t.contact_mode_hint }}</p>
           </div>
           <div class="opt">
             <label>{{ t.field_comments_enabled }}</label>
@@ -4962,7 +4983,7 @@
         if (btn.dataset.tab === 'explorer') initExplorerTab();
         if (btn.dataset.tab === 'messages') { loadMessages(); loadComments(); }
         if (btn.dataset.tab === 'users') { loadUsers(); initStorageBrowser(); startUsersPolling(); }
-        if (btn.dataset.tab === 'design') { initPreview(); initDesignJump(); setTimeout(updatePresetArrows, 50); }
+        if (btn.dataset.tab === 'design') { initPreview(); initDesignJump(); setTimeout(updatePresetArrows, 50); updateContactNotify(); }
         // Nur die Zustandsanzeige laedt sofort — sie steht offen und bringt
         // zugleich die Zahlen fuer alle zugeklappten Kopfzeilen mit.
         if (btn.dataset.tab === 'system') { loadHealth(); initSystemJump(); }
@@ -5085,6 +5106,7 @@
       for (let a = it.target; a && !a.matches('section.tab'); a = a.parentElement) {
         if (a.hidden) return false;
         if (a.parentElement && a.parentElement.matches('.panel.acc') && !a.matches('.acc-head')) continue;
+        if (a.matches('.acc.acc-hidden')) continue;   // nur eingeklappt, nicht weg
         if (getComputedStyle(a).display === 'none') return false;
       }
       return true;
@@ -5258,6 +5280,7 @@
       for (let a = it.target; a && !a.matches('section.tab'); a = a.parentElement) {
         if (a.tagName === 'DETAILS' && !a.open) a.open = true;
         if (a.matches('.panel.acc') && !a.classList.contains('open')) a.classList.add('open');
+        if (a.matches('.acc.acc-hidden') && !a.classList.contains('acc-keep')) { a.classList.add('acc-keep'); updateHiddenFold(); }
       }
       // Reiterwechsel und Aufklappen brauchen einen Frame, bis das Layout steht.
       setTimeout(() => {
@@ -6277,6 +6300,37 @@
       applySectionVisibility();
       applySectionMembers();
     }
+    // ── Hinweis am Kontaktformular: wohin neue Nachrichten gemeldet werden ──
+    let contactNotifyCh = null;
+    async function updateContactNotify(refetch = true) {
+      const box = el('contact-notify');
+      if (!box) return;
+      if (refetch || !contactNotifyCh) {
+        try {
+          const r = await api('api/notify/channels');
+          if (r.ok) contactNotifyCh = await r.json();
+        } catch (e) { /* Hinweis bleibt dann einfach leer */ }
+      }
+      const ch = contactNotifyCh;
+      if (!ch) return;
+      const via = ['email', 'telegram', 'ha'].filter(k => ch[k]).map(k => T['contact_notify_' + k]);
+      const on = el('d-contact_enabled').value === '1';
+      box.classList.toggle('warn', !via.length && on);
+      box.innerHTML = '';
+      if (via.length) {
+        box.textContent = '📨 ' + T.contact_notify_via.replace('{list}', via.join(', '));
+        return;
+      }
+      box.textContent = (on ? '⚠ ' : '') + T.contact_notify_none + ' ';
+      const a = document.createElement('button');
+      a.type = 'button'; a.className = 'linkish'; a.textContent = T.contact_notify_setup;
+      a.addEventListener('click', () => {
+        const f = document.querySelector('[data-set="smtp_host"]');
+        if (f) spJump({ kind: 'label', tab: 'settings', target: f, ctrl: f });
+      });
+      box.appendChild(a);
+    }
+    el('d-contact_enabled').addEventListener('change', () => updateContactNotify(false));
     // Akkordeon auf-/zuklappen (Klick auf Griff/Auge/Schloss nicht)
     function toggleAcc(e, head) {
       if (e.target.closest('.drag-handle, .sec-eye, .sec-lock')) return;
@@ -6358,18 +6412,57 @@
           eye.title = isHidden ? T.section_show : T.section_hide;
         }
       });
+      updateHiddenFold();
+    }
+    // ── Ausgeblendete Module einklappen (Ansicht, je Browser gemerkt) ──
+    let accFoldHidden = localStorage.getItem('mp_acc_fold') !== '0';   // Standard: eingeklappt
+    function accTitle(d) {
+      const c = d.querySelector('.acc-head').cloneNode(true);
+      c.querySelectorAll('.drag-handle, .sec-eye, .sec-lock, .acc-ext, .count').forEach(x => x.remove());
+      return c.textContent.trim();
+    }
+    function updateHiddenFold() {
+      const cont = el('section-acc'), bar = el('acc-fold-bar');
+      if (!cont || !bar) return;
+      const hid = [...cont.querySelectorAll('.acc.acc-hidden')];
+      cont.classList.toggle('fold-hidden', accFoldHidden);
+      bar.hidden = !hid.length;
+      const names = el('acc-fold-names');
+      names.innerHTML = '';
+      if (!hid.length) return;
+      el('acc-fold-btn').textContent = (accFoldHidden ? '▸ ' + T.acc_fold_show : '▾ ' + T.acc_fold_hide).replace('{n}', hid.length);
+      if (!accFoldHidden) return;
+      hid.filter(d => !d.classList.contains('acc-keep')).forEach(d => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'acc-fold-chip'; b.textContent = accTitle(d);
+        b.title = T.acc_fold_chip;
+        b.addEventListener('click', () => {
+          d.classList.add('acc-keep', 'open');
+          updateHiddenFold();
+          d.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        });
+        names.appendChild(b);
+      });
+    }
+    function toggleHiddenFold() {
+      accFoldHidden = !accFoldHidden;
+      localStorage.setItem('mp_acc_fold', accFoldHidden ? '1' : '0');
+      el('section-acc').querySelectorAll('.acc-keep').forEach(d => d.classList.remove('acc-keep'));
+      updateHiddenFold();
     }
     async function toggleSectionVisible(btn, ev) {
       ev.preventDefault(); ev.stopPropagation();
       const d = btn.closest('.acc');
       const nowHidden = !d.classList.contains('acc-hidden');
       d.classList.toggle('acc-hidden', nowHidden);
+      d.classList.toggle('acc-keep', nowHidden);   // nicht unter der Hand verschwinden lassen
       btn.innerHTML = nowHidden ? EYE_OFF : EYE_ON;
       btn.title = nowHidden ? T.section_show : T.section_hide;
+      updateHiddenFold();
       const hidden = [...document.querySelectorAll('#section-acc .acc.acc-hidden')].map(x => x.dataset.key);
       const r = await apiJson('api/sections', 'POST', { hidden_sections: hidden });
       if (r.ok) { SITE.hidden_sections = hidden; toast(T.saved); }
-      else { toast(T.error_save, true); d.classList.toggle('acc-hidden'); btn.innerHTML = nowHidden ? EYE_ON : EYE_OFF; }
+      else { toast(T.error_save, true); d.classList.toggle('acc-hidden'); btn.innerHTML = nowHidden ? EYE_ON : EYE_OFF; updateHiddenFold(); }
     }
     // ── Nur-für-Mitglieder je Abschnitt (Schloss-Button) ──
     function applySectionMembers() {
@@ -8700,6 +8793,8 @@
       el('d-show_counter').value = d.show_counter ? '1' : '0';
       el('d-show_nav').value = (d.show_nav === false) ? '0' : '1';
       el('d-contact_enabled').value = d.contact_enabled ? '1' : '0';
+      el('d-contact_collapsed').value = d.contact_collapsed ? '1' : '0';
+      updateContactNotify();
       el('d-comments_enabled').value = d.comments_enabled ? '1' : '0';
       el('d-share_enabled').value = d.share_enabled ? '1' : '0';
       el('d-dm_enabled').value = d.dm_enabled ? '1' : '0';
@@ -8905,6 +9000,7 @@
         show_counter:    el('d-show_counter').value === '1',
         show_nav:        el('d-show_nav').value === '1',
         contact_enabled: el('d-contact_enabled').value === '1',
+        contact_collapsed: el('d-contact_collapsed').value === '1',
         comments_enabled: el('d-comments_enabled').value === '1',
         share_enabled:    el('d-share_enabled').value === '1',
         dm_enabled:       el('d-dm_enabled').value === '1',

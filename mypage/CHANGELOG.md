@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.15.3] - 2026-12-03
+- Neu: **Ausgeblendete Module einklappen.** Im Reiter Inhalte verschwinden ausgeblendete Module auf Knopfdruck aus der Liste und stehen als kleine Namensknöpfe darüber; ein Klick holt ein einzelnes Modul zurück. Die Einstellung merkt sich der Browser, die Suche findet Felder darin weiterhin
+- Neu: **Kontaktformular erst aufklappen.** Im Design-Tab lässt sich wählen, ob das Formular immer offen ist oder nur ein Knopf „✉ Nachricht schreiben“ erscheint. Links auf #kontakt öffnen es direkt
+- Neu: Der Hinweis am Kontaktformular-Schalter zeigt, wohin neue Nachrichten gemeldet werden (E-Mail, Telegram, Home Assistant), und warnt, wenn kein Weg eingerichtet ist. Der alte Text verwies noch auf die Add-on-Optionen
+
 ## [0.15.2] - 2026-12-03
 - Geändert: **Speichern bleibt immer sichtbar.** In Profil, Inhalte, Design, Rechtliches und Einstellungen klebt eine schmale Leiste mit dem Speichern-Knopf am unteren Fensterrand, das Scrollen ans Seitenende entfällt
 - Neu: **Hinweis auf ungespeicherte Änderungen.** Nach einer Änderung pulsiert der Knopf und daneben steht „● Ungespeicherte Änderungen“; nach dem Speichern oder Neuladen verschwindet beides. Bei reduzierter Bewegung leuchtet der Knopf, statt zu pulsieren

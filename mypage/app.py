@@ -637,6 +637,7 @@ DEFAULT_SITE = {
         'storage_subdir': '',
         'welcome_from': '',
         'contact_enabled': False,
+        'contact_collapsed': False,
         'comments_enabled': False,
         'share_enabled': False,
         'dm_enabled': False,
@@ -6992,7 +6993,7 @@ def api_design():
         d['booking_url'] = bu if bu.startswith(('http://', 'https://')) or not bu else ''
     if 'booking_label' in raw:
         d['booking_label'] = _clean_str(raw['booking_label'], 40)
-    for flag in ('show_counter', 'show_nav', 'contact_enabled', 'comments_enabled',
+    for flag in ('show_counter', 'show_nav', 'contact_enabled', 'contact_collapsed', 'comments_enabled',
                  'registration_enabled', 'newsletter_enabled', 'maintenance', 'indexnow',
                  'allow_indexing', 'easter_eggs', 'mini_games', 'reveal_stagger',
                  'banner_enabled', 'banner_dismissible', 'share_enabled', 'dm_enabled',
@@ -8788,6 +8789,22 @@ def _gemini_model_lists() -> dict:
                      type(e).__name__)
     _ai_models_cache = (time.time(), out)
     return out
+
+
+@admin_app.route('/api/notify/channels')
+def api_notify_channels():
+    """Wohin neue Kontaktnachrichten gemeldet werden (für den Hinweis am Schalter).
+    Dieselben Bedingungen wie send_email/send_telegram/notify_ha."""
+    err = _api_auth()
+    if err:
+        return err
+    cfg = load_config()
+    return jsonify({
+        'email': bool((cfg.get('smtp_host') or '').strip() and (cfg.get('smtp_to') or '').strip()),
+        'telegram': bool((cfg.get('telegram_bot_token') or '').strip()
+                         and str(cfg.get('telegram_chat_id') or '').strip()),
+        'ha': ha_notify_enabled(),
+    })
 
 
 @admin_app.route('/api/ai/status')
