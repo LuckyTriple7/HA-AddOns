@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.15.0] - 2026-12-03
+- Neu: **Hilfe in der Suche (Strg+K).** Eine Frage eintippen („Wie lege ich eine Weiterleitung an?“) und „✦ Hilfe fragen“ wählen: MyPage sucht die passenden Abschnitte der Dokumentation heraus, die KI antwortet kurz mit den Schritten, und Sprungknöpfe führen direkt zum Feld. Die Ziele wählt die KI nur aus den Treffern der Einstellungssuche aus, Menüpunkte erfinden kann sie nicht; steht etwas nicht in der Doku, sagt sie das. Ohne KI-Anbieter zeigt die Hilfe die passenden Doku-Abschnitte und mögliche Ziele. Englische Fragen funktionieren trotz deutscher Doku
+- Neu: **eigenes Modell für die Hilfe** im Reiter KI → KI-Einstellungen (leer = Textmodell)
+- Doku: Gliederung aufgeräumt (Einstellungstabelle mit eigener Überschrift, Design, Rechtliches und Statistik unter „Admin-Panel“ statt unter „Bilder“) und Lücken geschlossen: Favicon, Hintergrundbild des Kopfbereichs, Handlungsaufrufe, Einblend-Effekt, Easter Eggs, Mini Games, Vorschau-Link im Wartungsmodus, Absender für Zugangs-Mails. Die Doku liegt jetzt im Container (Grundlage der Hilfe)
+
 ## [0.14.2] - 2026-12-03
 - Geändert: Die Pfeile zum Auf- und Zuklappen im Admin (Inhalte-Karten, Bereiche in Design/System, kleine Aufklapper wie die KI-Wege) stehen jetzt in der Akzentfarbe und etwas größer — grau wurden sie leicht übersehen
 

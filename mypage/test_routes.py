@@ -451,6 +451,13 @@ def main():
     site['hidden_sections'] = []
     app.save_site(site)
 
+    # Hilfe ohne KI-Anbieter: passende Doku-Abschnitte statt einer Antwort
+    r = ac.post('/api/help/ask', json={'q': 'Wie richte ich eine Weiterleitung ein?'}, **ing2)
+    d = r.get_json() or {}
+    check(r.status_code == 200 and d.get('ai') is False and d.get('sections')
+          and all(x.get('title') and x.get('text') for x in d['sections']),
+          f'Hilfe ohne KI liefert Doku-Abschnitte ({[x.get("title") for x in d.get("sections", [])][:2]})')
+
     # Ohne Anmeldung darf keine Admin-API Daten herausgeben.
     anon = app.admin_app.test_client()
     for url in ('/api/site', '/api/health', '/api/stats/notfound', '/api/uploads/list'):

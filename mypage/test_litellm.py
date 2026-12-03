@@ -388,6 +388,41 @@ check(client.post('/api/ai/about', json={'mode': 'kaputt'}, **ING).status_code =
 check(client.post('/api/ai/about', json={'mode': 'create', 'notes': 'IT-Service für Firmen'}).status_code == 401,
       'ohne Anmeldung gesperrt')
 
+print('Hilfe in der Suche')
+app._ai_text_times.clear()
+secs = app.help_search('Wie lege ich eine Weiterleitung an?')
+check(any('System' in c['title'] for c in secs), f'Stichwortsuche findet System ({[c["title"] for c in secs][:3]})')
+check(sum(len(c['text']) for c in secs) <= app.HELP_BUDGET + app.HELP_CHUNK_MAX * 2, 'Doku-Auszug bleibt im Budget')
+check(not any('Suche (Strg+K)' in c['title'] for c in app._help_chunks()), 'Abschnitt mit Beispielwörtern ausgelassen')
+check(app.help_search('How do I add a redirect?', lang='en'), 'englische Frage findet deutsche Doku')
+NEXT[:] = [chat_resp(json.dumps({'found': 'ja', 'answer': 'Im Reiter System unter Weiterleitungen.',
+                                 'steps': ['Reiter System öffnen', 'Weiterleitung anlegen'],
+                                 'targets': ['7', '99', '7']}))]
+rr = client.post('/api/help/ask', json={'q': 'Wie lege ich eine Weiterleitung an?', 'lang': 'de',
+                                        'targets': [{'id': '7', 'label': 'System › Weiterleitungen (301)'},
+                                                    {'id': 'x', 'label': 'ZIELUNGUELTIG'}]}, **ING)
+d = rr.get_json() or {}
+check(rr.status_code == 200 and d.get('found') and d.get('targets') == ['7'],
+      f'Antwort mit Sprungziel, fremde und doppelte IDs verworfen ({d.get("targets")})')
+check(len(d.get('steps', [])) == 2 and d.get('sections'), 'Schritte und Quellen zurück')
+prompt = '\n'.join(str(m.get('content')) for m in CALLS[-1]['json'].get('messages'))
+check('7: System › Weiterleitungen' in prompt and 'ZIELUNGUELTIG' not in prompt and 'Weiterleitung' in prompt,
+      'Prompt: Doku-Auszug und nur gültige Sprungziele')
+NEXT[:] = [chat_resp(json.dumps({'found': 'nein', 'answer': 'Dazu steht nichts in der Doku.', 'steps': ['x'], 'targets': ['7']}))]
+d = client.post('/api/help/ask', json={'q': 'Wie lege ich eine Weiterleitung an?',
+                                       'targets': [{'id': '7', 'label': 'A'}]}, **ING).get_json() or {}
+check(d.get('found') is False and not d.get('steps') and not d.get('targets'), 'nicht gefunden: keine Schritte, keine Ziele')
+check(client.post('/api/help/ask', json={'q': 'x'}, **ING).status_code == 400, 'zu kurze Frage → invalid')
+check(client.post('/api/help/ask', json={'q': 'Weiterleitung'}).status_code == 401, 'ohne Anmeldung gesperrt')
+# eigenes Modell für die Hilfe
+r = client.post('/api/ai/settings', json={'help_model': 'litellm/claude-haiku'}, **ING)
+check(r.status_code == 200 and app._ai_help_model() == 'litellm/claude-haiku', 'Hilfe-Modell gespeichert')
+NEXT[:] = [chat_resp(json.dumps({'found': 'ja', 'answer': 'Ok.', 'steps': [], 'targets': []}))]
+client.post('/api/help/ask', json={'q': 'Weiterleitung anlegen'}, **ING)
+check(CALLS[-1]['json'].get('model') == 'claude-haiku', f'Hilfe nutzt eigenes Modell ({CALLS[-1]["json"].get("model")})')
+client.post('/api/ai/settings', json={'help_model': ''}, **ING)
+check(app._ai_help_model() == app._ai_text_model(), 'leer = Textmodell')
+
 print('Bilder – Vorlagenbild')
 NEXT[:] = [img_resp()]
 data, _m, code, _d = app._gemini_generate_image('heller', model='litellm/flux-edit', ratio='3:2',

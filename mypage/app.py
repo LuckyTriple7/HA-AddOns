@@ -20,7 +20,9 @@ import json
 import logging
 import mimetypes
 import os
+import math
 import re
+import unicodedata
 import secrets
 import shutil
 import signal
@@ -8447,6 +8449,18 @@ def _gemini_image_model() -> str:
     return chosen
 
 
+def _ai_help_model() -> str:
+    """Modell für die Hilfe in der Suche. Leer oder nicht nutzbar = Textmodell."""
+    chosen = _ai_model_or(_ai_settings().get('help_model'), '')
+    if chosen:
+        if litellm_client.is_litellm_model(chosen):
+            if litellm_enabled():
+                return chosen
+        elif gemini_text_enabled():
+            return chosen
+    return _ai_text_model()
+
+
 def _ai_text_model() -> str:
     """Gewähltes Textmodell — Gemini-Name oder `litellm/…`.
 
@@ -8788,6 +8802,7 @@ def api_ai_status():
         'image': gemini_image_enabled(), 'text': ai_text_enabled(),
         'gemini': gemini_text_enabled(), 'litellm': litellm_enabled(),
         'image_model': _gemini_image_model(), 'text_model': _ai_text_model(),
+        'help_model': _clean_str(_ai_settings().get('help_model'), 140),
         'image_ratio': _gemini_image_ratio(), 'ratios': list(GEMINI_IMAGE_RATIOS),
         'translate_provider': _ai_translate_provider(),
         'instructions': _ai_instructions(),
@@ -8848,6 +8863,13 @@ def api_ai_settings():
     v = _clean_str(raw.get('text_model'), 140)
     if v and (_AI_MODEL_RE.match(v) or litellm_client.is_litellm_model(v)):
         ai['text_model'] = v
+    # Hilfe-Modell: leer heißt „wie das Textmodell“ und ist deshalb erlaubt
+    if 'help_model' in raw:
+        v = _clean_str(raw.get('help_model'), 140)
+        if not v:
+            ai['help_model'] = ''
+        elif _AI_MODEL_RE.match(v) or litellm_client.is_litellm_model(v):
+            ai['help_model'] = v
     ratio = _clean_str(raw.get('image_ratio'), 10)
     if ratio in GEMINI_IMAGE_RATIOS:
         ai['image_ratio'] = ratio
@@ -10213,6 +10235,279 @@ def api_ai_about():
                         'detail': detail, 'model': model}), 502
     log.info("KI-Über-uns %s (%s, %s)", mode, model, tone)
     return jsonify({'ok': True, 'about': data})
+
+
+# ── Hilfe in der Suche: Fragen an die Doku ──
+# DOCS.md wird an den Überschriften in Abschnitte zerlegt; eine Stichwortsuche
+# (BM25-artig, mit Teilwort-Treffern für deutsche Komposita) wählt die
+# passenden aus, und nur die gehen an die KI — die ganze Doku wären bei jeder
+# Frage rund 35 000 Tokens. Ohne KI kommen die Abschnitte selbst zurück.
+# Sprungziele schickt der Browser aus dem Index der Einstellungssuche mit; die
+# KI darf nur deren IDs nennen, Menüpunkte erfinden kann sie so nicht.
+DOCS_PATH = Path(_BASE) / 'DOCS.md'
+HELP_CHUNK_MAX = 2500
+HELP_BUDGET = 12000                 # Zeichen Doku pro Frage (~3 000 Tokens)
+HELP_Q_MAX = 300
+HELP_SKIP_MARK = '<!-- hilfe:aus -->'
+HELP_TARGETS_MAX = 20
+_help_cache: dict = {'mtime': None, 'chunks': []}
+_HELP_STOP = frozenset((
+    'wie wo was wann warum wer welche welcher welches kann konnen muss soll mochte will '
+    'ich man mein meine meinen meiner mir mich du dein sie ihr wir uns '
+    'der die das den dem des ein eine einen einem einer und oder aber mit fur von zu zum zur '
+    'im in am an auf aus ist sind wird werden wurde bei nicht auch noch mal dann hier dort da '
+    'gibt geht machen mache macht einstellen andern etwas alle als wenn so es '
+    'the how what where when why can could should would do does did i my me you your we our '
+    'a an to of in on for is are was be with and or it this that there set change'
+).split())
+# Allgemeine Tätigkeitswörter (in Grundform nach _help_term): sie sagen, DASS
+# man etwas tun will, nicht WAS — und kommen in der Doku überall vor.
+_HELP_STOP_STEMS = frozenset((
+    'richt einricht ander eintrag einschalt ausschalt abschalt bekomm hinzufug anleg '
+    'erstell loesch losch speich zeig find sehe benutz nutz verwend funktion '
+    'add create enable disable remove delete show find use make get'
+).split())
+
+
+def _help_norm(text: str) -> str:
+    t = unicodedata.normalize('NFD', (text or '').casefold().replace('ß', 'ss'))
+    t = ''.join(ch for ch in t if not unicodedata.combining(ch))
+    return t.replace('ae', 'a').replace('oe', 'o').replace('ue', 'u')
+
+
+def _help_tokens(text: str) -> list:
+    return re.findall(r'[a-z0-9]+', _help_norm(text))
+
+
+def _help_split(body: str) -> list:
+    """Lange Abschnitte (etwa die Liste aller Module) an Aufzählungspunkten oder
+    Leerzeilen teilen, damit ein Treffer nicht den halben Text mitzieht."""
+    if len(body) <= HELP_CHUNK_MAX:
+        return [body]
+    out, cur = [], []
+    size = 0
+    for line in body.splitlines():
+        boundary = line.startswith('- ') or not line.strip()
+        if cur and size + len(line) > HELP_CHUNK_MAX and boundary:
+            out.append('\n'.join(cur).strip())
+            cur, size = [], 0
+        cur.append(line)
+        size += len(line) + 1
+    if cur:
+        out.append('\n'.join(cur).strip())
+    return [x[:HELP_CHUNK_MAX * 2] for x in out if x]
+
+
+def _help_chunks() -> list:
+    try:
+        mtime = DOCS_PATH.stat().st_mtime
+    except OSError:
+        return []
+    if _help_cache['mtime'] == mtime:
+        return _help_cache['chunks']
+    chunks, path, buf, in_code = [], [], [], False
+
+    def flush():
+        body = '\n'.join(buf).strip()
+        if not body:
+            return
+        title = ' › '.join(path) or 'MyPage'
+        # Abschnitte, die nur Beispielwörter aufzählen (die Suche selbst),
+        # zögen sonst jede Frage an sich.
+        if HELP_SKIP_MARK in body:
+            return
+        for piece in _help_split(body):
+            words = _help_tokens(piece)
+            counts: dict = {}
+            for w in words:
+                counts[w] = counts.get(w, 0) + 1
+            chunks.append({'title': title, 'text': piece, 'counts': counts,
+                           'len': max(1, len(words)), 'head': set(_help_tokens(title))})
+
+    for line in DOCS_PATH.read_text(encoding='utf-8').splitlines():
+        if line.startswith('```'):
+            in_code = not in_code
+        m = None if in_code else re.match(r'(#{1,4})\s+(.+)', line)
+        if m:
+            flush()
+            buf = []
+            lvl = len(m.group(1))
+            title = m.group(2).strip().strip('#').strip()
+            path = [] if lvl == 1 else path[:lvl - 2] + [title]
+            continue
+        buf.append(line)
+    flush()
+    _help_cache.update(mtime=mtime, chunks=chunks)
+    return chunks
+
+
+def _help_term(term: str) -> str:
+    """Grobe Grundform: „passworter“ → „passwort“, „bildern“ → „bild“."""
+    for suf in ('ern', 'en', 'er', 'es', 'e', 'n', 's'):
+        if term.endswith(suf) and len(term) - len(suf) >= 5:
+            return term[:-len(suf)]
+    return term
+
+
+def _help_tf(counts: dict, term: str) -> int:
+    # Kurz: nur ganze Wörter. Mittel: Wortanfang („bild“ → „bilder“). Ab sechs
+    # Zeichen auch im Wort, für Komposita („wasserzeichen“ in
+    # „wasserzeichentext“) — kürzer träfe „richt“ jede „Nachricht“.
+    if len(term) <= 3:
+        return counts.get(term, 0)
+    if len(term) <= 5:
+        return sum(c for w, c in counts.items() if w.startswith(term))
+    return sum(c for w, c in counts.items() if term in w)
+
+
+_help_en_cache: dict = {}
+
+
+def _help_en_to_de(terms: list) -> list:
+    """Englische Suchwörter über die Oberflächentexte ins Deutsche übertragen:
+    gleicher Schlüssel in en.json und de.json, also „Redirects (301)“ →
+    „Weiterleitungen (301)“. Die Doku ist deutsch; ohne das fände eine
+    englische Frage fast nie etwas. Nur kurze Texte (Beschriftungen), keine
+    Hinweisabsätze — die brächten zu viele Nebenwörter mit."""
+    if not _help_en_cache:
+        en, de = load_translations('en'), load_translations('de')
+        pairs = []
+        for k, v in en.items():
+            dv = de.get(k)
+            if isinstance(v, str) and isinstance(dv, str) and len(v) <= 60 and len(dv) <= 60:
+                pairs.append((set(_help_tokens(v)), _help_tokens(dv)))
+        _help_en_cache['pairs'] = pairs
+    extra = []
+    for t in terms:
+        hits = [de for en_set, de in _help_en_cache['pairs'] if t in en_set][:6]
+        for de_tokens in hits:
+            for w in de_tokens:
+                w = _help_term(w)
+                if len(w) >= 4 and w not in _HELP_STOP and w not in _HELP_STOP_STEMS \
+                        and w not in terms and w not in extra:
+                    extra.append(w)
+    return extra[:8]
+
+
+def help_search(question: str, budget: int = HELP_BUDGET, lang: str = 'de') -> list:
+    terms = []
+    for t in _help_tokens(question):
+        if len(t) >= 3 and t not in _HELP_STOP:
+            t = _help_term(t)
+            if t not in terms and t not in _HELP_STOP_STEMS \
+                    and not any(t.startswith(x) for x in _HELP_STOP_STEMS if len(x) >= 5):
+                terms.append(t)
+    if lang == 'en' and terms:
+        terms += _help_en_to_de(terms)
+    chunks = _help_chunks()
+    if not terms or not chunks:
+        return []
+    n = len(chunks)
+    avg = sum(c['len'] for c in chunks) / n
+    scored = []
+    tfs = [[_help_tf(c['counts'], t) for t in terms] for c in chunks]
+    for j, t in enumerate(terms):
+        df = sum(1 for row in tfs if row[j])
+        idf = math.log(1 + (n - df + 0.5) / (df + 0.5))
+        for i, c in enumerate(chunks):
+            tf = tfs[i][j]
+            if not tf:
+                continue
+            head = any(t in w for w in c['head'])
+            # BM25: lange Abschnitte nicht bevorzugen, nur weil mehr drinsteht
+            norm = 1.2 * (0.25 + 0.75 * c['len'] / avg)
+            add = idf * (tf * 2.2 / (tf + norm)) + (2.0 * idf if head else 0)
+            if len(scored) <= i:
+                scored.extend([0.0] * (i + 1 - len(scored)))
+            scored[i] += add
+    order = sorted((i for i, sc in enumerate(scored) if sc > 0), key=lambda i: -scored[i])
+    out, used = [], 0
+    for i in order[:8]:
+        c = chunks[i]
+        if out and used + len(c['text']) > budget:
+            continue
+        out.append(c)
+        used += len(c['text'])
+    return out
+
+
+def _ai_help(question: str, sections: list, targets: list, lang: str, model: str
+             ) -> tuple[dict | None, str, str]:
+    site = load_site()
+    sys = (
+        "Du bist die Hilfe im Admin-Bereich von MyPage, einem Homepage-Baukasten. "
+        "Beantworte die Frage ausschließlich anhand der mitgelieferten Auszüge aus "
+        "der Dokumentation. Erfinde keine Reiter, Felder, Knöpfe oder Funktionen. "
+        f"Antworte auf {'Englisch' if lang == 'en' else 'Deutsch'}"
+        + (" (Namen aus der deutschen Doku sinngemäß übersetzen)" if lang == 'en' else '')
+        + ", kurz und konkret, ohne Markdown. Felder: 'found' = 'ja', wenn die "
+        "Auszüge die Frage beantworten, sonst 'nein'; 'answer' = ein bis drei "
+        "Sätze — bei 'nein' ehrlich sagen, dass die Dokumentation dazu nichts "
+        "enthält, nicht raten; 'steps' = die Schritte in der Oberfläche als kurze "
+        "Anweisungen (Reiter, Bereich, Feld, Knopf), leer wenn keine nötig; "
+        "'targets' = höchstens drei IDs aus der Liste der Sprungziele, die genau "
+        "zu den Schritten passen, wichtigstes zuerst — nur IDs aus der Liste, "
+        "sonst leer."
+    )
+    sys += _ai_address_note(site)
+    docs = '\n\n'.join(f"### {c['title']}\n{c['text']}" for c in sections)
+    tl = '\n'.join(f"{t['id']}: {t['label']}" for t in targets) or '(keine)'
+    prompt = (f"Frage: {question}\n\nAuszüge aus der Dokumentation:\n\n{docs}\n\n"
+              f"Sprungziele (ID: Reiter › Bereich › Feld):\n{tl}")
+    schema = _json_obj({'found': _STR, 'answer': _STR, 'steps': _STR_LIST, 'targets': _STR_LIST})
+    data, code, detail = _ai_call(model=model, system=sys, prompt=prompt, schema=schema,
+                                  log_ctx='KI-Hilfe')
+    if code:
+        return None, code, detail
+    valid = {t['id'] for t in targets}
+    tg = []
+    for x in data.get('targets') if isinstance(data.get('targets'), list) else []:
+        x = _clean_str(x, 8)
+        if x in valid and x not in tg:
+            tg.append(x)
+    steps = [_clean_str(x, 300) for x in (data.get('steps') if isinstance(data.get('steps'), list) else [])
+             if isinstance(x, str) and x.strip()][:8]
+    answer = _clean_str(data.get('answer'), 1500)
+    found = _clean_str(data.get('found'), 10).lower() in ('ja', 'yes', 'true')
+    if not answer and not steps:
+        return None, 'empty', ''
+    return {'found': found, 'answer': answer, 'steps': steps if found else [],
+            'targets': tg[:3] if found else []}, '', ''
+
+
+@admin_app.route('/api/help/ask', methods=['POST'])
+def api_help_ask():
+    err = _api_auth()
+    if err:
+        return err
+    raw = request.get_json(silent=True) or {}
+    q = _clean_str(raw.get('q'), HELP_Q_MAX)
+    if len(q) < 3:
+        return jsonify({'error': 'invalid'}), 400
+    lang = 'en' if raw.get('lang') == 'en' else 'de'
+    targets = []
+    for t in (raw.get('targets') if isinstance(raw.get('targets'), list) else [])[:HELP_TARGETS_MAX]:
+        if not isinstance(t, dict):
+            continue
+        tid, label = _clean_str(t.get('id'), 8), _clean_str(t.get('label'), 200)
+        if tid.isdigit() and label:
+            targets.append({'id': tid, 'label': label})
+    secs = help_search(q, lang=lang)
+    sources = [{'title': c['title'], 'text': c['text'][:1500]} for c in secs[:4]]
+    if not ai_text_enabled():
+        return jsonify({'ok': True, 'ai': False, 'sections': sources})
+    if not secs:
+        return jsonify({'ok': True, 'ai': True, 'found': False, 'answer': '', 'steps': [],
+                        'targets': [], 'sections': []})
+    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+        return jsonify({'error': 'rate_limited'}), 429
+    model = _ai_help_model()
+    data, code, detail = _ai_help(q, secs, targets, lang, model)
+    if code:
+        return jsonify({'error': _AI_ERRORS.get(code, 'ai_failed'),
+                        'detail': detail, 'model': model, 'sections': sources}), 502
+    log.info("KI-Hilfe (%s, %d Abschnitte)", model, len(secs))
+    return jsonify({'ok': True, 'ai': True, 'model': model, 'sections': sources, **data})
 
 
 @admin_app.route('/api/ai/seo', methods=['POST'])

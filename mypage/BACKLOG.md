@@ -18,6 +18,16 @@ beim ersten Öffnen aus dem DOM gebaut (`spBuild()` in `admin.html`: Reiter,
 DE und EN gemischt). Ausgeblendete Ziele filtert `spReachable()` erst beim
 Suchen, damit ein später eingeblendeter KI-Reiter ohne Neuaufbau auftaucht.
 
+**Hilfe (v0.15.0):** „✦ Hilfe fragen“ in der Palette → `POST /api/help/ask`.
+`help_search()` zerlegt `DOCS.md` an den Überschriften (`_help_chunks`, nach
+mtime zwischengespeichert), wertet BM25-artig mit Teilwort-Treffern ab sechs
+Zeichen und schickt höchstens ~12 000 Zeichen an `_ai_help_model()`.
+Abschnitte mit `<!-- hilfe:aus -->` bleiben draußen (die Suche selbst zählt
+nur Beispielwörter auf). Englische Fragen laufen über `_help_en_to_de()`
+(gleiche Locale-Schlüssel). Die Qualität hängt direkt an der Doku: neue
+Funktionen ohne DOCS-Eintrag kennt die Hilfe nicht. `DOCS.md` muss im
+Dockerfile bleiben.
+
 **Offen: Volltextsuche über Inhalte** (Beiträge, Seiten, Projekte,
 Bibliothek, Reisen, Nachrichten) als zweite Trefferquelle. Ansatz:
 - Server: `GET /api/admin/search?q=` sucht in den JSON-Daten (die

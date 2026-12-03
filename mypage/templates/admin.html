@@ -668,6 +668,17 @@
     .sp-item .sp-snip { display: block; font-size: 0.78rem; color: var(--muted); margin-top: 2px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sp-item mark { background: none; color: var(--accent); font-weight: 600; }
+    .sp-ask { color: var(--accent); }
+    .sp-answer { padding: 8px 14px 4px; font-size: 0.9rem; line-height: 1.5; }
+    .sp-answer p { margin-bottom: 8px; }
+    .sp-answer ol { margin: 4px 0 8px 22px; }
+    .sp-answer li { margin-bottom: 3px; }
+    .sp-muted { color: var(--muted); }
+    .sp-group { font-size: 0.7rem; color: var(--muted); padding: 8px 12px 2px; text-transform: uppercase; letter-spacing: .06em; }
+    .sp-src { font-size: 0.72rem; color: var(--muted); padding: 8px 14px 10px; }
+    .sp-doc { padding: 4px 14px; font-size: 0.85rem; }
+    .sp-doc summary { cursor: pointer; }
+    .sp-doc-text { white-space: pre-wrap; font-size: 0.8rem; color: var(--muted); max-height: 240px; overflow: auto; padding: 6px 0; }
     .sp-empty { padding: 18px; color: var(--muted); text-align: center; font-size: 0.9rem; }
     .sp-foot { border-top: 1px solid var(--border); padding: 8px 14px; font-size: 0.72rem; color: var(--muted); }
     .icon-btn kbd { font: inherit; font-size: 0.68rem; opacity: .7; }
@@ -1386,6 +1397,14 @@
             <label>{{ t.ai_image_model }}</label>
             <select id="ai-image-model"></select>
           </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>{{ t.ai_help_model }}</label>
+            <select id="ai-help-model"></select>
+            <p class="hint">{{ t.ai_help_model_hint }}</p>
+          </div>
+          <div></div>
         </div>
         <div class="row">
           <div id="ai-ratio-box">
@@ -5085,22 +5104,121 @@
       const re = new RegExp('(' + q.trim().split(/\s+/).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
       return out.replace(re, '<mark>$1</mark>');
     }
+    function spItemHtml(it, i, q) {
+      if (it.kind === 'ask') {
+        return '<button type="button" class="sp-item sp-ask' + (i === spSel ? ' sel' : '') + '" data-i="' + i + '">✦ '
+          + escHtml(AI_STATUS && AI_STATUS.text ? T.sp_ask : T.sp_ask_docs) + ': „' + escHtml(it.text) + '“'
+          + '<span class="sp-path">' + escHtml(T.sp_ask_sub) + '</span></button>';
+      }
+      const path = [it.tabLabel, it.panel].filter(Boolean).join(' › ');
+      const main = it.kind === 'hint' ? (it.panel || it.tabLabel) : it.text;
+      const pathShown = it.kind === 'hint' ? it.tabLabel : (it.kind === 'tab' ? T.sp_tab : path);
+      return '<button type="button" class="sp-item' + (i === spSel ? ' sel' : '') + '" data-i="' + i + '">'
+        + spMark(main, q)
+        + (it.kind === 'hint' ? '<span class="sp-snip">' + spMark(it.text, q) + '</span>' : '')
+        + '<span class="sp-path">' + escHtml(pathShown) + '</span></button>';
+    }
+    // Sieht die Eingabe nach einer Frage aus, steht „Hilfe fragen“ oben,
+    // sonst unter den Treffern — erreichbar ist sie ab drei Zeichen immer.
+    const SP_QUESTION_RE = /\?\s*$|^(wie|wo|was|wann|warum|wieso|kann|gibt|muss|soll|how|where|what|when|why|can|is|does)\b/i;
     function spRender() {
       const q = el('sp-input').value;
       spHits = spSearch(q);
+      const qt = q.trim();
+      if (qt.length >= 3) {
+        const ask = { kind: 'ask', text: qt };
+        if (SP_QUESTION_RE.test(qt) || qt.split(/\s+/).length >= 3) spHits.unshift(ask);
+        else spHits.push(ask);
+      }
       if (spSel >= spHits.length) spSel = Math.max(0, spHits.length - 1);
       const box = el('sp-results');
-      if (!q.trim()) { box.innerHTML = '<div class="sp-empty">' + escHtml(T.sp_start) + '</div>'; return; }
+      if (!qt) { box.innerHTML = '<div class="sp-empty">' + escHtml(T.sp_start) + '</div>'; return; }
       if (!spHits.length) { box.innerHTML = '<div class="sp-empty">' + escHtml(T.sp_empty) + '</div>'; return; }
-      box.innerHTML = spHits.map((it, i) => {
-        const path = [it.tabLabel, it.panel].filter(Boolean).join(' › ');
-        const main = it.kind === 'hint' ? (it.panel || it.tabLabel) : it.text;
-        const pathShown = it.kind === 'hint' ? it.tabLabel : (it.kind === 'tab' ? T.sp_tab : path);
-        return '<button type="button" class="sp-item' + (i === spSel ? ' sel' : '') + '" data-i="' + i + '">'
-          + spMark(main, q)
-          + (it.kind === 'hint' ? '<span class="sp-snip">' + spMark(it.text, q) + '</span>' : '')
-          + '<span class="sp-path">' + escHtml(pathShown) + '</span></button>';
-      }).join('');
+      box.innerHTML = spHits.map((it, i) => spItemHtml(it, i, q)).join('');
+    }
+    // ── Hilfe: Frage an die Doku ──
+    // Sprungziele für die Antwort: Einträge der Einstellungssuche, die
+    // irgendein Wort der Frage treffen (nicht alle — eine Frage enthält viele
+    // Füllwörter). Der Server bzw. die KI wählt daraus per ID; Menüpunkte
+    // erfinden kann sie so nicht.
+    const SP_STOP = new Set(('wie wo was wann warum wieso kann ich man mein meine meinen mir der die das den dem '
+      + 'ein eine einen und oder mit für von zu zum zur im in am an auf aus ist sind wird bei nicht auch noch '
+      + 'gibt geht ändere ändern einrichten einstellen anlegen machen bekomme hinzufügen '
+      + 'richte lege stelle mache füge schalte finde sehe zeige nutze brauche '
+      + 'how what where when why can the and for with my to of a an i do does set change add make get')
+      .split(' ').map(spNorm));
+    function spCandidates(q) {
+      const words = spNorm(q).split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !SP_STOP.has(w));
+      if (!words.length) return [];
+      const seen = new Set();
+      return spIndex.map((it, i) => [words.reduce((sc, w) => sc + spScore(it, [w]), 0), i])
+        .filter(([sc, i]) => sc > 0 && !['hint', 'tab'].includes(spIndex[i].kind))
+        .sort((a, b) => b[0] - a[0]).map(([, i]) => i)
+        .filter(i => {
+          const key = spLabel(spIndex[i]);
+          if (seen.has(key) || !spReachable(spIndex[i])) return false;
+          seen.add(key);
+          return true;
+        }).slice(0, 20);
+    }
+    const spLabel = it => [it.tabLabel, it.panel, it.text].filter(Boolean).join(' › ');
+    const spAskCache = new Map();
+    async function spAsk(q) {
+      const box = el('sp-results');
+      spHits = [];
+      box.innerHTML = '<div class="sp-empty">' + escHtml(AI_STATUS && AI_STATUS.text ? T.sp_ask_busy : T.sp_ask_busy_docs) + '</div>';
+      const cand = spCandidates(q);
+      let d = spAskCache.get(q);
+      if (!d) {
+        let r = null;
+        try {
+          r = await apiJson('api/help/ask', 'POST', {
+            q, lang: document.documentElement.lang,
+            targets: cand.map(i => ({ id: String(i), label: spLabel(spIndex[i]) })),
+          });
+        } catch (e) { /* Netzfehler */ }
+        d = r ? await r.json().catch(() => ({})) : {};
+        if (!r || !r.ok) {
+          if (el('sp-input').value.trim() !== q) return;
+          d.error_msg = r ? aiErrMsg(d.error, d.model, d.detail) : T.sp_ask_error;
+          d.ai = false;
+          d.sections = d.sections || [];
+        } else {
+          spAskCache.set(q, d);
+        }
+      }
+      if (el('sp-input').value.trim() !== q || !el('sp-overlay').classList.contains('open')) return;
+      spRenderAnswer(q, d, cand);
+    }
+    function spRenderAnswer(q, d, cand) {
+      // Ohne KI wählt niemand die Ziele aus; dann die besten Kandidaten zeigen.
+      const ids = d.ai ? (d.targets || []) : cand.slice(0, 5);
+      spHits = ids.map(id => spIndex[+id]).filter(Boolean);
+      spSel = 0;
+      let h = '<div class="sp-answer">';
+      if (d.error_msg) h += '<p class="sp-muted">' + escHtml(d.error_msg) + '</p>';
+      if (d.ai) {
+        h += d.found && d.answer ? '<p>' + escHtml(d.answer) + '</p>'
+                                 : '<p class="sp-muted">' + escHtml(d.answer || T.sp_ask_notfound) + '</p>';
+        if ((d.steps || []).length) h += '<ol>' + d.steps.map(x => '<li>' + escHtml(x) + '</li>').join('') + '</ol>';
+      } else if ((d.sections || []).length) {
+        if (!d.error_msg) h += '<p class="sp-muted">' + escHtml(T.sp_ask_noai) + '</p>';
+      } else if (!d.error_msg) {
+        h += '<p class="sp-muted">' + escHtml(T.sp_ask_notfound) + '</p>';
+      }
+      h += '</div>';
+      if (spHits.length) {
+        h += '<div class="sp-group">' + escHtml(T.sp_ask_jump) + '</div>'
+          + spHits.map((it, i) => spItemHtml(it, i, '')).join('');
+      }
+      const secs = d.sections || [];
+      if (!d.ai && secs.length) {
+        h += secs.map(x => '<details class="sp-doc"><summary>📖 ' + escHtml(x.title) + '</summary>'
+          + '<div class="sp-doc-text">' + escHtml(x.text) + '</div></details>').join('');
+      } else if (secs.length) {
+        h += '<div class="sp-src">' + escHtml(T.sp_ask_sources) + ' ' + secs.map(x => escHtml(x.title)).join(' · ') + '</div>';
+      }
+      el('sp-results').innerHTML = h;
     }
     function spOpen() {
       if (!spIndex) spIndex = spBuild();
@@ -5112,6 +5230,7 @@
     }
     function spClose() { el('sp-overlay').classList.remove('open'); }
     function spJump(it) {
+      if (it.kind === 'ask') { spAsk(it.text); return; }
       spClose();
       const btn = document.querySelector('.tab-btn[data-tab="' + it.tab + '"]');
       if (btn && !btn.classList.contains('active')) btn.click();
@@ -11606,6 +11725,7 @@
       const m = r.ok ? await r.json() : { image: [], text: [] };
       const s = AI_STATUS || {};
       aiFillSelect('ai-text-model', m.text, s.text_model);
+      aiFillHelp(m.text, s.help_model);
       aiFillSelect('ai-image-model', m.image, s.image_model);
       aiFillSelect('ai-ratio', s.ratios || [], s.image_ratio);
       aiFillSelect('ai-img-ratio', s.ratios || [], s.image_ratio);
@@ -11632,6 +11752,7 @@
         return (cur && (list || []).includes(cur)) ? cur : fallback;
       };
       aiFillSelect('ai-text-model', d.text, keep('ai-text-model', d.text, d.text_model));
+      aiFillHelp(d.text, keep('ai-help-model', d.text, ''));
       aiFillSelect('ai-image-model', d.image, keep('ai-image-model', d.image, d.image_model));
       aiEstimates();
       if (d.litellm_error) {
@@ -11650,6 +11771,15 @@
     // Modelle aus dem eigenen LiteLLM-Proxy tragen intern das Präfix litellm/
     function aiModelLabel(v) {
       return v.startsWith('litellm/') ? 'LiteLLM · ' + v.slice(8) : v;
+    }
+    // Hilfe-Modell: wie das Textmodell, aber mit „wie Textmodell“ (leer) vorn
+    function aiFillHelp(values, current) {
+      aiFillSelect('ai-help-model', values, current || '');
+      const o = document.createElement('option');
+      o.value = '';
+      o.textContent = T.ai_help_model_same;
+      el('ai-help-model').prepend(o);
+      el('ai-help-model').value = current || '';
     }
     function aiFillSelect(id, values, current) {
       const sel = el(id);
@@ -11742,6 +11872,7 @@
     async function saveAiSettings() {
       const r = await apiJson('api/ai/settings', 'POST', {
         text_model:  el('ai-text-model').value,
+        help_model:  el('ai-help-model').value,
         image_model: el('ai-image-model').value,
         image_ratio: el('ai-ratio').value,
         translate_provider: el('ai-translate-provider').value,
