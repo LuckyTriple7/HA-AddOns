@@ -630,7 +630,10 @@
     /* KI an den Leistungen: nur sichtbar, wenn ein Textanbieter eingerichtet ist */
     .sv-ai, .sv-undo, #sv-ai-bar { display: none; }
     #ab-ai { display: none; margin: 12px 0 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
-    body.ai-text-on .sv-ai, body.ai-text-on #sv-ai-bar, body.ai-text-on #ab-ai { display: block; }
+    /* Nur in aufgeklappter Karte: die Id-Regel schlug sonst das Zuklappen
+       (.panel.acc:not(.open) > …), die KI-Leiste stand da, die Felder nicht. */
+    body.ai-text-on .sv-ai, body.ai-text-on .panel.acc.open > #sv-ai-bar,
+    body.ai-text-on .panel.acc.open > #ab-ai { display: block; }
     body.ai-text-on .sv-ai { display: inline-flex; }
     .sv-undo.show { display: inline-flex; }
     #sv-ai-bar { margin: 6px 0 14px; padding: 10px 12px; border: 1px dashed var(--border); border-radius: 8px; }
@@ -6394,6 +6397,16 @@
         res.highlights.forEach(x => addAboutHlRow(x));
       }
       el('ab-ai-undo').style.display = '';
+      // Ergebnis zeigen: Karte aufklappen, zur Einleitung scrollen, Felder kurz markieren.
+      el('ab-ai').closest('.panel.acc').classList.add('open');
+      el('ab-lead_de').scrollIntoView({ block: 'center', behavior: 'smooth' });
+      ['ab-lead_de', 'ab-text_de', 'about-hl-list'].forEach(id => {
+        const n = el(id);
+        n.classList.remove('sp-flash');
+        void n.offsetWidth;
+        n.classList.add('sp-flash');
+        setTimeout(() => n.classList.remove('sp-flash'), 1900);
+      });
     }
     function abAiUndo() {
       if (!abUndo) return;
