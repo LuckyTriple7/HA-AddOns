@@ -9,6 +9,29 @@ Meta-Voraussetzungen, Rezept über den RSS-Feed).
 
 ---
 
+## Admin-Suche (Strg+K) — gebaut mit v0.13.6, Volltext offen
+
+Steht: Suchpalette über die Einstellungen (Lupe, Strg+K, `/`). Der Index wird
+beim ersten Öffnen aus dem DOM gebaut (`spBuild()` in `admin.html`: Reiter,
+`h3`/`summary`/`.acc-head`, `label` samt Auswahlwerten und Platzhalter,
+`p.hint`), zusätzliche Suchwörter stehen in `SP_KW` (CSS-Selektor → Wörter,
+DE und EN gemischt). Ausgeblendete Ziele filtert `spReachable()` erst beim
+Suchen, damit ein später eingeblendeter KI-Reiter ohne Neuaufbau auftaucht.
+
+**Offen: Volltextsuche über Inhalte** (Beiträge, Seiten, Projekte,
+Bibliothek, Reisen, Nachrichten) als zweite Trefferquelle. Ansatz:
+- Server: `GET /api/admin/search?q=` sucht in den JSON-Daten (die
+  öffentliche Volltextsuche gibt es schon, siehe DOCS „Volltextsuche“; für
+  den Admin zusätzlich Entwürfe, geplante und Mitglieder-Beiträge).
+- Client: `spSearch()` liefert weiter die Einstellungstreffer sofort, die
+  Inhaltstreffer kommen entprellt (≈250 ms) als eigene Gruppe „Inhalte“
+  darunter. Eigene `kind: 'content'` mit Aktion statt DOM-Ziel: Reiter
+  öffnen und den Bearbeiten-Dialog des Eintrags aufrufen (`openPostModal(id)`
+  usw.).
+- Aufwand grob 2–3 h.
+
+---
+
 ## Reiseblog — nichts mehr offen, aber Fallstricke merken
 
 **Stand:** Stufe 1 (Admin, Wizard, KI-Bericht), Stufe 2 (öffentliche Seiten, Slugs, Freigabe
@@ -483,8 +506,7 @@ nicht ungeprüft übernommen. Aufwand ~2 Tage.
 
 ### Kleinkram, gesammelt
 
-- `updated`/`dateModified` fehlt am Beitrag komplett — steht schon als Punkt 8 im
-  SEO-Abschnitt, ~1 h.
+- ~~`updated`/`dateModified` fehlt am Beitrag komplett~~ — erledigt mit v0.13.4.
 - **404-Liste, mögliche Erweiterungen** (v0.11.22 bringt die Liste selbst):
   eine HA-Benachrichtigung, wenn eine Adresse mit der Marke „eigener Link"
   neu auftaucht, wäre der nächste sinnvolle Schritt — dann muss niemand

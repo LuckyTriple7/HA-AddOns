@@ -3449,5 +3449,12 @@
   "nf_hide_probes": "Sonden ausblenden",
   "nf_probe": "Sonde",
   "nf_probe_title": "Sucht fremde Software (WordPress, .env, GraphQL) — gibt es hier nicht und lässt sich nicht reparieren.",
-  "nf_ip_more": "+{n} weitere"
+  "nf_ip_more": "+{n} weitere",
+  "sp_title": "Einstellungen durchsuchen (Strg+K)",
+  "sp_kbd": "Strg+K",
+  "sp_placeholder": "Was möchtest du einstellen? z. B. Passwort, Favicon, SMTP …",
+  "sp_keys": "↑↓ auswählen · Enter springen · Esc schließen · / oder Strg+K öffnet die Suche",
+  "sp_start": "Begriff eingeben, z. B. Impressum, Wasserzeichen, Weiterleitung",
+  "sp_empty": "Nichts gefunden. Anderes Wort probieren?",
+  "sp_tab": "Reiter"
 }

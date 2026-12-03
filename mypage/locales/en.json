@@ -3537,5 +3537,12 @@
   "nf_hide_probes": "Hide probes",
   "nf_probe": "Probe",
   "nf_probe_title": "Looking for other software (WordPress, .env, GraphQL) — none of that exists here, and there is nothing to fix.",
-  "nf_ip_more": "+{n} more"
+  "nf_ip_more": "+{n} more",
+  "sp_title": "Search settings (Ctrl+K)",
+  "sp_kbd": "Ctrl+K",
+  "sp_placeholder": "What do you want to set up? e.g. password, favicon, SMTP …",
+  "sp_keys": "↑↓ select · Enter jump · Esc close · / or Ctrl+K opens search",
+  "sp_start": "Type a term, e.g. imprint, watermark, redirect",
+  "sp_empty": "Nothing found. Try another word?",
+  "sp_tab": "Tab"
 }

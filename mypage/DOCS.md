@@ -92,6 +92,11 @@ Im Reiter **Einstellungen** ganz unten. Der Export verpackt `settings.key` mit e
 
 ## Admin-Panel
 
+### Suche (Strg+K)
+Die Lupe oben rechts, **Strg+K** (Mac: ⌘K) oder **/** (außerhalb von Eingabefeldern) öffnet die Suche über das ganze Admin-Panel. Eintippen, was man einstellen will — „Passwort“, „Favicon“, „Impressum“, „Weiterleitung“ —, mit ↑/↓ auswählen und Enter drücken oder klicken: MyPage wechselt in den passenden Reiter, klappt den Bereich auf, scrollt hin, hebt die Stelle kurz hervor und setzt den Cursor ins Feld. Esc schließt.
+
+Durchsucht werden Reiternamen, Bereichsüberschriften, Feldbeschriftungen, die Werte von Auswahllisten und die Hinweistexte unter den Feldern. Groß-/Kleinschreibung und Umlaute spielen keine Rolle („ubersetzung“, „uebersetzung“ und „Übersetzung“ finden dasselbe), mehrere Wörter müssen alle vorkommen. Für Stellen, die man oft unter anderem Namen sucht, gibt es zusätzliche Suchwörter in beiden Sprachen (z. B. „2FA“ → Zwei-Faktor-Anmeldung, „Domain“ → öffentliche URL, „Backup“ → automatisches Backup, „404“ → Nicht gefunden). Was gerade ausgeblendet ist — der Reiter KI ohne Anbieter, abgeschaltete Module —, taucht nicht auf. Inhalte (Beiträge, Seiten, Projekte) durchsucht die Suche nicht, nur die Einstellungen.
+
 ### Profil
 Name, Kurzbeschreibung (Tagline), „Über mich"-Text, Profilbild, GitHub-Benutzername, E-Mail und beliebige weitere Links. Tagline und Bio gibt es jeweils in **DE und EN** — fehlt eine Sprache, wird automatisch die andere angezeigt.
 

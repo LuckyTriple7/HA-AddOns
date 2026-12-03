@@ -644,6 +644,28 @@
     .seo-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
                background: var(--border); vertical-align: middle; }
     .seo-dot.good { background: #2ea043; } .seo-dot.warn { background: #d29922; } .seo-dot.bad { background: #f85149; }
+    /* Einstellungssuche (Strg+K): Overlay mit Eingabe und Trefferliste. */
+    .sp-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 60; display: none;
+      align-items: flex-start; justify-content: center; padding: 9vh 14px 14px; }
+    .sp-overlay.open { display: flex; }
+    .sp-box { background: var(--surf); border: 1px solid var(--border); border-radius: 12px; width: 100%;
+      max-width: 640px; box-shadow: 0 18px 50px rgba(0,0,0,.45); display: flex; flex-direction: column; max-height: 78vh; }
+    .sp-box input { border: none; border-bottom: 1px solid var(--border); border-radius: 12px 12px 0 0;
+      background: transparent; font-size: 1.05rem; padding: 16px 18px; margin: 0; }
+    .sp-box input:focus { outline: none; box-shadow: none; }
+    .sp-results { overflow-y: auto; padding: 6px; }
+    .sp-item { display: block; width: 100%; text-align: left; background: none; border: none; color: var(--text);
+      padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; }
+    .sp-item.sel { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+    .sp-item .sp-path { display: block; font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+    .sp-item .sp-snip { display: block; font-size: 0.78rem; color: var(--muted); margin-top: 2px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sp-item mark { background: none; color: var(--accent); font-weight: 600; }
+    .sp-empty { padding: 18px; color: var(--muted); text-align: center; font-size: 0.9rem; }
+    .sp-foot { border-top: 1px solid var(--border); padding: 8px 14px; font-size: 0.72rem; color: var(--muted); }
+    .icon-btn kbd { font: inherit; font-size: 0.68rem; opacity: .7; }
+    @keyframes sp-flash { 0%, 60% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 3px transparent; } }
+    .sp-flash { animation: sp-flash 1.8s ease-out; border-radius: 6px; }
   </style>
 </head>
 <body>
@@ -676,6 +698,11 @@
       <button type="button" class="nav-arrow nav-right" aria-label="►" onclick="navScroll(1)">›</button>
       </div>
       <div class="header-actions">
+        <button type="button" class="icon-btn" id="sp-open" onclick="spOpen()"
+                title="{{ t.sp_title }}" aria-label="{{ t.sp_title }}">
+          <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+          <kbd>{{ t.sp_kbd }}</kbd>
+        </button>
         <button type="button" class="tab-btn icon-btn" data-tab="settings"
                 title="{{ t.tab_settings }}" aria-label="{{ t.tab_settings }}">
           <svg class="icon-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -2990,6 +3017,15 @@
     </section>
   </main>
 
+  <!-- Einstellungssuche (Strg+K) -->
+  <div class="sp-overlay" id="sp-overlay" onclick="if (event.target === this) spClose()">
+    <div class="sp-box" role="dialog" aria-label="{{ t.sp_title }}">
+      <input type="search" id="sp-input" autocomplete="off" spellcheck="false" placeholder="{{ t.sp_placeholder }}">
+      <div class="sp-results" id="sp-results"></div>
+      <div class="sp-foot">{{ t.sp_keys }}</div>
+    </div>
+  </div>
+
   <!-- PDF-Import: Vorschau vor dem Übernehmen -->
   <input type="file" id="legal-pdf-file" accept="application/pdf,.pdf" style="display:none" onchange="uploadLegalPdf(this)">
   <div class="modal-bg" id="pdfimp-modal">
@@ -4786,6 +4822,244 @@
         if (btn.dataset.tab === 'ai') initAiTab();
         if (btn.dataset.tab === 'travel') loadTravel();
       });
+    });
+
+    // ── Einstellungssuche (Strg+K) ──
+    // Der Index entsteht beim ersten Öffnen aus dem DOM selbst: Reiter,
+    // Bereichsüberschriften, Feldbeschriftungen und Hinweistexte. Neue Felder
+    // sind damit ohne Pflege auffindbar. SP_KW ergänzt Suchwörter für Stellen,
+    // die man unter anderem Namen sucht (beide Sprachen, weil man in der
+    // Sprache sucht, in der man denkt, nicht in der der Oberfläche).
+    // Eine spätere Volltextsuche über Inhalte hängt sich als zweite Quelle an
+    // spSearch an.
+    const SP_KW = {
+      '#adminpw-form': 'passwort kennwort password login anmelden zugang admin',
+      '#sy-twofa': '2fa totp zwei faktor authenticator otp two factor',
+      '#d-favicon': 'favicon icon symbol tab browser',
+      '#d-public_url': 'domain adresse url public canonical',
+      '#d-allow_indexing': 'google suchmaschine index robots noindex seo search engine',
+      '#d-accent': 'farbe akzent color theme',
+      '#d-default_lang': 'sprache language deutsch englisch',
+      '#sy-redirects': 'weiterleitung redirect umleitung 301',
+      '#sy-notfound': '404 nicht gefunden not found fehlerseite',
+      '[data-set="smtp_host"]': 'mail email smtp server versand postausgang outgoing',
+      '#sy-autobackup': 'backup sicherung datensicherung restore wiederherstellen',
+      '#p-avatar': 'foto bild profilbild avatar hero photo picture',
+      '#l-impressum_de': 'impressum imprint rechtliches legal datenschutz privacy',
+      '#d-custom_css': 'css stylesheet aussehen style',
+      '#a-watermark': 'wasserzeichen watermark copyright',
+      '[data-set="csp_mode"]': 'csp sicherheit security header content security policy',
+      '#d-newsletter_enabled': 'newsletter abonnenten subscribers mail',
+      '[data-set="telegram_bot_token"]': 'telegram benachrichtigung notification push',
+      '[data-set="litellm_bypass_headroom"]': 'headroom litellm proxy komprimierung compression',
+      '[data-set="gemini_api_key"]': 'ki ai gemini api key schlüssel',
+    };
+    const spNorm = s => (s || '').toLowerCase().replace(/ß/g, 'ss').normalize('NFD')
+      .replace(/[̀-ͯ]/g, '').replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u');
+    const spText = n => (n ? n.textContent : '').replace(/\{\w+\}|\(\{\w+\}\)/g, '').replace(/\s+/g, ' ').trim();
+    // Überschriften und Beschriftungen ohne Ziehgriff, Augen-/Schloss-Knopf,
+    // Zähler und Statushinweise — sonst stünde da „⠿Countdown🔒“.
+    function spClean(n) {
+      if (!n) return '';
+      const c = n.cloneNode(true);
+      c.querySelectorAll('.drag-handle, .sec-eye, .sec-lock, .count, button, kbd, span.hint, .msg-badge').forEach(x => x.remove());
+      return spText(c);
+    }
+    const SP_SKIP = '.modal-bg, .jumpbar, [id$="-list"], [id$="-rows"], template, .sp-overlay';
+    let spIndex = null, spHits = [], spSel = 0;
+
+    function spPanelTitle(n, sec) {
+      const box = n.closest('details.panel, .panel, .sys-group');
+      if (!box || !sec.contains(box)) return '';
+      const h = box.matches('details') ? box.querySelector(':scope > summary h3, :scope > summary')
+              : box.matches('.acc') ? box.querySelector(':scope > .acc-head')
+              : box.querySelector('h3, .sys-head');
+      return h && h !== n && !n.contains(h) ? spClean(h) : '';
+    }
+    function spControl(lab) {
+      const inner = lab.querySelector('input, select, textarea');
+      if (inner) return inner;
+      let nx = lab.nextElementSibling;
+      if (nx && nx.matches('.upload-row')) nx = nx.querySelector('input, select, textarea');
+      return nx && nx.matches('input, select, textarea') ? nx : null;
+    }
+    function spBuild() {
+      const items = [];
+      document.querySelectorAll('main > section.tab').forEach(sec => {
+        const tab = sec.id.slice(4);
+        const btn = document.querySelector('.tab-btn[data-tab="' + tab + '"]');
+        if (!btn) return;
+        const tabLabel = (btn.getAttribute('title') || spClean(btn)).replace(/^✦\s*/, '');
+        items.push({ tab, tabLabel, kind: 'tab', text: tabLabel, panel: '', target: sec, ctrl: null });
+        sec.querySelectorAll('h3, h2.sys-head, .acc-head, label, p.hint').forEach(n => {
+          if (n.closest(SP_SKIP)) return;
+          if (n.matches('h3') && n.closest('.acc-head')) return;
+          let text = n.matches('p.hint') ? spText(n) : spClean(n);
+          if (!text || text.length < 2) return;
+          const kind = n.matches('label') ? 'label' : n.matches('p.hint') ? 'hint' : 'head';
+          let kw = '', ctrl = null;
+          if (kind === 'label') {
+            ctrl = spControl(n);
+            if (ctrl && ctrl.tagName === 'SELECT') kw = [...ctrl.options].map(o => o.textContent).join(' ');
+            if (ctrl && ctrl.placeholder) kw += ' ' + ctrl.placeholder;
+            if (text.length > 90) text = text.slice(0, 90) + '…';
+          }
+          if (kind === 'head') {
+            const box = n.closest('details.panel, .panel, .sys-group');
+            items.push({ tab, tabLabel, kind, text, panel: '', kw, target: box && sec.contains(box) ? box : n, ctrl: null });
+            return;
+          }
+          items.push({ tab, tabLabel, kind, text, panel: spPanelTitle(n, sec), kw, target: n, ctrl });
+        });
+      });
+      Object.entries(SP_KW).forEach(([sel, words]) => {
+        const node = document.querySelector(sel);
+        if (!node) return;
+        const it = items.find(i => i.ctrl === node || i.target === node)
+                || items.find(i => i.kind === 'label' && i.target.parentElement && i.target.parentElement.contains(node))
+                || items.find(i => i.kind === 'head' && i.target.contains(node));
+        if (it) it.kw = (it.kw || '') + ' ' + words;
+      });
+      items.forEach(i => {
+        i.nText = spNorm(i.text); i.nKw = spNorm(i.kw);
+        i.nCtx = spNorm(i.panel + ' ' + i.tabLabel);
+      });
+      return items;
+    }
+    // Ist das Ziel gerade erreichbar? Reiter, zugeklappte Bereiche und Akkordeons
+    // öffnet der Sprung selbst; alles andere, was ausgeblendet ist (KI ohne
+    // Anbieter, abgeschaltete Module), soll gar nicht erst als Treffer kommen.
+    function spReachable(it) {
+      const btn = document.querySelector('.tab-btn[data-tab="' + it.tab + '"]');
+      if (!btn || getComputedStyle(btn).display === 'none') return false;
+      for (let a = it.target; a && !a.matches('section.tab'); a = a.parentElement) {
+        if (a.hidden) return false;
+        if (a.parentElement && a.parentElement.matches('.panel.acc') && !a.matches('.acc-head')) continue;
+        if (getComputedStyle(a).display === 'none') return false;
+      }
+      return true;
+    }
+    function spScore(it, words) {
+      let score = 0;
+      for (const w of words) {
+        const t = it.nText.indexOf(w);
+        if (t === 0 || (t > 0 && /[^a-z0-9]/.test(it.nText[t - 1]))) score += 10;
+        else if (t > 0) score += 6;
+        else if (it.nKw.includes(w)) score += 7;
+        else if (it.nCtx.includes(w)) score += 2;
+        else return 0;
+      }
+      return score + ({ tab: 5, head: 4, label: 3, hint: 0 })[it.kind];
+    }
+    function spSearch(q) {
+      const words = spNorm(q).split(/\s+/).filter(Boolean);
+      if (!words.length) return [];
+      const seen = new Set();
+      return spIndex.map(it => [spScore(it, words), it]).filter(([sc]) => sc > 0)
+        .sort((a, b) => b[0] - a[0])
+        .map(([, it]) => it)
+        .filter(it => {
+          const key = it.tab + '|' + it.panel + '|' + it.text;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return spReachable(it);
+        }).slice(0, 30);
+    }
+    function spMark(text, q) {
+      const words = spNorm(q).split(/\s+/).filter(Boolean);
+      const out = escHtml(text);
+      if (!words.length) return out;
+      // Hervorheben nur bei exakten Treffern im Originaltext; die Umlaut-
+      // Faltung würde Positionen verschieben.
+      const re = new RegExp('(' + q.trim().split(/\s+/).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
+      return out.replace(re, '<mark>$1</mark>');
+    }
+    function spRender() {
+      const q = el('sp-input').value;
+      spHits = spSearch(q);
+      if (spSel >= spHits.length) spSel = Math.max(0, spHits.length - 1);
+      const box = el('sp-results');
+      if (!q.trim()) { box.innerHTML = '<div class="sp-empty">' + escHtml(T.sp_start) + '</div>'; return; }
+      if (!spHits.length) { box.innerHTML = '<div class="sp-empty">' + escHtml(T.sp_empty) + '</div>'; return; }
+      box.innerHTML = spHits.map((it, i) => {
+        const path = [it.tabLabel, it.panel].filter(Boolean).join(' › ');
+        const main = it.kind === 'hint' ? (it.panel || it.tabLabel) : it.text;
+        const pathShown = it.kind === 'hint' ? it.tabLabel : (it.kind === 'tab' ? T.sp_tab : path);
+        return '<button type="button" class="sp-item' + (i === spSel ? ' sel' : '') + '" data-i="' + i + '">'
+          + spMark(main, q)
+          + (it.kind === 'hint' ? '<span class="sp-snip">' + spMark(it.text, q) + '</span>' : '')
+          + '<span class="sp-path">' + escHtml(pathShown) + '</span></button>';
+      }).join('');
+    }
+    function spOpen() {
+      if (!spIndex) spIndex = spBuild();
+      el('sp-overlay').classList.add('open');
+      const inp = el('sp-input');
+      inp.select();
+      inp.focus();
+      spRender();
+    }
+    function spClose() { el('sp-overlay').classList.remove('open'); }
+    function spJump(it) {
+      spClose();
+      const btn = document.querySelector('.tab-btn[data-tab="' + it.tab + '"]');
+      if (btn && !btn.classList.contains('active')) btn.click();
+      if (it.kind === 'tab') { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+      for (let a = it.target; a && !a.matches('section.tab'); a = a.parentElement) {
+        if (a.tagName === 'DETAILS' && !a.open) a.open = true;
+        if (a.matches('.panel.acc') && !a.classList.contains('open')) a.classList.add('open');
+      }
+      // Reiterwechsel und Aufklappen brauchen einen Frame, bis das Layout steht.
+      setTimeout(() => {
+        const flash = it.kind === 'label' ? (it.target.closest('.row > div, .opt') || it.target) : it.target;
+        flash.scrollIntoView({ block: it.kind === 'head' ? 'start' : 'center', behavior: 'smooth' });
+        flash.classList.remove('sp-flash');
+        void flash.offsetWidth;
+        flash.classList.add('sp-flash');
+        setTimeout(() => flash.classList.remove('sp-flash'), 1900);
+        if (it.ctrl && !it.ctrl.disabled) it.ctrl.focus({ preventScroll: true });
+      }, 80);
+    }
+    el('sp-input').addEventListener('input', () => { spSel = 0; spRender(); });
+    el('sp-input').addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (!spHits.length) return;
+        spSel = (spSel + (e.key === 'ArrowDown' ? 1 : -1) + spHits.length) % spHits.length;
+        spRender();
+        const s = el('sp-results').querySelector('.sp-item.sel');
+        if (s) s.scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (spHits[spSel]) spJump(spHits[spSel]);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        spClose();
+      }
+    });
+    el('sp-results').addEventListener('click', e => {
+      const b = e.target.closest('.sp-item');
+      if (b && spHits[+b.dataset.i]) spJump(spHits[+b.dataset.i]);
+    });
+    el('sp-results').addEventListener('mousemove', e => {
+      const b = e.target.closest('.sp-item');
+      if (!b || +b.dataset.i === spSel) return;
+      spSel = +b.dataset.i;
+      el('sp-results').querySelectorAll('.sp-item').forEach((x, i) => x.classList.toggle('sel', i === spSel));
+    });
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) {
+        e.preventDefault();
+        el('sp-overlay').classList.contains('open') ? spClose() : spOpen();
+        return;
+      }
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const a = document.activeElement;
+        if (a && (a.isContentEditable || a.matches('input, textarea, select'))) return;
+        if (document.querySelector('.modal-bg.open')) return;
+        e.preventDefault();
+        spOpen();
+      }
     });
 
     // ── Site laden ──
