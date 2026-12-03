@@ -111,7 +111,8 @@ noch die Stolperstellen für spätere Arbeit.
 ## SEO: strukturierte Daten und Snippet-Vorschau
 
 **Stand:** Punkte 1–5 und `dateModified` aus Punkt 8 erledigt mit **v0.13.4**
-(2026-12-03), 7 (SEO-Ampel) mit **v0.13.5**. Offen ist nur noch der Rest von 8.
+(2026-12-03), 7 (SEO-Ampel) mit **v0.13.5**. 8 ist damit ebenfalls durch — der
+Abschnitt ist abgeschlossen; was bleibt, sind die Fallstricke unten.
 
 **Wie gebaut (v0.13.4):** Die Startseite baut ihr JSON-LD jetzt in Python
 (`home_jsonld()` in `app.py`), nicht mehr in der Vorlage — Öffnungszeiten,
@@ -195,7 +196,8 @@ eingetragen ist.
    Längengrenzen (`SEO_TITLE_*`, `SEO_DESC_*`) müssen zu `SNIP_*` in `admin.html`
    passen, sonst widersprechen sich Ampel und Snippet-Zähler im selben Dialog.
    Denkbare Erweiterung: dieselbe Ampel für eigene Seiten und Bibliothek-Einträge.
-8. **Kleinkram:** `dateModified` fehlt bei `BlogPosting` — Beiträge haben gar
+8. ~~**Kleinkram**~~ — **erledigt**: `dateModified` mit v0.13.4, `ItemList` der
+   Blog-Übersicht schon mit v0.11.20 (siehe 6b). Ursprünglicher Text: `dateModified` fehlt bei `BlogPosting` — Beiträge haben gar
    kein `updated`-Feld, das müsste beim Speichern gesetzt werden (~1 h). Die
    Blog-Übersicht `/blog` hat kein `Blog`/`ItemList`-Schema.
 
