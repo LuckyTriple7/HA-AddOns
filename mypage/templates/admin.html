@@ -4524,6 +4524,9 @@
     }
     // Markdown → HTML für die Live-Vorschau (eigener Mini-Renderer, ohne Library)
     function mdEsc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    // Umkehrung von mdEsc — genau diese drei Entities, &amp; zuletzt.
+    function mdUnesc(s) { return String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'); }
+    const MD_BLOCK_OPEN = { 'md-cta': '<div class="md-cta">', 'md-cards': '<div class="md-cards">', 'md-card': '<div class="md-card">' };
     function mdInline(s) {
       s = mdEsc(s);
       s = s.replace(/`([^`]+)`/g, (m, c) => '<code>' + c + '</code>');
@@ -4563,7 +4566,8 @@
           continue;
         }
         // Blockvorlagen: nur genau diese Zeilen werden zu HTML, alles andere bleibt maskiert.
-        if (m = line.match(/^\s*<div class="(md-cta|md-cards|md-card)" markdown="1">\s*$/)) { closeList(); html += '<div class="' + m[1] + '">'; continue; }
+        // Das HTML kommt aus der festen Tabelle, nie aus dem Treffer selbst (CodeQL js/xss-through-dom).
+        if (m = line.match(/^\s*<div class="(md-cta|md-cards|md-card)" markdown="1">\s*$/)) { closeList(); html += MD_BLOCK_OPEN[m[1]] || ''; continue; }
         if (/^\s*<\/div>\s*$/.test(line)) { closeList(); html += '</div>'; continue; }
         if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { closeList(); html += '<hr>'; continue; }
         if (m = line.match(/^(#{1,6})\s+(.*)$/)) { closeList(); const lv = m[1].length; html += '<h' + lv + '>' + mdInline(m[2]) + '</h' + lv + '>'; continue; }
@@ -4668,10 +4672,11 @@
       // zeigte also etwas anderes, als die Seite ausliefert.
       // Der pauschale Ausdruck ist hier sicher, weil `mdToHtml` spitze Klammern
       // aus dem Text bereits zu `&lt;` gemacht hat; uebrig sind nur echte Tags.
+      // Entities danach von Hand zurueckwandeln (wie html.unescape()): mdEsc
+      // erzeugt nur &amp; &lt; &gt;. Frueher ging das ueber textarea.innerHTML —
+      // fuer CodeQL eine HTML-Senke (js/xss-through-dom).
       const stripped = mdToHtml(md).replace(/<[^>]+>/g, ' ');
-      const ta = document.createElement('textarea');
-      ta.innerHTML = stripped;      // Entities zurueckwandeln, wie html.unescape()
-      return (ta.value || '').replace(/\s+/g, ' ').trim();
+      return mdUnesc(stripped).replace(/\s+/g, ' ').trim();
     }
     function snipExcerpt(md) { return snipPlain(md).slice(0, SNIP_EXCERPT).replace(/\s+$/, ''); }
     function snipSuffix() { return snipVal('d-site_title') || snipVal('p-name') || 'MyPage'; }

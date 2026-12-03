@@ -393,7 +393,9 @@ app._ai_text_times.clear()
 secs = app.help_search('Wie lege ich eine Weiterleitung an?')
 check(any('System' in c['title'] for c in secs), f'Stichwortsuche findet System ({[c["title"] for c in secs][:3]})')
 check(sum(len(c['text']) for c in secs) <= app.HELP_BUDGET + app.HELP_CHUNK_MAX * 2, 'Doku-Auszug bleibt im Budget')
-check(not any('Suche (Strg+K)' in c['title'] for c in app._help_chunks()), 'Abschnitt mit Beispielwörtern ausgelassen')
+check(not any('Was die Suche durchsucht' in c['title'] for c in app._help_chunks()), 'Abschnitt mit Beispielwörtern ausgelassen')
+check(any('Inhalte' in c['title'] for c in app.help_search('Elemente auf der Homepage verschieben')[:1]),
+      'Alltagswörter finden den Abschnitt über Synonyme')
 check(app.help_search('How do I add a redirect?', lang='en'), 'englische Frage findet deutsche Doku')
 NEXT[:] = [chat_resp(json.dumps({'found': 'ja', 'answer': 'Im Reiter System unter Weiterleitungen.',
                                  'steps': ['Reiter System öffnen', 'Weiterleitung anlegen'],

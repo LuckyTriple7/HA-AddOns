@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.23.2] - 2026-12-03
+- Sicherheit: Markdown-Vorschau im Admin baut die Baustein-Kästen (Call-to-Action, Karten) aus einer festen Tabelle statt aus dem eingegebenen Text, und die Snippet-Vorschau wandelt Entities ohne `innerHTML` zurück (CodeQL js/xss-through-dom, Alerts #277/#278)
+- Test: Prüfung „Abschnitt mit Beispielwörtern ausgelassen“ an die gegliederte Doku angepasst, neuer Test für die Synonymsuche
+
 ## [0.23.1] - 2026-12-03
 - Verbessert: **Hilfe in der Suche (Strg+K) versteht Alltagswörter.** Fragen wie „Elemente auf der Homepage verschieben“ fanden die Doku nicht, weil dort „Bereiche der Startseite“ und „Reihenfolge“ steht. Eine Synonymliste übersetzt jetzt z. B. Homepage/Webseite → Startseite, Element/Block/Abschnitt → Bereich, verschieben/anordnen → Reihenfolge, verstecken → ausblenden
 - Doku: eigener Abschnitt „Bereiche der Startseite verschieben, sortieren und ausblenden“ im Tab Inhalt
