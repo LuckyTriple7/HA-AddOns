@@ -627,6 +627,14 @@
     .redirect-row .rd-arrow { color: var(--muted); }
     .redirect-row select { flex: 0 0 auto; width: auto; }
     .empty-note { color: var(--muted); font-size: 0.85rem; padding: 18px; text-align: center; }
+    /* KI an den Leistungen: nur sichtbar, wenn ein Textanbieter eingerichtet ist */
+    .sv-ai, .sv-undo, #sv-ai-bar { display: none; }
+    body.ai-text-on .sv-ai, body.ai-text-on #sv-ai-bar { display: block; }
+    body.ai-text-on .sv-ai { display: inline-flex; }
+    .sv-undo.show { display: inline-flex; }
+    #sv-ai-bar { margin: 6px 0 14px; padding: 10px 12px; border: 1px dashed var(--border); border-radius: 8px; }
+    #sv-ai-bar summary { cursor: pointer; font-weight: 600; margin-top: 6px; }
+    #sv-ai-bar textarea { margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -859,6 +867,38 @@
         <div class="acc-head" onclick="toggleAcc(event, this)"><span class="drag-handle" title="{{ t.drag_section }}">⠿</span><button type="button" class="sec-eye" title="{{ t.toggle_visible }}" onclick="toggleSectionVisible(this, event)"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 110-10 5 5 0 010 10zm0-8a3 3 0 100 6 3 3 0 000-6z"/></svg></button>{{ t.services_heading }}</div>
         {{ sect_title('services', t.services_heading) }}
         <p class="hint">{{ t.services_hint }}</p>
+        <div id="sv-ai-bar">
+          <div class="row">
+            <div>
+              <label>✦ {{ t.ai_txt_tone }}</label>
+              <select id="sv-ai-tone">
+                <option value="sachlich">{{ t.ai_tone_sachlich }}</option>
+                <option value="locker">{{ t.ai_tone_locker }}</option>
+                <option value="werblich">{{ t.ai_tone_werblich }}</option>
+              </select>
+            </div>
+            <div>
+              <label>{{ t.ai_txt_length }}</label>
+              <select id="sv-ai-length">
+                <option value="kurz">{{ t.sv_ai_len_kurz }}</option>
+                <option value="lang">{{ t.sv_ai_len_lang }}</option>
+              </select>
+            </div>
+          </div>
+          <p class="hint">{{ t.sv_ai_row_hint }}</p>
+          <details>
+            <summary>✦ {{ t.sv_ai_bulk }}</summary>
+            <textarea id="sv-ai-lines" rows="5" placeholder="{{ t.sv_ai_bulk_ph }}"></textarea>
+            <p class="hint">{{ t.sv_ai_bulk_hint }}</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <select id="sv-ai-mode" style="width:auto">
+                <option value="append">{{ t.sv_ai_append }}</option>
+                <option value="replace">{{ t.sv_ai_replace }}</option>
+              </select>
+              <button class="btn small" id="sv-ai-bulk-btn" onclick="svAiBulk()">✦ {{ t.sv_ai_bulk_go }}</button>
+            </div>
+          </details>
+        </div>
         <div id="services-list"></div>
         <button class="btn secondary small" onclick="addServiceRow()">+ {{ t.add_entry }}</button>
       </div>
@@ -5848,13 +5888,15 @@
         <input type="text" class="sv-title_en" placeholder="${T.field_title} (EN)">
         <input type="text" class="sv-price" placeholder="${T.field_price}">
         <span style="display:flex;gap:4px">
+          <button class="btn secondary small sv-ai" title="${T.sv_ai_row_title}" onclick="svAiRow(this)">✦</button>
+          <button class="btn secondary small sv-undo" title="${T.sv_ai_undo}" onclick="svAiUndo(this)">↶</button>
           <button class="btn secondary small" title="${T.move_up}" onclick="moveEntryRow(this,-1)">↑</button>
           <button class="btn secondary small" title="${T.move_down}" onclick="moveEntryRow(this,1)">↓</button>
           <button class="btn danger small" onclick="this.closest('.entry-row').remove()">✕</button>
         </span>
       </div>
       <div class="row" style="margin-top:8px">
-        <textarea class="sv-desc_de" placeholder="${T.field_desc} (DE)"></textarea>
+        <textarea class="sv-desc_de" placeholder="${T.field_desc} (DE) — ${T.sv_ai_desc_ph}"></textarea>
         <textarea class="sv-desc_en" placeholder="${T.field_desc} (EN)"></textarea>
       </div>`;
       div.querySelector('.sv-icon').value = s.icon || '';
@@ -5864,6 +5906,87 @@
       div.querySelector('.sv-desc_de').value = s.desc_de || '';
       div.querySelector('.sv-desc_en').value = s.desc_en || '';
       el('services-list').appendChild(div);
+    }
+    // ── KI für Leistungen ──
+    // Eine Zeile: Titel + Stichpunkte (deutsches Beschreibungsfeld, sonst das
+    // englische) → geglätteter Titel, Beschreibung DE/EN, Symbol. Vorher wird
+    // der Stand der Zeile gemerkt, damit „↶" ihn zurückholt.
+    const SV_FIELDS = ['icon', 'title_de', 'title_en', 'price', 'desc_de', 'desc_en'];
+    function svRowGet(row) {
+      const o = {};
+      SV_FIELDS.forEach(f => { o[f] = row.querySelector('.sv-' + f).value; });
+      return o;
+    }
+    function svRowSet(row, o) {
+      SV_FIELDS.forEach(f => {
+        if (o[f] === undefined) return;
+        const inp = row.querySelector('.sv-' + f);
+        inp.value = o[f];
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    }
+    function svAiItem(o) {
+      return {
+        title: (o.title_de || o.title_en || '').trim(),
+        notes: (o.desc_de || o.desc_en || '').trim(),
+        price: (o.price || '').trim(),
+        icon:  (o.icon || '').trim(),
+      };
+    }
+    async function svAiRequest(items) {
+      let r = null;
+      try {
+        r = await apiJson('api/ai/services', 'POST', {
+          items,
+          tone:   el('sv-ai-tone').value,
+          length: el('sv-ai-length').value,
+          model:  (el('ai-text-model') || {}).value || '',
+        });
+      } catch (e) { /* Netzfehler */ }
+      const d = r ? await r.json().catch(() => ({})) : {};
+      if (!r || !r.ok) { busyDone(aiErrMsg(d.error, d.model, d.detail), true); return null; }
+      return d.services || [];
+    }
+    async function svAiRow(btn) {
+      const row = btn.closest('.entry-row');
+      const before = svRowGet(row);
+      const item = svAiItem(before);
+      if ((item.title + item.notes).length < 3) { toast(T.sv_ai_need_input, true); return; }
+      btn.disabled = true;
+      busyShow(T.sv_ai_busy_one);
+      const res = await svAiRequest([item]);
+      btn.disabled = false;
+      if (!res || !res[0]) return;
+      row.dataset.svUndo = JSON.stringify(before);
+      svRowSet(row, res[0]);
+      row.querySelector('.sv-undo').classList.add('show');
+      busyDone(T.sv_ai_done_one);
+    }
+    function svAiUndo(btn) {
+      const row = btn.closest('.entry-row');
+      try { svRowSet(row, JSON.parse(row.dataset.svUndo || '{}')); } catch (e) { return; }
+      delete row.dataset.svUndo;
+      btn.classList.remove('show');
+    }
+    // Liste: eine Zeile pro Leistung, „Titel – Stichpunkte, Preis". Die KI
+    // trennt Titel und Stichpunkte selbst; ein genannter Preis landet im Preisfeld.
+    async function svAiBulk() {
+      const lines = el('sv-ai-lines').value.split('\n').map(x => x.trim()).filter(x => x.length >= 3);
+      if (!lines.length) { toast(T.sv_ai_need_input, true); return; }
+      if (lines.length > 20) { toast(T.sv_ai_too_many, true); return; }
+      const replace = el('sv-ai-mode').value === 'replace';
+      const list = el('services-list');
+      if (replace && list.children.length && !confirm(T.sv_ai_replace_confirm)) return;
+      const btn = el('sv-ai-bulk-btn');
+      btn.disabled = true;
+      busyShow(T.sv_ai_busy_many.replace('{n}', lines.length));
+      const res = await svAiRequest(lines.map(l => ({ title: '', notes: l, price: '', icon: '' })));
+      btn.disabled = false;
+      if (!res) return;
+      if (replace) list.innerHTML = '';
+      res.forEach(x => addServiceRow(x));
+      el('sv-ai-lines').value = '';
+      busyDone(T.sv_ai_done_many.replace('{n}', res.length));
     }
     function addTestimonialRow(tm) {
       tm = tm || {};
@@ -10632,6 +10755,7 @@
       // Der Status kommt später als die Vorschauen — Knöpfe erst jetzt anhängen
       snipAiButtons();
       if (AI_STATUS.text) el('seo-ai-all').style.display = '';
+      document.body.classList.toggle('ai-text-on', !!AI_STATUS.text);
     }
     // ── Sprungleiste ──
     // KI- und System-Reiter sind die laengsten im Haus: ein Dutzend Bereiche

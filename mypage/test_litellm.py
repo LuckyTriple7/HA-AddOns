@@ -286,6 +286,49 @@ check(d.get('litellm_error') == 'unreachable' and 'litellm/neu-freigegeben' in d
       'Proxy weg: Fehler gemeldet, letzte Liste bleibt')
 lc.list_models(CFG, force=True)
 
+print('Leistungen mit KI')
+app._ai_text_times.clear()
+ans = {'services': [
+    {'title_de': 'Webseiten-Erstellung', 'title_en': 'Website Development',
+     'desc_de': 'Moderne, responsive Webseiten mit WordPress. ' * 30,
+     'desc_en': 'Modern, responsive WordPress websites.', 'icon': '🌐', 'price': 'ab 990 €'},
+    {'title_de': 'IT-Support', 'title_en': 'IT Support', 'desc_de': 'Hilfe bei Netzwerk und Backup.',
+     'desc_en': 'Help with networks and backups.', 'icon': 'Support', 'price': 'ab 49 €'},
+    {'title_de': 'Apps', 'title_en': 'Apps', 'desc_de': 'Apps für Android und iOS.',
+     'desc_en': 'Apps for Android and iOS.', 'icon': '📱', 'price': '1500 €'},
+]}
+NEXT[:] = [chat_resp(json.dumps(ans))]
+rr = client.post('/api/ai/services', json={'tone': 'sachlich', 'length': 'kurz', 'items': [
+    {'title': '', 'notes': 'Webseiten – WordPress, responsive, SEO, ab 990 €'},
+    {'title': 'Support', 'notes': 'Netzwerk, Backup'},
+    {'title': 'Apps', 'notes': 'Flutter', 'price': '1.200 €', 'icon': '🛠'},
+]}, **ING)
+check(rr.status_code == 200, f'Route antwortet ({rr.status_code})')
+sv = (rr.get_json() or {}).get('services') or []
+check(len(sv) == 3, f'drei Leistungen zurück ({len(sv)})')
+if len(sv) == 3:
+    check(sv[0]['title_de'] == 'Webseiten-Erstellung' and sv[0]['title_en'] == 'Website Development',
+          'Titel geglättet, DE und EN')
+    check(sv[0]['price'] == 'ab 990 €', 'Preis aus den Stichpunkten übernommen')
+    check(len(sv[0]['desc_de']) <= 600 and sv[0]['desc_de'].endswith('.'),
+          f'Beschreibung auf 600 Zeichen am Satzende gekürzt ({len(sv[0]["desc_de"])})')
+    check(sv[1]['price'] == '', 'erfundener Preis verworfen')
+    check(sv[1]['icon'] == '', 'Wort statt Emoji als Symbol verworfen')
+    check(sv[2]['price'] == '1.200 €' and sv[2]['icon'] == '🛠',
+          'vorhandener Preis und vorhandenes Symbol bleiben')
+sent = CALLS[-1]['json']
+prompt = json.dumps(sent.get('messages'), ensure_ascii=False)
+check('nicht ändern' in prompt and 'erfundenen' in prompt and 'Sie' in prompt,
+      'Prompt: fester Preis, kein Erfinden, Anrede')
+check(client.post('/api/ai/services', json={'items': [{'notes': 'x'}]}, **ING).status_code == 400,
+      'leere Stichpunkte → invalid')
+check(client.post('/api/ai/services', json={'items': [{'notes': 'Webseiten'}]}).status_code == 401,
+      'ohne Anmeldung gesperrt')
+NEXT[:] = [chat_resp(json.dumps({'services': [{'title_de': '', 'desc_de': ''}]}))]
+rr = client.post('/api/ai/services', json={'items': [{'notes': 'Webseiten'}]}, **ING)
+check(rr.status_code == 502 and (rr.get_json() or {}).get('error') == 'ai_empty',
+      'leere KI-Antwort → ai_empty')
+
 print('Bilder – Vorlagenbild')
 NEXT[:] = [img_resp()]
 data, _m, code, _d = app._gemini_generate_image('heller', model='litellm/flux-edit', ratio='3:2',

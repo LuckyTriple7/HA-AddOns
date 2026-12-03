@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.13.0] - 2026-12-03
+- Neu: KI für den Bereich **Leistungen**. ✦ an einer Leistung macht aus Titel und Stichpunkten einen geglätteten Titel, eine professionelle Beschreibung auf Deutsch und Englisch und ein passendes Symbol; ↶ nimmt es zurück. **„✦ Leistungen aus Stichpunkten erstellen“** legt aus einer Zeile pro Leistung (höchstens 20) alle Karten auf einmal an, angehängt oder als Ersatz. Tonfall (Standard sachlich) und Länge wählbar
+- Preise erfindet die KI nicht: übernommen wird nur ein Preis, dessen Zahlen in den Stichpunkten stehen; eingetragene Preise und Symbole bleiben. Anrede und Dauervorgaben aus dem Reiter KI gelten, Gemini und LiteLLM gehen beide
+
 ## [0.12.4] - 2026-12-03
 - Neu: Form des Profilbilds **„Automatisch“** (Design → Marke & Aussehen → Form des Bildes). Annähernd quadratische Bilder werden abgerundet, breite Logos und hohe Bilder bleiben unbeschnitten — wer das Profilbild mal gegen ein Foto, mal gegen ein Logo tauscht, muss die Form nicht mehr mitwechseln. Eigene Uploads misst der Server (kein Springen beim Laden), bei fremden Adressen und SVG entscheidet der Browser
 

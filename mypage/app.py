@@ -9260,6 +9260,172 @@ def api_ai_text():
     return jsonify({'ok': True, 'result': data})
 
 
+# ── KI für den Bereich „Leistungen" ──
+# Stichpunkte rein, fertige Angebotskarten raus: Titel geglättet, Beschreibung
+# DE und EN, ein Symbol. Einzeln (Knopf an der Zeile) und als Liste (eine Zeile
+# pro Leistung) über dieselbe Funktion — die Liste schickt nur mehr auf einmal.
+AI_SERVICES_MAX = 20                # Leistungen pro Aufruf; der Bereich fasst 40
+AI_SERVICES_NOTES_MAX = 800
+AI_SERVICES_TONES = ('sachlich', 'locker', 'werblich')
+AI_SERVICES_LENGTHS = {
+    'kurz': '1 bis 2 Sätze, höchstens 220 Zeichen je Sprache',
+    'lang': '3 bis 4 Sätze, höchstens 500 Zeichen je Sprache',
+}
+_AI_ENTITY_DE = {
+    'person': 'einer Einzelperson (z. B. Freiberufler oder Selbstständiger)',
+    'organization': 'einer Firma oder Organisation',
+    'localbusiness': 'einem lokalen Betrieb',
+}
+_SERVICE_DESC_MAX = 600             # wie in der Speicherung (_clean_site)
+
+
+def _ai_services_schema() -> dict:
+    one = _json_obj({'title_de': _STR, 'title_en': _STR, 'desc_de': _STR,
+                     'desc_en': _STR, 'icon': _STR, 'price': _STR})
+    return _json_obj({'services': {'type': 'array', 'items': one}})
+
+
+def _cut_sentences(text: str, limit: int) -> str:
+    """Auf `limit` Zeichen kürzen, möglichst am Satzende statt mitten im Wort."""
+    text = (text or '').strip()
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    end = max(cut.rfind('. '), cut.rfind('! '), cut.rfind('? '))
+    if end >= limit // 2:
+        return cut[:end + 1]
+    return cut.rsplit(' ', 1)[0].rstrip(',;:–-') + '…'
+
+
+def _price_from_notes(price: str, notes: str) -> str:
+    """Einen von der KI genannten Preis nur übernehmen, wenn er in den
+    Stichpunkten steht — Preise erfindet sie nicht. Geprüft wird über die
+    Ziffern: jede Zahl im Preis muss so auch in den Stichpunkten vorkommen."""
+    price = _clean_str(price, 60)
+    nums = re.findall(r'\d+(?:[.,]\d+)?', price)
+    if not nums:
+        return ''
+    have = set(re.findall(r'\d+(?:[.,]\d+)?', notes or ''))
+    return price if all(n in have for n in nums) else ''
+
+
+def _clean_icon(icon: str) -> str:
+    """Nur ein Symbol (Emoji), kein Wort — ein „Web" im Symbolfeld sähe kaputt aus."""
+    icon = _clean_str(icon, 8)
+    if not icon or re.search(r'[A-Za-z0-9]', icon):
+        return ''
+    return icon
+
+
+def _ai_services(items: list[dict], *, tone: str, length: str, model: str
+                 ) -> tuple[list[dict] | None, str, str]:
+    """Leistungen aus Stichpunkten formulieren. Gleiche Anzahl und Reihenfolge
+    wie `items`; vorhandene Preise und Symbole bleiben, wie sie sind."""
+    site = load_site()
+    prof = site.get('profile', {})
+    design = site.get('design', {})
+    who = _AI_ENTITY_DE.get(design.get('entity_type'), _AI_ENTITY_DE['person'])
+    sys = (
+        "Du schreibst Angebotstexte für den Bereich „Leistungen“ einer Website. "
+        "Aus Titel und Stichpunkten je Leistung machst du eine professionelle, "
+        "veröffentlichungsreife Kurzbeschreibung. Regeln: Nur Aussagen, die sich "
+        "aus den Stichpunkten ergeben — keine erfundenen Zahlen, Preise, "
+        "Zertifikate, Jahreszahlen, Kundenzahlen oder Garantien. Kein Markdown, "
+        "keine Aufzählungszeichen, keine Anführungszeichen um den Text, keine "
+        "Platzhalter, keine Rückfragen. Feldbedeutung: 'title_de'/'title_en' = "
+        "knappe, geglättete Überschrift (2 bis 5 Wörter, Sinn des Titels "
+        "beibehalten, nicht werblich aufblasen); 'desc_de'/'desc_en' = "
+        "Beschreibung als Fließtext; 'icon' = genau ein passendes Emoji; "
+        "'price' = nur ein Preis, der wörtlich in den Stichpunkten steht, sonst "
+        "leer. Antworte mit genau so vielen Einträgen in 'services' wie "
+        "Leistungen vorgegeben sind, in derselben Reihenfolge."
+    )
+    extra = _ai_instructions()
+    if extra:
+        sys += ("\n\nZusätzliche Vorgaben für diese Website, die immer gelten "
+                "(sie ändern nichts an der Antwortform):\n" + extra)
+    sys += _ai_address_note(site)
+    ctx = f"Die Website gehört {who}"
+    if prof.get('name'):
+        ctx += f" namens „{_clean_str(prof.get('name'), 80)}“"
+    tagline = _clean_str(prof.get('tagline_de') or prof.get('tagline_en'), 200)
+    if tagline:
+        ctx += f"; Kurzbeschreibung: „{tagline}“"
+    lines = []
+    for i, it in enumerate(items, 1):
+        part = [f"{i}."]
+        if it['title']:
+            part.append(f"Titel: {it['title']}")
+        if it['notes']:
+            part.append(f"Stichpunkte: {it['notes']}")
+        if it['price']:
+            part.append(f"Preis (bereits festgelegt, nicht ändern): {it['price']}")
+        lines.append(' | '.join(part))
+    prompt = '\n\n'.join([
+        ctx + '.',
+        f"Tonfall: {_AI_TEXT_TONE_DE.get(tone, _AI_TEXT_TONE_DE['sachlich'])}.",
+        f"Länge der Beschreibung: {AI_SERVICES_LENGTHS.get(length, AI_SERVICES_LENGTHS['kurz'])}.",
+        "Deutsch und Englisch jeweils eigenständig und natürlich formuliert, "
+        "nicht Wort für Wort übersetzt. Steht nur ein Titel ohne Stichpunkte da, "
+        "beschreibe die Leistung allgemein und zurückhaltend.",
+        f"Leistungen ({len(items)}):\n" + '\n'.join(lines),
+    ])
+    data, code, detail = _ai_call(model=model, system=sys, prompt=prompt,
+                                  schema=_ai_services_schema(), log_ctx='KI-Leistungen')
+    if code:
+        return None, code, detail
+    got = data.get('services') if isinstance(data.get('services'), list) else []
+    out = []
+    for i, it in enumerate(items):
+        d = got[i] if i < len(got) and isinstance(got[i], dict) else {}
+        r = {
+            'title_de': _clean_str(d.get('title_de'), 120),
+            'title_en': _clean_str(d.get('title_en'), 120),
+            'desc_de':  _cut_sentences(_clean_str(d.get('desc_de'), 2000), _SERVICE_DESC_MAX),
+            'desc_en':  _cut_sentences(_clean_str(d.get('desc_en'), 2000), _SERVICE_DESC_MAX),
+            'icon':     it['icon'] or _clean_icon(d.get('icon')),
+            'price':    it['price'] or _price_from_notes(d.get('price'),
+                                                         it['title'] + ' ' + it['notes']),
+        }
+        if not (r['title_de'] or r['desc_de']):
+            return None, 'empty', ''
+        out.append(r)
+    return out, '', ''
+
+
+@admin_app.route('/api/ai/services', methods=['POST'])
+def api_ai_services():
+    err = _api_auth()
+    if err:
+        return err
+    if not ai_text_enabled():
+        return jsonify({'error': 'no_api_key'}), 400
+    raw = request.get_json(silent=True) or {}
+    items = []
+    for e in (raw.get('items') if isinstance(raw.get('items'), list) else [])[:AI_SERVICES_MAX]:
+        if not isinstance(e, dict):
+            continue
+        it = {'title': _clean_str(e.get('title'), 120),
+              'notes': _clean_str(e.get('notes'), AI_SERVICES_NOTES_MAX),
+              'price': _clean_str(e.get('price'), 60),
+              'icon':  _clean_str(e.get('icon'), 8)}
+        if len(it['title'] + it['notes']) >= 3:
+            items.append(it)
+    if not items:
+        return jsonify({'error': 'invalid'}), 400
+    tone = raw.get('tone') if raw.get('tone') in AI_SERVICES_TONES else 'sachlich'
+    length = raw.get('length') if raw.get('length') in AI_SERVICES_LENGTHS else 'kurz'
+    model = _ai_model_or(raw.get('model'), _ai_text_model())
+    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+        return jsonify({'error': 'rate_limited'}), 429
+    data, code, detail = _ai_services(items, tone=tone, length=length, model=model)
+    if code:
+        return jsonify({'error': _AI_ERRORS.get(code, 'ai_failed'),
+                        'detail': detail, 'model': model}), 502
+    log.info("KI-Leistungen formuliert (%s, %d Stück, %s)", model, len(data), tone)
+    return jsonify({'ok': True, 'services': data})
+
+
 @admin_app.route('/api/ai/seo', methods=['POST'])
 def api_ai_seo():
     """SEO-Beschreibung aus einem vorhandenen Text — für den Knopf an der Vorschau."""
