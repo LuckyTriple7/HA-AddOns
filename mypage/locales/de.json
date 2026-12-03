@@ -158,6 +158,8 @@
   "set_gemini_key": "API-Key",
   "set_gemini_billing": "Abrechnungs-Key (optional)",
   "set_litellm_key": "LiteLLM-Key",
+  "set_litellm_headroom": "LiteLLM: Headroom-Kompression umgehen",
+  "set_litellm_headroom_hint": "Schickt bei jeder Anfrage den Header x-headroom-bypass mit. Headroom kürzt in LiteLLM ältere Nachrichten eines Gesprächs — MyPage schickt jede Anfrage einzeln, ohne Verlauf, deshalb gibt es dort nichts zu kürzen. Standard aus. Unabhängig davon geht immer x-caveman-style: off mit, damit ein Plugin zum Kürzen von Antworten Artikel und JSON-Antworten nicht beschädigt. Fremde LiteLLM-Installationen ignorieren beide Header.",
   "set_litellm_url": "LiteLLM-URL",
   "set_litellm_hint": "Optional: eigener LiteLLM-Proxy für Texte (KI-Texte, SEO-Beschreibung, Alternativtexte, Reiseberichte, Übersetzung) und Bilder (Bild-Studio, KI-Logo, Titelbilder). Mit URL und virtuellem Key erscheinen die für den Key freigegebenen Modelle im Reiter KI: Chat-Modelle in der Textmodell-Auswahl, Bildmodelle (mode image_generation oder image_edit) in der Bildmodell-Auswahl. Nach dem Speichern die Seite neu laden.",
   "set_ai_models_hint": "Text- und Bildmodell (Gemini und LiteLLM) sowie das Seitenverhältnis wählst du im Reiter KI unter „Einstellungen“.",

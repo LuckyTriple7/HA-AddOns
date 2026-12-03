@@ -100,6 +100,9 @@ FIELDS: dict = {
     # zusammen schalten die LiteLLM-Modelle in den Modell-Auswahlen im Reiter KI frei.
     'litellm_url':        ('str',    '',    400),
     'litellm_api_key':    ('str',    '',    400),
+    # Headroom (Kompression älterer Nachrichten im LiteLLM-Proxy) kürzt bei
+    # MyPage nichts — jede Anfrage steht für sich. Umgehen deshalb nur auf Wunsch.
+    'litellm_bypass_headroom': ('bool', False, None),
 }
 
 # Verschlüsselt gespeichert und nie an den Browser zurückgegeben.

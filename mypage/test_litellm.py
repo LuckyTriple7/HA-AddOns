@@ -286,6 +286,18 @@ check(d.get('litellm_error') == 'unreachable' and 'litellm/neu-freigegeben' in d
       'Proxy weg: Fehler gemeldet, letzte Liste bleibt')
 lc.list_models(CFG, force=True)
 
+print('Steuer-Header')
+h = lc._headers(CFG)
+check(h.get('x-caveman-style') == 'off' and 'x-headroom-bypass' not in h,
+      'Standard: Caveman aus, Headroom aktiv (kein Bypass-Header)')
+check(lc._headers({**CFG, 'litellm_bypass_headroom': True}).get('x-headroom-bypass') == 'true',
+      'Schalter an: Bypass-Header geht mit')
+check(app.settings_store.FIELDS['litellm_bypass_headroom'][:2] == ('bool', False),
+      'Einstellung existiert, Standard aus')
+sent_h = [c['headers'] for c in CALLS if c['method'] == 'POST' and c.get('headers')]
+check(sent_h and all('x-headroom-bypass' not in hh and hh.get('x-caveman-style') == 'off' for hh in sent_h),
+      f'bisherige Aufrufe (Text und Bild) ohne Bypass-Header ({len(sent_h)})')
+
 print('Leistungen mit KI')
 app._ai_text_times.clear()
 ans = {'services': [

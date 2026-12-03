@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.13.2] - 2026-12-03
+- Geändert: Headroom im LiteLLM-Proxy wird nicht mehr fest umgangen. Neuer Schalter **„LiteLLM: Headroom-Kompression umgehen“** in den Einstellungen unter KI (wie in TUIWatch), **Standard aus** — MyPage schickt jede Anfrage ohne Verlauf, Headroom kürzt dort nichts. `x-caveman-style: off` geht weiterhin immer mit
+
 ## [0.13.1] - 2026-12-03
 - Schneller: **Responsive Bilder.** Eigene Bilder auf der öffentlichen Seite kommen mit `srcset` — Handys laden eine 480 oder 960 px breite Fassung statt 1600 px (Titelbilder, Galerien, Karten, Profilbild, Bilder im Markdown, Bibliothek, Reiseblog). Die Fassungen entstehen beim ersten Abruf und liegen im Bild-Zwischenspeicher; Ersetzen, Löschen und Aufräumen nehmen sie mit, ins Backup kommen sie nicht. Auch bestehende Bilder profitieren ohne Neu-Hochladen. Transparenz bleibt erhalten, KI-Bilder bleiben gekennzeichnet
 

@@ -17,9 +17,10 @@ in der Bildauswahl gar nicht erst auf.
 
 Mit jeder Anfrage gehen zwei Steuer-Header mit, die das Setup des Nutzers
 auswertet: `x-caveman-style: off` (ein LiteLLM-Plugin kürzt Antworten global —
-das zerschösse Artikel und JSON-Antworten) und `x-headroom-bypass: true`
-(Kompression älterer Nachrichten). Fremde LiteLLM-Installationen ignorieren
-unbekannte Header schlicht.
+das zerschösse Artikel und JSON-Antworten), immer. `x-headroom-bypass: true`
+(Kompression älterer Nachrichten) nur, wenn `litellm_bypass_headroom` an ist —
+Standard aus, denn MyPage schickt keine Gesprächsverläufe, Headroom hat dort
+nichts zu kürzen. Fremde LiteLLM-Installationen ignorieren unbekannte Header.
 """
 from __future__ import annotations
 
@@ -88,8 +89,10 @@ def strip_prefix(model: str) -> str:
 
 
 def _headers(cfg: dict) -> dict:
-    return {'Authorization': f'Bearer {api_key(cfg)}',
-            'x-caveman-style': 'off', 'x-headroom-bypass': 'true'}
+    h = {'Authorization': f'Bearer {api_key(cfg)}', 'x-caveman-style': 'off'}
+    if cfg.get('litellm_bypass_headroom'):
+        h['x-headroom-bypass'] = 'true'
+    return h
 
 
 # ── Modellliste ──────────────────────────────────────────────────────────────
@@ -457,8 +460,7 @@ def generate_image(cfg: dict, model: str, *, prompt: str, ratio: str,
     name = strip_prefix(model)
     caps = model_caps(cfg, model)
     size = RATIO_SIZES.get(ratio, '1024x1024')
-    auth = {'Authorization': f'Bearer {api_key(cfg)}',
-            'x-caveman-style': 'off', 'x-headroom-bypass': 'true'}
+    auth = _headers(cfg)
     base = base_url(cfg)
     try:
         if ref is None:

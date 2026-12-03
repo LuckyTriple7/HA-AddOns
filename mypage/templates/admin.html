@@ -2700,6 +2700,8 @@
             <button class="btn secondary small" style="margin-top:6px" onclick="clearSecret('litellm_api_key')">{{ t.set_secret_clear }}</button>
           </div>
         </div>
+        <label class="checkbox" style="margin-top:10px"><input type="checkbox" data-set="litellm_bypass_headroom"> {{ t.set_litellm_headroom }}</label>
+        <p class="hint">{{ t.set_litellm_headroom_hint }}</p>
       </div>
 
       <div class="panel" data-jump-panel>
