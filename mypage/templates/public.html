@@ -352,6 +352,10 @@
     }
     .contact-open:hover { filter: brightness(1.12); }
     .contact-open[hidden], .contact[hidden] { display: none; }
+    .contact-open.has-mail { margin-bottom: 0; }
+    .contact-mail { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 18px 0 48px; color: var(--muted); font-size: .95rem; }
+    .contact-mail svg { width: 17px; height: 17px; fill: currentColor; flex: 0 0 auto; }
+    .contact-mail a { color: var(--accent); font-weight: 500; }
     .contact-status { margin-top: 10px; font-size: 0.84rem; min-height: 1.2em; }
     .contact-status.ok { color: #2ea043; }
     .contact-status.err { color: #f85149; }
@@ -786,8 +790,8 @@
             GitHub
           </a>
           {% endif %}
-          {% if email_parts %}
-          <a href="#" id="email-link" data-u="{{ email_parts[0] }}" data-d="{{ email_parts[1] }}">
+          {% if email_hero %}
+          <a href="#" class="js-email" data-u="{{ email_parts[0] }}" data-d="{{ email_parts[1] }}">
             <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>
             E-Mail
           </a>
@@ -1356,9 +1360,11 @@
     {% endif %}
     {% endfor %}
 
-    {% if contact_enabled %}
+    {% if contact_enabled or email_contact %}
     <h2 class="section-title" id="kontakt">{{ t.contact_heading }}</h2>
-    {% if site.design.contact_collapsed %}<button type="button" class="contact-open" id="contact-open" aria-expanded="false" aria-controls="contact-form">✉ {{ t.contact_open_btn }}</button>{% endif %}
+    {% endif %}
+    {% if contact_enabled %}
+    {% if site.design.contact_collapsed %}<button type="button" class="contact-open{{ ' has-mail' if email_contact }}" id="contact-open" aria-expanded="false" aria-controls="contact-form">✉ {{ t.contact_open_btn }}</button>{% endif %}
     <form class="contact" id="contact-form"{% if site.design.contact_collapsed %} hidden{% endif %}>
       <div class="contact-row">
         <div>
@@ -1380,6 +1386,13 @@
       <button type="submit">{{ t.contact_send }}</button>
       <div class="contact-status" id="contact-status"></div>
     </form>
+    {% endif %}
+    {% if email_contact %}
+    <p class="contact-mail">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>
+      {% if contact_enabled %}<span>{{ t.contact_mail_or }}</span>{% endif %}
+      <a href="#" class="js-email" data-show data-u="{{ email_parts[0] }}" data-d="{{ email_parts[1] }}">{{ t.contact_mail_label }}</a>
+    </p>
     {% endif %}
   </main>
 
@@ -1488,11 +1501,11 @@
     });
 
     // E-Mail-Adresse erst im Browser zusammensetzen (Spam-Bot-Schutz)
-    const emailLink = document.getElementById('email-link');
-    if (emailLink) {
-      const addr = emailLink.dataset.u + '@' + emailLink.dataset.d;
-      emailLink.href = 'mailto:' + addr;
-    }
+    document.querySelectorAll('a.js-email').forEach(a => {
+      const addr = a.dataset.u + '@' + a.dataset.d;
+      a.href = 'mailto:' + addr;
+      if (a.hasAttribute('data-show')) a.textContent = addr;
+    });
 
     // Kontaktformular
     const form = document.getElementById('contact-form');

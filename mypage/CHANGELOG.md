@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.21.0] - 2026-12-03
+- Neu: **E-Mail-Knopf im Kopfbereich abschaltbar.** Design → Bereiche → „E-Mail-Knopf im Kopfbereich“ (Standard an)
+- Neu: **E-Mail-Adresse unter Kontakt.** Design → Bereiche → „E-Mail-Adresse unter Kontakt“ zeigt die Adresse aus dem Profil im Bereich Kontakt – unter dem Formular als „Oder direkt per E-Mail: …“. Funktioniert auch ohne Kontaktformular; dann erscheint der Bereich Kontakt nur mit der Adresse, samt Menüpunkt
+
 ## [0.20.0] - 2026-12-03
 - Neu: **Eigenes Modell für Übersetzungen.** Im Reiter KI → Einstellungen steht neben „Übersetzung“ jetzt „Modell für Übersetzungen“ – Gemini oder LiteLLM, leer = wie das Textmodell. So kann ein kleines, günstiges Modell übersetzen, während Texte weiter mit dem großen entstehen. Die Auswahl ist nur aktiv, wenn die KI übersetzt
 

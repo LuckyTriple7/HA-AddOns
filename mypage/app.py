@@ -638,6 +638,8 @@ DEFAULT_SITE = {
         'welcome_from': '',
         'contact_enabled': False,
         'contact_collapsed': False,
+        'email_hero': True,
+        'email_contact': False,
         'comments_enabled': False,
         'share_enabled': False,
         'dm_enabled': False,
@@ -7036,6 +7038,7 @@ def api_design():
     if 'booking_label' in raw:
         d['booking_label'] = _clean_str(raw['booking_label'], 40)
     for flag in ('show_counter', 'show_nav', 'contact_enabled', 'contact_collapsed', 'comments_enabled',
+                 'email_hero', 'email_contact',
                  'registration_enabled', 'newsletter_enabled', 'maintenance', 'indexnow',
                  'allow_indexing', 'easter_eggs', 'mini_games', 'reveal_stagger',
                  'banner_enabled', 'banner_dismissible', 'share_enabled', 'dm_enabled',
@@ -17829,6 +17832,10 @@ def public_index():
         albums = [a for a in albums if not a.get('locked')]
     latest_posts = sorted_posts(site, public_only=True)[:3]
     contact_enabled = bool(site['design'].get('contact_enabled')) and not static_export
+    # E-Mail-Adresse aus dem Profil: als Knopf im Kopfbereich und/oder als Zeile
+    # unter Kontakt. Die Zeile allein reicht, um den Kontakt-Bereich zu zeigen.
+    email_hero = bool(email_parts) and site['design'].get('email_hero', True) is not False
+    email_contact = bool(email_parts) and bool(site['design'].get('email_contact'))
     # Bibliothek: Anriss als Karussell — es scrollt seitwärts, die Startseite wird
     # also nicht länger. 12 statt 6 Karten, darüber verweist „Alle anzeigen".
     library_entries = _lib_view_entries(site, loc)[:12]
@@ -17971,7 +17978,7 @@ def public_index():
                 else:
                     label = t.get(label_key, label_key)
                 nav_items.append({'anchor': anchor, 'label': label})
-        if contact_enabled:
+        if contact_enabled or email_contact:
             nav_items.append({'anchor': 'kontakt', 'label': t.get('contact_heading', 'contact_heading')})
         # Eigene Seiten und Formulare als echte Links (mit Navi-Schalter) anhängen.
         # Die Bibliothek nur dann als eigenen Link, wenn sie hier NICHT schon als
@@ -17994,7 +18001,8 @@ def public_index():
                            font_family=font_family, font_faces=font_faces,
                            bio_html=render_md(loc(site['profile'], 'bio')),
                            meta_desc=_site_meta(site, loc),
-                           email_parts=email_parts,
+                           email_parts=email_parts, email_hero=email_hero,
+                           email_contact=email_contact,
                            sections=sections,
                            albums=albums,
                            album_protect=bool(site.get('album_protect')),

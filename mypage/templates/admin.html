@@ -2327,6 +2327,22 @@
             <p class="hint">{{ t.contact_mode_hint }}</p>
           </div>
           <div class="opt">
+            <label>{{ t.field_email_hero }}</label>
+            <select id="d-email_hero">
+              <option value="0">{{ t.no }}</option>
+              <option value="1">{{ t.yes }}</option>
+            </select>
+            <p class="hint">{{ t.email_hero_hint }}</p>
+          </div>
+          <div class="opt">
+            <label>{{ t.field_email_contact }}</label>
+            <select id="d-email_contact">
+              <option value="0">{{ t.no }}</option>
+              <option value="1">{{ t.yes }}</option>
+            </select>
+            <p class="hint">{{ t.email_contact_hint }}</p>
+          </div>
+          <div class="opt">
             <label>{{ t.field_comments_enabled }}</label>
             <select id="d-comments_enabled">
               <option value="0">{{ t.no }}</option>
@@ -9001,6 +9017,8 @@
       el('d-show_nav').value = (d.show_nav === false) ? '0' : '1';
       el('d-contact_enabled').value = d.contact_enabled ? '1' : '0';
       el('d-contact_collapsed').value = d.contact_collapsed ? '1' : '0';
+      el('d-email_hero').value = (d.email_hero === false) ? '0' : '1';
+      el('d-email_contact').value = d.email_contact ? '1' : '0';
       updateContactNotify();
       el('d-comments_enabled').value = d.comments_enabled ? '1' : '0';
       el('d-share_enabled').value = d.share_enabled ? '1' : '0';
@@ -9208,6 +9226,8 @@
         show_nav:        el('d-show_nav').value === '1',
         contact_enabled: el('d-contact_enabled').value === '1',
         contact_collapsed: el('d-contact_collapsed').value === '1',
+        email_hero:      el('d-email_hero').value === '1',
+        email_contact:   el('d-email_contact').value === '1',
         comments_enabled: el('d-comments_enabled').value === '1',
         share_enabled:    el('d-share_enabled').value === '1',
         dm_enabled:       el('d-dm_enabled').value === '1',
