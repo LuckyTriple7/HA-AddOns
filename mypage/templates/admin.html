@@ -2646,24 +2646,9 @@
             <button class="btn secondary small" style="margin-top:6px" onclick="clearSecret('gemini_billing_key')">{{ t.set_secret_clear }}</button>
           </div>
         </div>
-        <div class="row">
-          <div>
-            <label>{{ t.set_gemini_model }}</label>
-            <select data-set="gemini_image_model">
-              <option value="gemini-nano-banana-2.1">gemini-nano-banana-2.1</option>
-              <option value="gemini-3.1-flash-lite-image">gemini-3.1-flash-lite-image</option>
-              <option value="gemini-3-pro-image">gemini-3-pro-image</option>
-              <option value="gemini-2.5-flash-image">gemini-2.5-flash-image</option>
-            </select>
-          </div>
-          <div>
-            <label>{{ t.set_gemini_ratio }}</label>
-            <select data-set="gemini_image_ratio">
-              <option>16:9</option><option>3:2</option><option>4:3</option><option>1:1</option>
-              <option>3:4</option><option>2:3</option><option>9:16</option><option>21:9</option>
-            </select>
-          </div>
-        </div>
+        <p class="hint" style="margin-top:14px">{{ t.set_ai_models_hint }}
+          <button class="btn secondary small" id="set-ai-models-btn" style="display:none;margin-left:6px" onclick="document.querySelector('.tab-btn[data-tab=ai]').click()">{{ t.set_ai_models_btn }} →</button>
+        </p>
         <p class="hint" style="margin-top:14px">{{ t.set_litellm_hint }}</p>
         <div class="row">
           <div><label>{{ t.set_litellm_url }}</label><input data-set="litellm_url" autocomplete="off" placeholder="http://litellm:4000"></div>
@@ -10617,7 +10602,10 @@
       const r = await api('api/ai/status');
       if (!r.ok) return;
       AI_STATUS = await r.json();
-      if (AI_STATUS.text || AI_STATUS.image || AI_STATUS.logo) el('tab-btn-ai').style.display = '';
+      if (AI_STATUS.text || AI_STATUS.image || AI_STATUS.logo) {
+        el('tab-btn-ai').style.display = '';
+        el('set-ai-models-btn').style.display = '';
+      }
       // Ohne Gemini-Schlüssel bleibt vom Reiter nur der Logo-Designer übrig — der
       // rechnet ja selbst. Leere Modell-Listen und ein Verbrauch von null wären
       // dort nur Ballast, also aus.
@@ -10634,8 +10622,8 @@
       });
       // Der KI-Teil des Logo-Panels hängt am Bildmodell, der Rest nicht
       if (!AI_STATUS.image) el('logo-ai-box').style.display = 'none';
-      // Nur LiteLLM eingerichtet: Bilder gehen weiter nur über Gemini, die
-      // Bild-Einstellungen hätten dann nichts zu steuern
+      // Kein Bildmodell erreichbar (weder Gemini noch ein LiteLLM-Bildmodell):
+      // die Bild-Einstellungen hätten dann nichts zu steuern
       ['ai-image-model-box', 'ai-ratio-box'].forEach(id => {
         el(id).style.visibility = AI_STATUS.image ? '' : 'hidden';
       });

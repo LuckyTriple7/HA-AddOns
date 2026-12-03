@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.12.2] - 2026-12-03
+- Verständlicher: Im KI-Bereich der Einstellungen stand noch ein fest verdrahtetes Gemini-Bildmodell samt Seitenverhältnis — das sah aus wie die einzige Modellwahl, ohne Textmodell und ohne LiteLLM-Modelle. Die Zeile ist weg; stattdessen ein Hinweis mit Knopf **„Modelle wählen →“**, der in den Reiter KI springt. Dort unter „Einstellungen“ stehen Text- und Bildmodell (Gemini und LiteLLM) und das Seitenverhältnis. Ein früher gespeicherter Wert gilt weiter als Startwert
+
 ## [0.12.1] - 2026-12-02
 - Neu: Bilder auch über LiteLLM (Bild-Studio, KI-Logo, Titelbilder der Bibliothek). Die Bildmodell-Auswahl zeigt die Bildmodelle des LiteLLM-Keys (`mode` `image_generation` oder `image_edit`) als „LiteLLM · …“; Chat-Modelle wie Haiku tauchen dort nicht auf. Neuerzeugung über `/v1/images/generations` (Gemini-Modelle mit `aspect_ratio`, andere mit `size`), Vorlagenbild über `/v1/images/edits`. Geht auch ganz ohne Gemini-Key
 - Ein gespeichertes Bildmodell, das der Key nicht (mehr) als Bildmodell freigibt, wird automatisch durch ein vorhandenes ersetzt; ein trotzdem gewähltes Chat-Modell meldet „Modell nicht verfügbar“ statt eines allgemeinen Fehlers

@@ -93,8 +93,11 @@ FIELDS: dict = {
                             'gemini-3-pro-image', 'gemini-2.5-flash-image')),
     'gemini_image_ratio': ('choice', '16:9',
                            ('16:9', '3:2', '4:3', '1:1', '3:4', '2:3', '9:16', '21:9')),
-    # KI über einen eigenen LiteLLM-Proxy (nur Textfunktionen). URL + Key
-    # zusammen schalten die LiteLLM-Modelle in der Textmodell-Auswahl frei.
+    # Gemini-Bildmodell und -Seitenverhältnis stehen nicht mehr auf der
+    # Einstellungsseite (die Wahl liegt im Reiter KI); ein früher gespeicherter
+    # Wert bleibt als Standard, solange dort nichts gewählt ist.
+    # KI über einen eigenen LiteLLM-Proxy (Texte und Bilder). URL + Key
+    # zusammen schalten die LiteLLM-Modelle in den Modell-Auswahlen im Reiter KI frei.
     'litellm_url':        ('str',    '',    400),
     'litellm_api_key':    ('str',    '',    400),
 }
