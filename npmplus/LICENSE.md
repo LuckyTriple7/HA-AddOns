@@ -24,12 +24,15 @@ Zusätzlich enthält das Image weitere Bestandteile mit eigenen Lizenzen, unter 
 
 Der Entrypoint wird durch `run.sh` ersetzt. Das Skript liest `/data/options.json`, übersetzt die Add-on-Optionen in die Umgebungsvariablen, die NPMplus erwartet, richtet Logs und den CrowdSec-Bouncer ein und übergibt anschließend an das Original-Init des Images. Die Anwendung selbst wird nicht verändert, es kommt kein RUN-Layer hinzu.
 
+Einzige Ausnahme: Die Lua-Dateien des CrowdSec-Bouncers ([crowdsecurity/lua-cs-bouncer](https://github.com/crowdsecurity/lua-cs-bouncer), **MIT-Lizenz**) werden durch einen neueren, unveränderten Stand aus dessen Repository ersetzt, solange das NPMplus-Release noch v1.0.14 mitbringt. Welcher Stand, steht in der `ADD`-Zeile im [Dockerfile](Dockerfile).
+
 ### Quelltext
 
 Der vollständige Quelltext der geänderten Fassung besteht aus:
 
-1. diesem Verzeichnis (die eigenen Dateien), und
-2. dem Quelltext von NPMplus in der oben genannten Fassung.
+1. diesem Verzeichnis (die eigenen Dateien),
+2. dem Quelltext von NPMplus in der oben genannten Fassung, und
+3. dem Quelltext von lua-cs-bouncer in dem im Dockerfile genannten Commit.
 
 Beides ist öffentlich zugänglich. Wer eine Kopie auf anderem Weg benötigt, kann sie über die Issues dieses Repositories anfordern.
 

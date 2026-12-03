@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.1.47] - 2026-12-03
+
+### Behoben
+- **CrowdSec-Bot-Erkennung: Captcha kam in einer Endlosschleife wieder** (#568).
+  Das NPMplus-Release `2026-11-18-r1` bringt noch den CrowdSec-Lua-Bouncer
+  v1.0.14 mit. Der kennt den Challenge-Modus der Bot-Erkennung nicht (eine
+  Challenge landete bei der Ersatz-Maßnahme) und merkt sich ein gelöstes
+  AppSec-Captcha nicht — AppSec fragte bei jeder Anfrage neu.
+- Das Image legt deshalb lua-cs-bouncer auf Stand `92a8617` (v1.0.19 plus ein
+  HTTP/2-Fix) über das Release, also genau den Stand, den NPMplus im
+  Entwicklungszweig schon pinnt. Schnittstelle und `crowdsec.conf` bleiben
+  gleich, an den Optionen ändert sich nichts. Fällt weg, sobald ein
+  NPMplus-Release selbst einen neueren Bouncer mitbringt; der Build bricht
+  dann ab, damit nichts still herabgestuft wird.
+
+### Dokumentation
+- Neuer Abschnitt „Bot-Erkennung mit Challenge" in der CrowdSec-Anleitung:
+  Collection `crowdsecurity/appsec-bot-challenge`, `appsec_configs` als Liste,
+  Ausnahmen für Clients ohne Browser, keine zweite Content-Security-Policy.
+
 ## [0.1.46] - 2026-11-23
 
 ### Behoben

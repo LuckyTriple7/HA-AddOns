@@ -340,6 +340,46 @@ docker exec $CS cscli -c $CFG decisions add --ip <deine-ip> --duration 5m --type
 
 Das Aussehen der Seite lässt sich über `/data/crowdsec/captcha.html` anpassen; die unveränderte Vorlage liegt daneben als `captcha.html.example`.
 
+### 8. Bot-Erkennung mit Challenge (optional)
+
+Ab CrowdSec 1.8 kann AppSec verdächtige Browser eine unsichtbare Prüfung durchlaufen lassen (Browser-Merkmale und eine kleine Rechenaufgabe), statt sie gleich zu sperren. Bei hohem Verdacht kommt zusätzlich das Captcha aus Abschnitt 7.
+
+Das NPMplus-Release `2026-11-18-r1` bringt dafür einen zu alten CrowdSec-Lua-Bouncer (v1.0.14) mit: Challenges kannte er nicht, und ein gelöstes AppSec-Captcha merkte er sich nicht — das Captcha kam bei jedem Aufruf wieder. **Seit 0.1.47** legt das Add-on deshalb einen neueren Bouncer über das Image (derselbe Stand, den NPMplus im Entwicklungszweig schon nutzt). An den Optionen ändert sich nichts.
+
+In CrowdSec (mindestens 1.8.1) die Collection installieren:
+
+```sh
+docker exec $CS cscli -c $CFG collections install crowdsecurity/appsec-bot-challenge
+```
+
+Dann in der AppSec-Acquisition aus Schritt 3 das einzelne `appsec_config` durch die Liste `appsec_configs` ersetzen — sonst werden die Bot-Regeln nie geladen:
+
+```yaml
+---
+listen_addr: 0.0.0.0:7422
+appsec_configs:
+  - crowdsecurity/appsec-default
+  - crowdsecurity/appsec-bot-*
+name: appsec
+source: appsec
+labels:
+  type: appsec
+```
+
+CrowdSec danach neu starten; NPMplus startet sich bei aktivem `crowdsec_retry_restart` von selbst mit.
+
+Prüfen, ob der neue Bouncer im Container steckt:
+
+```sh
+docker exec <npmplus-container> ls /usr/local/share/lua/5.1/plugins/crowdsec/challenge.lua
+```
+
+Worauf achten:
+
+- **Nur Browser bestehen die Prüfung.** Sie braucht JavaScript und Cookies. Home-Assistant-App, Nextcloud-Clients, CalDAV/CardDAV, Uptime-Monitore und andere Programme ohne Browser müssen in CrowdSec ausgenommen oder auf die Allowlist gesetzt werden.
+- **Keine eigene `Content-Security-Policy`** auf Hosts mit Bot-Erkennung setzen (z. B. über „Custom Nginx Configuration“). Die Prüfseite bringt ihre eigene mit; eine zweite blockiert deren Skript, und die Prüfung beginnt immer wieder von vorn.
+- Die CrowdSec-Engine braucht für die Prüfseite eine WebAssembly-Laufzeit: `aarch64` oder `amd64` mit SSE4.1. Fehlt sie, startet CrowdSec mit `wasm compiler mode unavailable` nicht.
+
 ### Selbsttest
 
 Das Add-on bringt ein Skript mit, das die wichtigsten Prüfungen in einem Durchgang erledigt — Oberfläche, Logs, Bouncer-Konfiguration, LAPI, AppSec, Schlüssellänge, Zertifikatslaufzeiten. Im Terminal-Add-on mit Docker-Zugriff:

@@ -335,6 +335,46 @@ docker exec $CS cscli -c $CFG decisions add --ip <your-ip> --duration 5m --type 
 
 The page itself can be customised in `/data/crowdsec/captcha.html`; the untouched template sits next to it as `captcha.html.example`.
 
+### 8. Bot detection with challenge (optional)
+
+From CrowdSec 1.8 on, AppSec can put suspicious browsers through an invisible check (browser fingerprint plus a small proof-of-work) instead of blocking them outright. On high suspicion the captcha from section 7 is shown on top.
+
+The NPMplus release `2026-11-18-r1` ships a CrowdSec Lua bouncer that is too old for this (v1.0.14): it did not know challenges, and it did not remember a solved AppSec captcha — the captcha came back on every request. **Since 0.1.47** the add-on therefore places a newer bouncer over the image (the same revision NPMplus already uses on its development branch). No option changes.
+
+Install the collection in CrowdSec (1.8.1 or later):
+
+```sh
+docker exec $CS cscli -c $CFG collections install crowdsecurity/appsec-bot-challenge
+```
+
+Then replace the single `appsec_config` in the AppSec acquisition from step 3 with the list `appsec_configs` — otherwise the bot rules are never loaded:
+
+```yaml
+---
+listen_addr: 0.0.0.0:7422
+appsec_configs:
+  - crowdsecurity/appsec-default
+  - crowdsecurity/appsec-bot-*
+name: appsec
+source: appsec
+labels:
+  type: appsec
+```
+
+Restart CrowdSec afterwards; with `crowdsec_retry_restart` enabled NPMplus restarts along with it.
+
+Check that the new bouncer is in the container:
+
+```sh
+docker exec <npmplus-container> ls /usr/local/share/lua/5.1/plugins/crowdsec/challenge.lua
+```
+
+Things to keep in mind:
+
+- **Only browsers pass the check.** It needs JavaScript and cookies. The Home Assistant app, Nextcloud clients, CalDAV/CardDAV, uptime monitors and other non-browser clients must be excluded or allowlisted in CrowdSec.
+- **Do not set your own `Content-Security-Policy`** on hosts with bot detection (e.g. via "Custom Nginx Configuration"). The challenge page brings its own; a second one blocks its script and the check starts over and over.
+- The CrowdSec engine needs a WebAssembly runtime for the challenge page: `aarch64`, or `amd64` with SSE4.1. Without it CrowdSec fails to start with `wasm compiler mode unavailable`.
+
 ### Self-test
 
 The add-on ships a script that runs the important checks in one go — web interface, logs, bouncer configuration, LAPI, AppSec, key length, certificate lifetimes. In a terminal add-on with Docker access:
