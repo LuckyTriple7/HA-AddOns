@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.13.1] - 2026-12-03
+- Schneller: **Responsive Bilder.** Eigene Bilder auf der öffentlichen Seite kommen mit `srcset` — Handys laden eine 480 oder 960 px breite Fassung statt 1600 px (Titelbilder, Galerien, Karten, Profilbild, Bilder im Markdown, Bibliothek, Reiseblog). Die Fassungen entstehen beim ersten Abruf und liegen im Bild-Zwischenspeicher; Ersetzen, Löschen und Aufräumen nehmen sie mit, ins Backup kommen sie nicht. Auch bestehende Bilder profitieren ohne Neu-Hochladen. Transparenz bleibt erhalten, KI-Bilder bleiben gekennzeichnet
+
 ## [0.13.0] - 2026-12-03
 - Neu: KI für den Bereich **Leistungen**. ✦ an einer Leistung macht aus Titel und Stichpunkten einen geglätteten Titel, eine professionelle Beschreibung auf Deutsch und Englisch und ein passendes Symbol; ↶ nimmt es zurück. **„✦ Leistungen aus Stichpunkten erstellen“** legt aus einer Zeile pro Leistung (höchstens 20) alle Karten auf einmal an, angehängt oder als Ersatz. Tonfall (Standard sachlich) und Länge wählbar
 - Preise erfindet die KI nicht: übernommen wird nur ein Preis, dessen Zahlen in den Stichpunkten stehen; eingetragene Preise und Symbole bleiben. Anrede und Dauervorgaben aus dem Reiter KI gelten, Gemini und LiteLLM gehen beide

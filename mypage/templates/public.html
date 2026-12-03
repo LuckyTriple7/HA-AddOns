@@ -722,7 +722,7 @@
       {#- Das größte Bild oberhalb der Falz und damit fast immer der Wert, an dem
           der Browser die Ladezeit misst: feste Maße gegen den Sprung beim Laden,
           fetchpriority, damit es vor allem anderen geholt wird. Nie `lazy`. -#}
-      {% if site.profile.avatar %}<img class="avatar {{ avatar_class(site.design, site.profile.avatar) }}" src="{{ site.profile.avatar }}"
+      {% if site.profile.avatar %}<img class="avatar {{ avatar_class(site.design, site.profile.avatar) }}" src="{{ site.profile.avatar }}"{{ img_srcset(site.profile.avatar, '280px') }}
            alt="{{ alt_for(site.profile.avatar, '', site.profile.name) }}"
            width="128" height="128" fetchpriority="high" decoding="async">
       {%- if 'auto' in avatar_class(site.design, site.profile.avatar) %}
@@ -918,7 +918,7 @@
       <div class="lib-rail" id="lib-rail">
         {% for le in library_entries %}
         <a class="lib-card" href="/bibliothek/{{ le.slug }}" data-tags="{{ le.tags|map('lower')|join('|') }}">
-          {% if le.image %}<img class="lib-thumb" src="{{ le.image }}" alt="{{ alt_for(le.image) }}" loading="lazy">{% endif %}
+          {% if le.image %}<img class="lib-thumb" src="{{ le.image }}"{{ img_srcset(le.image, SIZES_CARD) }} alt="{{ alt_for(le.image) }}" loading="lazy">{% endif %}
           <div class="lib-body">
             {% if le.cat_name %}<div class="lib-cat">{% if le.cat_icon %}{{ le.cat_icon }} {% endif %}{{ le.cat_name }}</div>{% endif %}
             <div class="lib-name">{{ le.title }}</div>
@@ -948,7 +948,7 @@
     <div class="trav-grid">
       {% for tr in travel_trips %}
       <a class="lib-card" href="/reiseblog/{{ tr.slug }}">
-        {% if tr.image %}<img class="lib-thumb" src="{{ tr.image }}" alt="{{ alt_for(tr.image) }}" loading="lazy">{% endif %}
+        {% if tr.image %}<img class="lib-thumb" src="{{ tr.image }}"{{ img_srcset(tr.image, SIZES_CARD) }} alt="{{ alt_for(tr.image) }}" loading="lazy">{% endif %}
         <div class="lib-body">
           {% if tr.destination %}<div class="lib-cat">📍 {{ tr.destination }}</div>{% endif %}
           <div class="lib-name">{{ tr.name }}</div>
@@ -1020,8 +1020,8 @@
       {% for p in projects %}
       <article class="row-item">
         {% if p.image %}
-          {% if p.has_detail %}<a href="/p/{{ p.id }}"><img class="row-img" src="{{ p.image }}" alt="{{ alt_for(p.image, '', p.title) }}" loading="lazy"></a>
-          {% else %}<img class="row-img" src="{{ p.image }}" alt="{{ alt_for(p.image, '', p.title) }}" loading="lazy">{% endif %}
+          {% if p.has_detail %}<a href="/p/{{ p.id }}"><img class="row-img" src="{{ p.image }}"{{ img_srcset(p.image, SIZES_CARD) }} alt="{{ alt_for(p.image, '', p.title) }}" loading="lazy"></a>
+          {% else %}<img class="row-img" src="{{ p.image }}"{{ img_srcset(p.image, SIZES_CARD) }} alt="{{ alt_for(p.image, '', p.title) }}" loading="lazy">{% endif %}
         {% endif %}
         <div class="card-body" style="padding:0">
           <div class="card-title">
@@ -1046,8 +1046,8 @@
       {% for p in projects %}
       <article class="card">
         {% if p.image %}
-          {% if p.has_detail %}<a href="/p/{{ p.id }}"><img class="card-img" src="{{ p.image }}" alt="{{ alt_for(p.image, '', p.title) }}" loading="lazy"></a>
-          {% else %}<img class="card-img" src="{{ p.image }}" alt="{{ alt_for(p.image, '', p.title) }}" loading="lazy">{% endif %}
+          {% if p.has_detail %}<a href="/p/{{ p.id }}"><img class="card-img" src="{{ p.image }}"{{ img_srcset(p.image, SIZES_CARD) }} alt="{{ alt_for(p.image, '', p.title) }}" loading="lazy"></a>
+          {% else %}<img class="card-img" src="{{ p.image }}"{{ img_srcset(p.image, SIZES_CARD) }} alt="{{ alt_for(p.image, '', p.title) }}" loading="lazy">{% endif %}
         {% endif %}
         <div class="card-body">
           <div class="card-title">
@@ -1124,7 +1124,7 @@
         {% else %}
         <article class="album-card" onclick="openAlbum({{ loop.index0 }})">
           <div class="album-cover">
-            <img src="{{ a.images[0] }}" alt="{{ alt_for(a.images[0], '', loc(a, 'title')) }}" loading="lazy">
+            <img src="{{ a.images[0] }}"{{ img_srcset(a.images[0], SIZES_CARD) }} alt="{{ alt_for(a.images[0], '', loc(a, 'title')) }}" loading="lazy">
             <span class="album-count">{{ a.images|length }} 📷</span>
           </div>
           <div class="album-body">
@@ -1212,7 +1212,7 @@
     <div class="team-grid">
       {% for m in sections.team %}
       <div class="team-card">
-        {% if m.photo %}<img class="team-photo" src="{{ m.photo }}" alt="{{ m.name }}" loading="lazy">{% else %}<div class="team-photo team-ph"></div>{% endif %}
+        {% if m.photo %}<img class="team-photo" src="{{ m.photo }}"{{ img_srcset(m.photo, SIZES_THUMB) }} alt="{{ m.name }}" loading="lazy">{% else %}<div class="team-photo team-ph"></div>{% endif %}
         <div class="team-name">{{ m.name }}</div>
         {% if loc(m, 'role') %}<div class="team-role">{{ loc(m, 'role') }}</div>{% endif %}
         {% if loc(m, 'bio') %}<p class="team-bio">{{ loc(m, 'bio') }}</p>{% endif %}

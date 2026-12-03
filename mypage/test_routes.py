@@ -246,6 +246,50 @@ def main():
         html = pub.get('/').get_data(as_text=True)
         check('class="avatar free"' in html, 'Startseite: breites Profilbild mit Klasse free')
 
+        # Responsive Bilder: kleinere Fassungen über ?w=, gerechnet beim Abruf
+        # und im Bild-Zwischenspeicher abgelegt (nie als eigene Uploads).
+        Image.new('RGBA', (1600, 900), (10, 20, 30, 128)).save(app.UPLOADS_DIR / 'gross.png')
+        Image.new('RGB', (400, 300)).save(app.UPLOADS_DIR / 'klein.png')
+        with app.public_app.test_request_context('/'):
+            ss = str(app.img_srcset('/uploads/gross.png', '100vw'))
+            check('/uploads/gross.png?w=480 480w' in ss and '?w=960 960w' in ss
+                  and '/uploads/gross.png 1600w' in ss and 'sizes="100vw"' in ss,
+                  f'srcset mit 480/960/Original ({ss})')
+            check(str(app.img_srcset('/uploads/klein.png')) == '', 'kleines Bild ohne srcset')
+            check(str(app.img_srcset('https://example.com/x.png')) == '', 'fremdes Bild ohne srcset')
+            md = app.render_md('![x](/uploads/gross.png)')
+            check('srcset="/uploads/gross.png?w=480 480w' in md, 'srcset im Markdown')
+        with app.public_app.test_request_context('/', headers={'X-MyPage-Export': '1'}):
+            check(str(app.img_srcset('/uploads/gross.png')) == '', 'statischer Export ohne srcset')
+        check('srcset="/uploads/breit.png?w=480 480w, /uploads/breit.png 600w"' in html,
+              'Startseite: Profilbild mit srcset')
+        r = pub.get('/uploads/gross.png?w=480')
+        check(r.status_code == 200 and r.mimetype == 'image/webp', f'Fassung 480 ausgeliefert ({r.status_code})')
+        import io as _io
+        with Image.open(_io.BytesIO(r.data)) as im:
+            check(im.size == (480, 270) and im.mode == 'RGBA',
+                  f'480 px breit, Seitenverhältnis und Transparenz erhalten ({im.size}, {im.mode})')
+        r.close()
+        cache = [f.name for f in app.WM_CACHE_DIR.glob('gross-w480*.webp')]
+        check(len(cache) == 1, f'Fassung im Zwischenspeicher ({cache})')
+        orph, _b = app._unused_wm_cache()
+        check(not any(f.name in cache for f in orph), 'Fassung gilt nicht als verwaist')
+        r = pub.get('/uploads/gross.png?w=123')
+        check(r.status_code == 200 and r.mimetype == 'image/png', 'freie Breite → Original')
+        r.close()
+        r = pub.get('/uploads/klein.png?w=480')
+        check(r.status_code == 200 and r.mimetype == 'image/png', 'kein Hochrechnen kleiner Bilder')
+        r.close()
+        Image.new('RGB', (1200, 800), (200, 200, 200)).save(app.UPLOADS_DIR / 'bild-ai.png')
+        r = pub.get('/uploads/bild-ai.png?w=480')
+        with Image.open(_io.BytesIO(r.data)) as im:
+            check(r.mimetype == 'image/webp' and im.size == (480, 320)
+                  and im.convert('RGB').getpixel((470, 312)) != (200, 200, 200),
+                  'KI-Bild: verkleinert und weiter gekennzeichnet')
+        r.close()
+        check(app._wm_cache_forget('gross.png') >= 1 and not list(app.WM_CACHE_DIR.glob('gross-w480*')),
+              'Ersetzen/Löschen räumt die Fassungen mit weg')
+
     # Ohne Anmeldung darf keine Admin-API Daten herausgeben.
     anon = app.admin_app.test_client()
     for url in ('/api/site', '/api/health', '/api/stats/notfound', '/api/uploads/list'):

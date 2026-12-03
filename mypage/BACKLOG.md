@@ -69,52 +69,12 @@ mehr an — hier stehen nur noch die Stolperstellen für spätere Arbeit am Modu
 
 ---
 
-## KI-Monatsbudget als harter Stopp
+## Verworfen
 
-**Stand:** zurückgestellt am 2026-08-09 bei der Umsetzung der Verbrauchsanzeige (v0.9.8).
-
-**Warum überhaupt:** Die Stundenlimits (20 Bilder, 60 Texte) begrenzen Ausreißer,
-nicht die Summe — 20 Bilder pro Stunde sind 480 am Tag. Ein Monatsbudget schützt
-die Geldbörse an der Stelle, an der es weh tut.
-
-**Was zu bauen wäre:**
-
-- Betrag je Monat, einstellbar im Tab *KI* neben der Preistabelle (in `ai_usage.json`
-  unter einem eigenen Schlüssel, nicht in `site.json` — er gehört zu den Kosten).
-- Prüfung in `api_ai_studio_image`, `api_ai_text` und im Gemini-Zweig von
-  `api_translate`, jeweils **vor** `_ai_rate_take`: laufende Monatssumme über
-  `_ai_usage_cost` gegen das Budget. Darüber → `{'error': 'budget'}`, HTTP 429.
-- Frontend: eigener Fehlertext in `aiErrMsg`, dazu eine Warnzeile im Verbrauchs-Panel
-  ab ~80 % (Locale-Keys `ai_err_budget`, `ai_budget_*`).
-
-**Voraussetzung, die schon steht:** Verbrauch und Preise liegen seit v0.9.8 in
-`ai_usage.json`, `_ai_usage_cost()` rechnet bereits eine Zeile ab.
-
-**Haken, der beim Bauen zu bedenken ist:** Ohne gepflegte Preise ist die
-Monatssumme 0 — ein Budget würde dann nie greifen und eine Sicherheit vortäuschen.
-Also entweder auf Token-/Bild-Zahlen ausweichen oder deutlich sagen, dass das
-Budget ohne Preise wirkungslos ist.
-
----
-
-## HA-Sensoren für den KI-Verbrauch
-
-**Stand:** zurückgestellt am 2026-08-09, gleicher Anlass.
-
-**Warum überhaupt:** Damit „benachrichtige mich bei 80 % des Budgets" eine ganz
-normale HA-Automation wird, statt im Add-on nachgebaut zu werden.
-
-**Was zu bauen wäre:** drei Sensoren in `push_ha_sensors()`, gleiche Form wie die
-bestehenden:
-
-- `sensor.mypage_ai_cost_month` — Monatskosten, Einheit `€`, `mdi:currency-eur`
-- `sensor.mypage_ai_calls_month` — Aufrufe des Monats, `mdi:robot`
-- `sensor.mypage_ai_tokens_month` — Tokens des Monats (rein + raus), `mdi:counter`
-
-**Haken:** `push_ha_sensors()` läuft periodisch und liest dann bei jedem Durchlauf
-`ai_usage.json` — die Summe je Monat vorher bilden, nicht je Sensor neu einlesen.
-Sensoren nur melden, wenn überhaupt ein `gemini_api_key` gesetzt ist; sonst stehen
-in jeder HA-Instanz ohne KI drei Sensoren mit 0 herum.
+- **KI-Monatsbudget als harter Stopp** und **HA-Sensoren für den KI-Verbrauch**
+  (beide zurückgestellt am 2026-08-09) — gestrichen am 2026-12-03. Budgets und
+  Limits regelt der LiteLLM-Proxy je virtuellem Key; im Add-on nachgebaut wären
+  sie doppelt. Nicht wieder vorschlagen.
 
 ---
 
@@ -386,23 +346,21 @@ Sitemap, IndexNow, Kommentare mit Moderation, Newsletter mit Double-Opt-in,
 Formular-Baukasten, Design-Vorlagen, statischer Export, Backup samt
 Rückholen früherer Stände.
 
-### 1. Responsive Bilder (`srcset`) — größter Web-Vitals-Hebel
+### ~~1. Responsive Bilder (`srcset`)~~ — erledigt mit v0.13.1
 
-`_store_upload_image()` legt genau **eine** Fassung ab: höchstens 1600 px, WebP.
-WordPress erzeugt mehrere Größen und liefert sie über `srcset` aus. Ein Handy
-lädt hier also 1600 px für einen 400 px breiten Platz — auf jeder Seite, für
-jedes Bild.
+Anders gebaut als ursprünglich geplant: keine zusätzlichen Dateien beim
+Hochladen, sondern Fassungen beim Abruf. `?w=480` und `?w=960` an `/uploads/`,
+`/img/` und `/album-img/` rechnen das Bild einmal herunter und legen es in
+`wm_cache/` als `<stamm>-w<breite><schlüssel>.webp` ab. Damit greifen
+`_wm_cache_forget()` (Ersetzen, Löschen) und `_unused_wm_cache()` (Aufräumen)
+ohne Änderung, nichts landet in `site.json` oder im Backup, und alte Uploads
+bekommen die Fassungen ebenso. `img_srcset()` in den Vorlagen und
+`_add_srcset()` in `render_md()` schreiben `srcset` + `sizes`, nur für echte
+Verkleinerungen. Im statischen Export und in Feeds bleibt `srcset` weg.
 
-**Was zu bauen wäre:** beim Ablegen zusätzlich 480 px und 960 px erzeugen,
-Namensschema `<uuid>-480.webp`; `render_md()` und die Vorlagen geben `srcset`
-plus `sizes` aus.
-
-**Haken:** `_unused_uploads()` erkennt verwaiste Dateien über einen
-Vorkommen-Scan im JSON-Text. Die Varianten dürfen deshalb **nie** einzeln in
-`site.json` landen — sonst gilt jede Variante ohne eigenen Verweis als Waise und
-wird weggeräumt. Löschen und Aufräumen müssen die Geschwisterdateien am
-Namenspräfix mitnehmen, und beide Backup-Listen (Sichern und Wiederherstellen)
-brauchen sie ebenfalls. Aufwand ~1 Tag.
+**Fallstricke:** Nur die festen Breiten aus `IMG_VARIANT_WIDTHS` sind erlaubt —
+freie Werte würden den Zwischenspeicher füllen. Der Schlüssel im Dateinamen darf
+keinen Bindestrich enthalten, `_unused_wm_cache()` trennt den Stamm am letzten.
 
 ### ~~2. Blättern im Blog~~ — erledigt mit v0.11.16
 
@@ -572,8 +530,8 @@ nicht ungeprüft übernommen. Aufwand ~2 Tage.
 
 ### Empfohlene Reihenfolge
 
-7 (Cache) und 2 (Blättern) sind mit v0.11.16 erledigt. Weiter mit
-1 (`srcset`, ~1 Tag) → 3 (schema.org). Erst das technische Fundament, dann die
+7 (Cache) und 2 (Blättern) sind mit v0.11.16 erledigt, 1 (`srcset`) mit
+v0.13.1. Weiter mit 3 (schema.org). Erst das technische Fundament, dann die
 Sichtbarkeit, dann die großen Bauten 4 und 8.
 
 **Bewusst nicht vorgesehen:** ein Erweiterungssystem nach Art der WordPress-Plugins,
@@ -745,7 +703,8 @@ vorgeschalteten Proxy kommen HSTS, `X-Frame-Options`, `Origin-Agent-Cluster`,
 
 Offen, nach Gewicht:
 
-1. **Markdown sanitisieren — die eigentliche Lücke.** `render_md()` reicht rohes HTML
+1. ~~**Markdown sanitisieren**~~ — **erledigt mit v0.11.67** (`sanitize_html()` mit `nh3`
+   und Erlaubnisliste in `render_md()`). Ursprüngliche Beschreibung: `render_md()` reicht rohes HTML
    unverändert durch; `markdown.markdown('<script>alert(1)</script>')` liefert genau das
    zurück. Solange nur der Admin schreibt, ist das gewollt (eigene `<div>`-Blöcke in
    Beiträgen). Über `fetch_github_readme()` landet aber **fremdes** Markdown in `long_de`

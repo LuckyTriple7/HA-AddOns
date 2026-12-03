@@ -1067,7 +1067,7 @@ def sanitize_html(html: str) -> str:
 def render_md(text: str, lang: str = '') -> str:
     """Markdown → HTML, bereinigt (Admin-Inhalte, aber auch KI-Entwuerfe)."""
     out = md_lib.markdown(text or '', extensions=['nl2br', 'sane_lists', 'tables', 'fenced_code'])
-    return _fill_img_alts(sanitize_html(out), lang or _req_lang())
+    return _add_srcset(_fill_img_alts(sanitize_html(out), lang or _req_lang()))
 
 
 # Tags, die `render_md` erzeugen kann. Bewusst eine Liste statt `<[^>]+>`: der
@@ -1221,19 +1221,44 @@ def parse_video(url: str) -> tuple[str, str]:
 # Foto, mal ein Logo einsetzt, müsste sonst jedes Mal die Form mitwechseln.
 AVATAR_SHAPES = ('circle', 'rounded', 'free', 'auto')
 AVATAR_SQUARE_RANGE = (0.8, 1.25)   # Breite/Höhe, die noch als quadratisch gilt
-_image_ratio_cache: dict[str, tuple[float, float | None]] = {}
+_image_size_cache: dict[str, tuple[float, tuple[int, int] | None]] = {}
+
+
+def _image_size_of(f: Path) -> tuple[int, int] | None:
+    """(Breite, Höhe) einer Bilddatei — None, wenn kein Rasterbild.
+
+    Gelesen wird nur der Dateikopf; zwischengespeichert nach Änderungszeit, damit
+    nicht jeder Seitenaufruf die Dateien öffnet (srcset fragt je Bild nach).
+    """
+    if not _HAS_PIL:
+        return None
+    try:
+        mtime = f.stat().st_mtime
+    except OSError:
+        return None
+    hit = _image_size_cache.get(str(f))
+    if hit and hit[0] == mtime:
+        return hit[1]
+    size = None
+    try:
+        with Image.open(f) as im:
+            w, h = im.size
+        if w > 0 and h > 0:
+            size = (w, h)
+    except Exception:   # kein Rasterbild (SVG) oder beschädigt
+        size = None
+    if len(_image_size_cache) > 2048:
+        _image_size_cache.clear()
+    _image_size_cache[str(f)] = (mtime, size)
+    return size
 
 
 def _upload_image_ratio(url: str) -> float | None:
     """Breite/Höhe eines eigenen Uploads — None, wenn unbekannt.
 
-    Nur Dateien aus uploads/, gelesen wird lediglich der Kopf der Datei.
-    Fremde Adressen, SVG und Kaputtes geben None; dann entscheidet der Browser.
-    Zwischengespeichert nach Änderungszeit, damit nicht jeder Seitenaufruf die
-    Datei öffnet.
+    Nur Dateien aus uploads/. Fremde Adressen, SVG und Kaputtes geben None;
+    dann entscheidet der Browser.
     """
-    if not _HAS_PIL:
-        return None
     p = urlparse((url or '').strip())
     if p.scheme or p.netloc:
         return None
@@ -1243,25 +1268,8 @@ def _upload_image_ratio(url: str) -> float | None:
     f = safe_under(UPLOADS_DIR, *path[len('uploads/'):].split('/'))
     if f is None or not f.is_file():
         return None
-    try:
-        mtime = f.stat().st_mtime
-    except OSError:
-        return None
-    hit = _image_ratio_cache.get(str(f))
-    if hit and hit[0] == mtime:
-        return hit[1]
-    ratio = None
-    try:
-        with Image.open(f) as im:
-            w, h = im.size
-        if w > 0 and h > 0:
-            ratio = w / h
-    except Exception:   # kein Rasterbild (SVG) oder beschädigt
-        ratio = None
-    if len(_image_ratio_cache) > 256:
-        _image_ratio_cache.clear()
-    _image_ratio_cache[str(f)] = (mtime, ratio)
-    return ratio
+    size = _image_size_of(f)
+    return size[0] / size[1] if size else None
 
 
 def avatar_class(design: dict | None, url: str) -> str:
@@ -1282,6 +1290,85 @@ def avatar_class(design: dict | None, url: str) -> str:
     lo, hi = AVATAR_SQUARE_RANGE
     return 'rounded' if lo <= r <= hi else 'free'
 
+
+# ── Responsive Bilder (srcset) ──
+# Ein Upload liegt in genau einer Fassung (höchstens 1600 px). Statt beim
+# Hochladen weitere Dateien abzulegen, rechnet die Auslieferung kleinere
+# Fassungen beim ersten Abruf (`?w=480`, `?w=960`) und legt sie in WM_CACHE_DIR
+# ab. Der Ort ist Absicht: dort gilt schon das Namensschema
+# `<stamm>-<schlüssel>.webp`, das Ersetzen (`_wm_cache_forget`) und Aufräumen
+# (`_unused_wm_cache`) kennen, und er steht in keiner Backup-Liste. Varianten
+# tauchen damit nie in site.json auf und können nicht als Waisen gelten — und
+# Bilder von vor dieser Version bekommen ihre Fassungen ebenso.
+IMG_VARIANT_WIDTHS = (480, 960)
+_IMG_VARIANT_EXT = frozenset({'.webp', '.jpg', '.jpeg', '.png'})
+_IMG_LOCAL_RE = re.compile(r'^/(?:uploads|img|album-img)/([A-Za-z0-9._-]+)$')
+_IMG_TAG_RE = re.compile(r'<img\b[^>]*>', re.I)
+_IMG_SRC_RE = re.compile(r'\ssrc="([^"]+)"', re.I)
+SIZES_CONTENT = '(max-width: 800px) 100vw, 760px'
+SIZES_WIDE = '(max-width: 1000px) 100vw, 960px'
+SIZES_CARD = '(max-width: 600px) 100vw, 480px'
+SIZES_THUMB = '(max-width: 600px) 50vw, 320px'
+
+
+def _srcset_off() -> bool:
+    """Kein srcset ohne Anfrage, im statischen Export (dort gibt es keine
+    `?w=`-Auslieferung) und in Feeds (der Leser kennt keine relativen Adressen)."""
+    if not has_request_context():
+        return True
+    return bool(request.headers.get('X-MyPage-Export')) or request.path.endswith('.xml')
+
+
+def img_srcset(url: str, sizes: str = SIZES_CONTENT) -> Markup:
+    """` srcset="…" sizes="…"` für ein eigenes Bild, sonst leer.
+
+    Nur echte Verkleinerungen kommen in die Liste: ein 700 px breites Bild
+    bekommt die 480er-Fassung und sich selbst, keine hochgerechnete 960er.
+    """
+    if not _HAS_PIL or _srcset_off():
+        return Markup('')
+    u = (url or '').strip()
+    m = _IMG_LOCAL_RE.match(u)
+    if not m or Path(m.group(1)).suffix.lower() not in _IMG_VARIANT_EXT:
+        return Markup('')
+    f = safe_under(UPLOADS_DIR, m.group(1))
+    if f is None or not f.is_file():
+        return Markup('')
+    size = _image_size_of(f)
+    if not size:
+        return Markup('')
+    w = size[0]
+    widths = [x for x in IMG_VARIANT_WIDTHS if x < w * 0.9]
+    if not widths:
+        return Markup('')
+    parts = [f'{u}?w={x} {x}w' for x in widths] + [f'{u} {w}w']
+    return Markup(' srcset="%s" sizes="%s"') % (', '.join(parts), sizes)
+
+
+def _add_srcset(html: str, sizes: str = SIZES_CONTENT) -> str:
+    """srcset an die Bilder im gerenderten Markdown hängen (eigene Uploads)."""
+    if not html or '<img' not in html or _srcset_off():
+        return html
+
+    def one(m):
+        tag = m.group(0)
+        if 'srcset=' in tag.lower():
+            return tag
+        sm = _IMG_SRC_RE.search(tag)
+        extra = str(img_srcset(html_mod.unescape(sm.group(1)), sizes)) if sm else ''
+        if not extra:
+            return tag
+        end = -2 if tag.endswith('/>') else -1
+        return tag[:end].rstrip() + extra + tag[end:]
+    return _IMG_TAG_RE.sub(one, html)
+
+
+public_app.jinja_env.globals['img_srcset'] = img_srcset
+admin_app.jinja_env.globals['img_srcset'] = img_srcset
+for _k, _v in (('SIZES_CONTENT', SIZES_CONTENT), ('SIZES_WIDE', SIZES_WIDE),
+               ('SIZES_CARD', SIZES_CARD), ('SIZES_THUMB', SIZES_THUMB)):
+    public_app.jinja_env.globals[_k] = _v
+    admin_app.jinja_env.globals[_k] = _v
 
 public_app.jinja_env.globals['parse_video'] = parse_video
 public_app.jinja_env.globals['render_md'] = render_md
@@ -13565,7 +13652,43 @@ def public_uploads(filename: str):
     """
     if _is_ai_image(filename):
         return _serve_image_with_overlay(filename, detect_language(request))
+    w = _variant_width(filename)
+    if w:
+        resp = _serve_variant(filename, '', w)
+        if resp is not None:
+            return resp
     return send_from_directory(UPLOADS_DIR, filename, max_age=86400)
+
+
+def _variant_width(filename: str) -> int:
+    """Angefragte Breite aus `?w=` — nur die festen Stufen, nur für Rasterbilder.
+    Freie Werte würden den Zwischenspeicher mit beliebig vielen Fassungen füllen."""
+    w = request.args.get('w', type=int)
+    if w not in IMG_VARIANT_WIDTHS or Path(filename).suffix.lower() not in _IMG_VARIANT_EXT:
+        return 0
+    return w
+
+
+def _serve_variant(filename: str, text: str, w: int):
+    """Verkleinerte Fassung (ggf. mit eingebranntem Text) aus dem Zwischenspeicher.
+    None, wenn keine nötig ist — dann gilt das Original."""
+    safe = secure_filename(filename)
+    src = safe_under(UPLOADS_DIR, safe)
+    if not safe or src is None or not src.is_file():
+        abort(404)
+    # Schlüssel ohne Bindestrich: `_unused_wm_cache` trennt den Stamm am letzten.
+    key = hashlib.sha256(f'{w}|{text}|{safe}'.encode()).hexdigest()[:20]
+    cached = WM_CACHE_DIR / f'{Path(safe).stem}-w{w}{key}.webp'
+    if not cached.is_file():
+        data = _render_image(src, text, width=w)
+        if data is None:
+            return None
+        # Erst unter Zufallsnamen schreiben, dann umbenennen: zwei gleichzeitige
+        # Abrufe dürfen sich keine halbe Datei ausliefern.
+        tmp = cached.with_name(f'.{uuid.uuid4().hex}.tmp')
+        tmp.write_bytes(data)
+        os.replace(tmp, cached)
+    return send_file(cached, mimetype='image/webp', max_age=86400)
 
 
 @public_app.route('/fonts/<path:filename>')
@@ -13615,10 +13738,33 @@ def effective_watermark() -> str:
 
 def _render_watermark(src: Path, text: str) -> bytes | None:
     """Brennt das Wasserzeichen unten rechts ins Bild (mit Schatten für Lesbarkeit)."""
+    return _render_image(src, text)
+
+
+def _render_image(src: Path, text: str = '', width: int = 0) -> bytes | None:
+    """Bild als WebP — auf `width` verkleinert und/oder mit eingebranntem Text.
+
+    Ohne Text bleibt ein Alphakanal erhalten (Logos mit transparentem Grund).
+    None, wenn es nichts zu tun gibt (Bild schon schmaler) oder Pillow scheitert;
+    dann liefert der Aufrufer das Original.
+    """
     if not _HAS_PIL:
         return None
     try:
-        img = Image.open(src).convert('RGBA')
+        img = Image.open(src)
+        img.load()
+        if width:
+            if img.width <= width:
+                return None
+            img = img.resize((width, max(1, round(img.height * width / img.width))),
+                             Image.LANCZOS)
+        if not text:
+            keep_alpha = img.mode in ('RGBA', 'LA', 'PA') or 'transparency' in img.info
+            out = img.convert('RGBA' if keep_alpha else 'RGB')
+            buf = io.BytesIO()
+            out.save(buf, 'WEBP', quality=82)
+            return buf.getvalue()
+        img = img.convert('RGBA')
         w, h = img.size
         layer = Image.new('RGBA', img.size, (0, 0, 0, 0))
         draw = ImageDraw.Draw(layer)
@@ -13649,7 +13795,7 @@ def _render_watermark(src: Path, text: str) -> bytes | None:
         out.save(buf, 'WEBP', quality=82)
         return buf.getvalue()
     except Exception as e:
-        log.warning("Wasserzeichen für '%s' fehlgeschlagen: %s", src.name, e)
+        log.warning("Bildfassung für '%s' fehlgeschlagen: %s", src.name, e)
         return None
 
 
@@ -13682,6 +13828,11 @@ def _serve_image_with_overlay(filename: str, lang: str):
     if not safe or src is None or not src.is_file():
         abort(404)
     text = _image_overlay_text(safe, load_site(), lang)
+    w = _variant_width(safe)
+    if w:
+        resp = _serve_variant(safe, text, w)
+        if resp is not None:
+            return resp
     if not text:
         return send_from_directory(UPLOADS_DIR, safe, max_age=86400)
     # Cache-Schlüssel aus Text + Dateiname → geänderter Text erzeugt eine neue

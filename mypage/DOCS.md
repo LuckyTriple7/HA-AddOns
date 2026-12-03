@@ -540,6 +540,8 @@ Projekte und Bibliothek sind abschaltbar, weil sie sich selten ändern: beim Ein
 
 Uploads werden automatisch auf maximal 1600 px verkleinert und als WebP gespeichert (GIFs bleiben unverändert, damit Animationen erhalten bleiben). Dabei wird die **EXIF-Orientierung angewendet** (Handy-Hochkant-Fotos erscheinen also richtig herum) und die **Metadaten werden entfernt** — insbesondere ein evtl. eingebetteter **GPS-Standort**, der sonst öffentlich auslesbar wäre. KI-erzeugte Bilder (siehe [Bibliothek](#bibliothek)) laufen durch dieselbe Verarbeitung.
 
+**Responsive Bilder (seit 0.13.1):** Auf der öffentlichen Seite bekommen eigene Bilder ein `srcset`. Ein Handy lädt damit eine 480 px oder 960 px breite Fassung statt der vollen 1600 px; das spart Datenvolumen und macht die Seite schneller (Core Web Vitals). Die kleinen Fassungen entstehen beim **ersten Abruf** (`/uploads/<bild>?w=480` bzw. `?w=960`) und liegen danach im Bild-Zwischenspeicher `wm_cache/`, nicht bei den Uploads. Ersetzen oder Löschen eines Bildes räumt seine Fassungen mit weg, „Speicher aufräumen“ ebenso; ins Backup kommen sie nicht, sie rechnen sich bei Bedarf neu. Hochgerechnet wird nie: Ein Bild, das schmaler als 480 px ist, bleibt wie es ist. Transparenz (Logos) bleibt erhalten, KI-Bilder tragen auch verkleinert ihre Kennzeichnung. Im statischen Export und im RSS-Feed steht kein `srcset`, dort gilt das Original.
+
 ### Kennzeichnung von KI-Bildern
 
 Bilder, die über **✨ Bild generieren** entstanden sind, tragen beim Ausliefern immer den eingebrannten Hinweis **„KI generiert"** (englische Seite: „AI generated") — **unabhängig** vom Schalter „Bilder schützen". Er erfüllt die Transparenzpflicht für KI-erzeugte Inhalte und lässt sich deshalb bewusst nicht abschalten.
