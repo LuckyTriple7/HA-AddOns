@@ -3178,6 +3178,7 @@
   "logo_err_source": "Zu diesem Satz fehlt die source.png — bitte neu erzeugen.",
   "ai_usage_heading": "Verbrauch",
   "ai_usage_hint": "Token-Zahlen kommen direkt aus den Antworten von Google, gerechnet wird mit hinterlegten Listenpreisen in US-Dollar. Bei LiteLLM-Modellen stammen die Kosten vom Proxy selbst. Es bleibt eine Schätzung: Freikontingente, Rundungen und Preisänderungen kennt das Add-on nicht.",
+  "ai_usage_hint_litellm": "Die Kosten der LiteLLM-Modelle liefert der Proxy bei jeder Anfrage mit – Preise musst du hier nicht pflegen. Maßgeblich bleibt die Abrechnung deines Proxys bzw. Anbieters.",
   "ai_usage_billing_link": "Abrechnung bei Google öffnen ↗",
   "ai_usage_month": "Monat",
   "ai_usage_empty": "In diesem Monat wurde noch nichts erzeugt.",

@@ -1614,7 +1614,8 @@
 
       <div class="panel" data-jump-panel data-ai-panel="gemini">
         <h3>{{ ic('coins') }}{{ t.ai_usage_heading }}</h3>
-        <p class="hint">{{ t.ai_usage_hint }} <a href="https://console.cloud.google.com/billing" target="_blank" rel="noopener">{{ t.ai_usage_billing_link }}</a></p>
+        <p class="hint" id="ai-usage-hint-gemini">{{ t.ai_usage_hint }} <a href="https://console.cloud.google.com/billing" target="_blank" rel="noopener">{{ t.ai_usage_billing_link }}</a></p>
+        <p class="hint" id="ai-usage-hint-litellm" style="display:none">{{ t.ai_usage_hint_litellm }}</p>
         <div class="row">
           <div>
             <label>{{ t.ai_usage_month }}</label>
@@ -1623,6 +1624,7 @@
           <div></div>
         </div>
         <div id="ai-usage-table" style="margin-top:14px;overflow-x:auto"></div>
+        <div id="ai-prices-wrap">
         <button class="btn secondary small" style="margin-top:14px" onclick="toggleAiPrices()">{{ ic('coins') }}{{ t.ai_prices_toggle }}</button>
         <div id="ai-prices-box" style="display:none;margin-top:14px">
           <p class="hint">{{ t.ai_prices_hint }} <a href="https://ai.google.dev/pricing" target="_blank" rel="noopener">{{ t.ai_prices_link }}</a></p>
@@ -1634,6 +1636,7 @@
           </div>
           <p class="hint" id="ai-prices-fetch-hint" style="display:none">{{ t.ai_prices_fetch_hint }}</p>
           <div id="ai-prices-samples"></div>
+        </div>
         </div>
       </div>
 
@@ -11918,6 +11921,7 @@
       if (!AI_STATUS.image) el('logo-ai-box').style.display = 'none';
       // Kein Bildmodell erreichbar (weder Gemini noch ein LiteLLM-Bildmodell):
       // die Bild-Einstellungen hätten dann nichts zu steuern
+      aiPricesVisibility();
       ['ai-image-model-box', 'ai-ratio-box'].forEach(id => {
         el(id).style.visibility = AI_STATUS.image ? '' : 'hidden';
       });
@@ -12307,6 +12311,15 @@
       if (!r.ok) return;
       AI_STATUS = await r.json();
       renderAiQuota();
+      aiPricesVisibility();
+    }
+    // Preise pflegen gibt es nur für Gemini: bei LiteLLM liefert der Proxy die
+    // Kosten mit, und die Preisliste führt LiteLLM-Modelle gar nicht.
+    function aiPricesVisibility() {
+      const gem = !!(AI_STATUS && AI_STATUS.gemini);
+      el('ai-prices-wrap').style.display = gem ? '' : 'none';
+      el('ai-usage-hint-gemini').style.display = gem ? '' : 'none';
+      el('ai-usage-hint-litellm').style.display = gem ? 'none' : '';
     }
     function renderAiQuota() {
       if (!AI_STATUS) return;

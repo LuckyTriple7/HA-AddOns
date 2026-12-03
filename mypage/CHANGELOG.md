@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.21.1] - 2026-12-03
+- Geändert: **„Preise pflegen“ nur noch mit Gemini.** Ist nur LiteLLM eingerichtet, sind Knopf und Preisliste im Verbrauch ausgeblendet – der Proxy liefert die Kosten selbst. Der Hinweis über der Tabelle sagt das dann auch, statt auf die Google-Abrechnung zu verweisen
+
 ## [0.21.0] - 2026-12-03
 - Neu: **E-Mail-Knopf im Kopfbereich abschaltbar.** Design → Bereiche → „E-Mail-Knopf im Kopfbereich“ (Standard an)
 - Neu: **E-Mail-Adresse unter Kontakt.** Design → Bereiche → „E-Mail-Adresse unter Kontakt“ zeigt die Adresse aus dem Profil im Bereich Kontakt – unter dem Formular als „Oder direkt per E-Mail: …“. Funktioniert auch ohne Kontaktformular; dann erscheint der Bereich Kontakt nur mit der Adresse, samt Menüpunkt

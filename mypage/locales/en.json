@@ -3178,6 +3178,7 @@
   "logo_err_source": "This set has no source.png — please create it again.",
   "ai_usage_heading": "Usage",
   "ai_usage_hint": "Token counts come straight from Google's responses, costs are calculated from stored list prices in US dollars. For LiteLLM models the cost comes from the proxy itself. It stays an estimate: free tiers, rounding and price changes are unknown to the add-on.",
+  "ai_usage_hint_litellm": "The proxy reports the cost of LiteLLM models with every request – no prices to maintain here. Your proxy's or provider's billing remains authoritative.",
   "ai_usage_billing_link": "Open billing at Google ↗",
   "ai_usage_month": "Month",
   "ai_usage_empty": "Nothing generated in this month yet.",
