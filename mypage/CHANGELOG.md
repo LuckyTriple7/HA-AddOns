@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.20.0] - 2026-12-03
+- Neu: **Eigenes Modell für Übersetzungen.** Im Reiter KI → Einstellungen steht neben „Übersetzung“ jetzt „Modell für Übersetzungen“ – Gemini oder LiteLLM, leer = wie das Textmodell. So kann ein kleines, günstiges Modell übersetzen, während Texte weiter mit dem großen entstehen. Die Auswahl ist nur aktiv, wenn die KI übersetzt
+
 ## [0.19.0] - 2026-12-03
 - Neu: **Testmail senden.** In den Einstellungen unter Mailversand (SMTP) verschickt ein Knopf eine Probe-Mail – mit den Werten, die gerade im Formular stehen, auch ungespeichert. Empfänger frei wählbar, leer = Empfänger für Benachrichtigungen. Bei Fehlern erscheint der Grund in Klartext, etwa „Anmeldung abgelehnt“ oder „Port 465 → STARTTLS aus“
 

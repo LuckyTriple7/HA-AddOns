@@ -1585,19 +1585,22 @@
             <select id="ai-help-model"></select>
             <p class="hint">{{ t.ai_help_model_hint }}</p>
           </div>
-          <div></div>
-        </div>
-        <div class="row">
           <div id="ai-ratio-box">
             <label>{{ t.ai_ratio }}</label>
             <select id="ai-ratio" onchange="aiRatioChanged('ai-ratio')"></select>
           </div>
+        </div>
+        <div class="row">
           <div>
             <label>{{ t.ai_translate_provider }}</label>
-            <select id="ai-translate-provider">
+            <select id="ai-translate-provider" onchange="aiTranslateProviderChanged()">
               <option value="mymemory">{{ t.ai_provider_mymemory }}</option>
               <option value="gemini">{{ t.ai_provider_gemini }}</option>
             </select>
+          </div>
+          <div id="ai-translate-model-box">
+            <label>{{ t.ai_translate_model }}</label>
+            <select id="ai-translate-model"></select>
           </div>
         </div>
         <p class="hint">{{ t.ai_translate_hint }}</p>
@@ -12138,11 +12141,13 @@
       const m = r.ok ? await r.json() : { image: [], text: [] };
       const s = AI_STATUS || {};
       aiFillSelect('ai-text-model', m.text, s.text_model);
-      aiFillHelp(m.text, s.help_model);
+      aiFillSame('ai-help-model', m.text, s.help_model);
+      aiFillSame('ai-translate-model', m.text, s.translate_model);
       aiFillSelect('ai-image-model', m.image, s.image_model);
       aiFillSelect('ai-ratio', s.ratios || [], s.image_ratio);
       aiFillSelect('ai-img-ratio', s.ratios || [], s.image_ratio);
       el('ai-translate-provider').value = s.translate_provider || 'mymemory';
+      aiTranslateProviderChanged();
       el('ai-instructions').value = s.instructions || '';
       // Erst jetzt steht fest, welches Modell gewählt ist. Die Schätzung aus
       // loadAiUsage() lief womöglich schon vorher ins Leere.
@@ -12165,7 +12170,8 @@
         return (cur && (list || []).includes(cur)) ? cur : fallback;
       };
       aiFillSelect('ai-text-model', d.text, keep('ai-text-model', d.text, d.text_model));
-      aiFillHelp(d.text, keep('ai-help-model', d.text, ''));
+      aiFillSame('ai-help-model', d.text, keep('ai-help-model', d.text, ''));
+      aiFillSame('ai-translate-model', d.text, keep('ai-translate-model', d.text, ''));
       aiFillSelect('ai-image-model', d.image, keep('ai-image-model', d.image, d.image_model));
       aiEstimates();
       if (d.litellm_error) {
@@ -12185,14 +12191,20 @@
     function aiModelLabel(v) {
       return v.startsWith('litellm/') ? 'LiteLLM · ' + v.slice(8) : v;
     }
-    // Hilfe-Modell: wie das Textmodell, aber mit „wie Textmodell“ (leer) vorn
-    function aiFillHelp(values, current) {
-      aiFillSelect('ai-help-model', values, current || '');
+    // Hilfe- und Übersetzungsmodell: Liste der Textmodelle, vorn „wie Textmodell“ (leer)
+    function aiFillSame(id, values, current) {
+      aiFillSelect(id, values, current || '');
       const o = document.createElement('option');
       o.value = '';
       o.textContent = T.ai_help_model_same;
-      el('ai-help-model').prepend(o);
-      el('ai-help-model').value = current || '';
+      el(id).prepend(o);
+      el(id).value = current || '';
+    }
+    // Das Übersetzungsmodell zählt nur, wenn die KI übersetzt
+    function aiTranslateProviderChanged() {
+      const ai = el('ai-translate-provider').value === 'gemini';
+      el('ai-translate-model').disabled = !ai;
+      el('ai-translate-model-box').style.opacity = ai ? '' : '.55';
     }
     function aiFillSelect(id, values, current) {
       const sel = el(id);
@@ -12286,6 +12298,7 @@
       const r = await apiJson('api/ai/settings', 'POST', {
         text_model:  el('ai-text-model').value,
         help_model:  el('ai-help-model').value,
+        translate_model: el('ai-translate-model').value,
         image_model: el('ai-image-model').value,
         image_ratio: el('ai-ratio').value,
         translate_provider: el('ai-translate-provider').value,

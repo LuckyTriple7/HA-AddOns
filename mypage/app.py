@@ -758,7 +758,7 @@ DEFAULT_SITE = {
     # Wert schlägt sie, damit ein Modellwechsel ohne HA-Neustart möglich ist.
     'ai': {
         'image_model': '', 'text_model': '', 'image_ratio': '',
-        'translate_provider': 'mymemory',
+        'translate_provider': 'mymemory', 'translate_model': '',
     },
 }
 
@@ -8494,7 +8494,21 @@ def _gemini_image_model() -> str:
 
 def _ai_help_model() -> str:
     """Modell für die Hilfe in der Suche. Leer oder nicht nutzbar = Textmodell."""
-    chosen = _ai_model_or(_ai_settings().get('help_model'), '')
+    return _ai_side_model('help_model')
+
+
+def _ai_translate_model() -> str:
+    """Modell für die KI-Übersetzung. Leer oder nicht nutzbar = Textmodell."""
+    return _ai_side_model('translate_model')
+
+
+def _ai_side_model(key: str) -> str:
+    """Eigenes Modell für eine Nebenaufgabe (Hilfe, Übersetzung).
+
+    Leer heißt „wie das Textmodell“. Passt die Wahl nicht mehr zum
+    eingerichteten Anbieter, greift ebenfalls das Textmodell.
+    """
+    chosen = _ai_model_or(_ai_settings().get(key), '')
     if chosen:
         if litellm_client.is_litellm_model(chosen):
             if litellm_enabled():
@@ -8862,6 +8876,7 @@ def api_ai_status():
         'gemini': gemini_text_enabled(), 'litellm': litellm_enabled(),
         'image_model': _gemini_image_model(), 'text_model': _ai_text_model(),
         'help_model': _clean_str(_ai_settings().get('help_model'), 140),
+        'translate_model': _clean_str(_ai_settings().get('translate_model'), 140),
         'image_ratio': _gemini_image_ratio(), 'ratios': list(GEMINI_IMAGE_RATIOS),
         'translate_provider': _ai_translate_provider(),
         'instructions': _ai_instructions(),
@@ -8922,13 +8937,15 @@ def api_ai_settings():
     v = _clean_str(raw.get('text_model'), 140)
     if v and (_AI_MODEL_RE.match(v) or litellm_client.is_litellm_model(v)):
         ai['text_model'] = v
-    # Hilfe-Modell: leer heißt „wie das Textmodell“ und ist deshalb erlaubt
-    if 'help_model' in raw:
-        v = _clean_str(raw.get('help_model'), 140)
-        if not v:
-            ai['help_model'] = ''
-        elif _AI_MODEL_RE.match(v) or litellm_client.is_litellm_model(v):
-            ai['help_model'] = v
+    # Hilfe- und Übersetzungsmodell: leer heißt „wie das Textmodell“ und ist
+    # deshalb erlaubt
+    for key in ('help_model', 'translate_model'):
+        if key in raw:
+            v = _clean_str(raw.get(key), 140)
+            if not v:
+                ai[key] = ''
+            elif _AI_MODEL_RE.match(v) or litellm_client.is_litellm_model(v):
+                ai[key] = v
     ratio = _clean_str(raw.get('image_ratio'), 10)
     if ratio in GEMINI_IMAGE_RATIOS:
         ai['image_ratio'] = ratio
@@ -12039,7 +12056,7 @@ def _ai_translate(text: str, src: str, dst: str) -> str:
     der Aufrufer fällt dann auf MyMemory zurück.
     """
     names = {'de': 'Deutsch', 'en': 'Englisch'}
-    model = _ai_text_model()
+    model = _ai_translate_model()
     out, code, detail = _ai_call(
         model=model, prompt=text, log_ctx='KI-Übersetzung',
         system=(
