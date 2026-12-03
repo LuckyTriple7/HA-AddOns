@@ -615,6 +615,28 @@
     .find-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 12px; }
     .find-bar input { flex: 1 1 320px; margin: 0; }
     .opt-hide { display: none !important; }
+    /* Schalter statt Ja/Nein-Auswahl (initSwitches: das <select> bleibt unsichtbar die Quelle). */
+    .switch { position: relative; display: inline-block; width: 36px; height: 20px; border-radius: 10px; border: 0; padding: 0;
+      background: color-mix(in srgb, var(--border) 60%, var(--muted)); cursor: pointer; flex: 0 0 auto; vertical-align: middle; transition: background .15s; }
+    .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
+    .switch[aria-checked="true"] { background: var(--accent-fill); }
+    .switch[aria-checked="true"]::after { left: 19px; }
+    .switch:disabled { opacity: .5; cursor: default; }
+    .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    select.sw-native { display: none; }
+    /* Einstellungsliste im Reiter Design: je Option eine Zeile, links Beschriftung + Hinweis, rechts das Feld. */
+    @media (min-width: 900px) {
+      #tab-design .fold > .row { display: block; margin: 0; }
+      #tab-design .fold .opt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 360px); grid-template-rows: auto auto auto;
+        column-gap: 32px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); }
+      #tab-design .fold .opt > label { grid-column: 1; margin: 0; color: var(--text); font-size: 0.86rem; font-weight: 500; }
+      #tab-design .fold .opt > .hint { grid-column: 1; margin: 3px 0 0; }
+      #tab-design .fold .opt > :not(label):not(.hint) { grid-column: 2; grid-row: 1 / -1; }
+      #tab-design .fold .opt > .switch { justify-self: end; }
+      #tab-design .fold .opt:not(:has(> .hint)) > label { grid-row: 1 / -1; }
+      #tab-design .fold .opt:has(> textarea) { display: block; }
+      #tab-design .fold .opt:has(> textarea) > label { display: block; margin-bottom: 6px; }
+    }
     .save-bar { position: sticky; bottom: 0; z-index: 14; display: flex; flex-wrap: wrap;
       gap: 8px; align-items: center; padding: 6px 0; margin-top: 6px;
       background: var(--bg); border-top: 1px solid var(--border); }
@@ -10650,6 +10672,34 @@
       if (e.key === 'Escape' && document.body.classList.contains('sb-open')) document.body.classList.remove('sb-open');
     });
     sbSyncTitles();
+    (function initSwitches() {
+      const pd = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+      document.querySelectorAll('select').forEach(sel => {
+        const opts = [...sel.options];
+        if (opts.length !== 2 || opts.map(o => o.value).sort().join() !== '0,1') return;
+        const texts = opts.map(o => o.textContent.trim());
+        if (!texts.includes(T.yes) || !texts.includes(T.no)) return;
+        const sw = document.createElement('button');
+        sw.type = 'button'; sw.className = 'switch'; sw.setAttribute('role', 'switch');
+        const box = sel.closest('.opt') || sel.parentElement;
+        const lab = box && box.querySelector('label');
+        if (lab) sw.setAttribute('aria-label', lab.textContent.trim());
+        const sync = () => { sw.setAttribute('aria-checked', pd.get.call(sel) === '1' ? 'true' : 'false'); sw.disabled = sel.disabled; };
+        // Auch programmatisch gesetzte Werte (loadSite usw.) sofort am Schalter zeigen.
+        Object.defineProperty(sel, 'value', { configurable: true,
+          get() { return pd.get.call(this); }, set(v) { pd.set.call(this, v); sync(); } });
+        new MutationObserver(sync).observe(sel, { attributes: true, attributeFilter: ['disabled'] });
+        sw.addEventListener('click', () => {
+          sel.value = sel.value === '1' ? '0' : '1';
+          sel.dispatchEvent(new Event('input', { bubbles: true }));
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        sel.addEventListener('change', sync);
+        sel.classList.add('sw-native');
+        sel.after(sw);
+        sync();
+      });
+    })();
     (function initSettingsGrid() {
       document.querySelectorAll('#tab-settings > .panel').forEach(panel => {
         const h = panel.firstElementChild;

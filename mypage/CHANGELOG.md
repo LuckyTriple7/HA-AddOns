@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.18.0] - 2026-12-03
+- Geändert: **Schalter statt Ja/Nein-Auswahl.** Alle 26 Ja/Nein-Felder im Admin (Bereiche an und aus, Bildschutz, Karte anzeigen, Suchmaschinen …) sind jetzt Schalter; blau heißt an
+- Geändert: **Einstellungsliste im Reiter Design.** Jede Option steht in einer eigenen Zeile – links Name und Erklärung, rechts das Feld – statt in zwei Spalten nebeneinander; auf schmalen Bildschirmen wie bisher untereinander
+
 ## [0.17.1] - 2026-12-03
 - Geändert: Ein Modul, das du im Reiter Inhalte mit dem Auge ausblendest, verblasst kurz und klappt dann sofort zu den Namensknöpfen weg. Vorher blieb es stehen, bis man „ausgeblendete Module“ zweimal umschaltete
 
