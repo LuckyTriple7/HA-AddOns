@@ -629,7 +629,8 @@
     .empty-note { color: var(--muted); font-size: 0.85rem; padding: 18px; text-align: center; }
     /* KI an den Leistungen: nur sichtbar, wenn ein Textanbieter eingerichtet ist */
     .sv-ai, .sv-undo, #sv-ai-bar { display: none; }
-    body.ai-text-on .sv-ai, body.ai-text-on #sv-ai-bar { display: block; }
+    #ab-ai { display: none; margin: 12px 0 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    body.ai-text-on .sv-ai, body.ai-text-on #sv-ai-bar, body.ai-text-on #ab-ai { display: block; }
     body.ai-text-on .sv-ai { display: inline-flex; }
     .sv-undo.show { display: inline-flex; }
     #sv-ai-bar { margin: 6px 0 14px; padding: 10px 12px; border: 1px dashed var(--border); border-radius: 8px; }
@@ -788,6 +789,110 @@
     <section class="tab" id="tab-content">
       <p class="hint" style="margin-bottom:14px">{{ t.content_acc_hint }} {{ t.content_dnd_hint }}</p>
       <div id="section-acc">
+      <div class="panel acc" data-key="about">
+        <div class="acc-head" onclick="toggleAcc(event, this)"><span class="drag-handle" title="{{ t.drag_section }}">⠿</span><button type="button" class="sec-eye" title="{{ t.toggle_visible }}" onclick="toggleSectionVisible(this, event)"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 110-10 5 5 0 010 10zm0-8a3 3 0 100 6 3 3 0 000-6z"/></svg></button>{{ t.about_heading }}</div>
+        {{ sect_title('about', t.about_heading) }}
+        <p class="hint">{{ t.about_hint }}</p>
+        <div id="ab-ai">
+          <div class="row">
+            <div>
+              <label>✦ {{ t.ai_txt_tone }}</label>
+              <select id="ab-ai-tone">
+                <option value="sachlich">{{ t.ai_tone_sachlich }}</option>
+                <option value="locker">{{ t.ai_tone_locker }}</option>
+                <option value="werblich">{{ t.ai_tone_werblich }}</option>
+              </select>
+            </div>
+            <div>
+              <label>{{ t.ai_txt_length }}</label>
+              <select id="ab-ai-length">
+                <option value="kurz">{{ t.ab_ai_len_kurz }}</option>
+                <option value="mittel" selected>{{ t.ab_ai_len_mittel }}</option>
+                <option value="lang">{{ t.ab_ai_len_lang }}</option>
+              </select>
+            </div>
+            <div>
+              <label>{{ t.ab_ai_voice }}</label>
+              <select id="ab-ai-voice">
+                <option value="wir">{{ t.ab_ai_voice_wir }}</option>
+                <option value="ich">{{ t.ab_ai_voice_ich }}</option>
+              </select>
+            </div>
+          </div>
+          <details>
+            <summary>✦ {{ t.ab_ai_create }}</summary>
+            <textarea id="ab-ai-notes" rows="5" placeholder="{{ t.ab_ai_notes_ph }}"></textarea>
+            <p class="hint">{{ t.ab_ai_create_hint }}</p>
+            <button class="btn small" id="ab-ai-create-btn" onclick="abAiCreate()">✦ {{ t.ab_ai_create_go }}</button>
+          </details>
+          <details>
+            <summary>✦ {{ t.ab_ai_import }}</summary>
+            <p class="hint">{{ t.ab_ai_import_hint }}</p>
+            <button class="btn small" id="ab-ai-import-btn" onclick="abAiImport()">✦ {{ t.ab_ai_import_go }}</button>
+            <div id="ab-ai-bio" style="display:none;margin-top:10px">
+              <label>{{ t.ab_ai_bio_label }} (DE)</label><textarea id="ab-ai-bio_de" rows="2"></textarea>
+              <label>{{ t.ab_ai_bio_label }} (EN)</label><textarea id="ab-ai-bio_en" rows="2"></textarea>
+              <p class="hint">{{ t.ab_ai_bio_hint }}</p>
+              <button class="btn secondary small" onclick="abBioApply()">{{ t.ab_ai_bio_apply }}</button>
+            </div>
+          </details>
+          <details>
+            <summary>✦ {{ t.ab_ai_rewrite }}</summary>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px">
+              <select id="ab-ai-action" style="width:auto" onchange="el('ab-ai-note').style.display = this.value === 'custom' ? '' : 'none'">
+                <option value="polish">{{ t.ab_ai_act_polish }}</option>
+                <option value="shorten">{{ t.ab_ai_act_shorten }}</option>
+                <option value="expand">{{ t.ab_ai_act_expand }}</option>
+                <option value="fix">{{ t.ab_ai_act_fix }}</option>
+                <option value="custom">{{ t.ab_ai_act_custom }}</option>
+              </select>
+              <input type="text" id="ab-ai-note" style="display:none;flex:1;min-width:200px" maxlength="300" placeholder="{{ t.ab_ai_note_ph }}">
+              <button class="btn small" id="ab-ai-rewrite-btn" onclick="abAiRewrite()">✦ {{ t.ab_ai_rewrite_go }}</button>
+            </div>
+            <p class="hint">{{ t.ab_ai_rewrite_hint }}</p>
+          </details>
+          <button class="btn secondary small" id="ab-ai-undo" style="display:none;margin-top:8px" onclick="abAiUndo()">↶ {{ t.ab_ai_undo }}</button>
+        </div>
+        <div class="row">
+          <div><label>{{ t.about_lead }} (DE)</label><textarea id="ab-lead_de" rows="2" maxlength="400"></textarea></div>
+          <div><label>{{ t.about_lead }} (EN)</label><textarea id="ab-lead_en" rows="2" maxlength="400"></textarea></div>
+        </div>
+        <div class="row">
+          <div><label>{{ t.about_text }} (DE)</label><textarea data-md id="ab-text_de" rows="7"></textarea></div>
+          <div><label>{{ t.about_text }} (EN)</label><textarea data-md id="ab-text_en" rows="7"></textarea></div>
+        </div>
+        <div class="row">
+          <div>
+            <label>{{ t.about_image }}</label>
+            <div class="upload-row">
+              <input type="text" id="ab-image" placeholder="https://… {{ t.or_upload }}">
+              <button class="btn secondary small" onclick="browseUploads(u => { el('ab-image').value = u; })">{{ t.image_pick }}</button>
+            </div>
+          </div>
+          <div>
+            <label>{{ t.about_image_pos }}</label>
+            <select id="ab-image_pos">
+              <option value="right">{{ t.about_image_right }}</option>
+              <option value="left">{{ t.about_image_left }}</option>
+            </select>
+          </div>
+        </div>
+        <label>{{ t.about_highlights }}</label>
+        <p class="hint">{{ t.about_highlights_hint }}</p>
+        <div id="about-hl-list"></div>
+        <button class="btn secondary small" id="about-hl-add" onclick="addAboutHlRow()">+ {{ t.add_entry }}</button>
+        <div class="row" style="margin-top:14px">
+          <div><label>{{ t.about_audience }} (DE)</label><input type="text" id="ab-audience_de" maxlength="300" placeholder="{{ t.about_audience_ph }}"></div>
+          <div><label>{{ t.about_audience }} (EN)</label><input type="text" id="ab-audience_en" maxlength="300" placeholder="{{ t.about_audience_ph_en }}"></div>
+        </div>
+        <div class="row">
+          <div><label>{{ t.about_cta_label }} (DE)</label><input type="text" id="ab-cta_label_de" maxlength="60" placeholder="{{ t.about_cta_default }}"></div>
+          <div><label>{{ t.about_cta_label }} (EN)</label><input type="text" id="ab-cta_label_en" maxlength="60"></div>
+        </div>
+        <label>{{ t.about_cta_url }}</label>
+        <input type="text" id="ab-cta_url" maxlength="500" placeholder="#kontakt, /seite, https://…">
+        <p class="hint">{{ t.about_cta_hint }}</p>
+      </div>
       <div class="panel acc" data-key="news">
         <div class="acc-head" onclick="toggleAcc(event, this)"><span class="drag-handle" title="{{ t.drag_section }}">⠿</span><button type="button" class="sec-eye" title="{{ t.toggle_visible }}" onclick="toggleSectionVisible(this, event)"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 110-10 5 5 0 010 10zm0-8a3 3 0 100 6 3 3 0 000-6z"/></svg></button>{{ t.news_heading }}</div>
         {{ sect_title('news', t.news_heading) }}
@@ -5968,6 +6073,12 @@
       el('cd-image').value = CD.image || '';
       el('cd-size').value = CD.size || 'm';
       el('cd-notify').checked = !!CD.notify;
+      const AB = s.about || {};
+      AB_FIELDS.forEach(f => { el('ab-' + f).value = AB[f] || ''; });
+      el('ab-image_pos').value = AB.image_pos === 'left' ? 'left' : 'right';
+      el('about-hl-list').innerHTML = '';
+      (AB.highlights || []).forEach(x => addAboutHlRow(x));
+      el('ab-ai-voice').value = (SITE.design || {}).entity_type === 'person' || !(SITE.design || {}).entity_type ? 'ich' : 'wir';
       const FT = s.freetext || {};
       el('ft-title_de').value = FT.title_de || '';
       el('ft-title_en').value = FT.title_en || '';
@@ -6227,6 +6338,141 @@
       div.querySelector('.t-text_de').value = e.text_de || '';
       div.querySelector('.t-text_en').value = e.text_en || '';
       el('timeline-list').appendChild(div);
+    }
+    // ── Über uns ──
+    const AB_FIELDS = ['lead_de', 'lead_en', 'text_de', 'text_en', 'image', 'audience_de', 'audience_en',
+                       'cta_label_de', 'cta_label_en', 'cta_url'];
+    const AB_HL_MAX = 6;
+    function addAboutHlRow(h) {
+      h = h || {};
+      if (el('about-hl-list').children.length >= AB_HL_MAX) { toast(T.about_hl_max, true); return; }
+      const div = document.createElement('div');
+      div.className = 'entry-row';
+      div.innerHTML = `<div class="entry-grid" style="grid-template-columns:60px 1fr 1fr auto">
+        <input type="text" class="ah-icon" placeholder="🤝" maxlength="4">
+        <input type="text" class="ah-title_de" maxlength="80" placeholder="${T.field_title} (DE)">
+        <input type="text" class="ah-title_en" maxlength="80" placeholder="${T.field_title} (EN)">
+        <span style="display:flex;gap:4px">
+          <button class="btn secondary small" title="${T.move_up}" onclick="moveEntryRow(this,-1)">↑</button>
+          <button class="btn secondary small" title="${T.move_down}" onclick="moveEntryRow(this,1)">↓</button>
+          <button class="btn danger small" onclick="this.closest('.entry-row').remove()">✕</button>
+        </span>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input type="text" class="ah-text_de" maxlength="200" placeholder="${T.about_hl_text} (DE)">
+        <input type="text" class="ah-text_en" maxlength="200" placeholder="${T.about_hl_text} (EN)">
+      </div>`;
+      ['icon', 'title_de', 'title_en', 'text_de', 'text_en'].forEach(f => { div.querySelector('.ah-' + f).value = h[f] || ''; });
+      el('about-hl-list').appendChild(div);
+    }
+    function abCollect() {
+      const o = {};
+      AB_FIELDS.forEach(f => { o[f] = el('ab-' + f).value; });
+      o.cta_url = o.cta_url.trim();
+      o.image_pos = el('ab-image_pos').value;
+      o.highlights = [...el('about-hl-list').children].map(row => {
+        const h = {};
+        ['icon', 'title_de', 'title_en', 'text_de', 'text_en'].forEach(f => { h[f] = row.querySelector('.ah-' + f).value; });
+        return h;
+      }).filter(h => h.title_de || h.title_en);
+      return o;
+    }
+    // Übernimmt ein KI-Ergebnis in die Felder. Was die KI nicht liefert (beim
+    // Überarbeiten: Stärken, Zielgruppen), bleibt stehen. Der Stand davor wird
+    // für „Rückgängig" gemerkt.
+    let abUndo = null;
+    function abApply(res) {
+      abUndo = abCollect();
+      ['lead_de', 'lead_en', 'text_de', 'text_en', 'audience_de', 'audience_en'].forEach(f => {
+        if (typeof res[f] !== 'string') return;
+        const inp = el('ab-' + f);
+        inp.value = res[f];
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      if (Array.isArray(res.highlights) && res.highlights.length) {
+        el('about-hl-list').innerHTML = '';
+        res.highlights.forEach(x => addAboutHlRow(x));
+      }
+      el('ab-ai-undo').style.display = '';
+    }
+    function abAiUndo() {
+      if (!abUndo) return;
+      const o = abUndo;
+      abUndo = null;
+      AB_FIELDS.forEach(f => { el('ab-' + f).value = o[f] || ''; });
+      el('ab-image_pos').value = o.image_pos;
+      el('about-hl-list').innerHTML = '';
+      o.highlights.forEach(x => addAboutHlRow(x));
+      el('ab-ai-undo').style.display = 'none';
+    }
+    async function abAiRequest(btn, busy, body) {
+      btn.disabled = true;
+      busyShow(busy);
+      let r = null;
+      try {
+        r = await apiJson('api/ai/about', 'POST', Object.assign({
+          tone:   el('ab-ai-tone').value,
+          length: el('ab-ai-length').value,
+          voice:  el('ab-ai-voice').value,
+          model:  (el('ai-text-model') || {}).value || '',
+        }, body));
+      } catch (e) { /* Netzfehler */ }
+      btn.disabled = false;
+      const d = r ? await r.json().catch(() => ({})) : {};
+      if (!r || !r.ok) { busyDone(aiErrMsg(d.error, d.model, d.detail), true); return null; }
+      return d.about || null;
+    }
+    function abHasContent() {
+      const o = abCollect();
+      return !!(o.lead_de || o.lead_en || o.text_de || o.text_en || o.highlights.length);
+    }
+    async function abAiCreate() {
+      const notes = el('ab-ai-notes').value.trim();
+      if (notes.length < 10) { toast(T.ab_ai_need_notes, true); return; }
+      if (abHasContent() && !confirm(T.ab_ai_overwrite_confirm)) return;
+      const res = await abAiRequest(el('ab-ai-create-btn'), T.ab_ai_busy_create, { mode: 'create', notes });
+      if (!res) return;
+      abApply(res);
+      busyDone(T.ab_ai_done);
+    }
+    async function abAiImport() {
+      const source = { de: el('p-bio_de').value.trim(), en: el('p-bio_en').value.trim() };
+      if ((source.de + source.en).length < 20) { toast(T.ab_ai_need_bio, true); return; }
+      if (abHasContent() && !confirm(T.ab_ai_overwrite_confirm)) return;
+      const res = await abAiRequest(el('ab-ai-import-btn'), T.ab_ai_busy_import, { mode: 'import', source });
+      if (!res) return;
+      abApply(res);
+      el('ab-ai-bio_de').value = res.bio_de || '';
+      el('ab-ai-bio_en').value = res.bio_en || '';
+      el('ab-ai-bio').style.display = (res.bio_de || res.bio_en) ? '' : 'none';
+      busyDone(T.ab_ai_done_import);
+    }
+    // Kurzfassung ins Profil: erst den Abschnitt speichern (ohne Neuladen,
+    // sonst überschriebe das Neuladen die frisch erzeugten Felder), dann das
+    // Profil mit der neuen Kurzfassung — das lädt am Ende alles neu.
+    async function abBioApply() {
+      const de = el('ab-ai-bio_de').value.trim(), en = el('ab-ai-bio_en').value.trim();
+      if (!de && !en) return;
+      if (!confirm(T.ab_ai_bio_confirm)) return;
+      if (!await saveSections({ noReload: true })) return;
+      if (de) el('p-bio_de').value = de;
+      if (en) el('p-bio_en').value = en;
+      await saveProfile();
+      el('ab-ai-bio').style.display = 'none';
+      el('ab-ai-undo').style.display = 'none';
+      abUndo = null;
+    }
+    async function abAiRewrite() {
+      const o = abCollect();
+      const current = { lead_de: o.lead_de, lead_en: o.lead_en, text_de: o.text_de, text_en: o.text_en };
+      if (Object.values(current).join('').trim().length < 10) { toast(T.ab_ai_need_text, true); return; }
+      const action = el('ab-ai-action').value;
+      const note = el('ab-ai-note').value.trim();
+      if (action === 'custom' && !note) { toast(T.ab_ai_need_note, true); el('ab-ai-note').focus(); return; }
+      const res = await abAiRequest(el('ab-ai-rewrite-btn'), T.ab_ai_busy_rewrite, { mode: 'rewrite', current, action, note });
+      if (!res) return;
+      abApply(res);
+      busyDone(T.ab_ai_done);
     }
     function addServiceRow(s) {
       s = s || {};
@@ -6593,7 +6839,7 @@
       const r = await apiJson('api/poll/reset', 'POST', {});
       toast(r.ok ? T.poll_reset_done : T.error_save, !r.ok);
     }
-    async function saveSections() {
+    async function saveSections(opts) {
       const skills = el('c-skills').value.split(',').map(s => s.trim()).filter(Boolean);
       const news = [...el('news-list').children].map(row => ({
         date:    row.querySelector('.n-date').value,
@@ -6719,12 +6965,14 @@
           label_en: row.querySelector('.po-label_en').value,
         })).filter(o => o.label_de || o.label_en),
       };
+      const about = abCollect();
       const r = await apiJson('api/sections', 'POST',
-        { skills, news, timeline, links, faq, tips, services, testimonials, facts, partners, videos, downloads, team, events, location, countdown, freetext, poll,
+        { about, skills, news, timeline, links, faq, tips, services, testimonials, facts, partners, videos, downloads, team, events, location, countdown, freetext, poll,
           section_titles: collectSectionTitles(),
           tips_rotation: el('tips-rotation').value, tips_random: el('tips-random').value === '1' });
       toast(r.ok ? T.saved : T.error_save, !r.ok);
-      if (r.ok) loadSite();
+      if (r.ok && !(opts && opts.noReload)) loadSite();
+      return r.ok;
     }
 
     // ── Fotoalben ──

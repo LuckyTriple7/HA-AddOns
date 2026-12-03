@@ -341,6 +341,53 @@ rr = client.post('/api/ai/services', json={'items': [{'notes': 'Webseiten'}]}, *
 check(rr.status_code == 502 and (rr.get_json() or {}).get('error') == 'ai_empty',
       'leere KI-Antwort → ai_empty')
 
+print('Über uns mit KI')
+app._ai_text_times.clear()
+ans = {'lead_de': 'IT-DienstWerk betreut Unternehmen und Vereine. ' * 20, 'lead_en': 'IT support for businesses.',
+       'text_de': 'Wir planen.\n\nWir betreuen.', 'text_en': 'We plan.\n\nWe support.',
+       'highlights': [{'icon': '🤝', 'title_de': 'Persönlich', 'title_en': 'Personal',
+                       'text_de': 'Ein fester Ansprechpartner.', 'text_en': 'One contact.'},
+                      {'icon': 'Web', 'title_de': 'Zuverlässig', 'title_en': 'Reliable',
+                       'text_de': 'Läuft.', 'text_en': 'Works.'},
+                      {'icon': '⚙️', 'title_de': '', 'title_en': '', 'text_de': 'leer', 'text_en': ''}],
+       'audience_de': 'Unternehmen, Vereine, Unternehmen', 'audience_en': 'Businesses, clubs'}
+NEXT[:] = [chat_resp(json.dumps(ans))]
+rr = client.post('/api/ai/about', json={'mode': 'create', 'notes': 'IT-Service für Firmen und Vereine, persönlich',
+                                        'voice': 'wir', 'length': 'mittel'}, **ING)
+check(rr.status_code == 200, f'Erstellen antwortet ({rr.status_code})')
+ab = (rr.get_json() or {}).get('about') or {}
+check(len(ab.get('lead_de', '')) <= 400 and ab.get('text_de') == 'Wir planen.\n\nWir betreuen.',
+      'Einleitung gekürzt, Absätze bleiben')
+check([h['title_de'] for h in ab.get('highlights', [])] == ['Persönlich', 'Zuverlässig'],
+      'Stärken ohne Titel verworfen')
+check(ab.get('highlights', [{}, {}])[1].get('icon') == '', 'Wort als Symbol verworfen')
+check(ab.get('audience_de') == 'Unternehmen, Vereine', 'Zielgruppen ohne Doppelte')
+prompt = json.dumps(CALLS[-1]['json'].get('messages'), ensure_ascii=False)
+check('Wir-Form' in prompt and 'nie erfinden' in prompt and 'IT-Service für Firmen' in prompt,
+      'Prompt: Form, kein Erfinden, Stichpunkte')
+NEXT[:] = [chat_resp(json.dumps({**ans, 'bio_de': 'Kurz und knapp.', 'bio_en': 'Short.'}))]
+rr = client.post('/api/ai/about', json={'mode': 'import', 'voice': 'ich',
+                                        'source': {'de': 'Ein langer Über-mich-Text mit vielen Sätzen.'}}, **ING)
+ab = (rr.get_json() or {}).get('about') or {}
+check(rr.status_code == 200 and ab.get('bio_de') == 'Kurz und knapp.', 'Übernehmen liefert Kurzfassung fürs Profil')
+prompt = json.dumps(CALLS[-1]['json'].get('messages'), ensure_ascii=False)
+check('Ich-Form' in prompt and 'Über-mich-Text mit vielen' in prompt, 'Prompt: Profiltext und Ich-Form')
+NEXT[:] = [chat_resp(json.dumps({'lead_de': 'Neu.', 'lead_en': 'New.', 'text_de': 'Text.', 'text_en': 'Text.'}))]
+rr = client.post('/api/ai/about', json={'mode': 'rewrite', 'action': 'shorten',
+                                        'current': {'lead_de': 'Alte Einleitung', 'text_de': 'Alter Text hier.'}}, **ING)
+ab = (rr.get_json() or {}).get('about') or {}
+check(rr.status_code == 200 and ab.get('lead_de') == 'Neu.' and 'highlights' not in ab,
+      'Überarbeiten: nur Einleitung und Text')
+check('Hälfte' in json.dumps(CALLS[-1]['json'].get('messages'), ensure_ascii=False), 'Prompt: Auftrag Kürzen')
+check(client.post('/api/ai/about', json={'mode': 'create', 'notes': 'kurz'}, **ING).status_code == 400,
+      'zu wenige Stichpunkte → invalid')
+check(client.post('/api/ai/about', json={'mode': 'rewrite', 'action': 'custom',
+                                         'current': {'text_de': 'Ein vorhandener Text.'}}, **ING).status_code == 400,
+      'eigener Auftrag ohne Text → invalid')
+check(client.post('/api/ai/about', json={'mode': 'kaputt'}, **ING).status_code == 400, 'unbekannter Modus → invalid')
+check(client.post('/api/ai/about', json={'mode': 'create', 'notes': 'IT-Service für Firmen'}).status_code == 401,
+      'ohne Anmeldung gesperrt')
+
 print('Bilder – Vorlagenbild')
 NEXT[:] = [img_resp()]
 data, _m, code, _d = app._gemini_generate_image('heller', model='litellm/flux-edit', ratio='3:2',

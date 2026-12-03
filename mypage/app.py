@@ -725,6 +725,8 @@ DEFAULT_SITE = {
         'countdown': {},
         'freetext': {},
         'poll': {},
+        # „Über uns“: Einleitung, Text, Bild, Stärken, Zielgruppen, Knopf.
+        'about': {},
     },
     'albums': [],
     'album_protect': False,
@@ -737,7 +739,7 @@ DEFAULT_SITE = {
         'entries': [],
     },
     'section_order': [
-        'news', 'countdown', 'tips', 'freetext', 'poll', 'blog', 'services', 'projects', 'skills', 'facts',
+        'about', 'news', 'countdown', 'tips', 'freetext', 'poll', 'blog', 'services', 'projects', 'skills', 'facts',
         'testimonials', 'photos', 'videos', 'library', 'downloads', 'travel', 'forms', 'team',
         'timeline', 'events', 'partners', 'links', 'faq', 'location',
     ],
@@ -759,10 +761,84 @@ DEFAULT_SITE = {
 
 # Reihenfolge der Startseiten-Abschnitte (Hero immer zuerst, Kontakt immer zuletzt)
 SECTION_KEYS = list(DEFAULT_SITE['section_order'])
+# Neue Abschnitte landen in einer gespeicherten Reihenfolge normalerweise hinten.
+# „Über uns“ gehört aber direkt unter den Kopf; wer es woanders haben will,
+# schiebt es dorthin, und dann steht es in der gespeicherten Liste.
+SECTION_FRONT = ('about',)
+
+
+def merge_section_order(stored, valid=None) -> list:
+    """Gespeicherte Reihenfolge bereinigen und fehlende Abschnitte ergänzen."""
+    valid = SECTION_KEYS if valid is None else valid
+    order = [k for k in (stored or []) if isinstance(k, str) and k in valid]
+    front = [k for k in SECTION_FRONT if k not in order and k in valid]
+    return front + order + [k for k in SECTION_KEYS if k not in order and k not in front and k in valid]
 
 # Abschnitte mit eigener Titelzeile im Inhalt: Countdown und Freitext haben
 # bereits eigene Titelfelder, eine zweite Überschrift wäre dort eine Falle.
 SECTION_TITLE_KEYS = [k for k in SECTION_KEYS if k not in ('countdown', 'freetext')]
+
+
+ABOUT_LEAD_MAX = 400
+ABOUT_TEXT_MAX = 8000
+ABOUT_HL_MAX = 6
+ABOUT_HL_TEXT_MAX = 200
+ABOUT_AUDIENCE_MAX = 300
+
+
+def about_cta_url(u) -> str:
+    """Ziel des Knopfs: Anker (#kontakt), eigener Pfad, http(s), mailto oder tel.
+    Kein `//host` und kein Backslash — Browser machen aus `/\\host` eine fremde Adresse."""
+    u = _clean_str(u, 500)
+    if not u or '\\' in u or any(ch.isspace() for ch in u):
+        return ''
+    if u.startswith(('https://', 'http://', 'mailto:', 'tel:')):
+        return u
+    if u.startswith('/') and not u.startswith('//'):
+        return u
+    if u.startswith('#') and 1 < len(u) <= 61 and all(ch.isalnum() or ch in '-_' for ch in u[1:]):
+        return u
+    return ''
+
+
+def clean_about(a: dict) -> dict:
+    """Abschnitt „Über uns“ aus einer Eingabe (Admin oder KI) bereinigen."""
+    a = a if isinstance(a, dict) else {}
+    hls = []
+    for h in (a.get('highlights') if isinstance(a.get('highlights'), list) else [])[:ABOUT_HL_MAX]:
+        if not isinstance(h, dict):
+            continue
+        e = {'icon':     _clean_str(h.get('icon'), 8),
+             'title_de': _clean_str(h.get('title_de'), 80),
+             'title_en': _clean_str(h.get('title_en'), 80),
+             'text_de':  _clean_str(h.get('text_de'), ABOUT_HL_TEXT_MAX),
+             'text_en':  _clean_str(h.get('text_en'), ABOUT_HL_TEXT_MAX)}
+        if e['title_de'] or e['title_en']:
+            hls.append(e)
+    return {
+        'lead_de':     _clean_str(a.get('lead_de'), ABOUT_LEAD_MAX),
+        'lead_en':     _clean_str(a.get('lead_en'), ABOUT_LEAD_MAX),
+        'text_de':     _clean_str(a.get('text_de'), ABOUT_TEXT_MAX),
+        'text_en':     _clean_str(a.get('text_en'), ABOUT_TEXT_MAX),
+        'image':       _clean_str(a.get('image'), 500),
+        'image_pos':   'left' if a.get('image_pos') == 'left' else 'right',
+        'highlights':  hls,
+        'audience_de': _clean_str(a.get('audience_de'), ABOUT_AUDIENCE_MAX),
+        'audience_en': _clean_str(a.get('audience_en'), ABOUT_AUDIENCE_MAX),
+        'cta_label_de': _clean_str(a.get('cta_label_de'), 60),
+        'cta_label_en': _clean_str(a.get('cta_label_en'), 60),
+        'cta_url':     about_cta_url(a.get('cta_url')),
+    }
+
+
+def about_audience(text: str) -> list:
+    """Zielgruppen aus der Komma-/Zeilenliste, ohne Leeres und Doppeltes."""
+    out = []
+    for part in re.split(r'[,;\n]', text or ''):
+        part = part.strip(' .·•-–')
+        if part and part not in out:
+            out.append(part[:60])
+    return out[:12]
 
 
 def section_title(sections: dict, key: str, lang: str) -> str:
@@ -1363,6 +1439,7 @@ def _add_srcset(html: str, sizes: str = SIZES_CONTENT) -> str:
 
 public_app.jinja_env.globals['img_srcset'] = img_srcset
 admin_app.jinja_env.globals['img_srcset'] = img_srcset
+public_app.jinja_env.globals['about_audience'] = about_audience
 for _k, _v in (('SIZES_CONTENT', SIZES_CONTENT), ('SIZES_WIDE', SIZES_WIDE),
                ('SIZES_CARD', SIZES_CARD), ('SIZES_THUMB', SIZES_THUMB)):
     public_app.jinja_env.globals[_k] = _v
@@ -1595,6 +1672,11 @@ def home_jsonld(site: dict, meta_desc: str, canonical_url: str) -> dict:
         if lb.get('lat') and lb.get('lng'):
             main['geo'] = {'@type': 'GeoCoordinates', 'latitude': lb['lat'], 'longitude': lb['lng']}
     graph = [main]
+    ab = sections.get('about') or {}
+    about_on = _ld_section_on(site, 'about')
+    if about_on and not main['description'] and loc(ab, 'lead'):
+        main['description'] = loc(ab, 'lead')
+    audience = about_audience(loc(ab, 'audience')) if about_on else []
     if d.get('allow_indexing'):
         if _ld_section_on(site, 'services'):
             offers = []
@@ -1605,6 +1687,8 @@ def home_jsonld(site: dict, meta_desc: str, canonical_url: str) -> dict:
                 svc = {'@type': 'Service', 'name': name}
                 if loc(s, 'desc'):
                     svc['description'] = loc(s, 'desc')
+                if audience:
+                    svc['audience'] = [{'@type': 'Audience', 'audienceType': a} for a in audience]
                 offer = {'@type': 'Offer', 'itemOffered': svc}
                 price = ld_price(s.get('price'))
                 if price:
@@ -7148,6 +7232,8 @@ def api_sections():
             'content_de': _clean_str(ft.get('content_de'), 20000),
             'content_en': _clean_str(ft.get('content_en'), 20000),
         }
+    if isinstance(raw.get('about'), dict):
+        sec['about'] = clean_about(raw['about'])
     if isinstance(raw.get('poll'), dict):
         pl = raw['poll']
         opts = []
@@ -7170,8 +7256,7 @@ def api_sections():
         else:
             sec['poll'] = {}
     if isinstance(raw.get('section_order'), list):
-        order = [k for k in raw['section_order'] if isinstance(k, str) and k in SECTION_KEYS]
-        site['section_order'] = order + [k for k in SECTION_KEYS if k not in order]
+        site['section_order'] = merge_section_order(raw['section_order'])
     if isinstance(raw.get('hidden_sections'), list):
         site['hidden_sections'] = [k for k in raw['hidden_sections'] if isinstance(k, str) and k in SECTION_KEYS]
     if isinstance(raw.get('members_sections'), list):
@@ -9951,6 +10036,183 @@ def api_ai_services():
                         'detail': detail, 'model': model}), 502
     log.info("KI-Leistungen formuliert (%s, %d Stück, %s)", model, len(data), tone)
     return jsonify({'ok': True, 'services': data})
+
+
+# ── KI für „Über uns“ ──
+# Drei Wege über eine Route: aus Stichpunkten erstellen, einen vorhandenen
+# „Über mich“-Text in die Felder des Abschnitts zerlegen (mit Kurzfassung fürs
+# Profil) und Einleitung + Text überarbeiten. Stärken und Zielgruppen entstehen
+# nur beim Erstellen und Übernehmen; Überarbeiten fasst sie nicht an.
+ABOUT_AI_MODES = ('create', 'import', 'rewrite')
+ABOUT_AI_NOTES_MAX = 3000
+ABOUT_AI_LENGTHS = {
+    'kurz':   'ein Absatz mit 60 bis 90 Wörtern',
+    'mittel': 'zwei bis drei Absätze mit zusammen 120 bis 180 Wörtern',
+    'lang':   'drei bis vier Absätze mit zusammen 200 bis 280 Wörtern',
+}
+ABOUT_AI_ACTIONS = {
+    'polish':  'Glätte den Text: flüssiger, klarer, ohne Wiederholungen; Inhalt und Länge bleiben.',
+    'shorten': 'Kürze den Text auf etwa die Hälfte; das Wichtigste bleibt.',
+    'expand':  'Baue den Text etwas aus (etwa ein Drittel länger), ohne neue Tatsachen zu erfinden — nur ausführlicher und anschaulicher formulieren.',
+    'fix':     'Korrigiere nur Rechtschreibung, Grammatik und Zeichensetzung; Wortwahl und Aufbau bleiben.',
+    'custom':  '',
+}
+_ABOUT_VOICE_DE = {
+    'wir': 'Schreibe in der Wir-Form („Wir unterstützen …“).',
+    'ich': 'Schreibe in der Ich-Form („Ich unterstütze …“).',
+}
+
+
+def _ai_about_schema(mode: str) -> dict:
+    fields = {'lead_de': _STR, 'lead_en': _STR, 'text_de': _STR, 'text_en': _STR}
+    if mode != 'rewrite':
+        hl = _json_obj({'icon': _STR, 'title_de': _STR, 'title_en': _STR,
+                        'text_de': _STR, 'text_en': _STR})
+        fields.update({'highlights': {'type': 'array', 'items': hl},
+                       'audience_de': _STR, 'audience_en': _STR})
+    if mode == 'import':
+        fields.update({'bio_de': _STR, 'bio_en': _STR})
+    return _json_obj(fields)
+
+
+def _ai_about(*, mode: str, notes: str = '', source: dict | None = None,
+              current: dict | None = None, action: str = '', note: str = '',
+              tone: str, length: str, voice: str, model: str
+              ) -> tuple[dict | None, str, str]:
+    site = load_site()
+    prof = site.get('profile', {})
+    design = site.get('design', {})
+    who = _AI_ENTITY_DE.get(design.get('entity_type'), _AI_ENTITY_DE['person'])
+    sys = (
+        "Du schreibst den Abschnitt „Über uns“ einer Website. Felder: "
+        "'lead_de'/'lead_en' = Einleitung, ein bis zwei Sätze, höchstens 300 Zeichen, "
+        "die sagt, wer hier was für wen macht; 'text_de'/'text_en' = Fließtext in "
+        "Absätzen, getrennt durch eine Leerzeile, ohne Überschriften, ohne Listen, "
+        "ohne Markdown-Auszeichnung, und ohne die Einleitung zu wiederholen. "
+        "Regeln: Nur Aussagen, die sich aus den Vorgaben ergeben — keine erfundenen "
+        "Zahlen, Jahreszahlen, Kundennamen, Zertifikate, Auszeichnungen, Standorte "
+        "oder Garantien. Keine Platzhalter, keine Rückfragen, keine Anführungszeichen "
+        "um die Texte. Deutsch und Englisch jeweils eigenständig und natürlich "
+        "formuliert, nicht Wort für Wort übersetzt."
+    )
+    if mode != 'rewrite':
+        sys += (
+            " Weitere Felder: 'highlights' = drei oder vier Stärken, die aus den "
+            "Vorgaben hervorgehen, je 'icon' (genau ein passendes Emoji), "
+            "'title_de'/'title_en' (ein bis drei Wörter) und 'text_de'/'text_en' "
+            "(ein Satz, höchstens 120 Zeichen); 'audience_de'/'audience_en' = die "
+            "genannten Zielgruppen als kommagetrennte Liste kurzer Begriffe "
+            "(z. B. „Unternehmen, Vereine, Privatpersonen“), leer, wenn keine "
+            "genannt sind — Zielgruppen nie erfinden."
+        )
+    if mode == 'import':
+        sys += (
+            " Zusätzlich 'bio_de'/'bio_en' = Kurzfassung für den Kopfbereich der "
+            "Startseite: ein bis zwei Sätze, höchstens 240 Zeichen. Der vorhandene "
+            "Text wird auf die Felder verteilt: Kernaussage in die Einleitung, der "
+            "Rest in den Fließtext, eine Aufzählung von Zielgruppen in "
+            "'audience'. Aussagen bleiben erhalten, nichts kommt hinzu."
+        )
+    extra = _ai_instructions()
+    if extra:
+        sys += ("\n\nZusätzliche Vorgaben für diese Website, die immer gelten "
+                "(sie ändern nichts an der Antwortform):\n" + extra)
+    sys += _ai_address_note(site)
+    ctx = f"Die Website gehört {who}"
+    if prof.get('name') or design.get('site_title'):
+        ctx += f" namens „{_clean_str(design.get('site_title') or prof.get('name'), 80)}“"
+    tagline = _clean_str(prof.get('tagline_de') or prof.get('tagline_en'), 200)
+    if tagline:
+        ctx += f"; Kurzbeschreibung: „{tagline}“"
+    parts = [ctx + '.',
+             f"Tonfall: {_AI_TEXT_TONE_DE.get(tone, _AI_TEXT_TONE_DE['sachlich'])}.",
+             _ABOUT_VOICE_DE.get(voice, _ABOUT_VOICE_DE['wir'])]
+    if mode == 'create':
+        parts += [f"Länge des Fließtexts: {ABOUT_AI_LENGTHS.get(length, ABOUT_AI_LENGTHS['mittel'])}.",
+                  "Stichpunkte:\n" + notes]
+    elif mode == 'import':
+        src = '\n\n'.join(f"[{lg.upper()}]\n{t}" for lg, t in (source or {}).items() if t)
+        parts += [f"Länge des Fließtexts: höchstens {ABOUT_AI_LENGTHS.get(length, ABOUT_AI_LENGTHS['mittel'])}, "
+                  "kürzer, wenn der vorhandene Text weniger hergibt.",
+                  "Vorhandener „Über mich“-Text:\n" + src]
+    else:
+        task = note if action == 'custom' else ABOUT_AI_ACTIONS.get(action, ABOUT_AI_ACTIONS['polish'])
+        cur = current or {}
+        parts += [f"Auftrag für Einleitung und Fließtext: {task}",
+                  "Fehlt eine Sprache, schreibe sie neu passend zur anderen.",
+                  f"Einleitung DE: {cur.get('lead_de') or '(leer)'}",
+                  f"Einleitung EN: {cur.get('lead_en') or '(leer)'}",
+                  f"Fließtext DE:\n{cur.get('text_de') or '(leer)'}",
+                  f"Fließtext EN:\n{cur.get('text_en') or '(leer)'}"]
+    data, code, detail = _ai_call(model=model, system=sys, prompt='\n\n'.join(parts),
+                                  schema=_ai_about_schema(mode), log_ctx='KI-Über-uns')
+    if code:
+        return None, code, detail
+    out = {k: _cut_sentences(_clean_str(data.get(k), 2000), ABOUT_LEAD_MAX)
+           for k in ('lead_de', 'lead_en')}
+    for k in ('text_de', 'text_en'):
+        out[k] = _clean_str(data.get(k), ABOUT_TEXT_MAX)
+    if not (out['lead_de'] or out['text_de']):
+        return None, 'empty', ''
+    if mode != 'rewrite':
+        hls = clean_about({'highlights': data.get('highlights')})['highlights'][:4]
+        for h in hls:
+            h['icon'] = _clean_icon(h['icon'])
+            h['text_de'] = _cut_sentences(h['text_de'], 160)
+            h['text_en'] = _cut_sentences(h['text_en'], 160)
+        out['highlights'] = hls
+        for k in ('audience_de', 'audience_en'):
+            out[k] = ', '.join(about_audience(_clean_str(data.get(k), ABOUT_AUDIENCE_MAX)))
+    if mode == 'import':
+        for k in ('bio_de', 'bio_en'):
+            out[k] = _cut_sentences(_clean_str(data.get(k), 1000), 300)
+    return out, '', ''
+
+
+@admin_app.route('/api/ai/about', methods=['POST'])
+def api_ai_about():
+    err = _api_auth()
+    if err:
+        return err
+    if not ai_text_enabled():
+        return jsonify({'error': 'no_api_key'}), 400
+    raw = request.get_json(silent=True) or {}
+    mode = raw.get('mode') if raw.get('mode') in ABOUT_AI_MODES else ''
+    tone = raw.get('tone') if raw.get('tone') in AI_SERVICES_TONES else 'sachlich'
+    length = raw.get('length') if raw.get('length') in ABOUT_AI_LENGTHS else 'mittel'
+    voice = 'ich' if raw.get('voice') == 'ich' else 'wir'
+    kw = {}
+    if mode == 'create':
+        kw['notes'] = _clean_str(raw.get('notes'), ABOUT_AI_NOTES_MAX)
+        if len(kw['notes']) < 10:
+            return jsonify({'error': 'invalid'}), 400
+    elif mode == 'import':
+        src = raw.get('source') if isinstance(raw.get('source'), dict) else {}
+        kw['source'] = {lg: _clean_str(src.get(lg), ABOUT_TEXT_MAX) for lg in ('de', 'en')}
+        if len(kw['source']['de'] + kw['source']['en']) < 20:
+            return jsonify({'error': 'invalid'}), 400
+    elif mode == 'rewrite':
+        cur = raw.get('current') if isinstance(raw.get('current'), dict) else {}
+        kw['current'] = {k: _clean_str(cur.get(k), ABOUT_TEXT_MAX if k.startswith('text') else ABOUT_LEAD_MAX)
+                         for k in ('lead_de', 'lead_en', 'text_de', 'text_en')}
+        kw['action'] = raw.get('action') if raw.get('action') in ABOUT_AI_ACTIONS else 'polish'
+        kw['note'] = _clean_str(raw.get('note'), AI_TEXT_NOTE_MAX)
+        if kw['action'] == 'custom' and not kw['note']:
+            return jsonify({'error': 'invalid'}), 400
+        if len(''.join(kw['current'].values())) < 10:
+            return jsonify({'error': 'invalid'}), 400
+    else:
+        return jsonify({'error': 'invalid'}), 400
+    model = _ai_model_or(raw.get('model'), _ai_text_model())
+    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+        return jsonify({'error': 'rate_limited'}), 429
+    data, code, detail = _ai_about(mode=mode, tone=tone, length=length, voice=voice,
+                                   model=model, **kw)
+    if code:
+        return jsonify({'error': _AI_ERRORS.get(code, 'ai_failed'),
+                        'detail': detail, 'model': model}), 502
+    log.info("KI-Über-uns %s (%s, %s)", mode, model, tone)
+    return jsonify({'ok': True, 'about': data})
 
 
 @admin_app.route('/api/ai/seo', methods=['POST'])
@@ -17135,6 +17397,9 @@ def public_index():
     countdown_title = loc(cd, 'title')
     ft = sections.get('freetext') or {}
     freetext_title = loc(ft, 'title')
+    ab = sections.get('about') or {}
+    about_present = bool(loc(ab, 'lead') or loc(ab, 'text') or ab.get('highlights'))
+    about_label_key = 'about_heading_me' if site['design'].get('entity_type', 'person') == 'person' else 'about_heading'
 
     # Umfrage: Ergebnis-Sicht des Besuchers (eigene Stimme über Mitglied/Cookie)
     poll = _active_poll(site) if not static_export else None
@@ -17159,6 +17424,7 @@ def public_index():
 
     # Eigenschaften je Abschnitt: (Anker, Übersetzungs-Schlüssel, ob Inhalt vorhanden)
     section_defs = {
+        'about':        ('ueber-uns',    about_label_key,        about_present),
         'news':         ('news',         'news_heading',         bool(sections.get('news'))),
         'countdown':    ('countdown',    'countdown_heading',    bool(cd.get('target'))),
         'tips':         ('tips',         'tips_heading_week' if tips_weekly else 'tips_heading', bool(tips)),
@@ -17188,8 +17454,7 @@ def public_index():
         'forms':        ('formulare',    'forms_heading',        bool(form_cards)),
     }
     # Gespeicherte Reihenfolge bereinigen: nur gültige Keys, fehlende hinten anhängen
-    stored = [k for k in (site.get('section_order') or []) if k in section_defs]
-    section_order = stored + [k for k in SECTION_KEYS if k not in stored]
+    section_order = merge_section_order(site.get('section_order'), section_defs)
     # Ausgeblendete Abschnitte entfernen (Inhalt bleibt erhalten, nur nicht sichtbar)
     hidden = set(site.get('hidden_sections') or [])
     section_order = [k for k in section_order if k not in hidden]

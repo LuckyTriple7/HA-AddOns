@@ -644,6 +644,12 @@ eigener Überschrift aus Punkt 1.
 
 **Fallstricke für später:**
 
+- **„Über uns“ (`about`, v0.14.0)** steht in `SECTION_FRONT`: Fehlt es in einer
+  gespeicherten Reihenfolge, setzt `merge_section_order()` es nach vorn statt
+  ans Ende (gilt beim Speichern und auf der Startseite). Im Admin steht das
+  Panel deshalb als erstes im DOM. Bereinigt wird über `clean_about()`, das
+  auch die KI-Antwort durchläuft; `about_cta_url()` lässt nur Anker, eigene
+  Pfade, http(s), mailto und tel durch.
 - Ein neues Modul muss an **fünf** Stellen eingetragen werden, sonst fehlt es
   irgendwo lautlos: `DEFAULT_SITE['sections']`, `DEFAULT_SITE['section_order']`
   (daraus entsteht `SECTION_KEYS`), das Sanitizing in `/api/sections`, `section_defs`

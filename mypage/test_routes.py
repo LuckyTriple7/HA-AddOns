@@ -412,6 +412,45 @@ def main():
           f'Route: Stufe je Beitrag ({r.get_json()})')
     check(app.admin_app.test_client().get('/api/seo/posts').status_code == 401, 'SEO-Routen nur angemeldet')
 
+    # Abschnitt „Über uns“: Speichern bereinigt, Startseite zeigt ihn oben,
+    # Knopf-Ziel nur aus erlaubten Formen, Zielgruppen in schema.org.
+    for u, ok in (('#kontakt', True), ('/leistungen', True), ('https://example.com', True),
+                  ('tel:+49301234', True), ('mailto:a@b.de', True), ('//evil.example', False),
+                  ('/\\evil.example', False), ('javascript:alert(1)', False), ('#a b', False)):
+        check(bool(app.about_cta_url(u)) == ok, f'Knopf-Ziel {u!r} {"erlaubt" if ok else "abgelehnt"}')
+    check(app.merge_section_order(['news', 'faq'])[0] == 'about', 'alte Reihenfolge: Über uns vorn')
+    check(app.merge_section_order(['news', 'about'])[:2] == ['news', 'about'], 'verschobenes Über uns bleibt')
+    hl = [{'icon': '🤝', 'title_de': f'Stärke {i}', 'title_en': '', 'text_de': 'Satz.', 'text_en': ''}
+          for i in range(8)] + [{'title_de': '', 'text_de': 'ohne Titel'}]
+    r = ac.post('/api/sections', json={'about': {
+        'lead_de': 'Wir betreuen Ihre IT.', 'text_de': 'Erster Absatz.\n\nZweiter Absatz.',
+        'image': '', 'image_pos': 'quer', 'highlights': hl,
+        'audience_de': 'Unternehmen, Vereine; Unternehmen', 'cta_label_de': 'Schreiben Sie uns',
+        'cta_url': '//evil.example'}}, **ing2)
+    check(r.status_code == 200, f'Über uns speichern ({r.status_code})')
+    ab = app.load_site()['sections'].get('about') or {}
+    check(len(ab.get('highlights', [])) == 6 and ab.get('image_pos') == 'right' and ab.get('cta_url') == '',
+          'Über uns bereinigt: sechs Stärken, Bildlage, fremdes Knopf-Ziel verworfen')
+    home = pub.get('/').get_data(as_text=True)
+    check('id="ueber-uns"' in home and 'Wir betreuen Ihre IT.' in home and '<p>Zweiter Absatz.</p>' in home,
+          'Startseite zeigt Über uns mit Absätzen')
+    check(home.count('class="chip"') == 2 and 'href="#kontakt">Schreiben Sie uns' in home,
+          'Zielgruppen ohne Doppelte, Knopf springt zum Kontakt')
+    check(home.find('id="ueber-uns"') < home.find('class="section-title" id="services"'),
+          'Über uns steht vor den Leistungen')
+    ld0 = (_lds(home) or [{}])[0]
+    offers = ((ld0.get('@graph') or [ld0])[0].get('makesOffer')) or []
+    check(offers and [a['audienceType'] for a in offers[0]['itemOffered'].get('audience', [])]
+          == ['Unternehmen', 'Vereine'], 'schema.org: Zielgruppen an den Leistungen')
+    site = app.load_site()
+    site['hidden_sections'] = ['about']
+    app.save_site(site)
+    home = pub.get('/').get_data(as_text=True)
+    check('id="ueber-uns"' not in home and 'audience' not in home.split('application/ld+json')[1][:4000],
+          'ausgeblendet: weder auf der Seite noch in schema.org')
+    site['hidden_sections'] = []
+    app.save_site(site)
+
     # Ohne Anmeldung darf keine Admin-API Daten herausgeben.
     anon = app.admin_app.test_client()
     for url in ('/api/site', '/api/health', '/api/stats/notfound', '/api/uploads/list'):

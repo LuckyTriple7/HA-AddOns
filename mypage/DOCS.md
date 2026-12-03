@@ -110,6 +110,15 @@ Der Tab **Inhalt** zeigt alle Startseiten-Bereiche als einklappbare Karten (Akko
 
 Verfügbare Bereiche:
 
+- **Über uns**: ausführliche Vorstellung, steht standardmäßig direkt unter dem Kopfbereich. Ins Profil („Über mich“) gehören dann nur noch ein bis zwei Sätze — längerer Text liest sich zentriert im Kopf schlecht.
+  - **Felder**: Einleitung (1–2 Sätze, größer gesetzt), Text (Markdown, Absätze durch eine Leerzeile), Bild (optional, links oder rechts neben dem Text, auf dem Handy darunter), **Stärken** (bis zu sechs Kacheln mit Symbol, Titel und einem Satz), **Zielgruppen** (kommagetrennt, erscheinen als Marken „Für: …“) und ein **Knopf**. Für den Knopf reicht eine Beschriftung, dann springt er zum Kontaktformular; als Ziel gehen auch `#anker`, eigene Seiten (`/leistungen`), `https://…`, `mailto:` und `tel:`. Alles in DE und EN.
+  - **Überschrift**: bei Typ „Person“ (Design → Marke & Aussehen) „Über mich“, sonst „Über uns“, oder eine eigene.
+  - **Mit KI** (nur wenn Gemini oder LiteLLM eingerichtet ist): Tonfall, Länge des Texts (kurz, mittel, lang) und **Wir- oder Ich-Form** (vorbelegt nach dem Typ) gelten für alle drei Wege:
+    - **„Aus Stichpunkten erstellen“**: lose aufschreiben, wer ihr seid, was ihr macht, für wen und was euch unterscheidet. Die KI füllt Einleitung, Text, Stärken und Zielgruppen auf Deutsch und Englisch.
+    - **„Aus ‚Über mich‘ übernehmen“**: verteilt den vorhandenen Profiltext auf die Felder und schlägt eine Kurzfassung fürs Profil vor. Der Vorschlag lässt sich noch ändern; „Abschnitt speichern und Kurzfassung ins Profil übernehmen“ speichert beides in einem Schritt.
+    - **„Einleitung und Text überarbeiten“**: glätten, kürzen, ausbauen, nur Fehler korrigieren oder ein eigener Auftrag. Stärken, Zielgruppen, Bild und Knopf bleiben unberührt; fehlt eine Sprache, wird sie ergänzt.
+    - **Leitplanken**: Die KI erfindet keine Zahlen, Jahreszahlen, Kunden, Zertifikate oder Zielgruppen. Vorhandener Inhalt wird erst nach Rückfrage ersetzt, und **„↶ KI-Änderung rückgängig“** holt den Stand davor zurück. Gespeichert wird wie immer erst mit „Speichern“.
+  - **SEO**: Die Zielgruppen stehen in schema.org als `audience` an den Leistungen; die Einleitung dient als Beschreibung, wenn keine eigene gesetzt ist.
 - **Countdown**: zählt sichtbar auf ein Zieldatum/-zeit herunter (z. B. Eröffnung, Launch, Veranstaltung) — Kacheln für Tage/Stunden/Minuten/Sekunden im Karten-Stil mit Akzentfarbe, optionaler Überschrift, Untertitel und Bild darüber. Bei Ablauf erscheint ein frei wählbarer „Es ist soweit!"-Text. Optional ein **„Benachrichtige mich"-Button**, über den Besucher ihre E-Mail fürs Newsletter-Abo hinterlegen (benötigt aktiven Newsletter). Leeres Zieldatum = Abschnitt aus. Ist ein Countdown eingerichtet, erscheint er **auch auf der Wartungs-/„Seite im Aufbau"-Seite** (siehe Wartungsmodus) — ideal als Coming-Soon-Seite; das Newsletter-Abo funktioniert dort trotz Wartungsmodus.
 - **Skills**: kommagetrennte Liste, wird als Chips angezeigt
 - **Leistungen**: Angebote/Dienstleistungen als Karten mit Symbol (Emoji), Beschreibung (DE/EN) und optionalem Preis

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.14.0] - 2026-12-03
+- Neu: **Inhaltsmodul „Über uns“** für eine ausführliche Vorstellung unter dem Kopfbereich: Einleitung, Text in Absätzen, optionales Bild links oder rechts, drei bis sechs Stärken als Kacheln (Symbol, Titel, ein Satz), Zielgruppen als Marken und ein Knopf (Kontakt, eigene Seite, Adresse, Mail oder Telefon). Linksbündig mit gut lesbarer Zeilenlänge statt zentrierter Textwand. Bei Typ „Person“ heißt es auf der Seite „Über mich“, die Überschrift ist frei wählbar. Auf bestehenden Seiten steht es direkt unter dem Kopf, bleibt aber leer und unsichtbar, bis etwas eingetragen ist
+- Neu: **KI für „Über uns“**: aus Stichpunkten erstellen (Einleitung, Text, Stärken, Zielgruppen in DE und EN; Tonfall, Länge, Wir- oder Ich-Form), **aus „Über mich“ übernehmen** (verteilt den Profiltext auf die Felder und schlägt fürs Profil eine Kurzfassung in ein bis zwei Sätzen vor, die sich mit einem Klick übernehmen lässt) und Einleitung und Text überarbeiten (glätten, kürzen, ausbauen, nur Fehler korrigieren, eigener Auftrag). Jede KI-Änderung lässt sich rückgängig machen; erfunden werden keine Zahlen, Kunden oder Zielgruppen
+- SEO: Die Zielgruppen aus „Über uns“ gehen als `audience` an die Leistungen in schema.org; fehlt eine Beschreibung der Seite, dient die Einleitung als `description`
+
 ## [0.13.7] - 2026-12-03
 - Behoben: Im zentrierten „Über mich“-Text und im Freitext-Modul blieb oft ein einzelnes Wort allein in der letzten Zeile stehen. Die letzten Zeilen eines Absatzes werden jetzt gleichmäßiger umbrochen, eine zweizeilige Tagline in zwei etwa gleich lange Zeilen (`text-wrap`; Firefox umbricht noch wie bisher)
 
