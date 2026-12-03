@@ -1303,8 +1303,6 @@ def avatar_class(design: dict | None, url: str) -> str:
 IMG_VARIANT_WIDTHS = (480, 960)
 _IMG_VARIANT_EXT = frozenset({'.webp', '.jpg', '.jpeg', '.png'})
 _IMG_LOCAL_RE = re.compile(r'^/(?:uploads|img|album-img)/([A-Za-z0-9._-]+)$')
-_IMG_TAG_RE = re.compile(r'<img\b[^>]*>', re.I)
-_IMG_SRC_RE = re.compile(r'\ssrc="([^"]+)"', re.I)
 SIZES_CONTENT = '(max-width: 800px) 100vw, 760px'
 SIZES_WIDE = '(max-width: 1000px) 100vw, 960px'
 SIZES_CARD = '(max-width: 600px) 100vw, 480px'
@@ -7962,6 +7960,125 @@ def api_project_move(pid: str):
         projs[idx], projs[new_idx] = projs[new_idx], projs[idx]
         save_site(site)
     return jsonify({'ok': True})
+
+
+# ── SEO-Ampel je Beitrag ──
+# Was ein Beitrag für die Suche braucht, auf einen Blick: rot heißt „fehlt“,
+# gelb „geht besser“, grün „passt“. Bewusst nur Prüfungen, die Google wirklich
+# auswertet oder die Besucher sehen — keine Keyword-Dichte und keine
+# Lesbarkeits-Punktzahl (siehe BACKLOG.md, „Bewusst nicht vorgesehen“).
+# Gerechnet wird hier und nicht im Browser, damit Editor und Beitragsliste
+# dieselbe Antwort geben und die Regeln testbar bleiben.
+# Dieselben Grenzen wie die Längenzähler der Snippet-Vorschau (admin.html) —
+# zwei Anzeigen im selben Dialog dürfen sich nicht widersprechen.
+SEO_TITLE_MAX = 60          # länger schneidet Google im Suchergebnis ab
+SEO_TITLE_MIN = 20
+SEO_DESC_MIN, SEO_DESC_MAX = 120, 160
+SEO_WORDS_MIN, SEO_WORDS_GOOD = 150, 300
+_MD_IMG_RE = re.compile(r'!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)')
+_MD_H1_RE = re.compile(r'^\s{0,3}#(?!#)\s+\S', re.M)
+_MD_H2_RE = re.compile(r'^\s{0,3}#{2,6}\s+\S|<h[2-6]\b', re.M | re.I)
+
+
+def _seo_words(md: str) -> int:
+    plain = _plain_excerpt(render_md(md or ''), 10 ** 6)
+    return len(re.findall(r'\w+', plain))
+
+
+def seo_check_post(p: dict, alts: dict | None = None) -> dict:
+    """Prüfungen je Sprache: {'de': [{'id', 'level', 'n'?}], 'en': […]}.
+
+    Englisch wird nur geprüft, wenn es dort Titel oder Text gibt — ein rein
+    deutscher Beitrag soll nicht wegen fehlender Übersetzung rot leuchten.
+    `level` ist 'good', 'warn' oder 'bad'; `n` eine Zahl für den Hinweistext.
+    """
+    alts = _uploads_meta_load() if alts is None else alts
+    out = {}
+    for lg in ('de', 'en'):
+        title = (p.get('title_' + lg) or '').strip()
+        text = p.get('text_' + lg) or ''
+        if lg == 'en' and not (title or text.strip()):
+            continue
+        res = []
+        if not title:
+            res.append({'id': 'title', 'level': 'bad'})
+        elif len(title) > SEO_TITLE_MAX:
+            res.append({'id': 'title_long', 'level': 'warn', 'n': len(title)})
+        elif len(title) < SEO_TITLE_MIN:
+            res.append({'id': 'title_short', 'level': 'warn', 'n': len(title)})
+        else:
+            res.append({'id': 'title', 'level': 'good', 'n': len(title)})
+        meta = (p.get('meta_' + lg) or '').strip()
+        if not meta:
+            res.append({'id': 'desc_auto', 'level': 'warn'})
+        elif len(meta) < SEO_DESC_MIN:
+            res.append({'id': 'desc_short', 'level': 'warn', 'n': len(meta)})
+        elif len(meta) > SEO_DESC_MAX:
+            res.append({'id': 'desc_long', 'level': 'warn', 'n': len(meta)})
+        else:
+            res.append({'id': 'desc', 'level': 'good', 'n': len(meta)})
+        res.append({'id': 'image', 'level': 'good' if (p.get('image') or '').strip() else 'warn'})
+        words = _seo_words(text)
+        res.append({'id': 'words',
+                    'level': 'good' if words >= SEO_WORDS_GOOD
+                    else 'warn' if words >= SEO_WORDS_MIN else 'bad', 'n': words})
+        if _MD_H1_RE.search(text):
+            res.append({'id': 'h1', 'level': 'warn'})
+        if _MD_H2_RE.search(text):
+            res.append({'id': 'headings', 'level': 'good'})
+        elif words >= SEO_WORDS_GOOD:
+            res.append({'id': 'headings', 'level': 'warn'})
+        # Alternativtexte: Titelbild und Galerie über die Ablage, Bilder im Text
+        # über ihr eigenes ![alt] oder ebenfalls die Ablage — genau so, wie
+        # `alt_for` und `_fill_img_alts` sie beim Ausliefern füllen. Fremde
+        # Bilder haben nur ihr ![alt].
+        other = 'en' if lg == 'de' else 'de'
+
+        def stored(url: str) -> bool:
+            if not url.startswith(('/uploads/', '/img/', '/album-img/')):
+                return False
+            e = alts.get(url.rsplit('/', 1)[-1]) or {}
+            return bool((e.get(lg) or e.get(other) or '').strip())
+        imgs = [(u, False) for u in [p.get('image') or ''] + list(p.get('gallery') or []) if u.strip()]
+        imgs += [(u, bool(a.strip())) for a, u in _MD_IMG_RE.findall(text)]
+        if imgs:
+            missing = sum(1 for u, own in imgs if not own and not stored(u.strip()))
+            res.append({'id': 'alts', 'level': 'warn' if missing else 'good',
+                        'n': missing if missing else len(imgs)})
+        out[lg] = res
+    return out
+
+
+def seo_level(checks: dict) -> str:
+    """Schlechteste Stufe über alle Sprachen — für den Punkt in der Liste."""
+    levels = {c['level'] for res in checks.values() for c in res}
+    return 'bad' if 'bad' in levels else 'warn' if 'warn' in levels else 'good'
+
+
+@admin_app.route('/api/seo/post-check', methods=['POST'])
+def api_seo_post_check():
+    """Ampel für den Stand im Editor — ungespeichert, nichts wird geschrieben."""
+    err = _api_auth()
+    if err:
+        return err
+    raw = request.get_json(silent=True) or {}
+    p = {k: _clean_str(raw.get(k), 30000) for k in
+         ('title_de', 'title_en', 'text_de', 'text_en', 'meta_de', 'meta_en', 'image')}
+    gal = raw.get('gallery')
+    p['gallery'] = [_clean_str(g, 500) for g in gal[:30]] if isinstance(gal, list) else []
+    checks = seo_check_post(p)
+    return jsonify({'checks': checks, 'level': seo_level(checks)})
+
+
+@admin_app.route('/api/seo/posts')
+def api_seo_posts():
+    """Stufe je gespeichertem Beitrag — für die Punkte in der Beitragsliste."""
+    err = _api_auth()
+    if err:
+        return err
+    alts = _uploads_meta_load()
+    return jsonify({p['id']: seo_level(seo_check_post(p, alts))
+                    for p in load_site().get('posts', []) if p.get('id')})
 
 
 @admin_app.route('/api/posts', methods=['POST'])

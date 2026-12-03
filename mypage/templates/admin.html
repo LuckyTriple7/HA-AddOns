@@ -635,6 +635,15 @@
     #sv-ai-bar { margin: 6px 0 14px; padding: 10px 12px; border: 1px dashed var(--border); border-radius: 8px; }
     #sv-ai-bar summary { cursor: pointer; font-weight: 600; margin-top: 6px; }
     #sv-ai-bar textarea { margin-top: 8px; }
+    /* SEO-Ampel im Beitragseditor und als Punkt in der Beitragsliste */
+    .seo-amp { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }
+    .seo-amp h4 { margin: 0 0 6px; font-size: .95rem; }
+    .seo-amp .seo-lang { font-weight: 600; font-size: .8rem; color: var(--muted); margin: 8px 0 2px; }
+    .seo-amp ul { list-style: none; margin: 0; padding: 0; }
+    .seo-amp li { display: flex; gap: 8px; align-items: baseline; font-size: .88rem; padding: 2px 0; }
+    .seo-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+               background: var(--border); vertical-align: middle; }
+    .seo-dot.good { background: #2ea043; } .seo-dot.warn { background: #d29922; } .seo-dot.bad { background: #f85149; }
   </style>
 </head>
 <body>
@@ -3216,7 +3225,7 @@
       <label>{{ t.field_image }}</label>
       <div class="upload-row">
         <input type="text" id="bm-image" placeholder="https://… {{ t.or_upload }}">
-        <button class="btn secondary small" onclick="browseUploads(u => { el('bm-image').value = u; })">{{ t.image_pick }}</button>
+        <button class="btn secondary small" onclick="browseUploads(u => { el('bm-image').value = u; seoPostCheckSoon(); })">{{ t.image_pick }}</button>
       </div>
       <label>{{ t.field_video }}</label>
       <input type="url" id="bm-video" placeholder="https://youtube.com/watch?v=… {{ t.video_hint }}">
@@ -3270,6 +3279,11 @@
       <button class="btn secondary small" onclick="el('bm-gallery-file').click()">+ {{ t.add_images }}</button>
       <input type="file" id="bm-gallery-file" accept=".png,.jpg,.jpeg,.gif,.webp" multiple style="display:none">
       <p class="hint" id="bm-gallery-progress" style="margin-top:6px"></p>
+      <div class="seo-amp" id="bm-seo">
+        <h4>🚦 {{ t.seo_amp_heading }} <span class="seo-dot" id="bm-seo-dot"></span></h4>
+        <div id="bm-seo-list"></div>
+        <p class="hint" style="margin:6px 0 0">{{ t.seo_amp_hint }}</p>
+      </div>
       <div class="modal-actions">
         <button class="btn secondary" onclick="el('post-modal').classList.remove('open')">{{ t.cancel }}</button>
         {% if lang != 'en' %}<button class="btn secondary" style="margin-top:16px" onclick="translateFields(this, [['bm-title_de','bm-title_en'],['bm-text_de','bm-text_en']])">🌐 {{ t.tr_btn }}</button>{% endif %}
@@ -4824,6 +4838,8 @@
             <button class="btn danger small btn-del">✕</button>
           </div>`;
         div.querySelector('.proj-name').textContent = p.title_de || p.title_en;
+        div.querySelector('.proj-name').insertAdjacentHTML('afterbegin',
+          `<span class="seo-dot" data-seo-post="${p.id}" style="margin-right:6px"></span>`);
         // Status: Entwurf, geplant (Datum in Zukunft) oder veröffentlicht
         const today = new Date().toISOString().slice(0, 10);
         let badge = '';
@@ -4841,12 +4857,69 @@
         };
         list.appendChild(div);
       });
+      seoListDots();
+    }
+    // ── SEO-Ampel ──
+    // Die Regeln liegen in app.py (seo_check_post); Editor und Liste fragen dort
+    // nach, damit beide dieselbe Antwort geben. Der Editor schickt den
+    // ungespeicherten Stand — geschrieben wird dabei nichts.
+    async function seoListDots() {
+      let d = {};
+      try { const r = await api('api/seo/posts'); if (r.ok) d = await r.json(); } catch (e) { return; }
+      document.querySelectorAll('[data-seo-post]').forEach(dot => {
+        const lv = d[dot.dataset.seoPost];
+        if (!lv) return;
+        dot.className = 'seo-dot ' + lv;
+        dot.title = T['seo_dot_' + lv];
+      });
+    }
+    let seoTimer = null;
+    // Das Modal steht im Markup vor diesem Skript — direkt anhängen geht
+    el('post-modal').addEventListener('input', seoPostCheckSoon);
+    function seoPostCheckSoon() {
+      clearTimeout(seoTimer);
+      seoTimer = setTimeout(seoPostCheck, 600);
+    }
+    async function seoPostCheck() {
+      if (!el('post-modal').classList.contains('open')) return;
+      const body = { gallery: postGallery.slice() };
+      ['title_de', 'title_en', 'text_de', 'text_en', 'meta_de', 'meta_en', 'image']
+        .forEach(k => { body[k] = el('bm-' + k).value; });
+      let d = null;
+      try { const r = await apiJson('api/seo/post-check', 'POST', body); if (r.ok) d = await r.json(); }
+      catch (e) { /* Netzfehler: Ampel bleibt beim letzten Stand */ }
+      if (!d) return;
+      el('bm-seo-dot').className = 'seo-dot ' + d.level;
+      el('bm-seo-dot').title = T['seo_dot_' + d.level];
+      const box = el('bm-seo-list');
+      box.innerHTML = '';
+      const langs = Object.keys(d.checks);
+      langs.forEach(lg => {
+        if (langs.length > 1) {
+          const h = document.createElement('div');
+          h.className = 'seo-lang';
+          h.textContent = lg.toUpperCase();
+          box.appendChild(h);
+        }
+        const ul = document.createElement('ul');
+        d.checks[lg].forEach(c => {
+          const li = document.createElement('li');
+          const dot = document.createElement('span');
+          dot.className = 'seo-dot ' + c.level;
+          const txt = document.createElement('span');
+          txt.textContent = (T['seo_' + c.id + '_' + c.level] || c.id).replace('{n}', c.n ?? '');
+          li.append(dot, txt);
+          ul.appendChild(li);
+        });
+        box.appendChild(ul);
+      });
     }
     let postGallery = [];
     let pgDragFrom = null;
     function renderPostGallery() {
       const box = el('bm-gallery');
       box.innerHTML = '';
+      seoPostCheckSoon();
       postGallery.forEach((u, i) => {
         const div = document.createElement('div');
         div.className = 'gallery-thumb';
@@ -4898,6 +4971,7 @@
       postGallery = [...(p.gallery || [])];
       renderPostGallery();
       el('post-modal').classList.add('open');
+      seoPostCheck();
     }
     async function savePost() {
       const body = {

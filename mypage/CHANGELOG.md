@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.13.5] - 2026-12-03
+- Neu: **SEO-Check je Blog-Beitrag.** Eine Ampel unten im Beitragsdialog prüft beim Tippen Titel, SEO-Beschreibung, Titelbild, Textlänge, Zwischenüberschriften und Alternativtexte — je Sprache, Englisch nur wenn vorhanden. In der Beitragsliste zeigt ein farbiger Punkt den Stand jedes Beitrags. Grenzen wie bei der Snippet-Vorschau (Titel 20–60, Beschreibung 120–160 Zeichen)
+
 ## [0.13.4] - 2026-12-03
 - SEO: **schema.org auf der Startseite erweitert.** Lokale Betriebe melden Google ihre Öffnungszeiten jetzt als `openingHoursSpecification` (vorher Freitext, den Google nicht lesen konnte) und die Adresse zerlegt in Straße, PLZ, Ort und Land. Dazu Leistungen (`makesOffer`, Preis nur wenn eindeutig), kommende Termine (`Event`) und FAQ, verbunden über `@graph`. Unklare Angaben bleiben weg statt geraten zu werden
 - SEO: **Brotkrumen** (`BreadcrumbList`) auf Beitrag, eigener Seite, Projekt, Bibliothek-Eintrag, Reise und Reisetag — Google zeigt dann den Pfad statt der Adresse

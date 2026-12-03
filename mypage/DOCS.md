@@ -511,6 +511,16 @@ Welche Sprache eine Adresse **ohne Zusatz** ausliefert, legt *Design → Standar
 
 **✦ KI-Beschreibung:** Mit hinterlegtem Gemini-Schlüssel steht neben der Sprachumschaltung der Vorschau ein Knopf, der aus dem vorhandenen Fließtext eine SEO-Beschreibung schreibt — ein Satz, Ziellänge 120–155 Zeichen, in der Sprache, die gerade gewählt ist. Ist die Fassung dieser Sprache noch leer, geht die vorhandene andere in die Anfrage; geschrieben wird trotzdem in der gewählten. Das Ergebnis landet im Feld, nicht auf der Platte: gespeichert wird der Dialog wie immer von Hand.
 
+**SEO-Check je Beitrag (seit 0.13.5):** Unten im Dialog **Blog-Beitrag** steht eine Ampel 🚦, die sich beim Tippen neu berechnet (gespeichert wird dabei nichts). Grün passt, gelb geht besser, rot fehlt. Geprüft wird je Sprache — Englisch nur, wenn dort Titel oder Text steht:
+- **Titel**: fehlt (rot), kürzer als 20 oder länger als 60 Zeichen (gelb) — dieselben Grenzen wie der Zähler der Snippet-Vorschau.
+- **SEO-Beschreibung**: nicht gesetzt (gelb, Google nimmt dann den Textanfang), kürzer als 120 oder länger als 160 Zeichen (gelb).
+- **Titelbild**: fehlt (gelb) — beim Teilen erscheint dann nur das Profilbild.
+- **Textlänge**: unter 150 Wörtern rot, unter 300 gelb.
+- **Zwischenüberschriften**: ab 300 Wörtern sollte mindestens eine `##`-Überschrift den Text gliedern; eine Überschrift mit einfachem `#` im Text wird angemerkt, weil der Titel schon die Hauptüberschrift ist.
+- **Alternativtexte**: Titelbild, Galerie und Bilder im Text — gezählt wird, was beim Ausliefern wirklich einen Text bekommt (eigenes `![Beschreibung](…)` oder ein Eintrag unter *System → Alternativtexte*, die andere Sprache zählt mit).
+
+In der **Beitragsliste** zeigt ein farbiger Punkt vor jedem Titel die schlechteste Stufe des gespeicherten Beitrags. Bewusst nicht geprüft werden Keyword-Dichte und Lesbarkeits-Punktzahlen — die wertet Google seit Jahren nicht.
+
 **Alle SEO-Beschreibungen (Design-Tab):** Unter der Snippet-Vorschau listet ein eigener, **zugeklappter** Bereich **Startseite, Blog-Beiträge, eigene Seiten und Bibliothek-Einträge** untereinander — je Zeile Art, Titel, Link auf die Seite, Eingabefeld und Zeichenzähler, umschaltbar zwischen DE und EN. Wo kein eigener Text gesetzt ist, steht darunter, was Google heute ausliefert (**„Zeigt heute:"**) — meist der Anfang des Fließtextes. **„Nur ohne eigene Beschreibung"** filtert auf genau diese Lücken, **„✦ Leere per KI füllen"** arbeitet sie der Reihe nach ab (das Stundenlimit der KI gilt weiter). Geschrieben wird alles erst mit **„Beschreibungen speichern"**; bei Blog-Beiträgen geht danach ein IndexNow-Ping raus. Die Zeile der Startseite ist dasselbe Feld wie oben im Design-Formular — eine Änderung hier steht sofort auch dort.
 
 Eine ausführliche Schritt-für-Schritt-Anleitung (Google Search Console, Sitemap einreichen, Tipps für die Platzierung) findest du in [SEO.md](SEO.md).

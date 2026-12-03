@@ -380,6 +380,38 @@ def main():
     bp = [x for x in _lds(pub.get(f'/blog/{POST_ID}').get_data(as_text=True)) if x.get('@type') == 'BlogPosting']
     check(upd and bp and bp[0].get('dateModified') == upd, 'BlogPosting mit dateModified')
 
+    # SEO-Ampel je Beitrag
+    def _lv(res, cid):
+        return next((c['level'] for c in res if c['id'] == cid), None)
+    long_text = '## Teil eins\n\n' + ('Wort ' * 320) + '\n\n![Ein Bild](/uploads/gross.png)'
+    good = {'title_de': 'Ein ordentlicher Beitragstitel', 'meta_de': 'x' * 120,
+            'text_de': long_text, 'image': '/uploads/quadrat.png', 'gallery': []}
+    ck = app.seo_check_post(good, alts={'quadrat.png': {'de': 'Quadrat', 'en': ''}})
+    check(list(ck) == ['de'] and app.seo_level(ck) == 'good',
+          f'guter Beitrag: alles grün, Englisch ohne Inhalt nicht geprüft ({ck})')
+    ck = app.seo_check_post({'title_de': '', 'text_de': 'kurz', 'title_en': 'x' * 70,
+                             'text_en': '# Doppelt\n\n' + 'word ' * 200, 'image': '',
+                             'gallery': ['/uploads/ohne.png']}, alts={})
+    de, en = ck['de'], ck['en']
+    check(_lv(de, 'title') == 'bad' and _lv(de, 'words') == 'bad' and app.seo_level(ck) == 'bad',
+          'fehlender Titel und kaum Text: rot')
+    check(_lv(de, 'desc_auto') == 'warn' and _lv(de, 'image') == 'warn' and _lv(de, 'alts') == 'warn',
+          'ohne Beschreibung, Titelbild und Alternativtext: gelb')
+    check(_lv(en, 'title_long') == 'warn' and _lv(en, 'h1') == 'warn' and _lv(en, 'words') == 'warn'
+          and _lv(en, 'headings') is None, 'Englisch: langer Titel, # im Text, 200 Wörter')
+    ck = app.seo_check_post({'title_de': 'Titel lang genug hier', 'text_de': 'Wort ' * 400,
+                             'meta_de': 'kurz', 'image': '', 'gallery': []}, alts={})
+    check(_lv(ck['de'], 'headings') == 'warn' and _lv(ck['de'], 'desc_short') == 'warn'
+          and _lv(ck['de'], 'alts') is None, 'langer Text ohne ## gelb, ohne Bilder keine Alt-Prüfung')
+    ing2 = dict(headers={'X-Ingress-Path': '/x'}, environ_base={'REMOTE_ADDR': '172.30.32.2'})
+    ac = app.admin_app.test_client()
+    r = ac.post('/api/seo/post-check', json={'title_de': 'Hallo', 'text_de': 'kurz'}, **ing2)
+    check(r.status_code == 200 and r.get_json()['level'] == 'bad', 'Route: Editor-Prüfung')
+    r = ac.get('/api/seo/posts', **ing2)
+    check(r.status_code == 200 and r.get_json().get(POST_ID) in ('good', 'warn', 'bad'),
+          f'Route: Stufe je Beitrag ({r.get_json()})')
+    check(app.admin_app.test_client().get('/api/seo/posts').status_code == 401, 'SEO-Routen nur angemeldet')
+
     # Ohne Anmeldung darf keine Admin-API Daten herausgeben.
     anon = app.admin_app.test_client()
     for url in ('/api/site', '/api/health', '/api/stats/notfound', '/api/uploads/list'):

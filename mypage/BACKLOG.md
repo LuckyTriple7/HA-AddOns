@@ -111,7 +111,7 @@ noch die Stolperstellen für spätere Arbeit.
 ## SEO: strukturierte Daten und Snippet-Vorschau
 
 **Stand:** Punkte 1–5 und `dateModified` aus Punkt 8 erledigt mit **v0.13.4**
-(2026-12-03). Offen sind nur noch 7 (SEO-Ampel je Beitrag) und der Rest von 8.
+(2026-12-03), 7 (SEO-Ampel) mit **v0.13.5**. Offen ist nur noch der Rest von 8.
 
 **Wie gebaut (v0.13.4):** Die Startseite baut ihr JSON-LD jetzt in Python
 (`home_jsonld()` in `app.py`), nicht mehr in der Vorlage — Öffnungszeiten,
@@ -189,9 +189,12 @@ eingetragen ist.
      Blätterung umbaut, muss den Wert mitziehen, sonst fängt jede Seite wieder
      bei 1 an und behauptet damit, sie zeige den Anfang des Bestandes.
 
-7. **SEO-Ampel je Beitrag** (~1 Tag): Beschreibung gesetzt und lang genug?
-   Titelbild? Alternativtexte? Text lang genug? Mindestens eine
-   Zwischenüberschrift?
+7. ~~**SEO-Ampel je Beitrag**~~ — **erledigt mit v0.13.5.** Regeln in
+   `seo_check_post()` (`app.py`), Editor fragt `/api/seo/post-check` mit dem
+   ungespeicherten Stand, die Beitragsliste `/api/seo/posts`. **Fallstrick:** Die
+   Längengrenzen (`SEO_TITLE_*`, `SEO_DESC_*`) müssen zu `SNIP_*` in `admin.html`
+   passen, sonst widersprechen sich Ampel und Snippet-Zähler im selben Dialog.
+   Denkbare Erweiterung: dieselbe Ampel für eigene Seiten und Bibliothek-Einträge.
 8. **Kleinkram:** `dateModified` fehlt bei `BlogPosting` — Beiträge haben gar
    kein `updated`-Feld, das müsste beim Speichern gesetzt werden (~1 h). Die
    Blog-Übersicht `/blog` hat kein `Blog`/`ItemList`-Schema.
