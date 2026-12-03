@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.12.3] - 2026-12-03
+- Neu: Knopf **„↻ Modelle neu laden“** im Reiter KI unter „Einstellungen“. Er fragt die Modelllisten sofort neu ab, statt die Zwischenspeicher abzuwarten (LiteLLM 10 Minuten, Google 1 Stunde). Ein gerade in LiteLLM freigegebenes Modell steht damit ohne Wartezeit zur Wahl. Eine noch nicht gespeicherte Auswahl bleibt stehen; ist der Proxy nicht erreichbar, bleibt die zuletzt bekannte Liste und eine Meldung sagt warum
+
 ## [0.12.2] - 2026-12-03
 - Verständlicher: Im KI-Bereich der Einstellungen stand noch ein fest verdrahtetes Gemini-Bildmodell samt Seitenverhältnis — das sah aus wie die einzige Modellwahl, ohne Textmodell und ohne LiteLLM-Modelle. Die Zeile ist weg; stattdessen ein Hinweis mit Knopf **„Modelle wählen →“**, der in den Reiter KI springt. Dort unter „Einstellungen“ stehen Text- und Bildmodell (Gemini und LiteLLM) und das Seitenverhältnis. Ein früher gespeicherter Wert gilt weiter als Startwert
 

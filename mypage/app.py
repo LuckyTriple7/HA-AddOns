@@ -8126,6 +8126,30 @@ def api_ai_models():
     return jsonify(_ai_model_lists())
 
 
+@admin_app.route('/api/ai/models/refresh', methods=['POST'])
+def api_ai_models_refresh():
+    """Modelllisten sofort neu holen, statt die Zwischenspeicher abzuwarten.
+
+    Wer in LiteLLM dem Key ein Modell freigibt, will es gleich wählen können und
+    nicht bis zu zehn Minuten warten. Ist der Proxy gerade nicht erreichbar,
+    bleibt die zuletzt geladene Liste stehen (force in litellm_client) und der
+    Fehler geht mit zurück. Die gewählten Modelle kommen mit, weil ein nicht
+    mehr freigegebenes Modell jetzt durch ein anderes ersetzt sein kann.
+    """
+    err = _api_auth()
+    if err:
+        return err
+    global _ai_models_cache
+    _ai_models_cache = None
+    lit_err = None
+    if litellm_enabled():
+        _models, lit_err = litellm_client.list_models(load_config(), force=True)
+    out = dict(_ai_model_lists())
+    out.update(text_model=_ai_text_model(), image_model=_gemini_image_model(),
+               image_enabled=gemini_image_enabled(), litellm_error=lit_err)
+    return jsonify(out)
+
+
 @admin_app.route('/api/ai/settings', methods=['POST'])
 def api_ai_settings():
     err = _api_auth()

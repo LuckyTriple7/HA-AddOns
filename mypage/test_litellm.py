@@ -262,6 +262,30 @@ NEXT[:] = [img_resp(url='https://cdn.example/bild.png')]
 data, _m, code, _d = app._gemini_generate_image('x', model='litellm/gpt-image', ratio='1:1')
 check(data == PNG, 'Bild als URL wird nachgeladen')
 
+print('Modelle neu laden')
+MODEL_INFO['data'].append({'model_name': 'neu-freigegeben', 'model_info': {'mode': 'chat'}})
+check('litellm/neu-freigegeben' not in app._ai_model_lists()['text'],
+      'neues Modell ohne Neuladen erst nach Ablauf des Zwischenspeichers')
+client = app.admin_app.test_client()
+ING = dict(headers={'X-Ingress-Path': '/x'},           # wie hinter dem HA-Ingress:
+           environ_base={'REMOTE_ADDR': '172.30.32.2'})  # dort meldet HA an
+check(client.post('/api/ai/models/refresh', json={}).status_code == 401,
+      'ohne Anmeldung gesperrt')
+rr = client.post('/api/ai/models/refresh', json={}, **ING)
+check(rr.status_code == 200, f'Route antwortet ({rr.status_code})')
+d = rr.get_json() or {}
+check('litellm/neu-freigegeben' in d.get('text', []), 'nach Neuladen steht das neue Modell in der Textliste')
+check(d.get('image_model') == 'litellm/nano-banana' and d.get('litellm_error') is None,
+      f'gewähltes Bildmodell und kein Fehler ({d.get("image_model")}, {d.get("litellm_error")})')
+MODEL_INFO['data'].pop()
+_orig_get = lc.requests.get
+lc.requests.get = lambda *a, **k: (_ for _ in ()).throw(lc.requests.ConnectionError())
+d = client.post('/api/ai/models/refresh', json={}, **ING).get_json() or {}
+lc.requests.get = _orig_get
+check(d.get('litellm_error') == 'unreachable' and 'litellm/neu-freigegeben' in d.get('text', []),
+      'Proxy weg: Fehler gemeldet, letzte Liste bleibt')
+lc.list_models(CFG, force=True)
+
 print('Bilder – Vorlagenbild')
 NEXT[:] = [img_resp()]
 data, _m, code, _d = app._gemini_generate_image('heller', model='litellm/flux-edit', ratio='3:2',

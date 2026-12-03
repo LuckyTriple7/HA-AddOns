@@ -1218,6 +1218,7 @@
         <textarea id="ai-instructions" rows="3" maxlength="800" placeholder="{{ t.ai_instructions_ph }}"></textarea>
         <p class="hint">{{ t.ai_instructions_hint }}</p>
         <button class="btn" style="margin-top:12px" onclick="saveAiSettings()">{{ t.save }}</button>
+        <button class="btn secondary" style="margin-top:12px" id="ai-models-reload" onclick="aiReloadModels()" title="{{ t.ai_models_reload_hint }}">↻ {{ t.ai_models_reload }}</button>
         <p class="hint" id="ai-quota" style="margin-top:12px"></p>
       </div>
 
@@ -10874,6 +10875,35 @@
       // Erst jetzt steht fest, welches Modell gewählt ist. Die Schätzung aus
       // loadAiUsage() lief womöglich schon vorher ins Leere.
       aiEstimates();
+    }
+    // Modelllisten neu holen, ohne die Zwischenspeicher (Google 1 h, LiteLLM
+    // 10 min) abzuwarten. Eine noch nicht gespeicherte Auswahl bleibt stehen,
+    // solange es das Modell weiter gibt — sonst gilt, was der Server wählt.
+    async function aiReloadModels() {
+      const btn = el('ai-models-reload');
+      btn.disabled = true;
+      let r = null;
+      try { r = await apiJson('api/ai/models/refresh', 'POST', {}); }
+      catch (e) { /* Netzfehler */ }
+      btn.disabled = false;
+      const d = r ? await r.json().catch(() => ({})) : {};
+      if (!r || !r.ok) { toast(T.ai_models_reload_failed, true); return; }
+      const keep = (id, list, fallback) => {
+        const cur = el(id).value;
+        return (cur && (list || []).includes(cur)) ? cur : fallback;
+      };
+      aiFillSelect('ai-text-model', d.text, keep('ai-text-model', d.text, d.text_model));
+      aiFillSelect('ai-image-model', d.image, keep('ai-image-model', d.image, d.image_model));
+      aiEstimates();
+      if (d.litellm_error) {
+        toast(T.ai_models_reload_litellm_err.replace('{e}', d.litellm_error), true);
+        return;
+      }
+      toast(T.ai_models_reloaded.replace('{t}', (d.text || []).length)
+                                .replace('{i}', (d.image || []).length));
+      // Erstes Bildmodell eben erst freigegeben: der Bild-Teil des Reiters war
+      // bisher ausgeblendet und braucht die Seite einmal neu
+      if (d.image_enabled && AI_STATUS && !AI_STATUS.image) toast(T.ai_models_reload_page);
     }
     // Ein in den Add-on-Optionen eingetragenes Modell kann fehlen, wenn Google es
     // nicht (mehr) auflistet. Trotzdem anbieten, sonst überschreibt das Speichern
