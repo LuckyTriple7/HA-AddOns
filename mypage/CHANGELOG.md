@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.24.1] - 2026-12-03
+- Sicherheit: Das Inhaltsverzeichnis für die KI-Hilfe entfernt HTML-Kommentare ohne regulären Ausdruck, auch mehrzeilige (CodeQL py/bad-tag-filter, Alert #279)
+
 ## [0.24.0] - 2026-12-03
 - Neu: **Hilfe in der Suche wählt die Doku-Abschnitte selbst aus.** Bisher entschied eine reine Wortsuche, welche Abschnitte die KI zu sehen bekommt. Bei anderen Worten als in der Doku („Elemente auf der Homepage verschieben“ statt „Reihenfolge der Bereiche“) war der richtige nicht dabei, und die Hilfe sagte „steht nicht drin“. Jetzt sieht die KI zuerst das Inhaltsverzeichnis (Überschrift + Textanfang) und wählt nach Bedeutung; die Wortsuche liefert weitere Abschnitte als Reserve. Scheitert die Auswahl, antwortet die Hilfe wie bisher
 - Eine Frage zählt weiterhin einmal ins Stundenkontingent, kostet aber zwei kleine KI-Aufrufe

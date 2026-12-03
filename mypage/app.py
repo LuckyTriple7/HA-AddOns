@@ -10763,9 +10763,31 @@ def _help_toc() -> list:
     for c in _help_chunks():
         if c['title'] in seen:
             continue
-        gist = re.sub(r'<!--.*?-->|[*_`#>|\[\]]', '', c['text'])
-        seen[c['title']] = re.sub(r'\s+', ' ', gist).strip()[:HELP_TOC_GIST]
+        gist = _help_drop_comments(c['text'])
+        gist = gist.translate(_HELP_TOC_STRIP)
+        seen[c['title']] = ' '.join(gist.split())[:HELP_TOC_GIST]
     return list(seen.items())
+
+
+# Markdown-Zeichen, die im Textanfang nur stören
+_HELP_TOC_STRIP = str.maketrans('', '', '*_`#>|[]')
+
+
+def _help_drop_comments(text: str) -> str:
+    """HTML-Kommentare entfernen, auch mehrzeilige — ohne Regex (CodeQL
+    py/bad-tag-filter). Ein offener Kommentar ohne Ende schneidet den Rest ab."""
+    out, pos = [], 0
+    while True:
+        start = text.find('<!--', pos)
+        if start < 0:
+            out.append(text[pos:])
+            break
+        out.append(text[pos:start])
+        end = text.find('-->', start + 4)
+        if end < 0:
+            break
+        pos = end + 3
+    return ''.join(out)
 
 
 def _ai_help_pick(question: str, model: str) -> list:
