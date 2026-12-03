@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.14.2] - 2026-12-03
+- Geändert: Die Pfeile zum Auf- und Zuklappen im Admin (Inhalte-Karten, Bereiche in Design/System, kleine Aufklapper wie die KI-Wege) stehen jetzt in der Akzentfarbe und etwas größer — grau wurden sie leicht übersehen
+
 ## [0.14.1] - 2026-12-03
 - Behoben: Die KI-Leisten von „Über uns“ und „Leistungen“ blieben auch in zugeklappter Karte sichtbar, die Felder mit dem Ergebnis aber nicht — es sah aus, als käme nichts an. Die Leisten klappen jetzt mit zu, und nach einer KI-Generierung bei „Über uns“ öffnet sich die Karte, scrollt zur Einleitung und hebt die neuen Felder kurz hervor
 

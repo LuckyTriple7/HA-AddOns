@@ -73,7 +73,9 @@
     .panel { background: var(--surf); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 18px; }
     .panel h3 { font-size: 0.95rem; margin-bottom: 14px; color: var(--text); }
     .acc-head { cursor: pointer; font-size: 0.95rem; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px; }
-    .acc-head::before { content: '▸'; color: var(--muted); transition: transform .15s; display: inline-block; }
+    /* Aufklapp-Pfeile in der Akzentfarbe: grau gingen sie neben der
+       Überschrift unter, und zugeklappte Karten sahen leer aus. */
+    .acc-head::before { content: '▸'; color: var(--accent); font-size: 1.1em; transition: transform .15s; display: inline-block; }
     .panel.acc.open > .acc-head::before { transform: rotate(90deg); }
     .panel.acc.open > .acc-head { margin-bottom: 14px; }
     .acc-head:hover { color: var(--accent); }
@@ -537,7 +539,8 @@
     .fold > summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap;
                       align-items: baseline; gap: 10px; }
     .fold > summary::-webkit-details-marker { display: none; }
-    .fold > summary::before { content: '▸'; color: var(--muted); }
+    .fold > summary::before { content: '▸'; color: var(--accent); font-size: 1.1em; }
+    details:not(.fold) > summary::marker { color: var(--accent); }
     .fold[open] > summary::before { content: '▾'; }
     .fold > summary h3 { margin: 0; }
     .find-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 12px; }
