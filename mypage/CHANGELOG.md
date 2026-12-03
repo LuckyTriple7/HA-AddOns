@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.15.2] - 2026-12-03
+- Geändert: **Speichern bleibt immer sichtbar.** In Profil, Inhalte, Design, Rechtliches und Einstellungen klebt eine schmale Leiste mit dem Speichern-Knopf am unteren Fensterrand, das Scrollen ans Seitenende entfällt
+- Neu: **Hinweis auf ungespeicherte Änderungen.** Nach einer Änderung pulsiert der Knopf und daneben steht „● Ungespeicherte Änderungen“; nach dem Speichern oder Neuladen verschwindet beides. Bei reduzierter Bewegung leuchtet der Knopf, statt zu pulsieren
+
 ## [0.15.1] - 2026-12-03
 - Behoben: Der Systemzustand zeigte „KI-Schlüssel: nicht eingerichtet“, wenn nur LiteLLM eingerichtet war — gezählt wurde allein der Gemini-Key. Die Zeile nennt jetzt den Zugang (Gemini, LiteLLM oder beide) und meldet einen nicht erreichbaren Proxy
 - Geändert: „PDF-Erzeugung“ zeigt „bereit“ statt „nicht eingerichtet“, solange kein Bibliothek-Eintrag sie nutzt — es gibt dafür keinen Schalter, genutzt wird sie über „Aus dem Text erzeugen“ beim PDF eines Eintrags. Die Suche findet „PDF“ jetzt beim Reiter Bibliothek

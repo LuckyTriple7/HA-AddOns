@@ -3530,5 +3530,6 @@
   "ai_help_model_same": "wie Textmodell",
   "health_ai_off": "nicht eingerichtet — Einstellungen → KI (Gemini-Key oder LiteLLM)",
   "health_ai_hint": "Der LiteLLM-Proxy antwortet nicht oder lehnt den Key ab — KI-Funktionen über LiteLLM schlagen fehl. Adresse und Key unter Einstellungen → KI prüfen.",
-  "health_weasy_off": "bereit — wird genutzt, sobald ein Bibliothek-Eintrag beim PDF „Aus dem Text erzeugen“ wählt"
+  "health_weasy_off": "bereit — wird genutzt, sobald ein Bibliothek-Eintrag beim PDF „Aus dem Text erzeugen“ wählt",
+  "unsaved_changes": "Ungespeicherte Änderungen"
 }

@@ -3618,5 +3618,6 @@
   "ai_help_model_same": "same as text model",
   "health_ai_off": "not set up — Settings → AI (Gemini key or LiteLLM)",
   "health_ai_hint": "The LiteLLM proxy does not respond or rejects the key — AI features via LiteLLM fail. Check address and key under Settings → AI.",
-  "health_weasy_off": "ready — used as soon as a library entry sets its PDF to “Generate from the text”"
+  "health_weasy_off": "ready — used as soon as a library entry sets its PDF to “Generate from the text”",
+  "unsaved_changes": "Unsaved changes"
 }

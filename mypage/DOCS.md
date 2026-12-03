@@ -96,6 +96,8 @@ Mailversand (SMTP), Benachrichtigungen (Telegram), Dienste (GitHub-Token, Übers
 
 ## Admin-Panel
 
+**Speichern bleibt immer sichtbar.** In den Reitern Profil, Inhalte, Design, Rechtliches und Einstellungen klebt die Leiste mit „Speichern“ am unteren Fensterrand, du musst also nicht ans Ende scrollen. Sobald du dort etwas änderst, pulsiert der Knopf und daneben steht **„● Ungespeicherte Änderungen“**. Nach dem Speichern oder „Neu laden“ verschwindet die Anzeige. Nicht mitgezählt werden Felder mit eigener Aktion, etwa die KI-Leisten, die Suchfelder oder die Passphrase zum Sichern des Schlüssels.
+
 ### Suche (Strg+K)
 <!-- hilfe:aus -->
 Die Lupe oben rechts, **Strg+K** (Mac: ⌘K) oder **/** (außerhalb von Eingabefeldern) öffnet die Suche über das ganze Admin-Panel. Eintippen, was man einstellen will — „Passwort“, „Favicon“, „Impressum“, „Weiterleitung“ —, mit ↑/↓ auswählen und Enter drücken oder klicken: MyPage wechselt in den passenden Reiter, klappt den Bereich auf, scrollt hin, hebt die Stelle kurz hervor und setzt den Cursor ins Feld. Esc schließt.

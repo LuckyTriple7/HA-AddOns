@@ -547,9 +547,21 @@
     .find-bar input { flex: 1 1 320px; margin: 0; }
     .opt-hide { display: none !important; }
     .save-bar { position: sticky; bottom: 0; z-index: 14; display: flex; flex-wrap: wrap;
-      gap: 10px; align-items: center; padding: 10px 0; margin-top: 6px;
+      gap: 8px; align-items: center; padding: 6px 0; margin-top: 6px;
       background: var(--bg); border-top: 1px solid var(--border); }
-    .save-bar .btn { margin: 0; }
+    .save-bar .btn { margin: 0; padding: 4px 14px; font-size: 0.8rem; }
+    .save-bar .hint { font-size: 0.76rem; }
+    /* Ungespeicherte Änderungen: Knopf pulsiert, daneben ein Hinweis. */
+    .dirty-note { display: none; color: #d29922; font-size: 0.82rem; font-weight: 600; }
+    .save-bar.is-dirty .dirty-note { display: inline; }
+    .save-bar .btn.dirty { animation: dirty-pulse 1.8s ease-out infinite; }
+    @keyframes dirty-pulse {
+      0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 75%, transparent); }
+      70%, 100% { box-shadow: 0 0 0 7px transparent; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .save-bar .btn.dirty { animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 55%, transparent); }
+    }
     .fold[open] > summary .fold-hint { display: none; }   /* offen erklaert sich der Bereich selbst */
     .fold > summary .count { color: var(--muted); font-size: 0.78rem; font-weight: 400; }
     /* Reiter System: sechs Gruppen statt sechzehn gleichrangiger Kaesten.
@@ -786,8 +798,9 @@
         <label>{{ t.field_links }}</label>
         <div id="p-links"></div>
         <button class="btn secondary small" onclick="addLinkRow()">+ {{ t.add_link }}</button>
-        <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
+        <div class="save-bar">
           <button class="btn" onclick="saveProfile()">{{ t.save }}</button>
+          <span class="dirty-note">● {{ t.unsaved_changes }}</span>
           {% if lang != 'en' %}<button class="btn secondary" onclick="translateFields(this, [['p-tagline_de','p-tagline_en'],['p-bio_de','p-bio_en']])">🌐 {{ t.tr_btn }}</button>{% endif %}
         </div>
       </div>
@@ -1096,7 +1109,7 @@
         <div class="row" style="margin-top:16px">
           <div>
             <label>{{ t.album_protect }}</label>
-            <select id="a-protect" onchange="saveAlbumSettings()">
+            <select id="a-protect" data-nodirty onchange="saveAlbumSettings()">
               <option value="0">{{ t.no }}</option>
               <option value="1">{{ t.yes }}</option>
             </select>
@@ -1104,7 +1117,7 @@
           <div>
             <label>{{ t.watermark_text }}</label>
             <div class="upload-row">
-              <input type="text" id="a-watermark" placeholder="{{ t.ph_copyright }}">
+              <input type="text" id="a-watermark" data-nodirty placeholder="{{ t.ph_copyright }}">
               <button class="btn secondary small" onclick="saveAlbumSettings()">{{ t.save }}</button>
             </div>
           </div>
@@ -1211,8 +1224,9 @@
         </div>
       </div>
       </div>
-      <div style="display:flex;justify-content:flex-end;margin:4px 0 18px">
+      <div class="save-bar">
         <button class="btn" onclick="saveSections()">{{ t.save }}</button>
+        <span class="dirty-note">● {{ t.unsaved_changes }}</span>
       </div>
     </section>
 
@@ -2373,6 +2387,7 @@
            damit er aus jeder Gruppe heraus erreichbar bleibt. -->
       <div class="save-bar">
         <button class="btn" onclick="saveDesign()">{{ t.save }}</button>
+        <span class="dirty-note">● {{ t.unsaved_changes }}</span>
         <span class="hint" style="margin:0">{{ t.design_save_hint }}</span>
       </div>
     </section>
@@ -2415,8 +2430,11 @@
           </div>
         </div>
         <p class="hint">{{ t.pdf_import_hint }}</p>
-        <button class="btn" onclick="saveLegal()">{{ t.save }}</button>
         <p class="hint">{{ t.legal_footer_hint }}</p>
+      </div>
+      <div class="save-bar">
+        <button class="btn" onclick="saveLegal()">{{ t.save }}</button>
+        <span class="dirty-note">● {{ t.unsaved_changes }}</span>
       </div>
     </section>
 
@@ -2932,7 +2950,7 @@
         <p class="hint" style="margin-top:10px">{{ t.set_csp_note }}</p>
       </div>
 
-      <div class="panel" data-jump-panel>
+      <div class="panel" data-jump-panel data-nodirty>
         <h3>🔑 {{ t.set_key_heading }}</h3>
         <p class="hint">{{ t.set_key_hint }}</p>
         <p class="hint" id="set-key-state"></p>
@@ -2958,9 +2976,10 @@
         </div>
       </div>
 
-      <div class="panel">
+      <div class="save-bar">
         <button class="btn" id="set-save" onclick="saveSettings(this)">{{ t.save }}</button>
         <button class="btn secondary" onclick="loadSettings()">{{ t.set_reload }}</button>
+        <span class="dirty-note">● {{ t.unsaved_changes }}</span>
       </div>
     </section>
 
@@ -5293,6 +5312,37 @@
       }
     });
 
+    // ── Ungespeicherte Änderungen ──
+    // Reiter mit Speichern-Leiste merken sich, ob seit dem Laden etwas geändert
+    // wurde: Tippen, Auswahl, Zeilen anlegen/verschieben/löschen. Felder mit
+    // eigenem Speichern (KI-Leisten, Filter, SEO-Liste, Albumschutz, Schlüssel)
+    // zählen nicht. Zurückgesetzt wird nach dem Laden — das passiert nach
+    // jedem erfolgreichen Speichern ohnehin.
+    const DIRTY_SKIP = '#ab-ai, #sv-ai-bar, .find-bar, #seo-panel, [data-nodirty], .sp-overlay, .save-bar';
+    const DIRTY_BTN_RE = /remove\(\)|moveEntryRow|^add[A-Z]\w*Row|^add[A-Z]\w*\(/;
+    function setDirty(sec, on) {
+      const bar = sec && sec.querySelector('.save-bar');
+      if (!bar) return;
+      bar.classList.toggle('is-dirty', on);
+      const b = bar.querySelector('.btn:not(.secondary)');
+      if (b) b.classList.toggle('dirty', on);
+    }
+    function clearDirty(...tabs) { tabs.forEach(t => setDirty(el('tab-' + t), false)); }
+    document.querySelectorAll('main > section.tab').forEach(sec => {
+      if (!sec.querySelector('.save-bar')) return;
+      const mark = e => {
+        const t = e.target;
+        if (!t.matches || !t.matches('input, select, textarea') || t.type === 'file' || t.closest(DIRTY_SKIP)) return;
+        setDirty(sec, true);
+      };
+      sec.addEventListener('input', mark);
+      sec.addEventListener('change', mark);
+      sec.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (b && !b.closest(DIRTY_SKIP) && DIRTY_BTN_RE.test(b.getAttribute('onclick') || '')) setDirty(sec, true);
+      });
+    });
+
     // ── Site laden ──
     async function loadSite() {
       const r = await api('api/site');
@@ -5321,6 +5371,8 @@
       // Beitrag, Seite oder Bibliothek-Eintrag wurden gespeichert — die
       // SEO-Uebersicht zeigt sonst weiter den Stand von vorhin.
       seoLoaded = false;
+      // Alle Felder stehen jetzt auf dem gespeicherten Stand.
+      clearDirty('profile', 'content', 'design', 'legal');
     }
 
     // ── Blog ──
@@ -7107,6 +7159,7 @@
           section_titles: collectSectionTitles(),
           tips_rotation: el('tips-rotation').value, tips_random: el('tips-random').value === '1' });
       toast(r.ok ? T.saved : T.error_save, !r.ok);
+      if (r.ok) clearDirty('content');
       if (r.ok && !(opts && opts.noReload)) loadSite();
       return r.ok;
     }
@@ -8338,6 +8391,7 @@
       el('set-intro').textContent = d.on_ha ? T.set_intro_ha : T.set_intro_docker;
       el('set-crypto-warn').style.display = d.crypto ? 'none' : '';
       el('set-ha-notify-row').style.display = d.on_ha ? '' : 'none';
+      clearDirty('settings');
     }
     function clearSecret(key) {
       if (!confirm(T.set_secret_clear_confirm)) return;
