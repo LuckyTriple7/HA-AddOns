@@ -77,7 +77,9 @@ Mailversand (SMTP), Benachrichtigungen (Telegram), Dienste (GitHub-Token, Übers
 | `litellm_api_key` | Virtueller Key aus LiteLLM (*Keys → Create Key*). Welche Modelle MyPage anbietet, bestimmt die Modell-Freigabe dieses Keys; ein Budget am Key begrenzt die Kosten. Gilt für Text- und Bildfunktionen |
 | `litellm_bypass_headroom` | Schickt bei jeder LiteLLM-Anfrage `x-headroom-bypass: true` mit, damit Headroom (Kompression älterer Nachrichten im Proxy) umgangen wird. **Standard aus**: MyPage schickt jede Anfrage einzeln ohne Verlauf, Headroom kürzt dort nichts |
 
-**Testmail:** Unter den Mail-Feldern verschickt „Testmail senden“ eine Probe-Mail – an die eingetragene Adresse daneben oder, wenn das Feld leer bleibt, an den Empfänger für Benachrichtigungen. Es zählen die Werte, die gerade im Formular stehen, auch ungespeicherte; ein leeres Passwortfeld nimmt das gespeicherte Passwort. Klappt es nicht, steht dort der Grund in Klartext (Anmeldung abgelehnt, falsche Verschlüsselung für den Port, Server nicht gefunden, Absender nicht erlaubt …); die vollständige Fehlermeldung steht im Add-on-Log.
+#### Testmail: Mailversand (SMTP) prüfen
+
+Kommen keine E-Mails an oder funktioniert der Mailversand nicht, hilft die Testmail. Im Reiter Einstellungen → Mailversand (SMTP) verschickt „Testmail senden“ eine Probe-Mail – an die eingetragene Adresse daneben oder, wenn das Feld leer bleibt, an den Empfänger für Benachrichtigungen. Es zählen die Werte, die gerade im Formular stehen, auch ungespeicherte; ein leeres Passwortfeld nimmt das gespeicherte Passwort. Klappt es nicht, steht dort der Grund in Klartext (Anmeldung abgelehnt, falsche Verschlüsselung für den Port, Server nicht gefunden, Absender nicht erlaubt …); die vollständige Fehlermeldung steht im Add-on-Log.
 
 ## Ports
 
@@ -98,27 +100,36 @@ Mailversand (SMTP), Benachrichtigungen (Telegram), Dienste (GitHub-Token, Übers
 
 ## Admin-Panel
 
-**Seitenleiste:** Alle Bereiche stehen links in vier Gruppen: **Inhalt** (Profil, Inhalte, Projekte, Blog, Reiseblog, Seiten, Bibliothek, Formulare), **Gestaltung** (Design, Rechtliches), **Besucher** (Nachrichten, Benutzer, Statistik, Explorer) und **System** (KI, System, Einstellungen). Bereiche, deren Funktion abgeschaltet ist, fehlen in der Liste. Oben stehen das Suchfeld, unten Sprache, Hell/Dunkel und Abmelden.
+### Seitenleiste (Navigation und Menü links)
+
+**Seitenleiste:** Alle Bereiche stehen links in vier Gruppen: **Inhalt** (Profil, Inhalte, Projekte, Blog, Reiseblog, Seiten, Bibliothek, Formulare), **Gestaltung** (Design, Rechtliches), **Besucher** (Nachrichten, Benutzer, Statistik, Explorer) und **System** (KI, System, Einstellungen). Bereiche, deren Funktion abgeschaltet ist, fehlen in der Liste. Oben stehen das Suchfeld, unten Sprache, Hell/Dunkel und Abmelden. Der Mond-Knopf unten schaltet den Admin zwischen hell und dunkel um (Dunkelmodus, Dark Mode); das gilt nur für den Admin, die öffentliche Seite stellst du im Design-Tab ein.
 - **Einklappen:** Der Knopf rechts neben „MyPage“ schrumpft die Leiste auf eine schmale Icon-Spalte; beim Überfahren eines Icons erscheint sein Name. Ein zweiter Klick klappt sie wieder aus. Der Browser merkt sich die Wahl.
 - **Handy und schmale Fenster** (unter 860 px): Die Leiste ist ausgeblendet, oben steht eine schmale Leiste mit Menüknopf und Lupe. Der Menüknopf schiebt die Seitenleiste über den Inhalt; nach der Auswahl, mit Esc oder einem Tipp daneben schließt sie wieder.
 
+### Schrift, Icons, Schalter und Formulare im Admin
+
 **Schrift:** Der Admin nutzt durchgehend **Inter** (mitgeliefert, kein externer Abruf), unabhängig davon, welche Schriften auf dem Gerät installiert sind. Knöpfe und Überschriften tragen schlichte Strich-Icons statt Emojis; der **Globus** steht für Übersetzen, die **Funken** für KI, die **Stecknadel** für Festhalten. Im Reiter **Einstellungen** steht links je Bereich Titel und Erklärung, rechts die Felder. Im Reiter **Design** steht jede Option in einer eigenen Zeile: links Name und Erklärung, rechts das Feld. Ja/Nein-Optionen sind im ganzen Admin **Schalter** (blau = an).
+
+### Speichern-Knopf und ungespeicherte Änderungen
 
 **Speichern bleibt immer sichtbar.** In den Reitern Profil, Inhalte, Design, Rechtliches und Einstellungen klebt die Leiste mit „Speichern“ am unteren Fensterrand, du musst also nicht ans Ende scrollen. Sobald du dort etwas änderst, pulsiert der Knopf und daneben steht **„● Ungespeicherte Änderungen“**. Nach dem Speichern oder „Neu laden“ verschwindet die Anzeige. Nicht mitgezählt werden Felder mit eigener Aktion, etwa die KI-Leisten, die Suchfelder oder die Passphrase zum Sichern des Schlüssels.
 
 ### Suche (Strg+K)
-<!-- hilfe:aus -->
-Das Suchfeld oben in der Seitenleiste, **Strg+K** (Mac: ⌘K) oder **/** (außerhalb von Eingabefeldern) öffnet die Suche über das ganze Admin-Panel. Eintippen, was man einstellen will — „Passwort“, „Favicon“, „Impressum“, „Weiterleitung“ —, mit ↑/↓ auswählen und Enter drücken oder klicken: MyPage wechselt in den passenden Reiter, klappt den Bereich auf, scrollt hin, hebt die Stelle kurz hervor und setzt den Cursor ins Feld. Esc schließt.
+Das Suchfeld oben in der Seitenleiste, **Strg+K** (Mac: ⌘K) oder **/** (außerhalb von Eingabefeldern) öffnet die Suche über das ganze Admin-Panel. Eintippen, was man einstellen will, mit ↑/↓ auswählen und Enter drücken oder klicken: MyPage wechselt in den passenden Reiter, klappt den Bereich auf, scrollt hin, hebt die Stelle kurz hervor und setzt den Cursor ins Feld. Esc schließt.
 
-Durchsucht werden Reiternamen, Bereichsüberschriften, Feldbeschriftungen, die Werte von Auswahllisten und die Hinweistexte unter den Feldern. Groß-/Kleinschreibung und Umlaute spielen keine Rolle („ubersetzung“, „uebersetzung“ und „Übersetzung“ finden dasselbe), mehrere Wörter müssen alle vorkommen. Für Stellen, die man oft unter anderem Namen sucht, gibt es zusätzliche Suchwörter in beiden Sprachen (z. B. „2FA“ → Zwei-Faktor-Anmeldung, „Domain“ → öffentliche URL, „Backup“ → automatisches Backup, „404“ → Nicht gefunden). Was gerade ausgeblendet ist — der Reiter KI ohne Anbieter, abgeschaltete Module —, taucht nicht auf. Inhalte (Beiträge, Seiten, Projekte) durchsucht die Suche nicht, nur die Einstellungen.
+#### Was die Suche durchsucht (Suchwörter)
+<!-- hilfe:aus -->
+Beispiele: „Passwort“, „Favicon“, „Impressum“, „Weiterleitung“. Durchsucht werden Reiternamen, Bereichsüberschriften, Feldbeschriftungen, die Werte von Auswahllisten und die Hinweistexte unter den Feldern. Groß-/Kleinschreibung und Umlaute spielen keine Rolle („ubersetzung“, „uebersetzung“ und „Übersetzung“ finden dasselbe), mehrere Wörter müssen alle vorkommen. Für Stellen, die man oft unter anderem Namen sucht, gibt es zusätzliche Suchwörter in beiden Sprachen (z. B. „2FA“ → Zwei-Faktor-Anmeldung, „Domain“ → öffentliche URL, „Backup“ → automatisches Backup, „404“ → Nicht gefunden). Was gerade ausgeblendet ist — der Reiter KI ohne Anbieter, abgeschaltete Module —, taucht nicht auf. Inhalte (Beiträge, Seiten, Projekte) durchsucht die Suche nicht, nur die Einstellungen.
+
+#### Hilfe fragen (KI-Hilfe in der Suche)
 
 **Hilfe fragen:** Ab drei Zeichen steht in der Trefferliste zusätzlich **„✦ Hilfe fragen: …“** — bei einer Frage („Wie …?“, „Wo …?“ oder drei und mehr Wörter) ganz oben, sonst unten. Die Hilfe sucht in dieser Dokumentation die passenden Abschnitte heraus und lässt die KI daraus eine kurze Antwort mit den Schritten in der Oberfläche formulieren. Darunter stehen **Sprungknöpfe** zur richtigen Stelle; die KI wählt sie aus den Treffern der Einstellungssuche aus und kann deshalb keine Menüpunkte erfinden. Steht etwas nicht in der Doku, sagt die Hilfe das, statt zu raten. Die Quelle (Abschnitt der Doku) steht unter der Antwort.
-- **Modell**: eigenes Modell im Reiter KI → KI-Einstellungen → „Modell für die Hilfe (Suche)“; leer = das Textmodell. Ein kleines, schnelles Modell reicht meist. Jede Frage zählt ins Stundenkontingent der Texte; an die KI gehen nur die passenden Abschnitte (rund 3 000 Tokens), nicht die ganze Doku.
+- **Hilfe-Modell**: Welches KI-Modell die Hilfe beantwortet, legst du im Reiter KI → KI-Einstellungen → „Modell für die Hilfe (Suche)“ fest; leer = das Textmodell. Ein kleines, schnelles Modell reicht meist. Jede Frage zählt ins Stundenkontingent der Texte; an die KI gehen nur die passenden Abschnitte (rund 3 000 Tokens), nicht die ganze Doku.
 - **Ohne KI-Anbieter** heißt der Eintrag „In der Doku nachsehen“: Er zeigt die passenden Abschnitte zum Aufklappen und mögliche Sprungziele.
 - **Englisch**: Die Doku ist deutsch. Englische Fragen werden über die Beschriftungen der Oberfläche auf die deutschen Begriffe übertragen; die Antwort kommt auf Englisch.
 
 ### Profil
-Name, Kurzbeschreibung (Tagline), „Über mich"-Text, Profilbild, GitHub-Benutzername, E-Mail und beliebige weitere Links. Tagline und Bio gibt es jeweils in **DE und EN** — fehlt eine Sprache, wird automatisch die andere angezeigt. Für eine ausführliche Vorstellung gibt es das Modul **Über uns** (Reiter Inhalte); „Über mich“ im Profil sollte dann bei ein, zwei Sätzen bleiben.
+Name, Kurzbeschreibung (Tagline), „Über mich"-Text, Profilbild (dein Foto oder Logo, hochladen oder per Adresse), GitHub-Benutzername, E-Mail und beliebige weitere Links. Tagline und Bio gibt es jeweils in **DE und EN** — fehlt eine Sprache, wird automatisch die andere angezeigt. Für eine ausführliche Vorstellung gibt es das Modul **Über uns** (Reiter Inhalte); „Über mich“ im Profil sollte dann bei ein, zwei Sätzen bleiben.
 
 **Handlungsaufrufe:** bis zu zwei Knöpfe im Kopfbereich, der erste in der Akzentfarbe (z. B. „Termin anfragen“). Ziel ist eine Sprungmarke der Startseite (`#kontakt`), eine eigene Adresse (`/seite/anfahrt`), eine fremde Adresse oder `mailto:`; Beschriftung in DE und EN.
 
@@ -172,16 +183,16 @@ Alle Markdown-Textfelder (Blog-Beiträge, eigene Seiten, Bibliothek-Einträge un
 - Reihenfolge per ↑/↓-Buttons ändern.
 
 ### Nachrichten
-Das Kontaktformular (im Design-Tab aktivierbar) speichert Nachrichten im Tab „Nachrichten". Spam-Schutz dreifach: unsichtbares Honeypot-Feld, ein einfaches Rechen-Captcha („7 + 3 = ?", selbst gehostet, kein externer Dienst) und Rate-Limit (5 Nachrichten/Stunde pro IP). Benachrichtigungen bei neuen Nachrichten wahlweise per **Telegram** (Bot-Token + Chat-ID), **E-Mail** (SMTP-Optionen) und/oder als **Home-Assistant-Benachrichtigung** (`ha_notify`). Unter dem Schalter im Design-Tab steht, über welche dieser Wege neue Nachrichten gerade gemeldet werden; ist keiner eingerichtet, warnt der Hinweis gelb und führt mit „E-Mail oder Telegram einrichten“ direkt zu den Mail-Einstellungen.
+Das Kontaktformular (im Design-Tab aktivierbar) speichert Nachrichten im Tab „Nachrichten". Spam-Schutz dreifach: unsichtbares Honeypot-Feld, ein einfaches Rechen-Captcha („7 + 3 = ?", selbst gehostet, kein externer Dienst) und Rate-Limit (5 Nachrichten/Stunde pro IP). Benachrichtigungen bei neuen Nachrichten wahlweise per **Telegram** (Bot-Token + Chat-ID), **E-Mail** (SMTP-Optionen) und/oder als **Home-Assistant-Benachrichtigung** (`ha_notify`). Wohin neue Kontaktnachrichten gemeldet werden, steht unter dem Schalter im Design-Tab: dort siehst du, über welche dieser Wege neue Nachrichten gerade gemeldet werden; ist keiner eingerichtet, warnt der Hinweis gelb und führt mit „E-Mail oder Telegram einrichten“ direkt zu den Mail-Einstellungen.
 
-**Immer offen oder erst aufklappen:** Daneben legt „Kontaktformular auf der Seite“ fest, ob das Formular immer ganz zu sehen ist oder unter der Überschrift nur ein Knopf **„✉ Nachricht schreiben“** steht, der es auf Klick öffnet. Links auf `#kontakt`, etwa der Knopf aus „Über uns“, öffnen das eingeklappte Formular direkt.
+**Kontaktformular einklappen – immer offen oder erst aufklappen:** Daneben legt „Kontaktformular auf der Seite“ fest, ob das Formular immer ganz zu sehen ist oder unter der Überschrift nur ein Knopf **„✉ Nachricht schreiben“** steht, der es auf Klick öffnet. Links auf `#kontakt`, etwa der Knopf aus „Über uns“, öffnen das eingeklappte Formular direkt.
 
 Im selben Tab werden unter **„Blog-Kommentare"** alle Mitglieder-Kommentare zur Moderation gelistet (mit Beitragstitel, verlinkt zur Vorschau). Einzelne Kommentare lassen sich per ✕ entfernen.
 
 
 ### E-Mail-Button im Hero (Kopfbereich) und unter Kontakt
 
-Die E-Mail-Adresse aus dem Profil erscheint standardmäßig als **Mail-Button „E-Mail“ im Hero**, also im Kopfbereich unter dem Namen.
+Die E-Mail-Adresse aus dem Profil erscheint standardmäßig als **Mail-Button „E-Mail“ im Hero** (Email-Button), also im Kopfbereich (Header) unter dem Namen.
 
 - **Mail-Button im Hero abschalten:** Design-Tab → Bereiche → Schalter **„E-Mail-Knopf im Kopfbereich“** aus → Speichern.
 - **Adresse unter Kontakt zeigen:** Design-Tab → Bereiche → Schalter **„E-Mail-Adresse unter Kontakt“** an → Speichern. Mit Kontaktformular steht darunter „Oder direkt per E-Mail: …“, ohne Formular nur die Adresse. Ist das Kontaktformular aus, reicht diese Zeile, damit der Bereich Kontakt samt Menüpunkt erscheint.
@@ -195,7 +206,11 @@ Beiträge mit Datum, Titel und Markdown-Text (DE/EN). Liste unter `/blog`, einze
 - **Aufrufe je Beitrag**: Jeder Blog-Beitrag zählt seine Aufrufe (ohne Bots). Die Zahl steht im Admin in der Beitragsliste und erscheint dezent (👁) auf der Beitragsseite. Die Zähler liegen in `stats.json` (im Backup).
 - **Blättern**: Die Übersicht zeigt **10 Beiträge je Seite**; darunter steht eine Blätterleiste (Zurück/Weiter plus Seitenzahlen, bei vielen Seiten mit Auslassung). Suche und Tag-Filter wandern beim Blättern mit. Eine Seitenzahl jenseits des Bestandes ergibt eine 404-Seite. **Sitemap und RSS-Feed führen weiterhin alle Beiträge** — die Begrenzung gilt nur für die Anzeige.
 - **Suche**: Ein Suchfeld auf `/blog` durchsucht Titel, Text und Tags (DE+EN). Suche und Tag-Filter lassen sich kombinieren. Entwürfe und geplante Beiträge bleiben außen vor.
+#### Newsletter (Blog-Abo) verschicken
+
 - **Newsletter / Blog-Abo** (im Design-Tab aktivierbar, Standard aus): Auf der Blog-Seite erscheint ein Abo-Feld. Besucher tragen ihre E-Mail ein und bestätigen das Abo per Link (**Double-Opt-in**). Im Blog-Tab schreibst du dann eine Nachricht (Betreff + Markdown) und sendest sie per Klick an alle **bestätigten** Abonnenten — jede Mail enthält einen **Abmelde-Link**. Du siehst die Abonnentenzahl und kannst einzelne entfernen. Schutz: Honeypot + Rate-Limit, keine E-Mail-Enumeration. Benötigt SMTP + öffentliche URL; die Liste liegt in `subscribers.json` (im Backup).
+#### Teilen-Buttons, Kommentare und Reaktionen
+
 - **Teilen-Buttons** (im Design-Tab über „Teilen-Buttons" aktivierbar, Standard aus): Unter jedem Beitrag **und auf Projekt-Detailseiten** erscheinen Buttons zum Teilen via **WhatsApp, X, Facebook, LinkedIn, E-Mail** sowie **Link kopieren** (und auf Mobilgeräten der native Teilen-Dialog). Reine Links — kein Tracking-Skript, es wird nichts nachgeladen.
 - **Kommentare & Reaktionen** (im Design-Tab über „Kommentare & Reaktionen" aktivierbar, Standard aus): **Angemeldete Mitglieder** können Beiträge kommentieren und mit Emoji reagieren (👍 ❤️ 😄 🎉 👏 — eine Reaktion pro Person, per Klick umschaltbar). Gäste sehen die Reaktionsleiste ausgegraut mit einem Hinweis zum Anmelden. Mitglieder können auf Kommentare **antworten** (Antwort-Threads, eine Ebene tief); wird ein Mailserver genutzt, bekommt der Autor des beantworteten Kommentars eine **Benachrichtigung per E-Mail** (nicht bei Selbstantwort). Moderiert wird im Tab **Nachrichten** (siehe unten); bei neuen Kommentaren kommt zusätzlich eine Home-Assistant-Benachrichtigung. Kommentare/Reaktionen liegen in `comments.json` und werden im Backup mitgesichert.
 
@@ -402,15 +417,21 @@ Der Anriss zeigt höchstens die Hälfte des Textes (max. ~280 Zeichen), sodass a
   - **Wo er wirkt:** Titelbilder und Galerien in Beiträgen, Projekten, Bibliothek, Reiseblog und auf der Startseite. In Markdown füllt er nur leere Klammern: `![](…)` bekommt ihn, `![eigener Text](…)` behält deinen. Fehlt die gewünschte Sprache, gilt die andere — ein deutscher Text ist besser als keiner. Bei Titelbildern ersetzt er den bisherigen Rückfall auf den Titel.
   - **Mit Gemini erzeugen:** Mit hinterlegtem Textmodell steht je Bild ein **„✦ KI"**-Knopf bereit, dazu **„Alle fehlenden erzeugen"** (der Reihe nach, wegen des Stundenlimits). Der Fortschritt läuft im **Banner oben** wie im KI-Tab — „Alternativtext für Bild 3 von 12 …", am Ende die Zahl, im Fehlerfall der Grund. Der Vorschlag landet erst im Feld — **gespeichert wird mit „Speichern"**, damit er sich vorher korrigieren lässt. Bricht der Sammellauf ab, bleibt gespeichert, was bis dahin fertig war. Jede Anfrage zählt auf das Textkontingent.
   - Gespeichert wird in `uploads_meta.json`, **im Backup enthalten**. Wird ein Bild gelöscht oder weggeräumt, verschwindet sein Alternativtext mit. Ein Alternativtext allein schützt eine Datei **nicht** vor dem Aufräumen — sonst fände „Ungenutzte Bilder aufräumen" nie wieder eine Waise.
+#### Weiterleitungen (301) anlegen
+
 - **Weiterleitungen (301)**: Leitet alte/geänderte Adressen auf eine neue um — dauerhaft (301) oder temporär (302). Ziel als interner Pfad (`/neue-seite`) oder vollständige URL (`https://…`). Greift **nur für Pfade, die es nicht (mehr) gibt** — bestehende Seiten werden nie überschrieben. Praktisch, wenn du den Slug einer Seite/eines Beitrags geändert hast und alte Links/Lesezeichen weiter funktionieren sollen.
   - **Ziel auswählen statt tippen:** Das Zielfeld schlägt alle öffentlichen Adressen deiner Website vor — Start, Blog und Beiträge, eigene Seiten, Bibliothek, Reiseblog, Projekte, Formulare. Tippen filtert, der Pfeil im Feld listet alles. Ein Beitragspfad wie `/blog/3061752ccc9f` ist von Hand ohnehin nicht zu treffen. Eine fremde Adresse (`https://…`) lässt sich weiterhin frei eintippen.
   - Kommt die Zeile aus der 404-Liste, wird bei **deutlicher** Ähnlichkeit ein Ziel vorgeschlagen und angesagt — `/bibliothek/rhodos` schlägt `/bibliothek/rhodos-2` vor, `/bibliothek/gran-canaria` findet `/bibliothek/grancanaria`. Verglichen wird nur das letzte Stück des Pfades innerhalb desselben Bereichs; bei allem anderen bleibt das Feld leer. Ein stillschweigend eingetragenes falsches Ziel wäre schlimmer als gar keines.
+#### Backup erstellen und wiederherstellen
+
 - **Backup**: Ein Klick lädt ein ZIP mit allen Inhalten, Statistiken, Nachrichten, Blog-Kommentaren, Benutzern, Spielständen und Uploads herunter; über „Backup einspielen" wird es wiederhergestellt.
 - **Automatische Backups**: Einmal täglich legt das Add-on dasselbe ZIP automatisch unter `addon_configs/<slug>_mypage/autobackup/` ab (Dateiname `mypage-auto-JJJJ-MM-TT.zip`). Wie viele Stände aufbewahrt werden, steuert die Option `auto_backup_keep` (Standard 7, `0` schaltet es ab) — ältere werden automatisch gelöscht. Im Tab **System** siehst du die vorhandenen Stände mit Datum und Größe und kannst sie einzeln herunterladen oder löschen; „Jetzt sichern" erzeugt den Stand des Tages sofort neu. Mit 📌 hältst du eine Sicherung fest: sie trägt dann `-keep` im Namen (`mypage-auto-JJJJ-MM-TT-keep.zip`), wird nie automatisch gelöscht und zählt nicht gegen `auto_backup_keep` (höchstens 3 gleichzeitig; Löschen erst nach dem Freigeben). Die Sicherungen liegen bewusst **außerhalb** des Backup-Inhalts, damit sie sich nicht gegenseitig aufblähen. Einspielen geht wie gewohnt über „Backup einspielen" mit der heruntergeladenen Datei.
 - **Frühere Stände (Revisionen)**: Vor jeder Änderung sichert das Add-on den bisherigen Stand der Seiteninhalte unter `addon_configs/<slug>_mypage/revisions/` (Dateiname `site-JJJJMMTT-HHMMSS.json`). Im Tab **System → Frühere Stände** stehen sie mit Zeitpunkt und den geänderten Abschnitten („Profil, Design“) und lassen sich einzeln zurückholen, herunterladen oder löschen. Beim Zurückholen wird der aktuelle Stand vorher selbst zum Stand — ein versehentlicher Griff ist also wieder rückgängig zu machen. Mit 📌 nimmst du einen Stand aus der Rotation (`site-JJJJMMTT-HHMMSS-keep.json`): er bleibt liegen und zählt nicht gegen `revision_keep` — gedacht für den Ausgangsstand vor einem größeren Umbau (höchstens 10 gleichzeitig; Löschen erst nach dem Freigeben).
   - Enthalten sind **nur die Seiteninhalte** (`site.json`): Profil, Projekte, Blog, Seiten, Design, Rechtstexte, Formulare, Bibliothek. Mitglieder, Nachrichten, Reiseblog, Umfragen und Statistik liegen in eigenen Dateien und bleiben beim Zurückholen unberührt. Für alles zusammen ist das Backup zuständig.
   - Stände, die weniger als 90 Sekunden auseinanderliegen, werden zu einem zusammengefasst — sonst bestünde die Liste aus einer längeren Bearbeitung von vor zehn Minuten und der Stand von gestern wäre längst herausrotiert. Änderungen, die nur vom Besuch der Seite kommen (Slot-Jackpot, Tipp-Statistik), erzeugen gar keinen Stand.
   - Die Stände sind **nicht** Teil des Backup-ZIPs — wie bei den automatischen Backups würde sich das Backup sonst mit allen Vorgängerständen selbst aufblähen.
+#### Statischer Export
+
 - **Statischer Export**: Die Seite als fertiges HTML-Paket (deutsch), z. B. für GitHub Pages. Kontaktformular und Sprachumschalter sind im Export deaktiviert.
 
 ### Design
@@ -420,9 +441,13 @@ Der Anriss zeigt höchstens die Hälfte des Textes (max. ~280 Zeichen), sodass a
 
 **Design-Vorlagen (1-Klick-Stile):** Oben im Design-Tab gibt es eine Galerie fertiger Vorlagen (z. B. „Elegant Dunkel", „Hell & Clean", „Verspielt", „Tech Neon", „Magazin", „Natur Warm" sowie „Standard"). Ein Klick setzt **Modus, Akzentfarbe, Schrift und Layout** auf einmal — die Felder werden gefüllt, mit „Speichern" wird die Vorlage angewendet. Dein eigenes CSS bleibt dabei unangetastet.
 
+#### Marke & Aussehen: Favicon, Hintergrundbild, Farben
+
 **Marke & Aussehen** — neben Seitentitel, Akzentfarbe, Modus und Layout:
 - **Favicon**: das Symbol im Browser-Tab, als Adresse oder Upload (am besten quadratisch, z. B. 512 × 512 px). Passende Dateien in allen Größen erzeugt der Logo-Designer im Reiter KI.
 - **Hintergrundbild des Kopfbereichs**: wird über die volle Breite gezeigt und abgedunkelt, damit Name und Text lesbar bleiben. Ein ruhiges, breites Bild wirkt am besten.
+
+#### Einblend-Effekt und Spielereien
 
 **Einblend-Effekt (Gruppe „Startseite & Navigation“):** Inhalte erscheinen beim Öffnen und beim Scrollen animiert (Standard aus). **Karten nacheinander** lässt die Kacheln eines Abschnitts leicht versetzt erscheinen statt alle gleichzeitig (Standard an). Wer im Betriebssystem „Bewegung reduzieren“ eingeschaltet hat, sieht alles ohne Animation.
 
@@ -430,9 +455,13 @@ Der Anriss zeigt höchstens die Hälfte des Textes (max. ~280 Zeichen), sodass a
 - **Easter Eggs** (Standard aus): Konami-Code (↑↑↓↓←→←→ B A) → Konfetti und eine Nachricht, fünf Klicks aufs Profilbild → Geheim-Tagline, das Wort „matrixx“ tippen → Code-Regen, dazu ein Gruß in der Browser-Konsole. Nachricht und Geheim-Tagline sind frei wählbar (leer = Standardtext).
 - **Mini Games** (Standard aus): ein Link „Mini Games“ im Footer zu Snake, Dino, Pong, Foto-Memory (mit deinen Albumbildern), Slot Machine, 17+4, Video Poker und einem Fangfragen-Quiz.
 
+#### Ankündigungs-Banner
+
 **Ankündigungs-Banner:** Eine schmale Hinweisleiste ganz oben auf allen öffentlichen Seiten (z. B. „Sommerfest am 12.7.!"). Text in DE/EN, optionaler Link (URL oder interner Pfad wie `/formular/anmeldung`) mit eigenem Link-Text, in Akzentfarbe. Wahlweise **schließbar** — Besucher können es ausblenden; wird der Text geändert, erscheint es erneut.
 
-Einzeln einstellbar: Seitentitel, Akzentfarbe (Farbwähler), Standard-Theme (hell/dunkel/auto), Layout (Karten/Liste/Minimal), Schriftart (System-Fonts, Web-Fonts oder eigener Font-Upload), Besucherzähler ein/aus, Navigationsleiste ein/aus, Kontaktformular ein/aus, **Kommentare & Reaktionen** ein/aus, **Selbst-Registrierung** ein/aus (+ Standard-Quota), **Newsletter / Blog-Abo** ein/aus, **Wöchentlicher Rückblick** ein/aus (siehe [Statistik](#statistik)), Footer-Text, eigenes CSS.
+#### Weitere Design-Optionen: hell oder dunkel, Layout, Schrift, Knöpfe
+
+Einzeln einstellbar: Seitentitel, Akzentfarbe (Farbwähler), Standard-Theme (hell/dunkel/auto – ob die Seite hell oder im Dunkelmodus startet; Besucher schalten oben rechts mit dem Mond-Knopf selbst um), Layout (Karten/Liste/Minimal), Schriftart (System-Fonts, Web-Fonts oder eigener Font-Upload), Besucherzähler ein/aus, Navigationsleiste ein/aus, Kontaktformular ein/aus, **Kommentare & Reaktionen** ein/aus, **Selbst-Registrierung** ein/aus (+ Standard-Quota), **Newsletter / Blog-Abo** ein/aus, **Wöchentlicher Rückblick** ein/aus (siehe [Statistik](#statistik)), Footer-Text, eigenes CSS.
 
 - **Unterstützen-Button**: Frei konfigurierbarer Link (Buy Me a Coffee, Ko-fi, PayPal, Patreon, GitHub Sponsors …). Das passende Icon wird automatisch anhand der URL gewählt; eine eigene Beschriftung ist möglich.
 - **Termin-/Buchungs-Button**: Link zu einem externen Buchungsdienst (z. B. Calendly, Cal.com). Erscheint mit Kalender-Symbol im Kopfbereich neben dem Unterstützen-Button und öffnet beim Klick einen neuen Tab. Ist kein Link gesetzt, erscheint kein Button. Details siehe [README](README.md#-buchungskalender--termin-button).

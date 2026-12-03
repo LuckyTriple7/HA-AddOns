@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.21.3] - 2026-12-03
+- Doku: **Hilfe findet mehr.** 40 typische Fragen gegen die Strg+K-Hilfe geprüft; vorher landete bei 14 der passende Abschnitt nicht vorn, jetzt bei 38 auf Platz 1 oder 2
+  - Die Erklärung zu „Hilfe fragen“ und zum Hilfe-Modell war für die Hilfe selbst gesperrt (der Suchabschnitt zählt Beispielwörter auf). Gesperrt ist jetzt nur noch der Absatz mit den Beispielen
+  - Unterüberschriften für Seitenleiste, Schrift und Schalter, Speichern-Leiste, Testmail, Weiterleitungen, Backup, statischen Export, Newsletter, Teilen und Kommentare, Favicon, Banner und die Design-Optionen
+  - Alltagswörter ergänzt: Dunkelmodus, Kontaktformular einklappen, „E-Mails kommen nicht an“, Logo beim Profilbild, Email-Button/Header für englische Fragen
+
 ## [0.21.2] - 2026-12-03
 - Doku: **E-Mail-Button im Hero** hat einen eigenen Abschnitt mit den Wörtern, nach denen man sucht (Mail-Button, Hero, Kopfbereich). Die Strg+K-Hilfe findet die Anleitung zum Abschalten jetzt als ersten Treffer
 
