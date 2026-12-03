@@ -722,9 +722,23 @@
       {#- Das größte Bild oberhalb der Falz und damit fast immer der Wert, an dem
           der Browser die Ladezeit misst: feste Maße gegen den Sprung beim Laden,
           fetchpriority, damit es vor allem anderen geholt wird. Nie `lazy`. -#}
-      {% if site.profile.avatar %}<img class="avatar {{ site.design.avatar_shape or 'circle' }}" src="{{ site.profile.avatar }}"
+      {% if site.profile.avatar %}<img class="avatar {{ avatar_class(site.design, site.profile.avatar) }}" src="{{ site.profile.avatar }}"
            alt="{{ alt_for(site.profile.avatar, '', site.profile.name) }}"
-           width="128" height="128" fetchpriority="high" decoding="async">{% endif %}
+           width="128" height="128" fetchpriority="high" decoding="async">
+      {%- if 'auto' in avatar_class(site.design, site.profile.avatar) %}
+      {#- Maße serverseitig unbekannt (fremde Adresse, SVG): erst nach dem Laden
+          steht fest, ob das Bild quadratisch genug für den Zuschnitt ist. -#}
+      <script>
+        (function () {
+          var av = document.currentScript.previousElementSibling;
+          function fit() {
+            var w = av.naturalWidth, h = av.naturalHeight;
+            if (w && h && (w / h > 1.25 || w / h < 0.8)) av.classList.replace('rounded', 'free');
+          }
+          if (av.complete) fit(); else av.addEventListener('load', fit, { once: true });
+        })();
+      </script>
+      {%- endif %}{% endif %}
       <div>
         <h1>{{ site.profile.name or site.design.site_title or 'MyPage' }}</h1>
         {% if loc(site.profile, 'tagline') %}<div class="tagline">{{ loc(site.profile, 'tagline') }}</div>{% endif %}

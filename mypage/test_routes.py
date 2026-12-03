@@ -224,6 +224,28 @@ def main():
                 '/bibliothek/gibtsnicht', '/reiseblog/x/y'):
         check(pub.get(url).status_code == 404, f'unbekannte Adresse {url} -> 404')
 
+    # Profilbild-Form „auto": quadratisch → abgerundet, breit → unbeschnitten.
+    # Ein breites Logo im Quadrat verlor bis 0.12.3 links und rechts die Hälfte.
+    if app._HAS_PIL:
+        from PIL import Image
+        Image.new('RGB', (600, 200)).save(app.UPLOADS_DIR / 'breit.png')
+        Image.new('RGB', (300, 300)).save(app.UPLOADS_DIR / 'quadrat.png')
+        d = {'avatar_shape': 'auto'}
+        check(app.avatar_class(d, '/uploads/breit.png') == 'free', 'auto: breites Bild unbeschnitten')
+        check(app.avatar_class(d, 'uploads/quadrat.png') == 'rounded', 'auto: quadratisches Bild abgerundet')
+        check(app.avatar_class(d, 'https://example.com/x.png') == 'rounded auto',
+              'auto: fremdes Bild entscheidet der Browser')
+        check(app.avatar_class({'avatar_shape': 'rounded'}, '/uploads/breit.png') == 'rounded',
+              'feste Form bleibt fest')
+        check(app.avatar_class(d, '/uploads/../options.json') == 'rounded auto',
+              'auto: kein Zugriff außerhalb von uploads')
+        site = app.load_site()
+        site['profile']['avatar'] = '/uploads/breit.png'
+        site['design']['avatar_shape'] = 'auto'
+        app.save_site(site)
+        html = pub.get('/').get_data(as_text=True)
+        check('class="avatar free"' in html, 'Startseite: breites Profilbild mit Klasse free')
+
     # Ohne Anmeldung darf keine Admin-API Daten herausgeben.
     anon = app.admin_app.test_client()
     for url in ('/api/site', '/api/health', '/api/stats/notfound', '/api/uploads/list'):

@@ -1215,12 +1215,82 @@ def parse_video(url: str) -> tuple[str, str]:
     return '', ''
 
 
+# ── Form des Profilbilds ──
+# „auto" schneidet nur zu, was annähernd quadratisch ist. Ein breites Logo im
+# abgerundeten Quadrat verlor links und rechts die Hälfte — und wer mal ein
+# Foto, mal ein Logo einsetzt, müsste sonst jedes Mal die Form mitwechseln.
+AVATAR_SHAPES = ('circle', 'rounded', 'free', 'auto')
+AVATAR_SQUARE_RANGE = (0.8, 1.25)   # Breite/Höhe, die noch als quadratisch gilt
+_image_ratio_cache: dict[str, tuple[float, float | None]] = {}
+
+
+def _upload_image_ratio(url: str) -> float | None:
+    """Breite/Höhe eines eigenen Uploads — None, wenn unbekannt.
+
+    Nur Dateien aus uploads/, gelesen wird lediglich der Kopf der Datei.
+    Fremde Adressen, SVG und Kaputtes geben None; dann entscheidet der Browser.
+    Zwischengespeichert nach Änderungszeit, damit nicht jeder Seitenaufruf die
+    Datei öffnet.
+    """
+    if not _HAS_PIL:
+        return None
+    p = urlparse((url or '').strip())
+    if p.scheme or p.netloc:
+        return None
+    path = p.path.lstrip('/')
+    if not path.startswith('uploads/'):
+        return None
+    f = safe_under(UPLOADS_DIR, *path[len('uploads/'):].split('/'))
+    if f is None or not f.is_file():
+        return None
+    try:
+        mtime = f.stat().st_mtime
+    except OSError:
+        return None
+    hit = _image_ratio_cache.get(str(f))
+    if hit and hit[0] == mtime:
+        return hit[1]
+    ratio = None
+    try:
+        with Image.open(f) as im:
+            w, h = im.size
+        if w > 0 and h > 0:
+            ratio = w / h
+    except Exception:   # kein Rasterbild (SVG) oder beschädigt
+        ratio = None
+    if len(_image_ratio_cache) > 256:
+        _image_ratio_cache.clear()
+    _image_ratio_cache[str(f)] = (mtime, ratio)
+    return ratio
+
+
+def avatar_class(design: dict | None, url: str) -> str:
+    """CSS-Klasse für das Profilbild im Kopfbereich.
+
+    Bei „auto" abgerundet für annähernd quadratische Bilder, sonst
+    unbeschnitten. Sind die Maße serverseitig nicht bekannt, kommt
+    „rounded auto" — ein kleines Skript auf der Seite prüft dann nach dem Laden.
+    """
+    shape = (design or {}).get('avatar_shape') or 'circle'
+    if shape not in AVATAR_SHAPES:
+        shape = 'circle'
+    if shape != 'auto':
+        return shape
+    r = _upload_image_ratio(url)
+    if r is None:
+        return 'rounded auto'
+    lo, hi = AVATAR_SQUARE_RANGE
+    return 'rounded' if lo <= r <= hi else 'free'
+
+
 public_app.jinja_env.globals['parse_video'] = parse_video
 public_app.jinja_env.globals['render_md'] = render_md
 public_app.jinja_env.globals['alt_for'] = alt_for
+public_app.jinja_env.globals['avatar_class'] = avatar_class
 
 # Admin-App rendert öffentliche Templates (z. B. Blog-Vorschau) — dieselben Globals bereitstellen
 admin_app.jinja_env.globals['alt_for'] = alt_for
+admin_app.jinja_env.globals['avatar_class'] = avatar_class
 admin_app.jinja_env.globals['parse_video'] = parse_video
 admin_app.jinja_env.globals['render_md'] = render_md
 admin_app.jinja_env.globals['link_platform'] = link_platform
@@ -6404,7 +6474,7 @@ def api_design():
         d['entity_type'] = raw['entity_type']
     if raw.get('hero_layout') in ('side', 'center', 'banner'):
         d['hero_layout'] = raw['hero_layout']
-    if raw.get('avatar_shape') in ('circle', 'rounded', 'free'):
+    if raw.get('avatar_shape') in AVATAR_SHAPES:
         d['avatar_shape'] = raw['avatar_shape']
     if 'hero_image' in raw:
         d['hero_image'] = _clean_str(raw['hero_image'], 500)

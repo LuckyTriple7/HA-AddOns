@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.12.4] - 2026-12-03
+- Neu: Form des Profilbilds **„Automatisch“** (Design → Marke & Aussehen → Form des Bildes). Annähernd quadratische Bilder werden abgerundet, breite Logos und hohe Bilder bleiben unbeschnitten — wer das Profilbild mal gegen ein Foto, mal gegen ein Logo tauscht, muss die Form nicht mehr mitwechseln. Eigene Uploads misst der Server (kein Springen beim Laden), bei fremden Adressen und SVG entscheidet der Browser
+
 ## [0.12.3] - 2026-12-03
 - Neu: Knopf **„↻ Modelle neu laden“** im Reiter KI unter „Einstellungen“. Er fragt die Modelllisten sofort neu ab, statt die Zwischenspeicher abzuwarten (LiteLLM 10 Minuten, Google 1 Stunde). Ein gerade in LiteLLM freigegebenes Modell steht damit ohne Wartezeit zur Wahl. Eine noch nicht gespeicherte Auswahl bleibt stehen; ist der Proxy nicht erreichbar, bleibt die zuletzt bekannte Liste und eine Meldung sagt warum
 

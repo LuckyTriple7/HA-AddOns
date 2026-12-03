@@ -94,6 +94,8 @@ Im Reiter **Einstellungen** ganz unten. Der Export verpackt `settings.key` mit e
 ### Profil
 Name, Kurzbeschreibung (Tagline), „Über mich"-Text, Profilbild, GitHub-Benutzername, E-Mail und beliebige weitere Links. Tagline und Bio gibt es jeweils in **DE und EN** — fehlt eine Sprache, wird automatisch die andere angezeigt.
 
+**Form des Profilbilds** (Tab *Design* → „Marke & Aussehen“ → „Form des Bildes“): **Rund** und **Abgerundet** schneiden auf ein Quadrat zu, **Unbeschnitten** behält das Seitenverhältnis (96 px hoch, höchstens 280 px breit). **Automatisch** entscheidet je nach Bild: annähernd quadratisch (Seitenverhältnis 0,8–1,25) wird abgerundet, ein breites Logo oder ein hohes Bild bleibt unbeschnitten. Bei eigenen Uploads liest MyPage die Maße auf dem Server, die Seite springt also nicht. Bei einer fremden Bildadresse oder einem SVG entscheidet der Browser nach dem Laden.
+
 ### Inhalte
 Der Tab **Inhalt** zeigt alle Startseiten-Bereiche als einklappbare Karten (Akkordeon). Jede Karte hat links einen **Griff (⠿)** und ein **Auge-Symbol**:
 
