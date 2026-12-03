@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.21.2] - 2026-12-03
+- Doku: **E-Mail-Button im Hero** hat einen eigenen Abschnitt mit den Wörtern, nach denen man sucht (Mail-Button, Hero, Kopfbereich). Die Strg+K-Hilfe findet die Anleitung zum Abschalten jetzt als ersten Treffer
+
 ## [0.21.1] - 2026-12-03
 - Geändert: **„Preise pflegen“ nur noch mit Gemini.** Ist nur LiteLLM eingerichtet, sind Knopf und Preisliste im Verbrauch ausgeblendet – der Proxy liefert die Kosten selbst. Der Hinweis über der Tabelle sagt das dann auch, statt auf die Google-Abrechnung zu verweisen
 
