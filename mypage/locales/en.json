@@ -1474,6 +1474,7 @@
   "countdown_seconds": "Seconds",
   "countdown_notify": "Notify me",
   "timeline_heading": "Timeline",
+  "timeline_label": "Timeline",
   "timeline_title_label": "Heading for this section",
   "sect_title_label": "Custom heading",
   "timeline_title_hint": "The heading above applies to the whole section — leave it empty for “Career”. Useful alternatives: “Our history”, “Milestones”, “Company history”, “Timeline”, “Project phases”.",

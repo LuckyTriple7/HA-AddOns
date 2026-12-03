@@ -14515,24 +14515,41 @@ admin_app.after_request(_storage_after)
 # <script>-Bloecke ab, keine Attribute. Ohne Umbau waere eine strengere Regel
 # einfach eine kaputte Oberflaeche. Was trotzdem greift: fremde Skript-Quellen,
 # <object>, ein umgebogenes <base>, Formulare nach draussen, fremdes Einbetten.
-_CSP_COMMON = (
-    "default-src 'self'; "
-    "script-src 'self' 'unsafe-inline'; "
-    "style-src 'self' 'unsafe-inline'; "
-    # Bilder und Medien duerfen von aussen kommen: Beitraege binden fremde
-    # Adressen ein, und `http:` steht dabei, weil MyPage im LAN selbst ohne TLS
-    # laeuft — ein Bild vom NAS soll nicht am Kopfzeilen-Schutz scheitern.
-    "img-src 'self' data: http: https:; "
-    "media-src 'self' https:; "
-    "object-src 'none'; form-action 'self'"
-)
+def _csp_common() -> str:
+    """Der Teil der Regel, den oeffentliche Seite und Admin teilen.
 
-# Oeffentlich: die beiden Video-Hosts aus `parse_video` duerfen eingebettet
-# werden, umgekehrt darf die Seite nirgends eingebettet werden (Klickjacking).
-CSP_PUBLIC = (_CSP_COMMON + "; font-src 'self'; connect-src 'self'; "
-              "manifest-src 'self'; base-uri 'none'; "
-              "frame-src https://www.youtube-nocookie.com https://player.vimeo.com; "
-              "frame-ancestors 'none'")
+    Bilder und Medien duerfen von aussen kommen: Beitraege binden fremde
+    Adressen ein. `http:` steht nur bei einer http-Anfrage dabei, weil MyPage im
+    LAN selbst ohne TLS laeuft — ein Bild vom NAS soll dort nicht am
+    Kopfzeilen-Schutz scheitern. Ueber HTTPS ist eine http-Quelle gemischter
+    Inhalt: Der Browser hebt sie vor der CSP-Pruefung auf https an oder blockt
+    sie, `http:` in der Regel braeuchte dort also niemand. Gleiche Herleitung
+    wie `_cookie_secure()`.
+    """
+    img = "img-src 'self' data: https:" if _cookie_secure() else "img-src 'self' data: http: https:"
+    return ("default-src 'self'; "
+            "script-src 'self' 'unsafe-inline'; "
+            "style-src 'self' 'unsafe-inline'; "
+            f"{img}; "
+            "media-src 'self' https:; "
+            "object-src 'none'; form-action 'self'")
+
+
+# Oeffentlich: die beiden Video-Hosts aus `parse_video` und die Karte
+# (`loadMap()` in public.html, OpenStreetMap-Einbettung erst auf Klick) duerfen
+# eingebettet werden, umgekehrt darf die Seite nirgends eingebettet werden
+# (Klickjacking). Wer einen weiteren Einbettungs-Host einfuehrt, traegt ihn hier
+# ein — sonst bleibt der Rahmen bei `csp_mode = on` leer, und die
+# Playwright-Pruefung merkt es nicht, weil Karte und Video erst auf Klick laden.
+_CSP_PUBLIC_TAIL = ("; font-src 'self'; connect-src 'self'; "
+                    "manifest-src 'self'; base-uri 'none'; "
+                    "frame-src https://www.youtube-nocookie.com https://player.vimeo.com "
+                    "https://www.openstreetmap.org; "
+                    "frame-ancestors 'none'")
+
+
+def _csp_public() -> str:
+    return _csp_common() + _CSP_PUBLIC_TAIL
 
 # Nur Schema, Name und Port — alles andere kaeme aus einem Eingabefeld direkt in
 # eine Kopfzeile. Ein Zeilenumbruch darin waere eine zweite, frei erfundene
@@ -14589,7 +14606,7 @@ def _csp_admin() -> str:
     """
     extra = ' '.join(_preview_origins())
     src = ("'self' " + extra) if extra else "'self'"
-    return (_CSP_COMMON + f"; font-src {src}; connect-src {src}; "
+    return (_csp_common() + f"; font-src {src}; connect-src {src}; "
             f"manifest-src {src}; base-uri {src}; frame-src 'self'")
 
 # Faehigkeiten, die MyPage nicht braucht, gar nicht erst zulassen. Die vier
@@ -14627,6 +14644,16 @@ def _security_headers(resp, csp: str):
     resp.headers.setdefault('X-Content-Type-Options', 'nosniff')
     resp.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
     resp.headers.setdefault('Permissions-Policy', PERMISSIONS_POLICY)
+    # Ein Fenster, das eine fremde Seite per window.open geoeffnet hat, bekommt
+    # keinen Griff auf uns (und umgekehrt). MyPage selbst braucht `opener` nicht;
+    # Vorschau-Tabs und Teilen-Links laufen ohne Rueckkanal. In einem iframe
+    # (HA-Ingress) wirkt die Kopfzeile ohnehin nicht.
+    resp.headers.setdefault('Cross-Origin-Opener-Policy', 'same-origin')
+    # Nur an HTML: Bilder, Feeds und Downloads sollen fremde Seiten weiter
+    # einbinden duerfen — Newsletter im Webmailer, RSS-Leser im Browser und die
+    # Design-Vorschau im Admin laden sie von einer anderen Herkunft.
+    if (resp.mimetype or '') == 'text/html':
+        resp.headers.setdefault('Cross-Origin-Resource-Policy', 'same-origin')
     if mode == 'off':
         return resp
     name = ('Content-Security-Policy' if mode == 'on'
@@ -14635,7 +14662,7 @@ def _security_headers(resp, csp: str):
     return resp
 
 
-public_app.after_request(lambda r: _security_headers(r, CSP_PUBLIC))
+public_app.after_request(lambda r: _security_headers(r, _csp_public()))
 
 
 def _admin_headers(resp):
@@ -18259,7 +18286,7 @@ def api_poll_vote():
     resp = jsonify({'ok': True, 'counts': counts, 'total': sum(counts), 'voted': idx})
     if new_cookie:
         resp.set_cookie('pollvid', new_cookie, max_age=365 * 86400,
-                        httponly=True, samesite='Lax')
+                        httponly=True, samesite='Lax', secure=_cookie_secure())
     return resp
 
 

@@ -1332,7 +1332,7 @@
         <button class="btn secondary small" onclick="addTeamRow()">+ {{ t.add_entry }}</button>
       </div>
       <div class="panel acc" data-key="timeline">
-        <div class="acc-head" onclick="toggleAcc(event, this)"><span class="drag-handle" title="{{ t.drag_section }}">⠿</span><button type="button" class="sec-eye" title="{{ t.toggle_visible }}" onclick="toggleSectionVisible(this, event)">{{ ic('eye', true) }}</button>{{ t.timeline_heading }}</div>
+        <div class="acc-head" onclick="toggleAcc(event, this)"><span class="drag-handle" title="{{ t.drag_section }}">⠿</span><button type="button" class="sec-eye" title="{{ t.toggle_visible }}" onclick="toggleSectionVisible(this, event)">{{ ic('eye', true) }}</button>{{ t.timeline_label }}</div>
         {{ sect_title('timeline', t.timeline_heading) }}
         <p class="hint">{{ t.timeline_title_hint }}</p>
         <div id="timeline-list"></div>
@@ -5210,6 +5210,10 @@
       '[data-set="litellm_bypass_headroom"]': 'headroom litellm proxy komprimierung compression',
       '[data-set="gemini_api_key"]': 'ki ai gemini api key schlüssel litellm proxy',
       '#tab-library': 'pdf pdf-erzeugung weasyprint druck download',
+      // Alte Modulnamen (bis 0.21.x): wer nach dem gewohnten Wort sucht, landet trotzdem richtig.
+      '.panel.acc[data-key="services"]': 'leistungen dienstleistungen services',
+      '.panel.acc[data-key="news"]': 'aktuelles neuigkeiten news',
+      '.panel.acc[data-key="timeline"]': 'werdegang lebenslauf chronik timeline',
     };
     const spNorm = s => (s || '').toLowerCase().replace(/ß/g, 'ss').normalize('NFD')
       .replace(/[̀-ͯ]/g, '').replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u');

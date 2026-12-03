@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.4] - 2026-12-03
+- Behoben: **OpenStreetMap-Karte blieb bei durchgesetzter CSP leer.** Mit „Sicherheits-Kopfzeilen: Durchsetzen“ blockierte der Browser die Karte nach dem Klick, weil `www.openstreetmap.org` in `frame-src` fehlte
+- Geändert: **Modulnamen.** „Leistungen“ heißt jetzt **Angebote**, „Aktuelles“ **Meldungen**, im Admin heißt „Werdegang“ **Zeitleiste**. Das gilt auch für die Standard-Überschrift auf der Seite (außer beim Werdegang, der dort bleibt). Wer den alten Namen behalten will, trägt ihn im Modul als Überschrift ein. Die Strg+K-Suche findet die Module auch unter den alten Namen
+- Sicherheit: Über HTTPS erlaubt die Content-Security-Policy Bilder nur noch von `https:`-Quellen; im Heimnetz über http bleibt `http:` erlaubt
+- Sicherheit: Neue Kopfzeilen `Cross-Origin-Opener-Policy: same-origin` und, nur an HTML-Seiten, `Cross-Origin-Resource-Policy: same-origin`
+- Sicherheit: Das Abstimmungs-Cookie `pollvid` trägt über HTTPS das `Secure`-Flag
+
 ## [0.21.3] - 2026-12-03
 - Doku: **Hilfe findet mehr.** 40 typische Fragen gegen die Strg+K-Hilfe geprüft; vorher landete bei 14 der passende Abschnitt nicht vorn, jetzt bei 38 auf Platz 1 oder 2
   - Die Erklärung zu „Hilfe fragen“ und zum Hilfe-Modell war für die Hilfe selbst gesperrt (der Suchabschnitt zählt Beispielwörter auf). Gesperrt ist jetzt nur noch der Absatz mit den Beispielen

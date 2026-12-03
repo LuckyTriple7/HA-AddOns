@@ -428,10 +428,11 @@ weiterhin alle Beiträge — nachgemessen. Seite jenseits des Bestandes: 404.
 Kanonische Adresse trägt `?seite=`, aber nur ohne aktiven Filter; gefilterte
 Ansichten kanonisieren wie bisher auf `/blog`.
 
-### 3. Strukturierte Daten auf der Startseite
+### ~~3. Strukturierte Daten auf der Startseite~~ — erledigt mit v0.13.4
 
-Eigener Abschnitt weiter oben in dieser Datei („SEO: strukturierte Daten und
-Snippet-Vorschau"), Reihenfolge `LocalBusiness` → `Event` → `BreadcrumbList` →
+Umgesetzt über `home_jsonld()` in `app.py`, Einzelheiten im Abschnitt „SEO:
+strukturierte Daten und Snippet-Vorschau" weiter oben. Ursprünglicher Text:
+Reihenfolge `LocalBusiness` → `Event` → `BreadcrumbList` →
 `Service`. Für die Zielgruppe Verein, Handwerk, Dienstleistung die größte
 Sichtbarkeitslücke überhaupt. `FAQPage` stand hier früher an zweiter Stelle und
 ist seit dem 7. Mai 2026 wirkungslos — Einzelheiten in der Richtigstellung im
@@ -580,8 +581,8 @@ nicht ungeprüft übernommen. Aufwand ~2 Tage.
 ### Empfohlene Reihenfolge
 
 7 (Cache) und 2 (Blättern) sind mit v0.11.16 erledigt, 1 (`srcset`) mit
-v0.13.1. Weiter mit 3 (schema.org). Erst das technische Fundament, dann die
-Sichtbarkeit, dann die großen Bauten 4 und 8.
+v0.13.1, 3 (schema.org) mit v0.13.4. Offen sind 5 (Revisionen) und 6
+(Archivseiten) als mittlere Bauten, danach die großen Bauten 4 und 8.
 
 **Bewusst nicht vorgesehen:** ein Erweiterungssystem nach Art der WordPress-Plugins,
 ein Shop und Mehrsprachigkeit über DE/EN hinaus. Alle drei ziehen mehr Wartung
@@ -616,7 +617,13 @@ beim Speichern mitgezogen.
 - Die Navigationsleiste zieht denselben Wert (`sec_titles` in der Startseiten-Route), sonst
   stünde in der Leiste ein anderer Name als über dem Abschnitt.
 
-### 2. Umbenennungen (reine Locale-Arbeit)
+### ~~2. Umbenennungen (reine Locale-Arbeit)~~ — erledigt mit v0.21.4
+
+Umgesetzt wie unten beschrieben, mit einer Abweichung bei der Zeitleiste: Das Admin-Label
+kommt aus dem neuen Schlüssel `timeline_label`, `timeline_heading` bleibt „Werdegang“ und
+ist weiter die öffentliche Standard-Überschrift. Die KI-Texte an den Angeboten (`sv_ai_*`)
+sind mit umbenannt. Die alten Wörter stehen als Suchwörter in `SP_KW`, damit Strg+K sie
+weiter findet. Ursprünglicher Plan:
 
 Die internen Keys sind bereits generisch (`news`, `services`, `timeline`), betroffen sind
 also nur die sichtbaren Bezeichnungen in `de.json`/`en.json`:
@@ -681,8 +688,11 @@ eigener Überschrift aus Punkt 1.
 
 Layout-Bausteine dagegen weiterhin **nicht** als Module:
 
-- **Hero** ist faktisch das Profil (Name, Tagline, Bio, Avatar). Statt eines neuen Moduls
-  dort Hintergrundbild und zwei Buttons ergänzen.
+- ~~**Hero** ist faktisch das Profil (Name, Tagline, Bio, Avatar). Statt eines neuen Moduls
+  dort Hintergrundbild und zwei Buttons ergänzen.~~ — **erledigt:** Hintergrundbild über
+  das Hero-Layout `banner` (`design.hero_layout` + `design.hero_image`), Buttons über
+  `profile.cta` (erster primär, weitere als Rahmen-Knopf), dazu der abschaltbare
+  E-Mail-Knopf (v0.21.0).
 - **Call-to-Action** und **Teaser/Karten** lassen sich als **Blockvorlagen** im
   Freitext-Abschnitt lösen (Markdown mit Bildern kann er bereits). Das spart je ein Modul,
   einen Schema-Zweig und eine Übersetzungsrunde.
@@ -703,8 +713,8 @@ dazu, gehört der Dialog zu den globalen Funktionen, nicht in die Modulliste.
 ### Empfohlene Reihenfolge
 
 1 (freie Überschriften, erledigt) und 4 (vier neue Module, erledigt) sind durch. Offen:
-2 (Umbenennungen) → 3 (Inhaltsverzeichnis) → Hero-Erweiterung → CTA/Teaser als
-Freitext-Vorlagen.
+3 (Inhaltsverzeichnis) → CTA/Teaser als Freitext-Vorlagen. Die Hero-Erweiterung ist
+erledigt (siehe 4), die Umbenennungen mit v0.21.4.
 
 ---
 
@@ -781,14 +791,18 @@ Offen, nach Gewicht:
    auf *Durchsetzen* am meisten Arbeit abnimmt — auch für alle, die MyPage sonst noch
    einsetzen.
 
-Kleinkram, mitzunehmen wenn ohnehin am Kopfzeilen-Block gearbeitet wird:
+Kleinkram — **erledigt mit v0.21.4:**
 
-- `Cross-Origin-Opener-Policy` und `Cross-Origin-Resource-Policy` fehlen. Billig, aber von
-  geringem Nutzen bei einer Seite ohne Popups und ohne fremde Einbindung.
-- `img-src http:` könnte für die öffentliche Seite auf `https:` eingedampft werden — der
-  `http:`-Eintrag ist für den LAN-Betrieb drin, öffentlich läuft ohnehin nur TLS. Dann aber
-  als Fallunterscheidung wie bei `_cookie_secure()`, nicht hart.
-- Das `pollvid`-Cookie geht ohne `Secure` raus (`app.py`, Abstimmungs-Kennung, kein Token).
-  Einzeiler, gleiche Herleitung wie `_cookie_secure()`.
-- `frame-src` mit YouTube und Vimeo ist bisher **ungeprüft**: Auf der Seite steckt kein
-  einziges `<iframe>`. Beim ersten eingebetteten Video dort zuerst nachsehen.
+- ~~`Cross-Origin-Opener-Policy` und `Cross-Origin-Resource-Policy` fehlen.~~ COOP
+  `same-origin` an jeder Antwort, CORP `same-origin` **nur an HTML** — Bilder, Feeds und
+  Downloads müssen fremd einbindbar bleiben (Newsletter im Webmailer, RSS-Leser, die
+  Design-Vorschau im Admin lädt vom Nachbarport).
+- ~~`img-src http:` auf `https:` eindampfen.~~ `_csp_common()` lässt `http:` nur bei einer
+  http-Anfrage drin (gleiche Herleitung wie `_cookie_secure()`), gilt für Seite und Admin.
+  Kein Bruch zu erwarten: Gemischte Bilder hebt der Browser vor der CSP-Prüfung auf https an.
+- ~~Das `pollvid`-Cookie geht ohne `Secure` raus.~~ Jetzt `secure=_cookie_secure()`.
+- ~~`frame-src` mit YouTube und Vimeo ungeprüft.~~ Abgeglichen mit `parse_video()`: beide
+  Hosts stimmen. Dabei gefunden: Die **OpenStreetMap-Karte** (`loadMap()` in `public.html`)
+  lädt ein iframe von `www.openstreetmap.org`, das fehlte — bei `csp_mode = on` blieb die
+  Karte nach dem Klick leer. Der Playwright-Lauf hatte das nicht gesehen, weil Karte und
+  Video erst auf Klick laden. Nachgetragen in `_CSP_PUBLIC_TAIL`.
