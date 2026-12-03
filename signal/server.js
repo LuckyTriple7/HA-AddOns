@@ -135,6 +135,23 @@ const chatMap = new Map();           // chatId -> { id, name, phone, lastMsg, la
 const messagesByChatId = new Map();  // chatId -> Message[]
 const seenMsgIds = new Set();
 
+// Stummgeschaltete Chats: wie in der Handy-App. Sie rutschen ans Ende der Liste,
+// zaehlen nicht zur Ungelesen-Summe (Messenger Portal) und loesen weder die
+// HA-Benachrichtigung noch einen neuen "last received" aus. Der Zaehler am Chat
+// selbst laeuft weiter (grau). Rein lokal — Signal selbst bekommt davon nichts mit.
+const MUTED_FILE = '/config/muted_chats.json';
+const mutedChats = new Set();
+try {
+  if (fs.existsSync(MUTED_FILE)) {
+    const arr = JSON.parse(fs.readFileSync(MUTED_FILE, 'utf8'));
+    if (Array.isArray(arr)) arr.forEach(id => { if (id) mutedChats.add(String(id)); });
+  }
+} catch (e) { console.warn('[WARN] muted_chats.json nicht lesbar'); }
+function saveMutedChats() {
+  try { fs.writeFileSync(MUTED_FILE, JSON.stringify([...mutedChats])); return true; }
+  catch (e) { console.error('[ERROR] muted_chats.json:', e.message); return false; }
+}
+
 const CHATS_FILE = '/config/chats.json';
 const MESSAGES_FILE = '/config/messages.json';
 
@@ -539,7 +556,7 @@ function processEnvelope(envelope) {
 
   dbg(`processEnvelope: stored msgId=${msgId} fromMe=${isOwn}`);
 
-  if (!isOwn) {
+  if (!isOwn && !mutedChats.has(chatId)) {
     bumpReceivedSeq();
     lastReceivedMsg = {
       timestamp: dm.timestamp,
@@ -732,8 +749,20 @@ app.get('/api/qr', async (req, res) => {
 });
 
 app.get('/api/chats', (req, res) => {
-  const chats = Array.from(chatMap.values()).sort((a, b) => (b.lastTime || 0) - (a.lastTime || 0));
+  const chats = Array.from(chatMap.values())
+    .map(c => mutedChats.has(c.id) ? { ...c, muted: true } : c)
+    .sort((a, b) => (!!a.muted - !!b.muted) || ((b.lastTime || 0) - (a.lastTime || 0)));
   res.json(chats);
+});
+
+app.post('/api/chat-mute', (req, res) => {
+  const chatId = String(req.body?.chatId || '');
+  if (!chatId || chatId.length > 200) return res.status(400).json({ error: 'chatId required' });
+  const muted = req.body?.muted !== false;
+  if (muted) mutedChats.add(chatId); else mutedChats.delete(chatId);
+  if (!saveMutedChats()) return res.status(500).json({ error: 'save failed' });
+  _logSilent('INFO', `chat-mute: ${chatId} → ${muted ? 'stumm' : 'laut'}`);
+  res.json({ success: true, chatId, muted });
 });
 
 app.get('/api/stats', (req, res) => {
@@ -783,7 +812,7 @@ app.get('/api/search/:chatId', (req, res) => {
 // Summe der Ungelesen-Zaehler fuers Messenger Portal
 function totalUnread() {
   let n = 0;
-  for (const c of chatMap.values()) if (c.unread > 0) n += c.unread;
+  for (const c of chatMap.values()) if (c.unread > 0 && !mutedChats.has(c.id)) n += c.unread;
   return n;
 }
 
@@ -1585,6 +1614,8 @@ app.get('/{*splat}', (req, res) => {
 });
 
 const _SVG = {
+  volume:    '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
+  volumeOff: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>',
   moon:      '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
   sun:       '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>',
   disk:      '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;flex-shrink:0"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>',
@@ -1683,6 +1714,16 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; h
 #ch-name { font-weight: 600; font-size: 16px; }
 #ch-phone { font-size: 12px; color: #aaa; }
 #ch-stats { font-size: 11px; color: rgba(255,255,255,0.55); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#chat-mute-btn { background: none; border: 1px solid rgba(255,255,255,0.25); color: rgba(255,255,255,0.65); padding: 5px 8px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: color 0.15s, border-color 0.15s; }
+#chat-mute-btn:hover { border-color: rgba(255,255,255,0.8); color: #fff; }
+#chat-mute-btn.on, #chat-mute-btn.on:hover { border-color: #f0a500; color: #f0a500; }
+.chat-item.muted .chat-name, .chat-item.muted .chat-preview { opacity: 0.55; }
+.chat-item.muted .avatar { opacity: 0.6; }
+.chat-muted-icon { display: inline-flex; opacity: 0.6; }
+.chat-muted-icon svg { width: 13px; height: 13px; }
+.unread-badge.muted { background: #7d8a96 !important; color: #fff !important; }
+.chat-list-muted-sep { padding: 10px 16px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #8a96a3; display: flex; align-items: center; gap: 6px; }
+.chat-list-muted-sep svg { width: 12px; height: 12px; }
 #fetch-media-btn, #export-btn, #msg-search-btn { background: none; border: 1px solid rgba(255,255,255,0.25); color: rgba(255,255,255,0.65); padding: 5px 8px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 12px; white-space: nowrap; transition: color 0.15s, border-color 0.15s; }
 #fetch-media-btn { margin-left: auto; }
 #export-btn { ${DOWNLOAD_MEDIA ? '' : 'margin-left: auto;'} }
@@ -1963,6 +2004,7 @@ html.light .logout-modal-no { background:#e0e0e0; color:#111; }
       </div>
       ${DOWNLOAD_MEDIA ? `<button id="fetch-media-btn" onclick="fetchMedia()" data-i18n-title="fetchMediaTitle" title="Fehlende Fotos herunterladen">${_SVG.download}</button>` : ''}
       <button id="members-btn" onclick="showMembers()" data-i18n-title="membersTitle" title="Mitglieder" style="display:none">👥</button>
+      <button id="chat-mute-btn" onclick="toggleChatMute()" title="">${_SVG.volume}</button>
       <button id="msg-search-btn" onclick="toggleMsgSearch()" data-i18n-title="msgSearchTitle" title="In Nachrichten suchen">${_SVG.search}</button>
       <button id="export-btn" onclick="exportChat()" data-i18n-title="ttExport" title="Chat exportieren">${_SVG.disk}</button>
     </div>
@@ -2040,6 +2082,7 @@ const LANG = {
     cleanupError: (e) => 'Fehler beim Cleanup: ' + e,
     filterAll: 'Alle', filterPrivate: 'Privat', filterGroups: 'Gruppen',
     offlineTitle: 'Verbindung unterbrochen', offlineSub: 'Stelle Verbindung wieder her…', offlineReload: 'Neu laden',
+    ttMuteOff: 'Chat stummschalten — rutscht ans Listenende, keine Benachrichtigung, zählt nicht mehr bei neuen Nachrichten', ttMuteOn: 'Chat ist stummgeschaltet — Klick hebt die Stummschaltung auf', mutedSection: 'Stummgeschaltet',
     msgSearchTitle: 'In Nachrichten suchen',
     voiceMsg: '🎵 Sprachnachricht', photoMsg: '📷 Foto', videoMsg: '📹 Video', errShort: 'Fehler',
     fwdTitle: '↪ Weiterleiten an…', fwdSearch: '🔍 Chat suchen…', btnCancel: 'Abbrechen', btnBack: 'Zurück', consoleHint: 'Doppelklick: Console',
@@ -2071,6 +2114,7 @@ const LANG = {
     cleanupError: (e) => 'Cleanup error: ' + e,
     filterAll: 'All', filterPrivate: 'Private', filterGroups: 'Groups',
     offlineTitle: 'Connection lost', offlineSub: 'Reconnecting…', offlineReload: 'Reload',
+    ttMuteOff: 'Mute chat — moves to the end of the list, no notifications, no longer counted for new messages', ttMuteOn: 'Chat is muted — click to unmute', mutedSection: 'Muted',
     msgSearchTitle: 'Search in messages',
     voiceMsg: '🎵 Voice message', photoMsg: '📷 Photo', videoMsg: '📹 Video', errShort: 'Error',
     fwdTitle: '↪ Forward to…', fwdSearch: '🔍 Search chat…', btnCancel: 'Cancel', btnBack: 'Back', consoleHint: 'Double-click: console',
@@ -2102,6 +2146,7 @@ const LANG = {
     cleanupError: (e) => 'Error en la limpieza: ' + e,
     filterAll: 'Todos', filterPrivate: 'Privados', filterGroups: 'Grupos',
     offlineTitle: 'Conexión perdida', offlineSub: 'Reconectando…', offlineReload: 'Recargar',
+    ttMuteOff: 'Silenciar chat — pasa al final de la lista, sin notificaciones, ya no cuenta para mensajes nuevos', ttMuteOn: 'Chat silenciado — haz clic para quitar el silencio', mutedSection: 'Silenciados',
     msgSearchTitle: 'Buscar en los mensajes',
     voiceMsg: '🎵 Mensaje de voz', photoMsg: '📷 Foto', videoMsg: '📹 Vídeo', errShort: 'Error',
     fwdTitle: '↪ Reenviar a…', fwdSearch: '🔍 Buscar chat…', btnCancel: 'Cancelar', btnBack: 'Atrás', consoleHint: 'Doble clic: consola',
@@ -2440,6 +2485,7 @@ async function loadChats() {
   try {
     const chats = await fetch(api('/api/chats')).then(r => r.json());
     allChats = chats;
+    applyChatMuteState();
     renderChats(chats);
     if (selectedChatId) loadMessages(selectedChatId);
   } catch (e) {}
@@ -2689,11 +2735,13 @@ function renderChats(chats) {
   if (currentFilter === 'group') filtered = filtered.filter(c => c.isGroup);
   if (currentFilter === 'private') filtered = filtered.filter(c => !c.isGroup);
   const el = document.getElementById('chat-list');
-  el.innerHTML = filtered.map(c => {
+  const _sepIdx = filtered.some(c => !c.muted) ? filtered.findIndex(c => c.muted) : -1;
+  const _sepHtml = '<div class="chat-list-muted-sep">${_SVG.volumeOff}<span>' + escHtml(t('mutedSection')) + '</span></div>';
+  el.innerHTML = filtered.map((c, i) => {
     if (c.id === selectedChatId) lastSeenTime[c.id] = Math.max(lastSeenTime[c.id] || 0, c.lastTime || 0);
     const unread = c.id !== selectedChatId && c.unread > 0 ? (c.unread > 99 ? '99+' : String(c.unread)) : '';
-    return \`
-    <div class="chat-item\${c.id === selectedChatId ? ' active' : ''}" data-chatid="\${escHtml(c.id)}" onclick="openChatById(this.dataset.chatid)">
+    return (i === _sepIdx ? _sepHtml : '') + \`
+    <div class="chat-item\${c.id === selectedChatId ? ' active' : ''}\${c.muted ? ' muted' : ''}" data-chatid="\${escHtml(c.id)}" onclick="openChatById(this.dataset.chatid)">
       \${chatAvatar(c)}
       <div class="chat-info">
         <div class="chat-name">\${escHtml(c.name || c.id)}</div>
@@ -2701,7 +2749,7 @@ function renderChats(chats) {
       </div>
       <div class="chat-meta">
         <div class="chat-time">\${formatTime(c.lastTime)}</div>
-        \${unread ? '<div class="unread-badge">' + unread + '</div>' : ''}
+        <div style="display:flex;align-items:center;gap:4px;">\${c.muted ? '<span class="chat-muted-icon">${_SVG.volumeOff}</span>' : ''}\${unread ? '<div class="unread-badge' + (c.muted ? ' muted' : '') + '">' + unread + '</div>' : ''}</div>
       </div>
     </div>\`;
   }).join('');
@@ -2714,6 +2762,46 @@ function exportChat() {
 
 function filterChats() {
   renderChats(allChats);
+}
+
+// ── Stummschalten ──
+// Der Server liefert muted an jedem Chat und sortiert die Stummen ans Ende;
+// hier wird nur sofort lokal nachgezogen, damit der Klick ohne Poll wirkt.
+function sortChatsMuted(chats) {
+  return chats.sort((a, b) => (!!a.muted - !!b.muted) || ((b.lastTime || 0) - (a.lastTime || 0)));
+}
+function applyChatMuteState() {
+  const btn = document.getElementById('chat-mute-btn');
+  if (!btn) return;
+  const chat = selectedChatId ? allChats.find(c => c.id === selectedChatId) : null;
+  const on = !!(chat && chat.muted);
+  btn.classList.toggle('on', on);
+  btn.innerHTML = on ? '${_SVG.volumeOff}' : '${_SVG.volume}';
+  btn.title = on ? t('ttMuteOn') : t('ttMuteOff');
+}
+async function toggleChatMute() {
+  if (!selectedChatId) return;
+  const chatId = selectedChatId;
+  const chat = allChats.find(c => c.id === chatId);
+  const muted = !(chat && chat.muted);
+  const setLocal = (v) => {
+    const c = allChats.find(x => x.id === chatId);
+    if (c) c.muted = v;
+    sortChatsMuted(allChats);
+    applyChatMuteState();
+    renderChats(allChats);
+  };
+  setLocal(muted);
+  try {
+    const r = await fetch(api('/api/chat-mute'), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chatId, muted }),
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+  } catch (e) {
+    setLocal(!muted);
+    alert(e.message || String(e));
+  }
 }
 
 function openChatById(chatId) {
@@ -2752,6 +2840,7 @@ function openChat(chat) {
   _mentionTracked = [];
   hideMentions();
   renderChats(allChats);
+  applyChatMuteState();
   _lastMsgFingerprint[chat.id] = '';
   _view[chat.id] = null; _oldestTs[chat.id] = null; _noMoreOlder[chat.id] = false; _historyMode[chat.id] = false; // Pagination/Verlauf zurücksetzen
   loadMessages(chat.id, true);
@@ -3522,6 +3611,7 @@ async function init() {
   try {
     let best = null;
     for (const [chatId, msgs] of messagesByChatId.entries()) {
+      if (mutedChats.has(chatId)) continue;
       for (const m of msgs) {
         if (!m.fromMe && (!best || m.timestamp > best.timestamp)) {
           const chat = chatMap.get(chatId);

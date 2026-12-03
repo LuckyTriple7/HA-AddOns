@@ -14,8 +14,11 @@ Vorrang beim Lesen: Standardwerte < options.json < settings.json.
 
 Aufbau eines Feldes:
     key: (typ, standard, extra, gruppe, beschriftung, erklärung)
-    typ   'bool' | 'int' | 'float' | 'str' | 'choice'
+    typ   'bool' | 'int' | 'float' | 'str' | 'choice' | 'model'
     extra 'int'/'float' → (min, max) · 'str' → Maximallänge · 'choice' → Werte
+          'model' → 'all' | 'litellm' (welche Modelle die Auswahlliste anbietet;
+          die Liste lädt die Oberfläche über /api/ai/models, weil die
+          LiteLLM-Modelle erst zur Laufzeit feststehen)
 """
 from __future__ import annotations
 
@@ -209,9 +212,9 @@ FIELDS: dict = {
         "Nextcloud-App-Passwort",
         "App-Passwort (nicht das normale Login-Passwort!) — erstellbar unter Nextcloud-Einstellungen → Sicherheit → Geräte & Sitzungen → Neues App-Passwort."),
     # ── ai ──
-    "ai_provider": ("choice", "anthropic", ("anthropic", "gemini", "perplexity"), "ai",
+    "ai_provider": ("choice", "anthropic", ("anthropic", "gemini", "perplexity", "litellm"), "ai",
         "KI-Anbieter",
-        "Welcher KI-Anbieter für ALLE KI-Features genutzt wird (KI-Fazit, Vergleich, TripPilot/Tagesausflug, Auto-Tags, Portfolio-Frage). anthropic = Claude (Standard), gemini = Google Gemini (z. B. für Google-Search-Grounding), perplexity = Perplexity Sonar (auf Websuche spezialisiert, teurer). Braucht den jeweils passenden API-Key unten. Sind mehrere Keys hinterlegt, lässt sich im Footer der Web-Oberfläche live umschalten."),
+        "Welcher KI-Anbieter für die KI-Features genutzt wird (KI-Fazit, Vergleich, TripPilot/Tagesausflug, Auto-Tags, Portfolio-Frage), soweit unter „Modell je Funktion“ nichts anderes eingestellt ist. anthropic = Claude (Standard), gemini = Google Gemini (z. B. für Google-Search-Grounding), perplexity = Perplexity (auf Websuche spezialisiert, teurer), litellm = ein Modell aus dem eigenen LiteLLM-Proxy. Braucht den jeweils passenden Zugang unten. Sind mehrere Anbieter eingerichtet, lässt sich im Footer der Web-Oberfläche live umschalten."),
     "anthropic_api_key": ("str", "", 400, "ai",
         "Anthropic API-Key",
         "API-Key für Claude (console.anthropic.com), aktiviert das 'KI-Fazit' in der Hotelsuche (Lage, Zimmer, Restaurants, Pool, Ausstattung). Leer lassen = Funktion aus."),
@@ -236,6 +239,45 @@ FIELDS: dict = {
     "perplexity_timeout": ("int", 300, (60, 900), "ai",
         "Perplexity: Zeitlimit je Anfrage (Sekunden)",
         "Wie lange auf eine Perplexity-Antwort gewartet wird, bevor abgebrochen wird. Anders als bei Claude/Gemini führt eine Stufe eine mehrstufige Recherche aus, die je nach Frage Minuten dauern kann — Perplexity selbst spricht bei den gründlichen Stufen von Laufzeiten im Minutenbereich. Standard 300 (5 Minuten). Höher setzen, wenn Vergleiche über mehrere Ziele mit 'Read timed out' abbrechen; niedriger, wenn lieber früh abgebrochen werden soll. Gilt nur für Perplexity."),
+    "litellm_url": ("str", "", 400, "ai",
+        "LiteLLM-URL",
+        "Adresse des eigenen LiteLLM-Proxys, z. B. http://litellm:4000, wenn TUIWatch im selben Docker-Netz läuft, sonst die volle Adresse wie https://litellm.example.com. Ohne /v1 am Ende (wird sonst entfernt). Zusammen mit dem Key unten erscheint LiteLLM als eigener KI-Anbieter: TUIWatch holt sich die für den Key freigegebenen Modelle und bietet sie im Anbieter-Umschalter und unter „Modell je Funktion“ an. Leer = LiteLLM aus."),
+    "litellm_api_key": ("str", "", 400, "ai",
+        "LiteLLM-Key",
+        "Virtueller Key aus LiteLLM (Keys → Create Key). Welche Modelle TUIWatch anbietet, bestimmt die Modell-Freigabe dieses Keys; ein Budget am Key begrenzt die Kosten. Ändert sich die URL oben, muss der Key neu eingetragen werden."),
+    "litellm_model": ("model", "", "litellm", "ai",
+        "LiteLLM-Standardmodell",
+        "Welches LiteLLM-Modell genutzt wird, wenn LiteLLM der aktive Anbieter ist. Die Liste kommt aus LiteLLM (nur Chat-Modelle, die der Key darf). Leer = das erste Modell der Liste. Modelle mit dem Zusatz „ohne Websuche“ recherchieren nicht im Netz — für TripPilot, Vergleich und KI-Fazit sind sie deshalb nur bedingt geeignet."),
+    "litellm_bypass_headroom": ("bool", True, None, "ai",
+        "LiteLLM: Headroom-Kompression umgehen",
+        "Schickt bei jeder Anfrage den Header x-headroom-bypass mit. Headroom kürzt in LiteLLM ältere Nachrichten eines Gesprächs; bei TUIWatch trifft das nur Folgefragen im KI-Verlauf, deren frühere Antwort sonst zusammengestaucht würde (Rückfragen zu Details liefen ins Leere). Einzelne Anfragen wie KI-Fazit oder Vergleich sind ohnehin nicht betroffen. Unabhängig davon schickt TUIWatch immer x-caveman-style: off, damit ein Plugin zum Kürzen von Antworten KI-Fazit und JSON-Antworten nicht beschädigt. Fremde LiteLLM-Installationen ignorieren beide Header. Standard an."),
+    "ai_model_summary": ("model", "", "all", "ai",
+        "Modell je Funktion: KI-Fazit",
+        "Eigenes Modell für das KI-Fazit in der Hotelsuche. Leer = aktiver Anbieter mit seinem Standardmodell. Zur Auswahl stehen alle eingerichteten Anbieter (Claude, Gemini, Perplexity-Stufen, LiteLLM-Modelle)."),
+    "ai_model_compare": ("model", "", "all", "ai",
+        "Modell je Funktion: Vergleich",
+        "Eigenes Modell für Hotel- und Zielvergleich. Leer = aktiver Anbieter."),
+    "ai_model_advisor": ("model", "", "all", "ai",
+        "Modell je Funktion: TripPilot",
+        "Eigenes Modell für TripPilot (Reiseberater und Tagesausflug). Leer = aktiver Anbieter."),
+    "ai_model_ask": ("model", "", "all", "ai",
+        "Modell je Funktion: Portfolio-Frage",
+        "Eigenes Modell für freie Fragen zu den eigenen Angeboten. Leer = aktiver Anbieter."),
+    "ai_model_guide": ("model", "", "all", "ai",
+        "Modell je Funktion: Reiseführer & Klima",
+        "Eigenes Modell für Reiseführer und Klimatabelle. Leer = aktiver Anbieter."),
+    "ai_model_analysis": ("model", "", "all", "ai",
+        "Modell je Funktion: Preis-Analysen",
+        "Eigenes Modell für Buchungsscore, Kalender-Analyse, Region-Ausblick und Suchtipps. Leer = aktiver Anbieter."),
+    "ai_model_auto_tags": ("model", "", "all", "ai",
+        "Modell je Funktion: Auto-Tags",
+        "Eigenes Modell für die automatischen Schlagworte. Braucht keine Websuche — hier passt ein günstiges Modell. Leer = aktiver Anbieter."),
+    "ai_model_digest": ("model", "", "all", "ai",
+        "Modell je Funktion: Wochenüberblick",
+        "Eigenes Modell für den KI-Absatz im Wochenbericht. Leer = aktiver Anbieter."),
+    "ai_model_trips": ("model", "", "all", "ai",
+        "Modell je Funktion: Reisen",
+        "Eigenes Modell für Reise-PDF-Import und Feldvorschläge bei Reisen. Leer = aktiver Anbieter."),
     "ai_prompt_preview": ("bool", False, None, "ai",
         "KI-Prompt vor dem Senden anzeigen",
         "Zeigt bei interaktiven KI-Anfragen (KI-Fazit, Vergleich, Buchungsscore, Kalender-Analyse, Region-Ausblick, Portfolio-Frage, TripPilot/Tagesausflug, Verlauf-Wiederholen, Folgefrage) den fertigen Prompt vorher in einem editierbaren Fenster an — erst nach Bestätigung/ggf. Anpassung wird er wirklich an die KI geschickt. Automatische Hintergrund-Läufe (Wochenüberblick, Aktionscode-Check, Auto-Tags) sind davon nicht betroffen. Standard aus."),
@@ -311,6 +353,7 @@ FIELDS: dict = {
 SECRET_KEYS = frozenset({
     'telegram_bot_token', 'smtp_password', 'nc_app_password',
     'anthropic_api_key', 'gemini_api_key', 'perplexity_api_key', 'ha_token', 'mcp_token',
+    'litellm_api_key',
 })
 
 # Zieladresse → Geheimnis, das dorthin geschickt wird. Ändert sich die Adresse,
@@ -319,6 +362,7 @@ BOUND_SECRETS = (
     ('ha_url', 'ha_token'),
     ('nc_addressbook_url', 'nc_app_password'),
     ('smtp_host', 'smtp_password'),
+    ('litellm_url', 'litellm_api_key'),
 )
 
 # Felder, die ohne Home-Assistant-Verbindung nichts bewirken: Sensoren und
@@ -492,6 +536,12 @@ def coerce(key: str, value):
     if kind == 'choice':
         v = str(value or '').strip()
         return v if v in extra else default
+    if kind == 'model':
+        # Gültigkeit prüft erst der Aufruf (ai_routes._resolve_model_choice):
+        # LiteLLM-Modelle stehen nicht fest, und ein vorübergehend fehlendes
+        # Modell soll die Auswahl nicht verlieren. Nur Länge und Zeichen begrenzen.
+        v = str(value or '').strip()[:200]
+        return v if all(c.isprintable() and c not in '<>"\'' for c in v) else default
     v = str(value if value is not None else '').strip()
     return v[:extra]
 
@@ -507,7 +557,7 @@ def save(values: dict, clear=()) -> list:
         changed = []
         for key in clear or ():
             if key in FIELDS and raw.get(key) not in (None, ''):
-                raw[key] = '' if FIELDS[key][0] in ('str', 'choice') else FIELDS[key][1]
+                raw[key] = '' if FIELDS[key][0] in ('str', 'choice', 'model') else FIELDS[key][1]
                 changed.append(key)
         for key, value in (values or {}).items():
             if key not in FIELDS or key in LOCKED_KEYS:
@@ -720,6 +770,8 @@ def public_view(effective: dict, ha: bool = True, supervisor: bool = True) -> di
                     item['min'], item['max'] = extra
                 elif kind == 'choice':
                     item['choices'] = list(extra)
+                elif kind == 'model':
+                    item['filter'] = extra
             items.append(item)
         if items:
             fields.append({'group': group, 'title': title, 'items': items})

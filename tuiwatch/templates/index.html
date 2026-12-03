@@ -677,6 +677,7 @@
     .srch-fav { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; font-size:var(--fs-sm); color:var(--muted); }
     .srch-watch { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:-4px 0 10px; padding:8px 10px; font-size:var(--fs-sm); color:var(--muted); border:1px dashed var(--border); border-radius:var(--r-card); }
     .srch-watch input[type=number] { width:90px; background:var(--surf); border:1px solid var(--border); color:var(--text); padding:6px 8px; border-radius:var(--r-ui); font-size:var(--fs-sm); }
+    .srch-watch select { background:var(--surf); border:1px solid var(--border); color:var(--text); padding:6px 8px; border-radius:var(--r-ui); font-size:var(--fs-sm); }
     .srch-watch.active { border-color:var(--green); }
     .srch-fav select { background:var(--surf); border:1px solid var(--border); color:var(--text); padding:7px 9px; border-radius:var(--r-ui); font-size:var(--fs-sm); min-width:200px; }
     .srch-mask { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px; align-items:flex-end; }
@@ -1378,9 +1379,17 @@
       </div>
 
       <div class="srch-watch" id="srch-watchrow" style="display:none">
-        <label class="srch-chk" title="Diese gespeicherte Suche regelmäßig ausführen und melden, wenn ein Hotel unter den Schwellenpreis fällt oder neu darunter auftaucht (Telegram/HA)"><input type="checkbox" id="watch-on"> <svg class="i"><use href="#i-bell"/></svg> Beobachten</label>
+        <label class="srch-chk" title="Diese gespeicherte Suche regelmäßig ausführen und per Telegram/HA melden: mit Schwellenpreis, wenn ein Hotel darunter fällt oder neu darunter auftaucht; ohne Schwellenpreis, sobald es überhaupt Angebote gibt (z. B. wenn TUI den Zeitraum noch nicht freigeschaltet hat) und danach bei neuen Hotels"><input type="checkbox" id="watch-on"> <svg class="i"><use href="#i-bell"/></svg> Beobachten</label>
         <span>melden bei Preis p. P. unter</span>
-        <input type="number" id="watch-max" min="1" placeholder="z. B. 800" onkeydown="if(event.key==='Enter')watchSave()"> €
+        <input type="number" id="watch-max" min="1" placeholder="leer = sobald buchbar" style="width:150px" title="Leer lassen = Verfügbarkeits-Alarm: Meldung, sobald es Angebote gibt" onkeydown="if(event.key==='Enter')watchSave()"> €
+        <span>prüfen</span>
+        <select id="watch-hours" title="Wie oft dieses Suchabo ausgeführt wird">
+          <option value="">wie Prüfintervall</option>
+          <option value="1">stündlich</option>
+          <option value="6">alle 6 Std.</option>
+          <option value="12">2× täglich</option>
+          <option value="24">täglich</option>
+        </select>
         <button class="btn sec" onclick="watchSave()">Übernehmen</button>
         <button class="btn sec" onclick="watchCheckNow()" title="Suchabo sofort ausführen (statt auf den nächsten automatischen Lauf zu warten)">Jetzt prüfen</button>
         <span class="hint" id="watch-info" style="margin:0"></span>

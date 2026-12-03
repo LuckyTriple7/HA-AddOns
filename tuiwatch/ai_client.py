@@ -1,4 +1,4 @@
-"""KI-Provider-Client (Anthropic + Gemini + Perplexity): Dispatcher, Requests,
+"""KI-Provider-Client (Anthropic + Gemini + Perplexity + LiteLLM): Dispatcher, Requests,
 Structured Output, Websuche — ausgelagert aus app.py (Backlog #12, 2. Tranche).
 Geteilte Primitiven über `import app as A` (spät gebunden, monkeypatch-
 sicher); anthropic/genai sind dieselben Modul-Objekte wie in app.py —
@@ -19,6 +19,7 @@ from google.genai import errors as genai_errors
 from google.genai import types as genai_types
 
 import app as A
+import litellm_client
 
 _PERPLEXITY_API_URL = "https://api.perplexity.ai/v1/agent"
 # Endzustände eines Laufs (docs.perplexity.ai). Alles andere ('queued',
@@ -189,6 +190,52 @@ def _perplexity_linkify_citations(text: str, urls: list | None, *, log_ctx: str 
     return out
 
 
+def _ai_provider_name(model: str) -> str:
+    if litellm_client.is_litellm_model(model):
+        return 'LiteLLM'
+    if model in A._GEMINI_MODELS:
+        return 'Gemini'
+    if model in A._PERPLEXITY_MODELS:
+        return 'Perplexity'
+    return 'Claude'
+
+
+def _ai_logged(call, model: str, log_ctx: str, use_web_search: bool, schema: bool, turns: int):
+    """Einen KI-Aufruf mit Start- und Ergebniszeile ins Log schreiben.
+
+    Ohne diese Zeilen stand bei einem hängenden oder still gescheiterten Aufruf
+    nichts im Log — man war auf die Browser-Konsole angewiesen. Jetzt sieht man
+    je Aufruf: Funktion, Anbieter, Modell, ob Websuche/JSON-Schema angefordert
+    war, Dauer, Tokens, Kosten und das Ergebnis. Prompt- und Antworttext kommen
+    bewusst nicht ins Log (Umfang, und sie können Reisedaten enthalten)."""
+    provider = _ai_provider_name(model)
+    extras = [x for x, on in (('Websuche', use_web_search), ('JSON-Schema', schema)) if on]
+    if turns > 1:
+        extras.append(f'{turns} Nachrichten')
+    A.log.info("KI-Aufruf %s → %s %s%s", log_ctx, provider, model,
+               f" ({', '.join(extras)})" if extras else '')
+    t0 = time.monotonic()
+    try:
+        text, usage, code = call()
+    except Exception as e:
+        A.log.error("KI-Aufruf %s → %s: Ausnahme nach %.1f s: %s: %s", log_ctx, provider,
+                    time.monotonic() - t0, type(e).__name__, e)
+        raise
+    dur = time.monotonic() - t0
+    if code:
+        A.log.warning("KI-Aufruf %s → %s: fehlgeschlagen (%s) nach %.1f s — Details in der "
+                      "Zeile davor", log_ctx, provider, code, dur)
+    else:
+        u = usage or {}
+        cost = u.get('cost_usd')
+        A.log.info("KI-Aufruf %s → %s: OK nach %.1f s, %s/%s Tokens%s%s, %d Zeichen",
+                   log_ctx, provider, dur, u.get('input_tokens', 0), u.get('output_tokens', 0),
+                   f", {u['web_search_requests']} Websuchen" if u.get('web_search_requests') else '',
+                   f", {cost:.4f} $" if isinstance(cost, (int, float)) else '',
+                   len(text or ''))
+    return text, usage, code
+
+
 def _ai_request(api_key: str, model: str, prompt: str, *, max_tokens: int,
                 log_ctx: str, use_web_search: bool = True, output_schema: dict | None = None):
     """Provider-Dispatcher: leitet anhand des Modellnamens (siehe `_AI_MODELS`/
@@ -203,6 +250,19 @@ def _ai_request(api_key: str, model: str, prompt: str, *, max_tokens: int,
     patchen teils gezielt `_ai_request_anthropic`/`_ai_request_gemini`/
     `_ai_request_perplexity`, das muss auf diesem Pfad weiterhin greifen."""
     model = A._MODEL_SUCCESSOR.get(model, model)
+    return _ai_logged(lambda: _ai_request_dispatch(api_key, model, prompt, max_tokens=max_tokens,
+                                                   log_ctx=log_ctx, use_web_search=use_web_search,
+                                                   output_schema=output_schema),
+                      model, log_ctx, use_web_search, output_schema is not None, 1)
+
+
+def _ai_request_dispatch(api_key: str, model: str, prompt: str, *, max_tokens: int,
+                         log_ctx: str, use_web_search: bool, output_schema: dict | None):
+    if litellm_client.is_litellm_model(model):
+        return _ai_request_litellm_messages(api_key, model, [{"role": "user", "content": prompt}],
+                                            max_tokens=max_tokens, log_ctx=log_ctx,
+                                            use_web_search=use_web_search,
+                                            output_schema=output_schema)
     if model in A._GEMINI_MODELS:
         return A._ai_request_gemini(api_key, model, prompt, max_tokens=max_tokens,
                                   log_ctx=log_ctx, use_web_search=use_web_search,
@@ -228,6 +288,19 @@ def _ai_request_messages(api_key: str, model: str, messages: list[dict], *, max_
     statt 'assistant' — die Umbenennung passiert in `_ai_request_gemini_messages`,
     nicht hier, damit Aufrufer sich nicht um Provider-Eigenheiten kümmern müssen)."""
     model = A._MODEL_SUCCESSOR.get(model, model)
+    return _ai_logged(lambda: _ai_request_messages_dispatch(
+                          api_key, model, messages, max_tokens=max_tokens, log_ctx=log_ctx,
+                          use_web_search=use_web_search, output_schema=output_schema),
+                      model, log_ctx, use_web_search, output_schema is not None, len(messages))
+
+
+def _ai_request_messages_dispatch(api_key: str, model: str, messages: list[dict], *,
+                                  max_tokens: int, log_ctx: str, use_web_search: bool,
+                                  output_schema: dict | None):
+    if litellm_client.is_litellm_model(model):
+        return _ai_request_litellm_messages(api_key, model, messages, max_tokens=max_tokens,
+                                            log_ctx=log_ctx, use_web_search=use_web_search,
+                                            output_schema=output_schema)
     if model in A._GEMINI_MODELS:
         return A._ai_request_gemini_messages(api_key, model, messages, max_tokens=max_tokens,
                                            log_ctx=log_ctx, use_web_search=use_web_search,
@@ -239,6 +312,26 @@ def _ai_request_messages(api_key: str, model: str, messages: list[dict], *, max_
     return A._ai_request_anthropic_messages(api_key, model, messages, max_tokens=max_tokens,
                                           log_ctx=log_ctx, use_web_search=use_web_search,
                                           output_schema=output_schema)
+
+
+def _ai_request_litellm_messages(api_key: str, model: str, messages: list[dict], *,
+                                 max_tokens: int, log_ctx: str, use_web_search: bool = True,
+                                 output_schema: dict | None = None):
+    """LiteLLM-Variante (Modelle mit Präfix `litellm/`) — Rückgabe wie
+    `_ai_request_anthropic_messages`. `api_key` bleibt in der Signatur, damit der
+    Dispatcher einheitlich bleibt; maßgeblich sind URL und Key aus den
+    Einstellungen (siehe litellm_client)."""
+    cfg = A.load_config()
+    val = cfg.get('ai_max_web_searches')
+    try:
+        max_searches = int(val) if val is not None else 12
+    except (TypeError, ValueError):
+        max_searches = 12
+    return litellm_client.chat(cfg, model, messages, max_tokens=max_tokens, log_ctx=log_ctx,
+                               use_web_search=use_web_search, output_schema=output_schema,
+                               max_searches=max_searches,
+                               linkify=lambda text, urls: _perplexity_linkify_citations(
+                                   text, urls, log_ctx=log_ctx))
 
 
 def _perplexity_timeout() -> int:

@@ -224,6 +224,244 @@ def main():
                 '/bibliothek/gibtsnicht', '/reiseblog/x/y'):
         check(pub.get(url).status_code == 404, f'unbekannte Adresse {url} -> 404')
 
+    # Profilbild-Form „auto": quadratisch → abgerundet, breit → unbeschnitten.
+    # Ein breites Logo im Quadrat verlor bis 0.12.3 links und rechts die Hälfte.
+    if app._HAS_PIL:
+        from PIL import Image
+        Image.new('RGB', (600, 200)).save(app.UPLOADS_DIR / 'breit.png')
+        Image.new('RGB', (300, 300)).save(app.UPLOADS_DIR / 'quadrat.png')
+        d = {'avatar_shape': 'auto'}
+        check(app.avatar_class(d, '/uploads/breit.png') == 'free', 'auto: breites Bild unbeschnitten')
+        check(app.avatar_class(d, 'uploads/quadrat.png') == 'rounded', 'auto: quadratisches Bild abgerundet')
+        check(app.avatar_class(d, 'https://example.com/x.png') == 'rounded auto',
+              'auto: fremdes Bild entscheidet der Browser')
+        check(app.avatar_class({'avatar_shape': 'rounded'}, '/uploads/breit.png') == 'rounded',
+              'feste Form bleibt fest')
+        check(app.avatar_class(d, '/uploads/../options.json') == 'rounded auto',
+              'auto: kein Zugriff außerhalb von uploads')
+        site = app.load_site()
+        site['profile']['avatar'] = '/uploads/breit.png'
+        site['design']['avatar_shape'] = 'auto'
+        app.save_site(site)
+        html = pub.get('/').get_data(as_text=True)
+        check('class="avatar free"' in html, 'Startseite: breites Profilbild mit Klasse free')
+
+        # Responsive Bilder: kleinere Fassungen über ?w=, gerechnet beim Abruf
+        # und im Bild-Zwischenspeicher abgelegt (nie als eigene Uploads).
+        Image.new('RGBA', (1600, 900), (10, 20, 30, 128)).save(app.UPLOADS_DIR / 'gross.png')
+        Image.new('RGB', (400, 300)).save(app.UPLOADS_DIR / 'klein.png')
+        with app.public_app.test_request_context('/'):
+            ss = str(app.img_srcset('/uploads/gross.png', '100vw'))
+            check('/uploads/gross.png?w=480 480w' in ss and '?w=960 960w' in ss
+                  and '/uploads/gross.png 1600w' in ss and 'sizes="100vw"' in ss,
+                  f'srcset mit 480/960/Original ({ss})')
+            check(str(app.img_srcset('/uploads/klein.png')) == '', 'kleines Bild ohne srcset')
+            check(str(app.img_srcset('https://example.com/x.png')) == '', 'fremdes Bild ohne srcset')
+            md = app.render_md('![x](/uploads/gross.png)')
+            check('srcset="/uploads/gross.png?w=480 480w' in md, 'srcset im Markdown')
+        with app.public_app.test_request_context('/', headers={'X-MyPage-Export': '1'}):
+            check(str(app.img_srcset('/uploads/gross.png')) == '', 'statischer Export ohne srcset')
+        check('srcset="/uploads/breit.png?w=480 480w, /uploads/breit.png 600w"' in html,
+              'Startseite: Profilbild mit srcset')
+        r = pub.get('/uploads/gross.png?w=480')
+        check(r.status_code == 200 and r.mimetype == 'image/webp', f'Fassung 480 ausgeliefert ({r.status_code})')
+        import io as _io
+        with Image.open(_io.BytesIO(r.data)) as im:
+            check(im.size == (480, 270) and im.mode == 'RGBA',
+                  f'480 px breit, Seitenverhältnis und Transparenz erhalten ({im.size}, {im.mode})')
+        r.close()
+        cache = [f.name for f in app.WM_CACHE_DIR.glob('gross-w480*.webp')]
+        check(len(cache) == 1, f'Fassung im Zwischenspeicher ({cache})')
+        orph, _b = app._unused_wm_cache()
+        check(not any(f.name in cache for f in orph), 'Fassung gilt nicht als verwaist')
+        r = pub.get('/uploads/gross.png?w=123')
+        check(r.status_code == 200 and r.mimetype == 'image/png', 'freie Breite → Original')
+        r.close()
+        r = pub.get('/uploads/klein.png?w=480')
+        check(r.status_code == 200 and r.mimetype == 'image/png', 'kein Hochrechnen kleiner Bilder')
+        r.close()
+        Image.new('RGB', (1200, 800), (200, 200, 200)).save(app.UPLOADS_DIR / 'bild-ai.png')
+        r = pub.get('/uploads/bild-ai.png?w=480')
+        with Image.open(_io.BytesIO(r.data)) as im:
+            check(r.mimetype == 'image/webp' and im.size == (480, 320)
+                  and im.convert('RGB').getpixel((470, 312)) != (200, 200, 200),
+                  'KI-Bild: verkleinert und weiter gekennzeichnet')
+        r.close()
+        check(app._wm_cache_forget('gross.png') >= 1 and not list(app.WM_CACHE_DIR.glob('gross-w480*')),
+              'Ersetzen/Löschen räumt die Fassungen mit weg')
+
+    # schema.org: Startseite als @graph (Betrieb mit Öffnungszeiten, Leistungen,
+    # Terminen, FAQ), Brotkrumen auf den Unterseiten, dateModified am Beitrag.
+    import re as _re
+    def _lds(html):
+        return [json.loads(x) for x in _re.findall(
+            r'<script type="application/ld\+json">(.*?)</script>', html, _re.S)]
+    site = app.load_site()
+    site['design'].update({'entity_type': 'localbusiness', 'allow_indexing': True,
+                           'site_title': 'Pruefbetrieb'})
+    site['sections']['location'] = {'name': 'Laden', 'address': 'Musterstraße 1, 12345 Musterstadt',
+                                    'hours_de': 'Mo–Fr 9–17 Uhr\nSa 10–14 Uhr\nSo geschlossen',
+                                    'hours_en': '', 'lat': '52.520000', 'lng': '13.405000',
+                                    'show_map': False}
+    site['sections']['services'] = [
+        {'icon': '', 'title_de': 'Webseiten', 'title_en': 'Websites', 'desc_de': 'Mit WordPress.',
+         'desc_en': '', 'price': 'ab 990 €'},
+        {'icon': '', 'title_de': 'Support', 'title_en': '', 'desc_de': '', 'desc_en': '', 'price': '75 €/h'}]
+    site['sections']['events'] = [
+        {'date': '2099-05-01 19:00', 'title_de': 'Tag der offenen Tür', 'title_en': '',
+         'location': '', 'url': ''},
+        {'date': '2099-06-01', 'title_de': 'Stadtfest', 'title_en': '',
+         'location': 'Marktplatz, 12345 Musterstadt', 'url': 'https://example.com/fest'},
+        {'date': '2001-01-01', 'title_de': 'Vorbei', 'title_en': '', 'location': 'X', 'url': ''},
+        {'date': 'irgendwann', 'title_de': 'Unklar', 'title_en': '', 'location': 'X', 'url': ''}]
+    site['sections']['faq'] = [{'q_de': 'Parken?', 'q_en': '', 'a_de': 'Ja, **hinter** dem Haus.', 'a_en': ''}]
+    app.save_site(site)
+    ld = _lds(pub.get('/').get_data(as_text=True))
+    g = ld[0].get('@graph') if ld else None
+    check(bool(g), 'Startseite: JSON-LD als @graph')
+    if g:
+        main = g[0]
+        check(main['@type'] == 'LocalBusiness' and main['address'].get('postalCode') == '12345'
+              and main['address'].get('addressCountry') == 'DE', 'LocalBusiness mit zerlegter Adresse')
+        oh = main.get('openingHoursSpecification') or []
+        check([(x['dayOfWeek'], x['opens'], x['closes']) for x in oh] ==
+              [(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], '09:00', '17:00'),
+               (['Saturday'], '10:00', '14:00')], f'Öffnungszeiten als Spezifikation ({oh})')
+        check('openingHours' not in main, 'kein Freitext mehr in openingHours')
+        offers = main.get('makesOffer') or []
+        check(len(offers) == 2 and offers[0]['priceSpecification'] ==
+              {'@type': 'PriceSpecification', 'minPrice': '990', 'priceCurrency': 'EUR'}
+              and 'priceSpecification' not in offers[1], 'Leistungen: Preis nur, wenn eindeutig')
+        evs = [x for x in g if x['@type'] == 'Event']
+        check([e['name'] for e in evs] == ['Tag der offenen Tür', 'Stadtfest'],
+              f'nur kommende, lesbare Termine ({[e["name"] for e in evs]})')
+        if len(evs) == 2:
+            check(evs[0]['startDate'] == '2099-05-01T19:00'
+                  and evs[0]['location']['address'].get('streetAddress') == 'Musterstraße 1',
+                  'Termin ohne Ort: Adresse des Betriebs')
+            check(evs[1]['location']['address'].get('postalCode') == '12345'
+                  and evs[1]['url'] == 'https://example.com/fest', 'Termin mit eigenem Ort und Link')
+        faq = [x for x in g if x['@type'] == 'FAQPage']
+        check(faq and faq[0]['mainEntity'][0]['acceptedAnswer']['text'] == 'Ja, hinter dem Haus.',
+              'FAQ als Klartext')
+    site['sections']['location']['hours_de'] = 'Mo–Fr 9–17 Uhr, außer in den Ferien'
+    site['hidden_sections'] = ['faq', 'events']
+    app.save_site(site)
+    top = (_lds(pub.get('/').get_data(as_text=True)) or [{}])[0]
+    g = top.get('@graph') or [top]
+    check(g[0].get('@type') == 'LocalBusiness' and 'openingHoursSpecification' not in g[0],
+          'unklare Öffnungszeiten werden weggelassen')
+    check(not any(x['@type'] in ('Event', 'FAQPage') for x in g), 'ausgeblendete Abschnitte nicht im JSON-LD')
+    site['design']['allow_indexing'] = False
+    app.save_site(site)
+    ld = _lds(pub.get('/').get_data(as_text=True))
+    check(ld and '@graph' not in ld[0] and 'makesOffer' not in ld[0],
+          'ohne Indexierung nur das Hauptobjekt')
+    check(not any(x.get('@type') == 'BreadcrumbList' for x in _lds(pub.get(f'/blog/{POST_ID}').get_data(as_text=True))),
+          'ohne Indexierung keine Brotkrumen')
+    site['design']['allow_indexing'] = True
+    app.save_site(site)
+    bc = [x for x in _lds(pub.get(f'/blog/{POST_ID}').get_data(as_text=True)) if x.get('@type') == 'BreadcrumbList']
+    check(bc and [i['name'] for i in bc[0]['itemListElement']] == ['Pruefbetrieb', 'Blog', 'Testbeitrag']
+          and bc[0]['itemListElement'][1]['item'] == 'https://beispiel.invalid/blog'
+          and 'item' not in bc[0]['itemListElement'][2], 'Brotkrumen am Beitrag')
+    bc = [x for x in _lds(pub.get('/reiseblog/testreise').get_data(as_text=True)) if x.get('@type') == 'BreadcrumbList']
+    check(bc and len(bc[0]['itemListElement']) == 3, 'Brotkrumen an der Reise')
+    # dateModified: nur nach echter Inhaltsänderung
+    post = next(p for p in app.load_site()['posts'] if p['id'] == POST_ID)
+    ingress = dict(headers={'X-Ingress-Path': '/x'}, environ_base={'REMOTE_ADDR': '172.30.32.2'})
+    rr = app.admin_app.test_client().put(f'/api/posts/{POST_ID}', json=dict(post), **ingress)
+    check(rr.status_code == 200, f'Beitrag speichern ({rr.status_code})')
+    check('updated' not in next(p for p in app.load_site()['posts'] if p['id'] == POST_ID),
+          'Speichern ohne Änderung setzt kein Änderungsdatum')
+    app.admin_app.test_client().put(f'/api/posts/{POST_ID}', json=dict(post, text_de='Neuer Text.'), **ingress)
+    upd = next(p for p in app.load_site()['posts'] if p['id'] == POST_ID).get('updated')
+    check(upd == app.date.today().isoformat(), f'Inhaltsänderung setzt updated ({upd})')
+    bp = [x for x in _lds(pub.get(f'/blog/{POST_ID}').get_data(as_text=True)) if x.get('@type') == 'BlogPosting']
+    check(upd and bp and bp[0].get('dateModified') == upd, 'BlogPosting mit dateModified')
+
+    # SEO-Ampel je Beitrag
+    def _lv(res, cid):
+        return next((c['level'] for c in res if c['id'] == cid), None)
+    long_text = '## Teil eins\n\n' + ('Wort ' * 320) + '\n\n![Ein Bild](/uploads/gross.png)'
+    good = {'title_de': 'Ein ordentlicher Beitragstitel', 'meta_de': 'x' * 120,
+            'text_de': long_text, 'image': '/uploads/quadrat.png', 'gallery': []}
+    ck = app.seo_check_post(good, alts={'quadrat.png': {'de': 'Quadrat', 'en': ''}})
+    check(list(ck) == ['de'] and app.seo_level(ck) == 'good',
+          f'guter Beitrag: alles grün, Englisch ohne Inhalt nicht geprüft ({ck})')
+    ck = app.seo_check_post({'title_de': '', 'text_de': 'kurz', 'title_en': 'x' * 70,
+                             'text_en': '# Doppelt\n\n' + 'word ' * 200, 'image': '',
+                             'gallery': ['/uploads/ohne.png']}, alts={})
+    de, en = ck['de'], ck['en']
+    check(_lv(de, 'title') == 'bad' and _lv(de, 'words') == 'bad' and app.seo_level(ck) == 'bad',
+          'fehlender Titel und kaum Text: rot')
+    check(_lv(de, 'desc_auto') == 'warn' and _lv(de, 'image') == 'warn' and _lv(de, 'alts') == 'warn',
+          'ohne Beschreibung, Titelbild und Alternativtext: gelb')
+    check(_lv(en, 'title_long') == 'warn' and _lv(en, 'h1') == 'warn' and _lv(en, 'words') == 'warn'
+          and _lv(en, 'headings') is None, 'Englisch: langer Titel, # im Text, 200 Wörter')
+    ck = app.seo_check_post({'title_de': 'Titel lang genug hier', 'text_de': 'Wort ' * 400,
+                             'meta_de': 'kurz', 'image': '', 'gallery': []}, alts={})
+    check(_lv(ck['de'], 'headings') == 'warn' and _lv(ck['de'], 'desc_short') == 'warn'
+          and _lv(ck['de'], 'alts') is None, 'langer Text ohne ## gelb, ohne Bilder keine Alt-Prüfung')
+    ing2 = dict(headers={'X-Ingress-Path': '/x'}, environ_base={'REMOTE_ADDR': '172.30.32.2'})
+    ac = app.admin_app.test_client()
+    r = ac.post('/api/seo/post-check', json={'title_de': 'Hallo', 'text_de': 'kurz'}, **ing2)
+    check(r.status_code == 200 and r.get_json()['level'] == 'bad', 'Route: Editor-Prüfung')
+    r = ac.get('/api/seo/posts', **ing2)
+    check(r.status_code == 200 and r.get_json().get(POST_ID) in ('good', 'warn', 'bad'),
+          f'Route: Stufe je Beitrag ({r.get_json()})')
+    check(app.admin_app.test_client().get('/api/seo/posts').status_code == 401, 'SEO-Routen nur angemeldet')
+
+    # Abschnitt „Über uns“: Speichern bereinigt, Startseite zeigt ihn oben,
+    # Knopf-Ziel nur aus erlaubten Formen, Zielgruppen in schema.org.
+    for u, ok in (('#kontakt', True), ('/leistungen', True), ('https://example.com', True),
+                  ('tel:+49301234', True), ('mailto:a@b.de', True), ('//evil.example', False),
+                  ('/\\evil.example', False), ('javascript:alert(1)', False), ('#a b', False)):
+        check(bool(app.about_cta_url(u)) == ok, f'Knopf-Ziel {u!r} {"erlaubt" if ok else "abgelehnt"}')
+    check(app.merge_section_order(['news', 'faq'])[0] == 'about', 'alte Reihenfolge: Über uns vorn')
+    check(app.merge_section_order(['news', 'about'])[:2] == ['news', 'about'], 'verschobenes Über uns bleibt')
+    hl = [{'icon': '🤝', 'title_de': f'Stärke {i}', 'title_en': '', 'text_de': 'Satz.', 'text_en': ''}
+          for i in range(8)] + [{'title_de': '', 'text_de': 'ohne Titel'}]
+    r = ac.post('/api/sections', json={'about': {
+        'lead_de': 'Wir betreuen Ihre IT.', 'text_de': 'Erster Absatz.\n\nZweiter Absatz.',
+        'image': '', 'image_pos': 'quer', 'highlights': hl,
+        'audience_de': 'Unternehmen, Vereine; Unternehmen', 'cta_label_de': 'Schreiben Sie uns',
+        'cta_url': '//evil.example'}}, **ing2)
+    check(r.status_code == 200, f'Über uns speichern ({r.status_code})')
+    ab = app.load_site()['sections'].get('about') or {}
+    check(len(ab.get('highlights', [])) == 6 and ab.get('image_pos') == 'right' and ab.get('cta_url') == '',
+          'Über uns bereinigt: sechs Stärken, Bildlage, fremdes Knopf-Ziel verworfen')
+    home = pub.get('/').get_data(as_text=True)
+    check('id="ueber-uns"' in home and 'Wir betreuen Ihre IT.' in home and '<p>Zweiter Absatz.</p>' in home,
+          'Startseite zeigt Über uns mit Absätzen')
+    check(home.count('class="chip"') == 2 and 'href="#kontakt">Schreiben Sie uns' in home,
+          'Zielgruppen ohne Doppelte, Knopf springt zum Kontakt')
+    check(home.find('id="ueber-uns"') < home.find('class="section-title" id="services"'),
+          'Über uns steht vor den Leistungen')
+    ld0 = (_lds(home) or [{}])[0]
+    offers = ((ld0.get('@graph') or [ld0])[0].get('makesOffer')) or []
+    check(offers and [a['audienceType'] for a in offers[0]['itemOffered'].get('audience', [])]
+          == ['Unternehmen', 'Vereine'], 'schema.org: Zielgruppen an den Leistungen')
+    site = app.load_site()
+    site['hidden_sections'] = ['about']
+    app.save_site(site)
+    home = pub.get('/').get_data(as_text=True)
+    check('id="ueber-uns"' not in home and 'audience' not in home.split('application/ld+json')[1][:4000],
+          'ausgeblendet: weder auf der Seite noch in schema.org')
+    site['hidden_sections'] = []
+    app.save_site(site)
+
+    hc = {r['id']: r for r in app.health_checks()}
+    check(hc['ai']['level'] == 'off', 'Systemzustand: ohne KI-Zugang „nicht eingerichtet“')
+    check(hc['weasy']['level'] == 'off' and hc['weasy']['detail'] in ('', 'missing'),
+          'Systemzustand: PDF-Erzeugung ungenutzt, je nach Installation bereit oder fehlend')
+    # Hilfe ohne KI-Anbieter: passende Doku-Abschnitte statt einer Antwort
+    r = ac.post('/api/help/ask', json={'q': 'Wie richte ich eine Weiterleitung ein?'}, **ing2)
+    d = r.get_json() or {}
+    check(r.status_code == 200 and d.get('ai') is False and d.get('sections')
+          and all(x.get('title') and x.get('text') for x in d['sections']),
+          f'Hilfe ohne KI liefert Doku-Abschnitte ({[x.get("title") for x in d.get("sections", [])][:2]})')
+
     # Ohne Anmeldung darf keine Admin-API Daten herausgeben.
     anon = app.admin_app.test_client()
     for url in ('/api/site', '/api/health', '/api/stats/notfound', '/api/uploads/list'):

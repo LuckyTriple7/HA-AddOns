@@ -48,6 +48,26 @@ jobs:
           echo "tag=${UPSTREAM}" >> $GITHUB_OUTPUT
           echo "NPMplus Upstream-Tag: ${UPSTREAM}"
 
+      # Das Dockerfile legt einen neueren lua-cs-bouncer über das Release-Image
+      # (Issue #568). Bringt ein neuer Upstream-Tag selbst einen anderen Bouncer
+      # mit, könnte das Overlay ihn herabstufen — dann lieber abbrechen und das
+      # Overlay von Hand prüfen bzw. entfernen.
+      - name: Check lua-cs-bouncer overlay
+        run: |
+          if ! grep -q '^ADD https://github.com/crowdsecurity/lua-cs-bouncer.git' npmplus/Dockerfile; then
+            echo "Kein Bouncer-Overlay im Dockerfile — nichts zu prüfen"
+            exit 0
+          fi
+          TAG="${{ steps.upstream.outputs.tag }}"
+          PIN=$(curl -fsSL "https://raw.githubusercontent.com/ZoeyVid/NPMplus/${TAG}/Dockerfile" \
+            | sed -n 's/^ARG LCSB_VER=\([0-9a-f]*\).*/\1/p')
+          EXPECTED=3e82dd61508ed9683b5007f823c69b112c59ac6f   # v1.0.14
+          if [ "$PIN" != "$EXPECTED" ]; then
+            echo "::error::NPMplus ${TAG} pinnt lua-cs-bouncer jetzt auf '${PIN}' statt v1.0.14 — Overlay in npmplus/Dockerfile prüfen und wenn möglich entfernen"
+            exit 1
+          fi
+          echo "Upstream ${TAG} pinnt weiter v1.0.14 — Overlay bleibt nötig"
+
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v4
 

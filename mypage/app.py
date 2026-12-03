@@ -20,7 +20,9 @@ import json
 import logging
 import mimetypes
 import os
+import math
 import re
+import unicodedata
 import secrets
 import shutil
 import signal
@@ -45,6 +47,7 @@ import markdown as md_lib
 import nh3
 from markupsafe import Markup, escape
 
+import litellm_client
 import pdfimport
 import settings as settings_store
 import travelblog as tb
@@ -634,6 +637,7 @@ DEFAULT_SITE = {
         'storage_subdir': '',
         'welcome_from': '',
         'contact_enabled': False,
+        'contact_collapsed': False,
         'comments_enabled': False,
         'share_enabled': False,
         'dm_enabled': False,
@@ -724,6 +728,8 @@ DEFAULT_SITE = {
         'countdown': {},
         'freetext': {},
         'poll': {},
+        # „Über uns“: Einleitung, Text, Bild, Stärken, Zielgruppen, Knopf.
+        'about': {},
     },
     'albums': [],
     'album_protect': False,
@@ -736,7 +742,7 @@ DEFAULT_SITE = {
         'entries': [],
     },
     'section_order': [
-        'news', 'countdown', 'tips', 'freetext', 'poll', 'blog', 'services', 'projects', 'skills', 'facts',
+        'about', 'news', 'countdown', 'tips', 'freetext', 'poll', 'blog', 'services', 'projects', 'skills', 'facts',
         'testimonials', 'photos', 'videos', 'library', 'downloads', 'travel', 'forms', 'team',
         'timeline', 'events', 'partners', 'links', 'faq', 'location',
     ],
@@ -758,10 +764,84 @@ DEFAULT_SITE = {
 
 # Reihenfolge der Startseiten-Abschnitte (Hero immer zuerst, Kontakt immer zuletzt)
 SECTION_KEYS = list(DEFAULT_SITE['section_order'])
+# Neue Abschnitte landen in einer gespeicherten Reihenfolge normalerweise hinten.
+# „Über uns“ gehört aber direkt unter den Kopf; wer es woanders haben will,
+# schiebt es dorthin, und dann steht es in der gespeicherten Liste.
+SECTION_FRONT = ('about',)
+
+
+def merge_section_order(stored, valid=None) -> list:
+    """Gespeicherte Reihenfolge bereinigen und fehlende Abschnitte ergänzen."""
+    valid = SECTION_KEYS if valid is None else valid
+    order = [k for k in (stored or []) if isinstance(k, str) and k in valid]
+    front = [k for k in SECTION_FRONT if k not in order and k in valid]
+    return front + order + [k for k in SECTION_KEYS if k not in order and k not in front and k in valid]
 
 # Abschnitte mit eigener Titelzeile im Inhalt: Countdown und Freitext haben
 # bereits eigene Titelfelder, eine zweite Überschrift wäre dort eine Falle.
 SECTION_TITLE_KEYS = [k for k in SECTION_KEYS if k not in ('countdown', 'freetext')]
+
+
+ABOUT_LEAD_MAX = 400
+ABOUT_TEXT_MAX = 8000
+ABOUT_HL_MAX = 6
+ABOUT_HL_TEXT_MAX = 200
+ABOUT_AUDIENCE_MAX = 300
+
+
+def about_cta_url(u) -> str:
+    """Ziel des Knopfs: Anker (#kontakt), eigener Pfad, http(s), mailto oder tel.
+    Kein `//host` und kein Backslash — Browser machen aus `/\\host` eine fremde Adresse."""
+    u = _clean_str(u, 500)
+    if not u or '\\' in u or any(ch.isspace() for ch in u):
+        return ''
+    if u.startswith(('https://', 'http://', 'mailto:', 'tel:')):
+        return u
+    if u.startswith('/') and not u.startswith('//'):
+        return u
+    if u.startswith('#') and 1 < len(u) <= 61 and all(ch.isalnum() or ch in '-_' for ch in u[1:]):
+        return u
+    return ''
+
+
+def clean_about(a: dict) -> dict:
+    """Abschnitt „Über uns“ aus einer Eingabe (Admin oder KI) bereinigen."""
+    a = a if isinstance(a, dict) else {}
+    hls = []
+    for h in (a.get('highlights') if isinstance(a.get('highlights'), list) else [])[:ABOUT_HL_MAX]:
+        if not isinstance(h, dict):
+            continue
+        e = {'icon':     _clean_str(h.get('icon'), 8),
+             'title_de': _clean_str(h.get('title_de'), 80),
+             'title_en': _clean_str(h.get('title_en'), 80),
+             'text_de':  _clean_str(h.get('text_de'), ABOUT_HL_TEXT_MAX),
+             'text_en':  _clean_str(h.get('text_en'), ABOUT_HL_TEXT_MAX)}
+        if e['title_de'] or e['title_en']:
+            hls.append(e)
+    return {
+        'lead_de':     _clean_str(a.get('lead_de'), ABOUT_LEAD_MAX),
+        'lead_en':     _clean_str(a.get('lead_en'), ABOUT_LEAD_MAX),
+        'text_de':     _clean_str(a.get('text_de'), ABOUT_TEXT_MAX),
+        'text_en':     _clean_str(a.get('text_en'), ABOUT_TEXT_MAX),
+        'image':       _clean_str(a.get('image'), 500),
+        'image_pos':   'left' if a.get('image_pos') == 'left' else 'right',
+        'highlights':  hls,
+        'audience_de': _clean_str(a.get('audience_de'), ABOUT_AUDIENCE_MAX),
+        'audience_en': _clean_str(a.get('audience_en'), ABOUT_AUDIENCE_MAX),
+        'cta_label_de': _clean_str(a.get('cta_label_de'), 60),
+        'cta_label_en': _clean_str(a.get('cta_label_en'), 60),
+        'cta_url':     about_cta_url(a.get('cta_url')),
+    }
+
+
+def about_audience(text: str) -> list:
+    """Zielgruppen aus der Komma-/Zeilenliste, ohne Leeres und Doppeltes."""
+    out = []
+    for part in re.split(r'[,;\n]', text or ''):
+        part = part.strip(' .·•-–')
+        if part and part not in out:
+            out.append(part[:60])
+    return out[:12]
 
 
 def section_title(sections: dict, key: str, lang: str) -> str:
@@ -1066,7 +1146,7 @@ def sanitize_html(html: str) -> str:
 def render_md(text: str, lang: str = '') -> str:
     """Markdown → HTML, bereinigt (Admin-Inhalte, aber auch KI-Entwuerfe)."""
     out = md_lib.markdown(text or '', extensions=['nl2br', 'sane_lists', 'tables', 'fenced_code'])
-    return _fill_img_alts(sanitize_html(out), lang or _req_lang())
+    return _add_srcset(_fill_img_alts(sanitize_html(out), lang or _req_lang()))
 
 
 # Tags, die `render_md` erzeugen kann. Bewusst eine Liste statt `<[^>]+>`: der
@@ -1214,12 +1294,487 @@ def parse_video(url: str) -> tuple[str, str]:
     return '', ''
 
 
+# ── Form des Profilbilds ──
+# „auto" schneidet nur zu, was annähernd quadratisch ist. Ein breites Logo im
+# abgerundeten Quadrat verlor links und rechts die Hälfte — und wer mal ein
+# Foto, mal ein Logo einsetzt, müsste sonst jedes Mal die Form mitwechseln.
+AVATAR_SHAPES = ('circle', 'rounded', 'free', 'auto')
+AVATAR_SQUARE_RANGE = (0.8, 1.25)   # Breite/Höhe, die noch als quadratisch gilt
+_image_size_cache: dict[str, tuple[float, tuple[int, int] | None]] = {}
+
+
+def _image_size_of(f: Path) -> tuple[int, int] | None:
+    """(Breite, Höhe) einer Bilddatei — None, wenn kein Rasterbild.
+
+    Gelesen wird nur der Dateikopf; zwischengespeichert nach Änderungszeit, damit
+    nicht jeder Seitenaufruf die Dateien öffnet (srcset fragt je Bild nach).
+    """
+    if not _HAS_PIL:
+        return None
+    try:
+        mtime = f.stat().st_mtime
+    except OSError:
+        return None
+    hit = _image_size_cache.get(str(f))
+    if hit and hit[0] == mtime:
+        return hit[1]
+    size = None
+    try:
+        with Image.open(f) as im:
+            w, h = im.size
+        if w > 0 and h > 0:
+            size = (w, h)
+    except Exception:   # kein Rasterbild (SVG) oder beschädigt
+        size = None
+    if len(_image_size_cache) > 2048:
+        _image_size_cache.clear()
+    _image_size_cache[str(f)] = (mtime, size)
+    return size
+
+
+def _upload_image_ratio(url: str) -> float | None:
+    """Breite/Höhe eines eigenen Uploads — None, wenn unbekannt.
+
+    Nur Dateien aus uploads/. Fremde Adressen, SVG und Kaputtes geben None;
+    dann entscheidet der Browser.
+    """
+    p = urlparse((url or '').strip())
+    if p.scheme or p.netloc:
+        return None
+    path = p.path.lstrip('/')
+    if not path.startswith('uploads/'):
+        return None
+    f = safe_under(UPLOADS_DIR, *path[len('uploads/'):].split('/'))
+    if f is None or not f.is_file():
+        return None
+    size = _image_size_of(f)
+    return size[0] / size[1] if size else None
+
+
+def avatar_class(design: dict | None, url: str) -> str:
+    """CSS-Klasse für das Profilbild im Kopfbereich.
+
+    Bei „auto" abgerundet für annähernd quadratische Bilder, sonst
+    unbeschnitten. Sind die Maße serverseitig nicht bekannt, kommt
+    „rounded auto" — ein kleines Skript auf der Seite prüft dann nach dem Laden.
+    """
+    shape = (design or {}).get('avatar_shape') or 'circle'
+    if shape not in AVATAR_SHAPES:
+        shape = 'circle'
+    if shape != 'auto':
+        return shape
+    r = _upload_image_ratio(url)
+    if r is None:
+        return 'rounded auto'
+    lo, hi = AVATAR_SQUARE_RANGE
+    return 'rounded' if lo <= r <= hi else 'free'
+
+
+# ── Responsive Bilder (srcset) ──
+# Ein Upload liegt in genau einer Fassung (höchstens 1600 px). Statt beim
+# Hochladen weitere Dateien abzulegen, rechnet die Auslieferung kleinere
+# Fassungen beim ersten Abruf (`?w=480`, `?w=960`) und legt sie in WM_CACHE_DIR
+# ab. Der Ort ist Absicht: dort gilt schon das Namensschema
+# `<stamm>-<schlüssel>.webp`, das Ersetzen (`_wm_cache_forget`) und Aufräumen
+# (`_unused_wm_cache`) kennen, und er steht in keiner Backup-Liste. Varianten
+# tauchen damit nie in site.json auf und können nicht als Waisen gelten — und
+# Bilder von vor dieser Version bekommen ihre Fassungen ebenso.
+IMG_VARIANT_WIDTHS = (480, 960)
+_IMG_VARIANT_EXT = frozenset({'.webp', '.jpg', '.jpeg', '.png'})
+_IMG_LOCAL_RE = re.compile(r'^/(?:uploads|img|album-img)/([A-Za-z0-9._-]+)$')
+SIZES_CONTENT = '(max-width: 800px) 100vw, 760px'
+SIZES_WIDE = '(max-width: 1000px) 100vw, 960px'
+SIZES_CARD = '(max-width: 600px) 100vw, 480px'
+SIZES_THUMB = '(max-width: 600px) 50vw, 320px'
+
+
+def _srcset_off() -> bool:
+    """Kein srcset ohne Anfrage, im statischen Export (dort gibt es keine
+    `?w=`-Auslieferung) und in Feeds (der Leser kennt keine relativen Adressen)."""
+    if not has_request_context():
+        return True
+    return bool(request.headers.get('X-MyPage-Export')) or request.path.endswith('.xml')
+
+
+def img_srcset(url: str, sizes: str = SIZES_CONTENT) -> Markup:
+    """` srcset="…" sizes="…"` für ein eigenes Bild, sonst leer.
+
+    Nur echte Verkleinerungen kommen in die Liste: ein 700 px breites Bild
+    bekommt die 480er-Fassung und sich selbst, keine hochgerechnete 960er.
+    """
+    if not _HAS_PIL or _srcset_off():
+        return Markup('')
+    u = (url or '').strip()
+    m = _IMG_LOCAL_RE.match(u)
+    if not m or Path(m.group(1)).suffix.lower() not in _IMG_VARIANT_EXT:
+        return Markup('')
+    f = safe_under(UPLOADS_DIR, m.group(1))
+    if f is None or not f.is_file():
+        return Markup('')
+    size = _image_size_of(f)
+    if not size:
+        return Markup('')
+    w = size[0]
+    widths = [x for x in IMG_VARIANT_WIDTHS if x < w * 0.9]
+    if not widths:
+        return Markup('')
+    parts = [f'{u}?w={x} {x}w' for x in widths] + [f'{u} {w}w']
+    return Markup(' srcset="%s" sizes="%s"') % (', '.join(parts), sizes)
+
+
+def _add_srcset(html: str, sizes: str = SIZES_CONTENT) -> str:
+    """srcset an die Bilder im gerenderten Markdown hängen (eigene Uploads)."""
+    if not html or '<img' not in html or _srcset_off():
+        return html
+
+    def one(m):
+        tag = m.group(0)
+        if 'srcset=' in tag.lower():
+            return tag
+        sm = _IMG_SRC_RE.search(tag)
+        extra = str(img_srcset(html_mod.unescape(sm.group(1)), sizes)) if sm else ''
+        if not extra:
+            return tag
+        end = -2 if tag.endswith('/>') else -1
+        return tag[:end].rstrip() + extra + tag[end:]
+    return _IMG_TAG_RE.sub(one, html)
+
+
+public_app.jinja_env.globals['img_srcset'] = img_srcset
+admin_app.jinja_env.globals['img_srcset'] = img_srcset
+public_app.jinja_env.globals['about_audience'] = about_audience
+for _k, _v in (('SIZES_CONTENT', SIZES_CONTENT), ('SIZES_WIDE', SIZES_WIDE),
+               ('SIZES_CARD', SIZES_CARD), ('SIZES_THUMB', SIZES_THUMB)):
+    public_app.jinja_env.globals[_k] = _v
+    admin_app.jinja_env.globals[_k] = _v
+
+# ── schema.org: Startseite als @graph, Brotkrumen ──
+# Die Startseite meldete bis 0.13.3 nur Person/Organisation/Betrieb — FAQ,
+# Termine und Leistungen standen gepflegt im Admin, aber nicht im JSON-LD. Und
+# die Öffnungszeiten gingen als Freitext in `openingHours`, was Google nicht
+# lesen kann. Gebaut wird hier in Python statt in der Vorlage, weil Freitext
+# (Öffnungszeiten, Adresse, Termin-Datum, Preis) geparst werden muss — und das
+# Parsen muss bei Unklarem *weglassen*, nie raten: falsche Öffnungszeiten oder
+# Termine in Google sind schlimmer als gar keine.
+_LD_DAY_NAMES = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')
+_LD_DAY_TOKENS = {}
+for _i, _toks in enumerate((
+        ('mo', 'mon', 'montag', 'monday'),
+        ('di', 'die', 'tue', 'tues', 'dienstag', 'tuesday'),
+        ('mi', 'mit', 'wed', 'mittwoch', 'wednesday'),
+        ('do', 'don', 'thu', 'thur', 'thurs', 'donnerstag', 'thursday'),
+        ('fr', 'fri', 'freitag', 'friday'),
+        ('sa', 'sam', 'sat', 'samstag', 'sonnabend', 'saturday'),
+        ('so', 'son', 'sun', 'sonntag', 'sunday'))):
+    for _t in _toks:
+        _LD_DAY_TOKENS[_t] = _i
+_LD_DAY_GROUPS = {'täglich': range(7), 'taeglich': range(7), 'daily': range(7),
+                  'werktags': range(5), 'weekdays': range(5)}
+_LD_TIME_RANGE_RE = re.compile(r'(\d{1,2})(?:[:.](\d{2}))?\s*-\s*(\d{1,2})(?:[:.](\d{2}))?')
+_LD_DAY_ALT = '|'.join(sorted(list(_LD_DAY_TOKENS) + list(_LD_DAY_GROUPS), key=len, reverse=True))
+_LD_SPLIT_RE = re.compile(r'(?<=\d)\s*[,;]\s*(?=(?:' + _LD_DAY_ALT + r')\b)')
+
+
+def _ld_clock(h: str, m: str | None) -> str | None:
+    hh, mm = int(h), int(m or 0)
+    if hh == 24 and mm == 0:
+        return '23:59'
+    if not (0 <= hh <= 23 and 0 <= mm <= 59):
+        return None
+    return f'{hh:02d}:{mm:02d}'
+
+
+def _ld_days(part: str) -> list[int] | None:
+    """„mo-fr", „mo, mi, fr", „sa/so", „täglich" → Tagesnummern; None bei Unbekanntem."""
+    part = part.strip().strip(':').strip()
+    if not part:
+        return None
+    days: list[int] = []
+    for piece in re.split(r'\s*(?:,|/|\bund\b|\band\b|&)\s*', part):
+        piece = piece.strip().strip('.').strip()
+        if not piece:
+            continue
+        if piece in _LD_DAY_GROUPS:
+            days += list(_LD_DAY_GROUPS[piece])
+            continue
+        ends = [x.strip().strip('.') for x in re.split(r'\s*-\s*', piece)]
+        if len(ends) == 1 and ends[0] in _LD_DAY_TOKENS:
+            days.append(_LD_DAY_TOKENS[ends[0]])
+        elif len(ends) == 2 and all(e in _LD_DAY_TOKENS for e in ends):
+            a, b = _LD_DAY_TOKENS[ends[0]], _LD_DAY_TOKENS[ends[1]]
+            days += [(a + k) % 7 for k in range((b - a) % 7 + 1)]
+        else:
+            return None
+    return days or None
+
+
+def ld_opening_hours(text: str) -> list[dict] | None:
+    """Freitext-Öffnungszeiten → openingHoursSpecification; None, wenn unklar.
+
+    Versteht „Mo–Fr 9–17 Uhr", „Mo, Mi 8:30-12 und 14-18", „Sa 10.00–14.00",
+    „So geschlossen", mehrere Angaben je Zeile („Mo–Fr 9–17, Sa 10–14") und
+    reine Hinweiszeilen ohne Zahl („Feiertage nach Absprache"), die übergangen
+    werden. Alles andere — eine Uhrzeit ohne erkennbare Tage, ein Tag doppelt
+    auf zwei Zeilen, unbekannte Wörter vor der Uhrzeit — macht das Ganze
+    ungültig: dann lieber gar keine Öffnungszeiten an Google.
+    """
+    if not text:
+        return None
+    seen_days: set[int] = set()
+    slots: dict[tuple[str, str], list[int]] = {}
+    for raw_line in text.splitlines():
+        line = re.sub(r'[*_#>`]', ' ', raw_line).lower()
+        line = re.sub(r'^\s*[-•]\s+', '', line)
+        line = re.sub(r'[–—−]', '-', line)
+        line = re.sub(r'\s+bis\s+|\s+to\s+', '-', line)
+        line = re.sub(r'(?<=\d)\s*(?:uhr|h)\b', '', line)
+        line = re.sub(r'\buhr\b', '', line).strip()
+        if not line:
+            continue
+        line_days: set[int] = set()
+        for seg in _LD_SPLIT_RE.split(line):
+            seg = seg.strip()
+            m = re.search(r'\d', seg)
+            if not m:
+                # Hinweis ohne Uhrzeit („Feiertage nach Absprache") oder ein
+                # geschlossener Tag („Sonn- und Feiertage geschlossen") — beides
+                # steht in der Spezifikation schlicht nicht drin.
+                continue
+            days = _ld_days(seg[:m.start()])
+            if days is None:
+                return None
+            if seen_days.intersection(days):
+                return None                  # derselbe Tag auf zwei Zeilen: widersprüchlich
+            line_days.update(days)
+            time_part = seg[m.start():]
+            ranges = list(_LD_TIME_RANGE_RE.finditer(time_part))
+            rest = _LD_TIME_RANGE_RE.sub(' ', time_part)
+            if not ranges or re.sub(r'[\s,;/&]|\bund\b|\band\b', '', rest):
+                return None
+            for r in ranges:
+                opens, closes = _ld_clock(r.group(1), r.group(2)), _ld_clock(r.group(3), r.group(4))
+                if not opens or not closes or opens == closes:
+                    return None
+                slots.setdefault((opens, closes), [])
+                slots[(opens, closes)] += [d for d in days if d not in slots[(opens, closes)]]
+        seen_days |= line_days
+    if not slots:
+        return None
+    return [{'@type': 'OpeningHoursSpecification',
+             'dayOfWeek': [_LD_DAY_NAMES[d] for d in sorted(days)],
+             'opens': o, 'closes': c}
+            for (o, c), days in sorted(slots.items(), key=lambda kv: (min(kv[1]), kv[0]))]
+
+
+_LD_ADDR_RE = re.compile(
+    r'^(?:.*[,\n]\s*)?(?P<street>[^,\n]+?)\s*[,\n]\s*(?:(?P<cc>[A-Z]{1,2})-)?(?P<zip>\d{4,5})\s+(?P<city>[^,\n]+?)'
+    r'(?:\s*[,\n]\s*(?P<country>[^,\n]+?))?\s*$')
+_LD_COUNTRIES = {'deutschland': 'DE', 'germany': 'DE', 'd': 'DE', 'de': 'DE',
+                 'österreich': 'AT', 'oesterreich': 'AT', 'austria': 'AT', 'a': 'AT', 'at': 'AT',
+                 'schweiz': 'CH', 'switzerland': 'CH', 'ch': 'CH'}
+
+
+def ld_postal_address(text: str) -> dict | None:
+    """„Musterstraße 1, 12345 Musterstadt" → PostalAddress mit Einzelfeldern.
+    Passt das Muster nicht, bleibt die ganze Angabe als streetAddress — das war
+    der bisherige Stand und ist für Google gültig, nur weniger genau."""
+    text = (text or '').strip()
+    if not text:
+        return None
+    m = _LD_ADDR_RE.match(text)
+    if not m:
+        return {'@type': 'PostalAddress', 'streetAddress': text}
+    out = {'@type': 'PostalAddress', 'streetAddress': m['street'].strip(),
+           'postalCode': m['zip'], 'addressLocality': m['city'].strip()}
+    cc = _LD_COUNTRIES.get((m['country'] or m['cc'] or '').strip().lower())
+    if not cc and not m['country'] and len(m['zip']) == 5:
+        cc = 'DE'                            # fünfstellig ohne Angabe: Deutschland
+    if cc:
+        out['addressCountry'] = cc
+    return out
+
+
+def ld_event_date(text: str) -> str | None:
+    """„2026-07-15", „2026-07-15 19:00", „15.07.2026", „15.7.2026, 19 Uhr" → ISO.
+    Ohne Zeitzone: ein falscher Versatz wäre schlimmer als keiner."""
+    t = (text or '').strip().lower().replace('uhr', '').strip()
+    m = (re.fullmatch(r'(\d{4})-(\d{1,2})-(\d{1,2})(?:[ t]+(\d{1,2})(?:[:.](\d{2}))?)?', t)
+         or None)
+    if m:
+        y, mo, d, hh, mi = m.groups()
+    else:
+        m = re.fullmatch(r'(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s*,?\s*(\d{1,2})(?:[:.](\d{2}))?)?', t)
+        if not m:
+            return None
+        d, mo, y, hh, mi = m.groups()
+    try:
+        day = date(int(y), int(mo), int(d))
+    except ValueError:
+        return None
+    if hh is None:
+        return day.isoformat()
+    clock = _ld_clock(hh, mi)
+    return f'{day.isoformat()}T{clock}' if clock else None
+
+
+_LD_PRICE_RE = re.compile(
+    r'^(?P<from>ab|from|ca\.?|approx\.?)?\s*(?:€\s*)?(?P<num>\d{1,3}(?:\.\d{3})+|\d+)(?:,(?P<dec>\d{1,2}))?'
+    r'\s*(?:€|eur|euro)?\s*$', re.I)
+
+
+def ld_price(text: str) -> dict | None:
+    """„990 €", „ab 990 €", „1.200,50 €" → PriceSpecification; alles mit
+    Einheit („75 €/h") oder Spanne bleibt weg — dafür bräuchte es eine
+    UnitPriceSpecification, und eine halb richtige Angabe nützt niemandem."""
+    t = (text or '').strip()
+    if '€' not in t and not re.search(r'\beur', t, re.I):
+        return None
+    m = _LD_PRICE_RE.match(t)
+    if not m:
+        return None
+    num = m['num'].replace('.', '') + (('.' + m['dec']) if m['dec'] else '')
+    if m['from'] and m['from'].lower().startswith(('ca', 'approx')):
+        return None                          # „ca." ist kein Preis, sondern eine Schätzung
+    key = 'minPrice' if m['from'] else 'price'
+    return {'@type': 'PriceSpecification', key: num, 'priceCurrency': 'EUR'}
+
+
+def _ld_section_on(site: dict, key: str) -> bool:
+    return (key not in set(site.get('hidden_sections') or [])
+            and key not in set(site.get('members_sections') or []))
+
+
+def home_jsonld(site: dict, meta_desc: str, canonical_url: str) -> dict:
+    """JSON-LD der Startseite. Hauptobjekt wie bisher (Person, Organisation oder
+    lokaler Betrieb); bei erlaubter Indexierung dazu Leistungen (`makesOffer`),
+    kommende Termine (`Event`) und FAQ (`FAQPage`), verbunden über `@graph`."""
+    loc = _loc_factory(_req_lang())
+    d, prof = site.get('design', {}), site.get('profile', {})
+    sections = site.get('sections') or {}
+    ent = d.get('entity_type') or 'person'
+    main = {
+        '@type': {'organization': 'Organization', 'localbusiness': 'LocalBusiness'}.get(ent, 'Person'),
+        'name': (d.get('site_title') or prof.get('name')) if ent != 'person' else prof.get('name'),
+        'description': meta_desc,
+        'sameAs': ['https://github.com/' + prof['github']] if prof.get('github') else [],
+    }
+    if canonical_url:
+        main['@id'] = canonical_url + '#main'
+        main['url'] = canonical_url
+        main['mainEntityOfPage'] = {'@type': 'WebPage', '@id': canonical_url}
+    if prof.get('avatar'):
+        main['image'] = _abs_url(prof['avatar'])
+    lb = sections.get('location') or {}
+    biz_addr = ld_postal_address(lb.get('address'))
+    if ent == 'localbusiness':
+        if biz_addr:
+            main['address'] = biz_addr
+        hours = ld_opening_hours(lb.get('hours_de') or '') or ld_opening_hours(lb.get('hours_en') or '')
+        if hours:
+            main['openingHoursSpecification'] = hours
+        if lb.get('lat') and lb.get('lng'):
+            main['geo'] = {'@type': 'GeoCoordinates', 'latitude': lb['lat'], 'longitude': lb['lng']}
+    graph = [main]
+    ab = sections.get('about') or {}
+    about_on = _ld_section_on(site, 'about')
+    if about_on and not main['description'] and loc(ab, 'lead'):
+        main['description'] = loc(ab, 'lead')
+    audience = about_audience(loc(ab, 'audience')) if about_on else []
+    if d.get('allow_indexing'):
+        if _ld_section_on(site, 'services'):
+            offers = []
+            for s in sections.get('services') or []:
+                name = loc(s, 'title')
+                if not name:
+                    continue
+                svc = {'@type': 'Service', 'name': name}
+                if loc(s, 'desc'):
+                    svc['description'] = loc(s, 'desc')
+                if audience:
+                    svc['audience'] = [{'@type': 'Audience', 'audienceType': a} for a in audience]
+                offer = {'@type': 'Offer', 'itemOffered': svc}
+                price = ld_price(s.get('price'))
+                if price:
+                    offer['priceSpecification'] = price
+                offers.append(offer)
+            if offers:
+                main['makesOffer'] = offers
+        if _ld_section_on(site, 'events'):
+            today = date.today().isoformat()
+            for e in sections.get('events') or []:
+                start = ld_event_date(e.get('date'))
+                name = loc(e, 'title')
+                if not start or not name or start[:10] < today:
+                    continue
+                if e.get('location'):
+                    addr = ld_postal_address(e['location'])
+                    place = {'@type': 'Place', 'name': e['location'],
+                             'address': addr if 'postalCode' in addr else e['location']}
+                elif biz_addr:
+                    place = {'@type': 'Place', 'name': lb.get('name') or main['name'] or '',
+                             'address': biz_addr}
+                else:
+                    continue                 # Google verlangt einen Ort mit Adresse
+                ev = {'@type': 'Event', 'name': name, 'startDate': start, 'location': place}
+                if e.get('url') or canonical_url:
+                    ev['url'] = e.get('url') or canonical_url + '#events'
+                if canonical_url:
+                    ev['organizer'] = {'@id': canonical_url + '#main'}
+                graph.append(ev)
+        if _ld_section_on(site, 'faq'):
+            qs = []
+            for f in sections.get('faq') or []:
+                q, a = loc(f, 'q'), _plain_excerpt(render_md(loc(f, 'a')), 2000)
+                if q and a:
+                    qs.append({'@type': 'Question', 'name': q,
+                               'acceptedAnswer': {'@type': 'Answer', 'text': a}})
+            if qs:
+                faq = {'@type': 'FAQPage', 'mainEntity': qs}
+                if canonical_url:
+                    faq['url'] = canonical_url
+                graph.append(faq)
+    if len(graph) == 1:
+        return {'@context': 'https://schema.org', **main}
+    return {'@context': 'https://schema.org', '@graph': graph}
+
+
+def breadcrumb_ld(*crumbs) -> Markup:
+    """`BreadcrumbList` als fertiger Skriptblock: Startseite, dann (Name, Pfad)-
+    Paare; das letzte Glied ohne Pfad ist die Seite selbst (Google nimmt dann
+    deren Adresse). Nur bei erlaubter Indexierung und mit mindestens zwei Gliedern."""
+    if not has_request_context():
+        return Markup('')
+    site = load_site()
+    if not site.get('design', {}).get('allow_indexing'):
+        return Markup('')
+    home = site['design'].get('site_title') or site.get('profile', {}).get('name') or 'MyPage'
+    items = [(home, '/')] + [c for c in crumbs if c and c[0]]
+    if len(items) < 2:
+        return Markup('')
+    out = []
+    for i, (name, path) in enumerate(items, 1):
+        li = {'@type': 'ListItem', 'position': i, 'name': name}
+        if path:
+            li['item'] = _abs_url(path)
+        out.append(li)
+    data = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': out}
+    return Markup('<script type="application/ld+json">%s</script>') % Markup(
+        json.dumps(data, ensure_ascii=False).replace('<', '\\u003c'))
+
+
+public_app.jinja_env.globals['home_jsonld'] = home_jsonld
+public_app.jinja_env.globals['breadcrumb_ld'] = breadcrumb_ld
+admin_app.jinja_env.globals['home_jsonld'] = home_jsonld
+admin_app.jinja_env.globals['breadcrumb_ld'] = breadcrumb_ld
+
 public_app.jinja_env.globals['parse_video'] = parse_video
 public_app.jinja_env.globals['render_md'] = render_md
 public_app.jinja_env.globals['alt_for'] = alt_for
+public_app.jinja_env.globals['avatar_class'] = avatar_class
 
 # Admin-App rendert öffentliche Templates (z. B. Blog-Vorschau) — dieselben Globals bereitstellen
 admin_app.jinja_env.globals['alt_for'] = alt_for
+admin_app.jinja_env.globals['avatar_class'] = avatar_class
 admin_app.jinja_env.globals['parse_video'] = parse_video
 admin_app.jinja_env.globals['render_md'] = render_md
 admin_app.jinja_env.globals['link_platform'] = link_platform
@@ -4916,6 +5471,11 @@ def _weekly_review_worker() -> None:
 
 # ── Blog-Posts ────────────────────────────────────────────────────────────────
 
+# Felder, deren Änderung als „Beitrag aktualisiert" zählt (dateModified)
+_POST_CONTENT_KEYS = ('title_de', 'title_en', 'text_de', 'text_en', 'image', 'video',
+                      'gallery', 'meta_de', 'meta_en')
+
+
 def _normalize_post(raw: dict, existing: dict | None = None) -> dict:
     p = existing or {'id': uuid.uuid4().hex[:12]}
     p['date']      = _clean_str(raw.get('date'), 10)
@@ -6330,12 +6890,12 @@ def api_translate():
     dst = raw.get('to') if raw.get('to') in ('de', 'en') else 'en'
     if not text.strip() or src == dst:
         return jsonify({'text': text})
-    # Gemini nur, wenn im KI-Tab ausgewählt UND ein Key hinterlegt ist. Scheitert
-    # es, übernimmt MyMemory — eine schlechtere Übersetzung ist besser als keine.
+    # KI nur, wenn im KI-Tab ausgewählt UND ein Anbieter eingerichtet ist (der
+    # Wert heißt aus Kompatibilität weiter 'gemini'). Scheitert es, übernimmt MyMemory — eine schlechtere Übersetzung ist besser als keine.
     if _ai_translate_provider() == 'gemini' and _ai_rate_take(_ai_text_times,
                                                              AI_TEXT_MAX_PER_HOUR):
         try:
-            return jsonify({'text': _gemini_translate(text, src, dst)})
+            return jsonify({'text': _ai_translate(text, src, dst)})
         except Exception as e:
             log.warning("KI-Übersetzung fehlgeschlagen (%s) — weiche auf MyMemory aus",
                         type(e).__name__)
@@ -6403,7 +6963,7 @@ def api_design():
         d['entity_type'] = raw['entity_type']
     if raw.get('hero_layout') in ('side', 'center', 'banner'):
         d['hero_layout'] = raw['hero_layout']
-    if raw.get('avatar_shape') in ('circle', 'rounded', 'free'):
+    if raw.get('avatar_shape') in AVATAR_SHAPES:
         d['avatar_shape'] = raw['avatar_shape']
     if 'hero_image' in raw:
         d['hero_image'] = _clean_str(raw['hero_image'], 500)
@@ -6433,7 +6993,7 @@ def api_design():
         d['booking_url'] = bu if bu.startswith(('http://', 'https://')) or not bu else ''
     if 'booking_label' in raw:
         d['booking_label'] = _clean_str(raw['booking_label'], 40)
-    for flag in ('show_counter', 'show_nav', 'contact_enabled', 'comments_enabled',
+    for flag in ('show_counter', 'show_nav', 'contact_enabled', 'contact_collapsed', 'comments_enabled',
                  'registration_enabled', 'newsletter_enabled', 'maintenance', 'indexnow',
                  'allow_indexing', 'easter_eggs', 'mini_games', 'reveal_stagger',
                  'banner_enabled', 'banner_dismissible', 'share_enabled', 'dm_enabled',
@@ -6675,6 +7235,8 @@ def api_sections():
             'content_de': _clean_str(ft.get('content_de'), 20000),
             'content_en': _clean_str(ft.get('content_en'), 20000),
         }
+    if isinstance(raw.get('about'), dict):
+        sec['about'] = clean_about(raw['about'])
     if isinstance(raw.get('poll'), dict):
         pl = raw['poll']
         opts = []
@@ -6697,8 +7259,7 @@ def api_sections():
         else:
             sec['poll'] = {}
     if isinstance(raw.get('section_order'), list):
-        order = [k for k in raw['section_order'] if isinstance(k, str) and k in SECTION_KEYS]
-        site['section_order'] = order + [k for k in SECTION_KEYS if k not in order]
+        site['section_order'] = merge_section_order(raw['section_order'])
     if isinstance(raw.get('hidden_sections'), list):
         site['hidden_sections'] = [k for k in raw['hidden_sections'] if isinstance(k, str) and k in SECTION_KEYS]
     if isinstance(raw.get('members_sections'), list):
@@ -7489,6 +8050,125 @@ def api_project_move(pid: str):
     return jsonify({'ok': True})
 
 
+# ── SEO-Ampel je Beitrag ──
+# Was ein Beitrag für die Suche braucht, auf einen Blick: rot heißt „fehlt“,
+# gelb „geht besser“, grün „passt“. Bewusst nur Prüfungen, die Google wirklich
+# auswertet oder die Besucher sehen — keine Keyword-Dichte und keine
+# Lesbarkeits-Punktzahl (siehe BACKLOG.md, „Bewusst nicht vorgesehen“).
+# Gerechnet wird hier und nicht im Browser, damit Editor und Beitragsliste
+# dieselbe Antwort geben und die Regeln testbar bleiben.
+# Dieselben Grenzen wie die Längenzähler der Snippet-Vorschau (admin.html) —
+# zwei Anzeigen im selben Dialog dürfen sich nicht widersprechen.
+SEO_TITLE_MAX = 60          # länger schneidet Google im Suchergebnis ab
+SEO_TITLE_MIN = 20
+SEO_DESC_MIN, SEO_DESC_MAX = 120, 160
+SEO_WORDS_MIN, SEO_WORDS_GOOD = 150, 300
+_MD_IMG_RE = re.compile(r'!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)')
+_MD_H1_RE = re.compile(r'^\s{0,3}#(?!#)\s+\S', re.M)
+_MD_H2_RE = re.compile(r'^\s{0,3}#{2,6}\s+\S|<h[2-6]\b', re.M | re.I)
+
+
+def _seo_words(md: str) -> int:
+    plain = _plain_excerpt(render_md(md or ''), 10 ** 6)
+    return len(re.findall(r'\w+', plain))
+
+
+def seo_check_post(p: dict, alts: dict | None = None) -> dict:
+    """Prüfungen je Sprache: {'de': [{'id', 'level', 'n'?}], 'en': […]}.
+
+    Englisch wird nur geprüft, wenn es dort Titel oder Text gibt — ein rein
+    deutscher Beitrag soll nicht wegen fehlender Übersetzung rot leuchten.
+    `level` ist 'good', 'warn' oder 'bad'; `n` eine Zahl für den Hinweistext.
+    """
+    alts = _uploads_meta_load() if alts is None else alts
+    out = {}
+    for lg in ('de', 'en'):
+        title = (p.get('title_' + lg) or '').strip()
+        text = p.get('text_' + lg) or ''
+        if lg == 'en' and not (title or text.strip()):
+            continue
+        res = []
+        if not title:
+            res.append({'id': 'title', 'level': 'bad'})
+        elif len(title) > SEO_TITLE_MAX:
+            res.append({'id': 'title_long', 'level': 'warn', 'n': len(title)})
+        elif len(title) < SEO_TITLE_MIN:
+            res.append({'id': 'title_short', 'level': 'warn', 'n': len(title)})
+        else:
+            res.append({'id': 'title', 'level': 'good', 'n': len(title)})
+        meta = (p.get('meta_' + lg) or '').strip()
+        if not meta:
+            res.append({'id': 'desc_auto', 'level': 'warn'})
+        elif len(meta) < SEO_DESC_MIN:
+            res.append({'id': 'desc_short', 'level': 'warn', 'n': len(meta)})
+        elif len(meta) > SEO_DESC_MAX:
+            res.append({'id': 'desc_long', 'level': 'warn', 'n': len(meta)})
+        else:
+            res.append({'id': 'desc', 'level': 'good', 'n': len(meta)})
+        res.append({'id': 'image', 'level': 'good' if (p.get('image') or '').strip() else 'warn'})
+        words = _seo_words(text)
+        res.append({'id': 'words',
+                    'level': 'good' if words >= SEO_WORDS_GOOD
+                    else 'warn' if words >= SEO_WORDS_MIN else 'bad', 'n': words})
+        if _MD_H1_RE.search(text):
+            res.append({'id': 'h1', 'level': 'warn'})
+        if _MD_H2_RE.search(text):
+            res.append({'id': 'headings', 'level': 'good'})
+        elif words >= SEO_WORDS_GOOD:
+            res.append({'id': 'headings', 'level': 'warn'})
+        # Alternativtexte: Titelbild und Galerie über die Ablage, Bilder im Text
+        # über ihr eigenes ![alt] oder ebenfalls die Ablage — genau so, wie
+        # `alt_for` und `_fill_img_alts` sie beim Ausliefern füllen. Fremde
+        # Bilder haben nur ihr ![alt].
+        other = 'en' if lg == 'de' else 'de'
+
+        def stored(url: str) -> bool:
+            if not url.startswith(('/uploads/', '/img/', '/album-img/')):
+                return False
+            e = alts.get(url.rsplit('/', 1)[-1]) or {}
+            return bool((e.get(lg) or e.get(other) or '').strip())
+        imgs = [(u, False) for u in [p.get('image') or ''] + list(p.get('gallery') or []) if u.strip()]
+        imgs += [(u, bool(a.strip())) for a, u in _MD_IMG_RE.findall(text)]
+        if imgs:
+            missing = sum(1 for u, own in imgs if not own and not stored(u.strip()))
+            res.append({'id': 'alts', 'level': 'warn' if missing else 'good',
+                        'n': missing if missing else len(imgs)})
+        out[lg] = res
+    return out
+
+
+def seo_level(checks: dict) -> str:
+    """Schlechteste Stufe über alle Sprachen — für den Punkt in der Liste."""
+    levels = {c['level'] for res in checks.values() for c in res}
+    return 'bad' if 'bad' in levels else 'warn' if 'warn' in levels else 'good'
+
+
+@admin_app.route('/api/seo/post-check', methods=['POST'])
+def api_seo_post_check():
+    """Ampel für den Stand im Editor — ungespeichert, nichts wird geschrieben."""
+    err = _api_auth()
+    if err:
+        return err
+    raw = request.get_json(silent=True) or {}
+    p = {k: _clean_str(raw.get(k), 30000) for k in
+         ('title_de', 'title_en', 'text_de', 'text_en', 'meta_de', 'meta_en', 'image')}
+    gal = raw.get('gallery')
+    p['gallery'] = [_clean_str(g, 500) for g in gal[:30]] if isinstance(gal, list) else []
+    checks = seo_check_post(p)
+    return jsonify({'checks': checks, 'level': seo_level(checks)})
+
+
+@admin_app.route('/api/seo/posts')
+def api_seo_posts():
+    """Stufe je gespeichertem Beitrag — für die Punkte in der Beitragsliste."""
+    err = _api_auth()
+    if err:
+        return err
+    alts = _uploads_meta_load()
+    return jsonify({p['id']: seo_level(seo_check_post(p, alts))
+                    for p in load_site().get('posts', []) if p.get('id')})
+
+
 @admin_app.route('/api/posts', methods=['POST'])
 def api_post_create():
     err = _api_auth()
@@ -7518,7 +8198,13 @@ def api_post_edit(pid: str):
     if request.method == 'DELETE':
         posts.pop(idx)
     else:
+        before = {k: posts[idx].get(k) for k in _POST_CONTENT_KEYS}
         posts[idx] = _normalize_post(request.get_json(silent=True) or {}, posts[idx])
+        # Änderungsdatum nur, wenn sich der Inhalt geändert hat — ein bloßes
+        # Speichern (oder Umschalten von „veröffentlicht") ist keine Änderung,
+        # die Suchmaschinen als aktualisierten Beitrag melden sollten.
+        if any(posts[idx].get(k) != v for k, v in before.items()):
+            posts[idx]['updated'] = date.today().isoformat()
     save_site(site)
     if request.method == 'PUT':
         _indexnow_ping_post(site, posts[idx])
@@ -7658,17 +8344,38 @@ def _gemini_key() -> str:
 
 
 def gemini_text_enabled() -> bool:
-    """Ob Textfunktionen (Studio, KI-Übersetzung) angeboten werden dürfen."""
+    """Ob Gemini für Text nutzbar ist (Paket da, Key hinterlegt)."""
     return _HAS_GENAI and bool(_gemini_key())
 
 
-def gemini_image_enabled() -> bool:
-    """Ob der Knopf „Bild generieren" angeboten werden darf.
+def litellm_enabled() -> bool:
+    """Ob ein LiteLLM-Proxy mit URL und Key eingetragen ist."""
+    return litellm_client.configured(load_config())
 
-    Pillow gehört mit ins Gate: ohne sie ließe sich die Antwort von Gemini nicht
-    in ein WebP wandeln, der Knopf wäre also wirkungslos.
+
+def ai_text_enabled() -> bool:
+    """Ob Textfunktionen (Studio, SEO, Alt-Texte, Reisebericht, KI-Übersetzung)
+    angeboten werden dürfen — über Gemini oder über LiteLLM."""
+    return gemini_text_enabled() or litellm_enabled()
+
+
+def gemini_image_enabled() -> bool:
+    """Ob der Knopf „Bild generieren" angeboten werden darf — über Gemini oder
+    über ein Bildmodell aus LiteLLM.
+
+    Pillow gehört mit ins Gate: ohne sie ließe sich die Antwort nicht in ein
+    WebP wandeln, der Knopf wäre also wirkungslos. Der Name ist historisch;
+    er steckt in vielen Aufrufen und Vorlagen.
     """
-    return gemini_text_enabled() and _HAS_PIL
+    return _HAS_PIL and (gemini_text_enabled() or bool(_litellm_image_models()))
+
+
+def _litellm_image_models() -> list[str]:
+    """Ids der LiteLLM-Bildmodelle des Keys (leer ohne LiteLLM)."""
+    if not litellm_enabled():
+        return []
+    models, _err = litellm_client.list_image_models(load_config())
+    return [m['id'] for m in models]
 
 
 _gemini_client_cache: tuple[str, object] | None = None
@@ -7713,17 +8420,69 @@ def _ai_settings(site: dict | None = None) -> dict:
 
 def _ai_model_or(candidate: str, fallback: str) -> str:
     c = GEMINI_RETIRED_MODELS.get((candidate or '').strip(), (candidate or '').strip())
+    if litellm_client.is_litellm_model(c):
+        return c
     return c if _AI_MODEL_RE.match(c) else fallback
 
 
 def _gemini_image_model() -> str:
+    """Gewähltes Bildmodell — Gemini-Name oder `litellm/…`.
+
+    Wie beim Text: passt die Wahl nicht zum eingerichteten Anbieter, greift der,
+    der da ist. Ein LiteLLM-Modell gilt nur, solange der Key es als Bildmodell
+    freigibt — ein Chat-Modell aus einer alten Einstellung fiele sonst erst beim
+    Erzeugen auf.
+    """
     cfg = (load_config().get('gemini_image_model') or '').strip()
     default = cfg if cfg in GEMINI_IMAGE_MODELS else GEMINI_IMAGE_MODELS[0]
-    return _ai_model_or(_ai_settings().get('image_model'), default)
+    chosen = _ai_model_or(_ai_settings().get('image_model'), default)
+    if litellm_client.is_litellm_model(chosen):
+        lit = _litellm_image_models()
+        if chosen in lit:
+            return chosen
+        if gemini_text_enabled():
+            return default
+        return lit[0] if lit else default
+    if not gemini_text_enabled():
+        lit = _litellm_image_models()
+        if lit:
+            return lit[0]
+    return chosen
 
 
-def _gemini_text_model() -> str:
-    return _ai_model_or(_ai_settings().get('text_model'), GEMINI_TEXT_MODELS[0])
+def _ai_help_model() -> str:
+    """Modell für die Hilfe in der Suche. Leer oder nicht nutzbar = Textmodell."""
+    chosen = _ai_model_or(_ai_settings().get('help_model'), '')
+    if chosen:
+        if litellm_client.is_litellm_model(chosen):
+            if litellm_enabled():
+                return chosen
+        elif gemini_text_enabled():
+            return chosen
+    return _ai_text_model()
+
+
+def _ai_text_model() -> str:
+    """Gewähltes Textmodell — Gemini-Name oder `litellm/…`.
+
+    Passt die Wahl nicht (mehr) zum eingerichteten Anbieter, etwa weil der
+    Gemini-Key entfernt wurde und nur noch LiteLLM da ist, greift der Anbieter,
+    der da ist. Sonst liefe jede Anfrage gegen einen Anbieter ohne Zugang.
+    """
+    chosen = _ai_model_or(_ai_settings().get('text_model'), '')
+    if chosen:
+        if litellm_client.is_litellm_model(chosen):
+            if litellm_enabled():
+                return chosen
+        elif gemini_text_enabled():
+            return chosen
+    if gemini_text_enabled():
+        return GEMINI_TEXT_MODELS[0]
+    if litellm_enabled():
+        models, _err = litellm_client.list_models(load_config())
+        if models:
+            return models[0]['id']
+    return GEMINI_TEXT_MODELS[0]
 
 
 def _gemini_image_ratio() -> str:
@@ -7766,7 +8525,7 @@ def _ai_translate_provider() -> str:
     if p not in AI_TRANSLATE_PROVIDERS:
         return 'mymemory'
     # Ohne Key wäre „gemini" ein Versprechen, das die Übersetzung nicht halten kann
-    return p if (p != 'gemini' or gemini_text_enabled()) else 'mymemory'
+    return p if (p != 'gemini' or ai_text_enabled()) else 'mymemory'
 
 
 def _ai_rate_take(times: list[float], limit: int, n: int = 1) -> bool:
@@ -7800,7 +8559,7 @@ def _resp_text(resp) -> str:
 def _gemini_generate_image(prompt: str, *, model: str = '', ratio: str = '',
                            ref: tuple[bytes, str] | None = None
                            ) -> tuple[bytes | None, str, str, str]:
-    """Erzeugt ein Bild über Gemini.
+    """Erzeugt ein Bild — über Gemini oder, bei `litellm/…`, über LiteLLM.
 
     Zurück: (Bilddaten, MIME-Typ, Fehlercode, Erläuterung). Die Erläuterung ist
     das, was Gemini selbst dazu geschrieben hat — bei einer Absage steht dort
@@ -7814,6 +8573,14 @@ def _gemini_generate_image(prompt: str, *, model: str = '', ratio: str = '',
     """
     model = model or _gemini_image_model()
     ratio = ratio or _gemini_image_ratio()
+    if litellm_client.is_litellm_model(model):
+        data, mime, code, detail, cost = litellm_client.generate_image(
+            load_config(), model, prompt=prompt, ratio=ratio, ref=ref)
+        # Gebucht wird jeder Versuch, der den Proxy erreicht hat — auch eine
+        # Absage kann kosten; die Zahl kommt von LiteLLM selbst
+        if data is not None or cost is not None:
+            _ai_usage_add(model, 0, 0, images=1 if data is not None else 0, cost=cost)
+        return data, mime, code, detail
     contents: list = [prompt]
     if ref is not None:
         contents.append(genai_types.Part.from_bytes(data=ref[0], mime_type=ref[1]))
@@ -7967,6 +8734,25 @@ def _ai_ref_image(url: str) -> tuple[bytes, str] | None:
 
 
 def _ai_model_lists() -> dict:
+    """Verfügbare Modelle: Gemini plus die LiteLLM-Modelle des Keys.
+
+    Die LiteLLM-Liste hat ihren eigenen Zwischenspeicher (10 Minuten, siehe
+    litellm_client) und wird hier jedes Mal frisch angehängt — so taucht ein
+    neu freigegebenes Modell auf, ohne dass die Gemini-Liste neu geladen wird.
+    Ohne Gemini-Key stehen nur die LiteLLM-Modelle zur Wahl; die
+    Gemini-Vorgabeliste wäre dort ein Angebot, das jede Anfrage scheitern ließe.
+    """
+    out = dict(_gemini_model_lists())
+    if litellm_enabled():
+        models, _err = litellm_client.list_models(load_config())
+        lit = [m['id'] for m in models]
+        out['text'] = (list(out['text']) if gemini_text_enabled() else []) + lit
+        out['image'] = ((list(out['image']) if gemini_text_enabled() else [])
+                        + _litellm_image_models())
+    return out
+
+
+def _gemini_model_lists() -> dict:
     """Verfügbare Modelle bei Google erfragen (eine Stunde gecacht).
 
     Google benennt Modelle laufend um und stellt alte ab. Eine fest verdrahtete
@@ -8005,6 +8791,22 @@ def _ai_model_lists() -> dict:
     return out
 
 
+@admin_app.route('/api/notify/channels')
+def api_notify_channels():
+    """Wohin neue Kontaktnachrichten gemeldet werden (für den Hinweis am Schalter).
+    Dieselben Bedingungen wie send_email/send_telegram/notify_ha."""
+    err = _api_auth()
+    if err:
+        return err
+    cfg = load_config()
+    return jsonify({
+        'email': bool((cfg.get('smtp_host') or '').strip() and (cfg.get('smtp_to') or '').strip()),
+        'telegram': bool((cfg.get('telegram_bot_token') or '').strip()
+                         and str(cfg.get('telegram_chat_id') or '').strip()),
+        'ha': ha_notify_enabled(),
+    })
+
+
 @admin_app.route('/api/ai/status')
 def api_ai_status():
     err = _api_auth()
@@ -8014,8 +8816,10 @@ def api_ai_status():
     img_used = len([x for x in _ai_image_times if now - x < 3600])
     txt_used = len([x for x in _ai_text_times if now - x < 3600])
     return jsonify({
-        'image': gemini_image_enabled(), 'text': gemini_text_enabled(),
-        'image_model': _gemini_image_model(), 'text_model': _gemini_text_model(),
+        'image': gemini_image_enabled(), 'text': ai_text_enabled(),
+        'gemini': gemini_text_enabled(), 'litellm': litellm_enabled(),
+        'image_model': _gemini_image_model(), 'text_model': _ai_text_model(),
+        'help_model': _clean_str(_ai_settings().get('help_model'), 140),
         'image_ratio': _gemini_image_ratio(), 'ratios': list(GEMINI_IMAGE_RATIOS),
         'translate_provider': _ai_translate_provider(),
         'instructions': _ai_instructions(),
@@ -8036,6 +8840,30 @@ def api_ai_models():
     return jsonify(_ai_model_lists())
 
 
+@admin_app.route('/api/ai/models/refresh', methods=['POST'])
+def api_ai_models_refresh():
+    """Modelllisten sofort neu holen, statt die Zwischenspeicher abzuwarten.
+
+    Wer in LiteLLM dem Key ein Modell freigibt, will es gleich wählen können und
+    nicht bis zu zehn Minuten warten. Ist der Proxy gerade nicht erreichbar,
+    bleibt die zuletzt geladene Liste stehen (force in litellm_client) und der
+    Fehler geht mit zurück. Die gewählten Modelle kommen mit, weil ein nicht
+    mehr freigegebenes Modell jetzt durch ein anderes ersetzt sein kann.
+    """
+    err = _api_auth()
+    if err:
+        return err
+    global _ai_models_cache
+    _ai_models_cache = None
+    lit_err = None
+    if litellm_enabled():
+        _models, lit_err = litellm_client.list_models(load_config(), force=True)
+    out = dict(_ai_model_lists())
+    out.update(text_model=_ai_text_model(), image_model=_gemini_image_model(),
+               image_enabled=gemini_image_enabled(), litellm_error=lit_err)
+    return jsonify(out)
+
+
 @admin_app.route('/api/ai/settings', methods=['POST'])
 def api_ai_settings():
     err = _api_auth()
@@ -8044,10 +8872,21 @@ def api_ai_settings():
     raw = request.get_json(silent=True) or {}
     site = load_site()
     ai = site.get('ai') if isinstance(site.get('ai'), dict) else {}
-    for key in ('image_model', 'text_model'):
-        v = _clean_str(raw.get(key), 64)
-        if v and _AI_MODEL_RE.match(v):
-            ai[key] = v
+    v = _clean_str(raw.get('image_model'), 140)
+    if v and (_AI_MODEL_RE.match(v) or litellm_client.is_litellm_model(v)):
+        ai['image_model'] = v
+    # Textmodelle dürfen auch aus LiteLLM kommen — deren Namen sind länger und
+    # freier (`litellm/openrouter/perplexity/sonar`)
+    v = _clean_str(raw.get('text_model'), 140)
+    if v and (_AI_MODEL_RE.match(v) or litellm_client.is_litellm_model(v)):
+        ai['text_model'] = v
+    # Hilfe-Modell: leer heißt „wie das Textmodell“ und ist deshalb erlaubt
+    if 'help_model' in raw:
+        v = _clean_str(raw.get('help_model'), 140)
+        if not v:
+            ai['help_model'] = ''
+        elif _AI_MODEL_RE.match(v) or litellm_client.is_litellm_model(v):
+            ai['help_model'] = v
     ratio = _clean_str(raw.get('image_ratio'), 10)
     if ratio in GEMINI_IMAGE_RATIOS:
         ai['image_ratio'] = ratio
@@ -8775,8 +9614,121 @@ def _ai_revise_parts(*, kind: str, tone: str, topic: str, action: str, note: str
     return parts
 
 
-def _gemini_image_alt(ref: tuple[bytes, str], *, model: str
-                      ) -> tuple[dict | None, str, str]:
+# ── Ein Textaufruf, zwei Anbieter ─────────────────────────────────────────────
+#
+# Alle Textfunktionen gehen durch `_ai_call`: Gemini direkt über google-genai,
+# Modelle mit Präfix `litellm/` über den LiteLLM-Proxy. Die Antwortformate stehen
+# als schlichtes JSON-Schema da — LiteLLM nimmt es so, für Gemini übersetzt
+# `_genai_schema` es in die Schema-Objekte des SDK.
+
+_GENAI_TYPES = {'object': 'OBJECT', 'string': 'STRING', 'array': 'ARRAY',
+                'integer': 'INTEGER', 'number': 'NUMBER', 'boolean': 'BOOLEAN'}
+
+
+def _genai_schema(d: dict):
+    """JSON-Schema (nur die hier genutzte Teilmenge) → genai_types.Schema."""
+    kw = {'type': getattr(genai_types.Type, _GENAI_TYPES[d['type']])}
+    if 'properties' in d:
+        kw['properties'] = {k: _genai_schema(v) for k, v in d['properties'].items()}
+    if 'items' in d:
+        kw['items'] = _genai_schema(d['items'])
+    if 'required' in d:
+        kw['required'] = list(d['required'])
+    return genai_types.Schema(**kw)
+
+
+def _json_obj(props: dict, required: list | None = None) -> dict:
+    return {'type': 'object', 'properties': props,
+            'required': list(props) if required is None else required}
+
+
+_STR = {'type': 'string'}
+_STR_LIST = {'type': 'array', 'items': {'type': 'string'}}
+
+
+def _ai_call(*, model: str, system: str, prompt: str, schema: dict | None = None,
+             image: tuple[bytes, str] | None = None, log_ctx: str = 'KI-Anfrage'):
+    """Ein Textaufruf beim Anbieter, zu dem `model` gehört.
+
+    Rückgabe `(ergebnis, fehlercode, erläuterung)`: mit `schema` ist das Ergebnis
+    ein dict, ohne der Text. Codes: 'refused', 'empty', 'model_missing',
+    'failed' — '' bei Erfolg. Gebucht wird der Verbrauch hier, für beide Wege.
+    """
+    if litellm_client.is_litellm_model(model):
+        return _litellm_call(model=model, system=system, prompt=prompt, schema=schema,
+                             image=image, log_ctx=log_ctx)
+    return _gemini_call(model=model, system=system, prompt=prompt, schema=schema,
+                        image=image, log_ctx=log_ctx)
+
+
+def _litellm_call(*, model, system, prompt, schema, image, log_ctx):
+    text, usage, code, detail = litellm_client.chat(
+        load_config(), model, system=system, prompt=prompt, schema=schema,
+        image=image, log_ctx=log_ctx)
+    if usage is not None:
+        _ai_usage_add(model, usage['in'], usage['out'], cost=usage['cost'])
+    if code:
+        return None, code, detail
+    if schema is None:
+        return text, '', ''
+    try:
+        data = litellm_client.parse_json_text(text)
+    except ValueError:
+        log.warning("%s (%s): Antwort war kein gültiges JSON", log_ctx, model)
+        return None, 'empty', 'JSON'
+    if not isinstance(data, dict):
+        return None, 'empty', 'JSON'
+    return data, '', ''
+
+
+def _gemini_call(*, model, system, prompt, schema, image, log_ctx):
+    try:
+        client = _gemini_client()
+        contents = [prompt] if image is None else [
+            genai_types.Part.from_bytes(data=image[0], mime_type=image[1]), prompt]
+        conf = {'system_instruction': system,
+                'http_options': genai_types.HttpOptions(timeout=GEMINI_TEXT_TIMEOUT_MS)}
+        if schema is not None:
+            conf['response_mime_type'] = 'application/json'
+            conf['response_schema'] = _genai_schema(schema)
+        resp = client.models.generate_content(
+            model=model, contents=contents,
+            config=genai_types.GenerateContentConfig(**conf))
+        _ai_usage_record(model, resp)
+        cands = resp.candidates or []
+        finish = cands[0].finish_reason if cands else None
+        reason = getattr(finish, 'name', None) or (str(finish) if finish else '')
+        if finish in _GEMINI_TEXT_REFUSALS:
+            log.info("%s: Gemini hat abgelehnt: %s", log_ctx, finish)
+            return None, 'refused', reason
+        if schema is None:
+            out = (resp.text or '').strip()
+            return (out, '', '') if out else (None, 'empty', reason)
+        data = json.loads(resp.text or '')
+        if not isinstance(data, dict):
+            log.warning("%s (%s): Antwort ohne verwertbaren Inhalt — finish_reason=%s",
+                        log_ctx, model, reason or '?')
+            return None, 'empty', reason
+        return data, '', ''
+    except genai_errors.APIError as e:
+        # Nur der Statuscode: die SDK-Meldung kann die Anfrage-URL samt Key enthalten
+        code = getattr(e, 'code', None)
+        log.warning("%s fehlgeschlagen (%s): Status %s", log_ctx, model,
+                    code or type(e).__name__)
+        return (None, ('model_missing' if code == 404 else 'failed'),
+                f'HTTP {code}' if code else '')
+    except (ValueError, TypeError) as e:
+        log.warning("%s (%s): Antwort war kein gültiges JSON: %s", log_ctx, model,
+                    type(e).__name__)
+        return None, 'empty', type(e).__name__
+    except Exception as e:
+        log.error("%s (%s) unerwartet fehlgeschlagen: %s: %s", log_ctx, model,
+                  type(e).__name__, e)
+        return None, 'failed', type(e).__name__
+
+
+def _ai_image_alt(ref: tuple[bytes, str], *, model: str
+                  ) -> tuple[dict | None, str, str]:
     """Alternativtext zu einem Bild — deutsch und englisch in einem Aufruf.
 
     Bewusst knapp gehalten: ein Alternativtext beschreibt, was zu sehen ist, und
@@ -8788,57 +9740,26 @@ def _gemini_image_alt(ref: tuple[bytes, str], *, model: str
            "ein Satz ohne Punkt am Ende. Keine Einleitung wie 'Bild von' oder 'Foto zeigt', "
            "keine Vermutungen über Namen, Orte oder Marken, keine Deutung der Stimmung. "
            "Steht Text im Bild und trägt er die Aussage, gib ihn wieder.")
-    schema = genai_types.Schema(
-        type=genai_types.Type.OBJECT,
-        properties={'de': genai_types.Schema(type=genai_types.Type.STRING),
-                    'en': genai_types.Schema(type=genai_types.Type.STRING)},
-        required=['de', 'en'],
-    )
-    try:
-        client = _gemini_client()
-        resp = client.models.generate_content(
-            model=model,
-            contents=[genai_types.Part.from_bytes(data=ref[0], mime_type=ref[1]),
-                      'Schreibe den Alternativtext auf Deutsch (de) und auf Englisch (en).'],
-            config=genai_types.GenerateContentConfig(
-                system_instruction=sys,
-                response_mime_type='application/json',
-                response_schema=schema,
-                http_options=genai_types.HttpOptions(timeout=GEMINI_TEXT_TIMEOUT_MS),
-            ),
-        )
-        _ai_usage_record(model, resp)
-        cands = resp.candidates or []
-        finish = cands[0].finish_reason if cands else None
-        reason = getattr(finish, 'name', None) or (str(finish) if finish else '')
-        if finish in _GEMINI_TEXT_REFUSALS:
-            log.info("Gemini hat den Alternativtext abgelehnt: %s", finish)
-            return None, 'refused', reason
-        data = json.loads(resp.text or '')
-        if not isinstance(data, dict):
-            return None, 'empty', reason
-    except genai_errors.APIError as e:
-        code = getattr(e, 'code', None)
-        log.warning("Alternativtext fehlgeschlagen (%s): Status %s", model, code or type(e).__name__)
-        return (None, ('model_missing' if code == 404 else 'failed'),
-                f'HTTP {code}' if code else '')
-    except Exception as e:
-        log.error("Alternativtext (%s) unerwartet fehlgeschlagen: %s", model, type(e).__name__)
-        return None, 'failed', type(e).__name__
+    data, code, detail = _ai_call(
+        model=model, system=sys, image=ref, log_ctx='Alternativtext',
+        prompt='Schreibe den Alternativtext auf Deutsch (de) und auf Englisch (en).',
+        schema=_json_obj({'de': _STR, 'en': _STR}))
+    if code:
+        return None, code, detail
     out = {lg: _clean_str(data.get(lg), UPLOAD_ALT_MAX) for lg in ('de', 'en')}
     if not (out['de'] or out['en']):
-        return None, 'empty', reason
+        return None, 'empty', ''
     return out, '', ''
 
 
 _AI_SEO_LANG_DE = {'de': 'Deutsch', 'en': 'Englisch'}
 
 
-def _gemini_seo_desc(*, text: str, title: str, lang: str, model: str
-                     ) -> tuple[str | None, str, str]:
+def _ai_seo_desc(*, text: str, title: str, lang: str, model: str
+                 ) -> tuple[str | None, str, str]:
     """Eine SEO-Beschreibung aus dem fertigen Beitragstext.
 
-    Bewusst ein eigener Aufruf statt `_gemini_generate_text(kind='seo')`: dort
+    Bewusst ein eigener Aufruf statt `_ai_generate_text(kind='seo')`: dort
     entsteht ein Text aus einem Thema, hier fasst das Modell einen vorhandenen
     zusammen. Und es geht immer nur eine Sprache — die Vorschau fragt für die
     Sprache, die dort gerade gewählt ist.
@@ -8861,48 +9782,14 @@ def _gemini_seo_desc(*, text: str, title: str, lang: str, model: str
     if title:
         parts.append("Titel der Seite:\n" + title)
     parts.append("Text der Seite (Markdown):\n" + text)
-    schema = genai_types.Schema(
-        type=genai_types.Type.OBJECT,
-        properties={'desc': genai_types.Schema(type=genai_types.Type.STRING)},
-        required=['desc'],
-    )
-    try:
-        client = _gemini_client()
-        resp = client.models.generate_content(
-            model=model, contents=['\n\n'.join(parts)],
-            config=genai_types.GenerateContentConfig(
-                system_instruction=sys,
-                response_mime_type='application/json',
-                response_schema=schema,
-                http_options=genai_types.HttpOptions(timeout=GEMINI_TEXT_TIMEOUT_MS),
-            ),
-        )
-        _ai_usage_record(model, resp)
-        cands = resp.candidates or []
-        finish = cands[0].finish_reason if cands else None
-        reason = getattr(finish, 'name', None) or (str(finish) if finish else '')
-        if finish in _GEMINI_TEXT_REFUSALS:
-            log.info("Gemini hat die SEO-Beschreibung abgelehnt: %s", finish)
-            return None, 'refused', reason
-        data = json.loads(resp.text or '')
-        if not isinstance(data, dict):
-            return None, 'empty', reason
-    except genai_errors.APIError as e:
-        # Nur der Statuscode: die SDK-Meldung kann die Anfrage-URL samt Key enthalten
-        code = getattr(e, 'code', None)
-        log.warning("SEO-Beschreibung fehlgeschlagen (%s): Status %s",
-                    model, code or type(e).__name__)
-        return (None, ('model_missing' if code == 404 else 'failed'),
-                f'HTTP {code}' if code else '')
-    except (ValueError, TypeError) as e:
-        log.warning("SEO-Antwort (%s) war kein gültiges JSON: %s", model, type(e).__name__)
-        return None, 'empty', type(e).__name__
-    except Exception as e:
-        log.error("SEO-Beschreibung (%s) unerwartet fehlgeschlagen: %s", model, type(e).__name__)
-        return None, 'failed', type(e).__name__
+    data, code, detail = _ai_call(
+        model=model, system=sys, prompt='\n\n'.join(parts), log_ctx='SEO-Beschreibung',
+        schema=_json_obj({'desc': _STR}))
+    if code:
+        return None, code, detail
     out = _clean_str(data.get('desc'), 300)
     if not out:
-        return None, 'empty', reason
+        return None, 'empty', ''
     return out, '', ''
 
 
@@ -8912,29 +9799,15 @@ def _ai_text_schema(langs: list[str]):
     Ohne Schema liefert das Modell gern Fließtext mit Vorrede; damit bekommt das
     Frontend verlässlich Titel, SEO-Text, Fließtext und Schlagwörter getrennt.
     """
-    one = genai_types.Schema(
-        type=genai_types.Type.OBJECT,
-        properties={
-            'title': genai_types.Schema(type=genai_types.Type.STRING),
-            'meta':  genai_types.Schema(type=genai_types.Type.STRING),
-            'text':  genai_types.Schema(type=genai_types.Type.STRING),
-            'tags':  genai_types.Schema(type=genai_types.Type.ARRAY,
-                                        items=genai_types.Schema(type=genai_types.Type.STRING)),
-        },
-        required=['title', 'meta', 'text', 'tags'],
-    )
-    return genai_types.Schema(
-        type=genai_types.Type.OBJECT,
-        properties={lg: one for lg in langs},
-        required=list(langs),
-    )
+    one = _json_obj({'title': _STR, 'meta': _STR, 'text': _STR, 'tags': _STR_LIST})
+    return _json_obj({lg: one for lg in langs})
 
 
-def _gemini_generate_text(*, topic: str, kind: str, tone: str, length: str,
-                          langs: list[str], mode: str, model: str,
-                          action: str = '', note: str = '',
-                          source: dict | None = None
-                          ) -> tuple[dict | None, str, str]:
+def _ai_generate_text(*, topic: str, kind: str, tone: str, length: str,
+                      langs: list[str], mode: str, model: str,
+                      action: str = '', note: str = '',
+                      source: dict | None = None
+                      ) -> tuple[dict | None, str, str]:
     """Erzeugt Titel, SEO-Beschreibung, Fließtext und Schlagwörter je Sprache.
 
     Mit `action` (und dem vorhandenen Text in `source`) wird stattdessen
@@ -8942,7 +9815,7 @@ def _gemini_generate_text(*, topic: str, kind: str, tone: str, length: str,
     behandeln kann.
 
     Zurück: (Ergebnis, Fehlercode, Erläuterung) — dieselben Codes wie bei den
-    Bildern. Die Erläuterung ist Googles Abbruchgrund im Klartext; ohne sie
+    Bildern. Die Erläuterung ist der Abbruchgrund des Anbieters im Klartext; ohne sie
     steht im Admin nur „fehlgeschlagen" und niemand weiß, woran es lag.
     """
     words = AI_TEXT_LENGTHS.get(length, 400)
@@ -8972,43 +9845,10 @@ def _gemini_generate_text(*, topic: str, kind: str, tone: str, length: str,
             f"Zielumfang: rund {words} Wörter je Sprache.",
             _ai_lang_line(langs, mode),
         ]
-    try:
-        client = _gemini_client()
-        resp = client.models.generate_content(
-            model=model, contents=['\n\n'.join(parts)],
-            config=genai_types.GenerateContentConfig(
-                system_instruction=sys,
-                response_mime_type='application/json',
-                response_schema=_ai_text_schema(langs),
-                http_options=genai_types.HttpOptions(timeout=GEMINI_TEXT_TIMEOUT_MS),
-            ),
-        )
-        _ai_usage_record(model, resp)
-        cands = resp.candidates or []
-        finish = cands[0].finish_reason if cands else None
-        reason = getattr(finish, 'name', None) or (str(finish) if finish else '')
-        if finish in _GEMINI_TEXT_REFUSALS:
-            log.info("Gemini hat die Textanfrage abgelehnt: %s", finish)
-            return None, 'refused', reason
-        data = json.loads(resp.text or '')
-        if not isinstance(data, dict):
-            log.warning("Gemini-Textantwort (%s) ohne verwertbaren Inhalt — finish_reason=%s",
-                        model, reason or '?')
-            return None, 'empty', reason
-    except genai_errors.APIError as e:
-        # Nur der Statuscode: die SDK-Meldung kann die Anfrage-URL samt Key enthalten
-        code = getattr(e, 'code', None)
-        log.warning("Gemini-Textanfrage fehlgeschlagen (%s): Status %s",
-                    model, code or type(e).__name__)
-        return (None, ('model_missing' if code == 404 else 'failed'),
-                f'HTTP {code}' if code else '')
-    except (ValueError, TypeError) as e:
-        log.warning("Gemini-Textantwort (%s) war kein gültiges JSON: %s", model, type(e).__name__)
-        return None, 'empty', type(e).__name__
-    except Exception as e:
-        log.error("Gemini-Textanfrage (%s) unerwartet fehlgeschlagen: %s: %s",
-                  model, type(e).__name__, e)
-        return None, 'failed', type(e).__name__
+    data, code, detail = _ai_call(model=model, system=sys, prompt='\n\n'.join(parts),
+                                  schema=_ai_text_schema(langs), log_ctx='KI-Text')
+    if code:
+        return None, code, detail
     out = {}
     for lg in langs:
         d = data.get(lg) if isinstance(data.get(lg), dict) else {}
@@ -9020,7 +9860,7 @@ def _gemini_generate_text(*, topic: str, kind: str, tone: str, length: str,
             'tags':  [_clean_str(t, 40) for t in tags[:8] if _clean_str(t, 40)],
         }
     if not any(v['title'] or v['text'] for v in out.values()):
-        return None, 'empty', reason
+        return None, 'empty', ''
     return out, '', ''
 
 
@@ -9029,7 +9869,7 @@ def api_ai_text():
     err = _api_auth()
     if err:
         return err
-    if not gemini_text_enabled():
+    if not ai_text_enabled():
         return jsonify({'error': 'no_api_key'}), 400
     raw = request.get_json(silent=True) or {}
     topic = _clean_str(raw.get('topic'), AI_TEXT_TOPIC_MAX)
@@ -9049,7 +9889,7 @@ def api_ai_text():
     langs = [lg for lg in ('de', 'en') if isinstance(wanted, list) and lg in wanted]
     if not langs:
         langs = ['de']
-    model = _ai_model_or(raw.get('model'), _gemini_text_model())
+    model = _ai_model_or(raw.get('model'), _ai_text_model())
     source = {}
     if action:
         raw_src = raw.get('source') if isinstance(raw.get('source'), dict) else {}
@@ -9059,10 +9899,10 @@ def api_ai_text():
             return jsonify({'error': 'invalid'}), 400
     if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
         return jsonify({'error': 'rate_limited'}), 429
-    data, code, detail = _gemini_generate_text(topic=topic, kind=kind, tone=tone,
-                                               length=length, langs=langs, mode=mode,
-                                               model=model, action=action, note=note,
-                                               source=source)
+    data, code, detail = _ai_generate_text(topic=topic, kind=kind, tone=tone,
+                                           length=length, langs=langs, mode=mode,
+                                           model=model, action=action, note=note,
+                                           source=source)
     if code:
         return jsonify({'error': _AI_ERRORS.get(code, 'ai_failed'),
                         'detail': detail, 'model': model}), 502
@@ -9071,13 +9911,629 @@ def api_ai_text():
     return jsonify({'ok': True, 'result': data})
 
 
+# ── KI für den Bereich „Leistungen" ──
+# Stichpunkte rein, fertige Angebotskarten raus: Titel geglättet, Beschreibung
+# DE und EN, ein Symbol. Einzeln (Knopf an der Zeile) und als Liste (eine Zeile
+# pro Leistung) über dieselbe Funktion — die Liste schickt nur mehr auf einmal.
+AI_SERVICES_MAX = 20                # Leistungen pro Aufruf; der Bereich fasst 40
+AI_SERVICES_NOTES_MAX = 800
+AI_SERVICES_TONES = ('sachlich', 'locker', 'werblich')
+AI_SERVICES_LENGTHS = {
+    'kurz': '1 bis 2 Sätze, höchstens 220 Zeichen je Sprache',
+    'lang': '3 bis 4 Sätze, höchstens 500 Zeichen je Sprache',
+}
+_AI_ENTITY_DE = {
+    'person': 'einer Einzelperson (z. B. Freiberufler oder Selbstständiger)',
+    'organization': 'einer Firma oder Organisation',
+    'localbusiness': 'einem lokalen Betrieb',
+}
+_SERVICE_DESC_MAX = 600             # wie in der Speicherung (_clean_site)
+
+
+def _ai_services_schema() -> dict:
+    one = _json_obj({'title_de': _STR, 'title_en': _STR, 'desc_de': _STR,
+                     'desc_en': _STR, 'icon': _STR, 'price': _STR})
+    return _json_obj({'services': {'type': 'array', 'items': one}})
+
+
+def _cut_sentences(text: str, limit: int) -> str:
+    """Auf `limit` Zeichen kürzen, möglichst am Satzende statt mitten im Wort."""
+    text = (text or '').strip()
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    end = max(cut.rfind('. '), cut.rfind('! '), cut.rfind('? '))
+    if end >= limit // 2:
+        return cut[:end + 1]
+    return cut.rsplit(' ', 1)[0].rstrip(',;:–-') + '…'
+
+
+def _price_from_notes(price: str, notes: str) -> str:
+    """Einen von der KI genannten Preis nur übernehmen, wenn er in den
+    Stichpunkten steht — Preise erfindet sie nicht. Geprüft wird über die
+    Ziffern: jede Zahl im Preis muss so auch in den Stichpunkten vorkommen."""
+    price = _clean_str(price, 60)
+    nums = re.findall(r'\d+(?:[.,]\d+)?', price)
+    if not nums:
+        return ''
+    have = set(re.findall(r'\d+(?:[.,]\d+)?', notes or ''))
+    return price if all(n in have for n in nums) else ''
+
+
+def _clean_icon(icon: str) -> str:
+    """Nur ein Symbol (Emoji), kein Wort — ein „Web" im Symbolfeld sähe kaputt aus."""
+    icon = _clean_str(icon, 8)
+    if not icon or re.search(r'[A-Za-z0-9]', icon):
+        return ''
+    return icon
+
+
+def _ai_services(items: list[dict], *, tone: str, length: str, model: str
+                 ) -> tuple[list[dict] | None, str, str]:
+    """Leistungen aus Stichpunkten formulieren. Gleiche Anzahl und Reihenfolge
+    wie `items`; vorhandene Preise und Symbole bleiben, wie sie sind."""
+    site = load_site()
+    prof = site.get('profile', {})
+    design = site.get('design', {})
+    who = _AI_ENTITY_DE.get(design.get('entity_type'), _AI_ENTITY_DE['person'])
+    sys = (
+        "Du schreibst Angebotstexte für den Bereich „Leistungen“ einer Website. "
+        "Aus Titel und Stichpunkten je Leistung machst du eine professionelle, "
+        "veröffentlichungsreife Kurzbeschreibung. Regeln: Nur Aussagen, die sich "
+        "aus den Stichpunkten ergeben — keine erfundenen Zahlen, Preise, "
+        "Zertifikate, Jahreszahlen, Kundenzahlen oder Garantien. Kein Markdown, "
+        "keine Aufzählungszeichen, keine Anführungszeichen um den Text, keine "
+        "Platzhalter, keine Rückfragen. Feldbedeutung: 'title_de'/'title_en' = "
+        "knappe, geglättete Überschrift (2 bis 5 Wörter, Sinn des Titels "
+        "beibehalten, nicht werblich aufblasen); 'desc_de'/'desc_en' = "
+        "Beschreibung als Fließtext; 'icon' = genau ein passendes Emoji; "
+        "'price' = nur ein Preis, der wörtlich in den Stichpunkten steht, sonst "
+        "leer. Antworte mit genau so vielen Einträgen in 'services' wie "
+        "Leistungen vorgegeben sind, in derselben Reihenfolge."
+    )
+    extra = _ai_instructions()
+    if extra:
+        sys += ("\n\nZusätzliche Vorgaben für diese Website, die immer gelten "
+                "(sie ändern nichts an der Antwortform):\n" + extra)
+    sys += _ai_address_note(site)
+    ctx = f"Die Website gehört {who}"
+    if prof.get('name'):
+        ctx += f" namens „{_clean_str(prof.get('name'), 80)}“"
+    tagline = _clean_str(prof.get('tagline_de') or prof.get('tagline_en'), 200)
+    if tagline:
+        ctx += f"; Kurzbeschreibung: „{tagline}“"
+    lines = []
+    for i, it in enumerate(items, 1):
+        part = [f"{i}."]
+        if it['title']:
+            part.append(f"Titel: {it['title']}")
+        if it['notes']:
+            part.append(f"Stichpunkte: {it['notes']}")
+        if it['price']:
+            part.append(f"Preis (bereits festgelegt, nicht ändern): {it['price']}")
+        lines.append(' | '.join(part))
+    prompt = '\n\n'.join([
+        ctx + '.',
+        f"Tonfall: {_AI_TEXT_TONE_DE.get(tone, _AI_TEXT_TONE_DE['sachlich'])}.",
+        f"Länge der Beschreibung: {AI_SERVICES_LENGTHS.get(length, AI_SERVICES_LENGTHS['kurz'])}.",
+        "Deutsch und Englisch jeweils eigenständig und natürlich formuliert, "
+        "nicht Wort für Wort übersetzt. Steht nur ein Titel ohne Stichpunkte da, "
+        "beschreibe die Leistung allgemein und zurückhaltend.",
+        f"Leistungen ({len(items)}):\n" + '\n'.join(lines),
+    ])
+    data, code, detail = _ai_call(model=model, system=sys, prompt=prompt,
+                                  schema=_ai_services_schema(), log_ctx='KI-Leistungen')
+    if code:
+        return None, code, detail
+    got = data.get('services') if isinstance(data.get('services'), list) else []
+    out = []
+    for i, it in enumerate(items):
+        d = got[i] if i < len(got) and isinstance(got[i], dict) else {}
+        r = {
+            'title_de': _clean_str(d.get('title_de'), 120),
+            'title_en': _clean_str(d.get('title_en'), 120),
+            'desc_de':  _cut_sentences(_clean_str(d.get('desc_de'), 2000), _SERVICE_DESC_MAX),
+            'desc_en':  _cut_sentences(_clean_str(d.get('desc_en'), 2000), _SERVICE_DESC_MAX),
+            'icon':     it['icon'] or _clean_icon(d.get('icon')),
+            'price':    it['price'] or _price_from_notes(d.get('price'),
+                                                         it['title'] + ' ' + it['notes']),
+        }
+        if not (r['title_de'] or r['desc_de']):
+            return None, 'empty', ''
+        out.append(r)
+    return out, '', ''
+
+
+@admin_app.route('/api/ai/services', methods=['POST'])
+def api_ai_services():
+    err = _api_auth()
+    if err:
+        return err
+    if not ai_text_enabled():
+        return jsonify({'error': 'no_api_key'}), 400
+    raw = request.get_json(silent=True) or {}
+    items = []
+    for e in (raw.get('items') if isinstance(raw.get('items'), list) else [])[:AI_SERVICES_MAX]:
+        if not isinstance(e, dict):
+            continue
+        it = {'title': _clean_str(e.get('title'), 120),
+              'notes': _clean_str(e.get('notes'), AI_SERVICES_NOTES_MAX),
+              'price': _clean_str(e.get('price'), 60),
+              'icon':  _clean_str(e.get('icon'), 8)}
+        if len(it['title'] + it['notes']) >= 3:
+            items.append(it)
+    if not items:
+        return jsonify({'error': 'invalid'}), 400
+    tone = raw.get('tone') if raw.get('tone') in AI_SERVICES_TONES else 'sachlich'
+    length = raw.get('length') if raw.get('length') in AI_SERVICES_LENGTHS else 'kurz'
+    model = _ai_model_or(raw.get('model'), _ai_text_model())
+    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+        return jsonify({'error': 'rate_limited'}), 429
+    data, code, detail = _ai_services(items, tone=tone, length=length, model=model)
+    if code:
+        return jsonify({'error': _AI_ERRORS.get(code, 'ai_failed'),
+                        'detail': detail, 'model': model}), 502
+    log.info("KI-Leistungen formuliert (%s, %d Stück, %s)", model, len(data), tone)
+    return jsonify({'ok': True, 'services': data})
+
+
+# ── KI für „Über uns“ ──
+# Drei Wege über eine Route: aus Stichpunkten erstellen, einen vorhandenen
+# „Über mich“-Text in die Felder des Abschnitts zerlegen (mit Kurzfassung fürs
+# Profil) und Einleitung + Text überarbeiten. Stärken und Zielgruppen entstehen
+# nur beim Erstellen und Übernehmen; Überarbeiten fasst sie nicht an.
+ABOUT_AI_MODES = ('create', 'import', 'rewrite')
+ABOUT_AI_NOTES_MAX = 3000
+ABOUT_AI_LENGTHS = {
+    'kurz':   'ein Absatz mit 60 bis 90 Wörtern',
+    'mittel': 'zwei bis drei Absätze mit zusammen 120 bis 180 Wörtern',
+    'lang':   'drei bis vier Absätze mit zusammen 200 bis 280 Wörtern',
+}
+ABOUT_AI_ACTIONS = {
+    'polish':  'Glätte den Text: flüssiger, klarer, ohne Wiederholungen; Inhalt und Länge bleiben.',
+    'shorten': 'Kürze den Text auf etwa die Hälfte; das Wichtigste bleibt.',
+    'expand':  'Baue den Text etwas aus (etwa ein Drittel länger), ohne neue Tatsachen zu erfinden — nur ausführlicher und anschaulicher formulieren.',
+    'fix':     'Korrigiere nur Rechtschreibung, Grammatik und Zeichensetzung; Wortwahl und Aufbau bleiben.',
+    'custom':  '',
+}
+_ABOUT_VOICE_DE = {
+    'wir': 'Schreibe in der Wir-Form („Wir unterstützen …“).',
+    'ich': 'Schreibe in der Ich-Form („Ich unterstütze …“).',
+}
+
+
+def _ai_about_schema(mode: str) -> dict:
+    fields = {'lead_de': _STR, 'lead_en': _STR, 'text_de': _STR, 'text_en': _STR}
+    if mode != 'rewrite':
+        hl = _json_obj({'icon': _STR, 'title_de': _STR, 'title_en': _STR,
+                        'text_de': _STR, 'text_en': _STR})
+        fields.update({'highlights': {'type': 'array', 'items': hl},
+                       'audience_de': _STR, 'audience_en': _STR})
+    if mode == 'import':
+        fields.update({'bio_de': _STR, 'bio_en': _STR})
+    return _json_obj(fields)
+
+
+def _ai_about(*, mode: str, notes: str = '', source: dict | None = None,
+              current: dict | None = None, action: str = '', note: str = '',
+              tone: str, length: str, voice: str, model: str
+              ) -> tuple[dict | None, str, str]:
+    site = load_site()
+    prof = site.get('profile', {})
+    design = site.get('design', {})
+    who = _AI_ENTITY_DE.get(design.get('entity_type'), _AI_ENTITY_DE['person'])
+    sys = (
+        "Du schreibst den Abschnitt „Über uns“ einer Website. Felder: "
+        "'lead_de'/'lead_en' = Einleitung, ein bis zwei Sätze, höchstens 300 Zeichen, "
+        "die sagt, wer hier was für wen macht; 'text_de'/'text_en' = Fließtext in "
+        "Absätzen, getrennt durch eine Leerzeile, ohne Überschriften, ohne Listen, "
+        "ohne Markdown-Auszeichnung, und ohne die Einleitung zu wiederholen. "
+        "Regeln: Nur Aussagen, die sich aus den Vorgaben ergeben — keine erfundenen "
+        "Zahlen, Jahreszahlen, Kundennamen, Zertifikate, Auszeichnungen, Standorte "
+        "oder Garantien. Keine Platzhalter, keine Rückfragen, keine Anführungszeichen "
+        "um die Texte. Deutsch und Englisch jeweils eigenständig und natürlich "
+        "formuliert, nicht Wort für Wort übersetzt."
+    )
+    if mode != 'rewrite':
+        sys += (
+            " Weitere Felder: 'highlights' = drei oder vier Stärken, die aus den "
+            "Vorgaben hervorgehen, je 'icon' (genau ein passendes Emoji), "
+            "'title_de'/'title_en' (ein bis drei Wörter) und 'text_de'/'text_en' "
+            "(ein Satz, höchstens 120 Zeichen); 'audience_de'/'audience_en' = die "
+            "genannten Zielgruppen als kommagetrennte Liste kurzer Begriffe "
+            "(z. B. „Unternehmen, Vereine, Privatpersonen“), leer, wenn keine "
+            "genannt sind — Zielgruppen nie erfinden."
+        )
+    if mode == 'import':
+        sys += (
+            " Zusätzlich 'bio_de'/'bio_en' = Kurzfassung für den Kopfbereich der "
+            "Startseite: ein bis zwei Sätze, höchstens 240 Zeichen. Der vorhandene "
+            "Text wird auf die Felder verteilt: Kernaussage in die Einleitung, der "
+            "Rest in den Fließtext, eine Aufzählung von Zielgruppen in "
+            "'audience'. Aussagen bleiben erhalten, nichts kommt hinzu."
+        )
+    extra = _ai_instructions()
+    if extra:
+        sys += ("\n\nZusätzliche Vorgaben für diese Website, die immer gelten "
+                "(sie ändern nichts an der Antwortform):\n" + extra)
+    sys += _ai_address_note(site)
+    ctx = f"Die Website gehört {who}"
+    if prof.get('name') or design.get('site_title'):
+        ctx += f" namens „{_clean_str(design.get('site_title') or prof.get('name'), 80)}“"
+    tagline = _clean_str(prof.get('tagline_de') or prof.get('tagline_en'), 200)
+    if tagline:
+        ctx += f"; Kurzbeschreibung: „{tagline}“"
+    parts = [ctx + '.',
+             f"Tonfall: {_AI_TEXT_TONE_DE.get(tone, _AI_TEXT_TONE_DE['sachlich'])}.",
+             _ABOUT_VOICE_DE.get(voice, _ABOUT_VOICE_DE['wir'])]
+    if mode == 'create':
+        parts += [f"Länge des Fließtexts: {ABOUT_AI_LENGTHS.get(length, ABOUT_AI_LENGTHS['mittel'])}.",
+                  "Stichpunkte:\n" + notes]
+    elif mode == 'import':
+        src = '\n\n'.join(f"[{lg.upper()}]\n{t}" for lg, t in (source or {}).items() if t)
+        parts += [f"Länge des Fließtexts: höchstens {ABOUT_AI_LENGTHS.get(length, ABOUT_AI_LENGTHS['mittel'])}, "
+                  "kürzer, wenn der vorhandene Text weniger hergibt.",
+                  "Vorhandener „Über mich“-Text:\n" + src]
+    else:
+        task = note if action == 'custom' else ABOUT_AI_ACTIONS.get(action, ABOUT_AI_ACTIONS['polish'])
+        cur = current or {}
+        parts += [f"Auftrag für Einleitung und Fließtext: {task}",
+                  "Fehlt eine Sprache, schreibe sie neu passend zur anderen.",
+                  f"Einleitung DE: {cur.get('lead_de') or '(leer)'}",
+                  f"Einleitung EN: {cur.get('lead_en') or '(leer)'}",
+                  f"Fließtext DE:\n{cur.get('text_de') or '(leer)'}",
+                  f"Fließtext EN:\n{cur.get('text_en') or '(leer)'}"]
+    data, code, detail = _ai_call(model=model, system=sys, prompt='\n\n'.join(parts),
+                                  schema=_ai_about_schema(mode), log_ctx='KI-Über-uns')
+    if code:
+        return None, code, detail
+    out = {k: _cut_sentences(_clean_str(data.get(k), 2000), ABOUT_LEAD_MAX)
+           for k in ('lead_de', 'lead_en')}
+    for k in ('text_de', 'text_en'):
+        out[k] = _clean_str(data.get(k), ABOUT_TEXT_MAX)
+    if not (out['lead_de'] or out['text_de']):
+        return None, 'empty', ''
+    if mode != 'rewrite':
+        hls = clean_about({'highlights': data.get('highlights')})['highlights'][:4]
+        for h in hls:
+            h['icon'] = _clean_icon(h['icon'])
+            h['text_de'] = _cut_sentences(h['text_de'], 160)
+            h['text_en'] = _cut_sentences(h['text_en'], 160)
+        out['highlights'] = hls
+        for k in ('audience_de', 'audience_en'):
+            out[k] = ', '.join(about_audience(_clean_str(data.get(k), ABOUT_AUDIENCE_MAX)))
+    if mode == 'import':
+        for k in ('bio_de', 'bio_en'):
+            out[k] = _cut_sentences(_clean_str(data.get(k), 1000), 300)
+    return out, '', ''
+
+
+@admin_app.route('/api/ai/about', methods=['POST'])
+def api_ai_about():
+    err = _api_auth()
+    if err:
+        return err
+    if not ai_text_enabled():
+        return jsonify({'error': 'no_api_key'}), 400
+    raw = request.get_json(silent=True) or {}
+    mode = raw.get('mode') if raw.get('mode') in ABOUT_AI_MODES else ''
+    tone = raw.get('tone') if raw.get('tone') in AI_SERVICES_TONES else 'sachlich'
+    length = raw.get('length') if raw.get('length') in ABOUT_AI_LENGTHS else 'mittel'
+    voice = 'ich' if raw.get('voice') == 'ich' else 'wir'
+    kw = {}
+    if mode == 'create':
+        kw['notes'] = _clean_str(raw.get('notes'), ABOUT_AI_NOTES_MAX)
+        if len(kw['notes']) < 10:
+            return jsonify({'error': 'invalid'}), 400
+    elif mode == 'import':
+        src = raw.get('source') if isinstance(raw.get('source'), dict) else {}
+        kw['source'] = {lg: _clean_str(src.get(lg), ABOUT_TEXT_MAX) for lg in ('de', 'en')}
+        if len(kw['source']['de'] + kw['source']['en']) < 20:
+            return jsonify({'error': 'invalid'}), 400
+    elif mode == 'rewrite':
+        cur = raw.get('current') if isinstance(raw.get('current'), dict) else {}
+        kw['current'] = {k: _clean_str(cur.get(k), ABOUT_TEXT_MAX if k.startswith('text') else ABOUT_LEAD_MAX)
+                         for k in ('lead_de', 'lead_en', 'text_de', 'text_en')}
+        kw['action'] = raw.get('action') if raw.get('action') in ABOUT_AI_ACTIONS else 'polish'
+        kw['note'] = _clean_str(raw.get('note'), AI_TEXT_NOTE_MAX)
+        if kw['action'] == 'custom' and not kw['note']:
+            return jsonify({'error': 'invalid'}), 400
+        if len(''.join(kw['current'].values())) < 10:
+            return jsonify({'error': 'invalid'}), 400
+    else:
+        return jsonify({'error': 'invalid'}), 400
+    model = _ai_model_or(raw.get('model'), _ai_text_model())
+    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+        return jsonify({'error': 'rate_limited'}), 429
+    data, code, detail = _ai_about(mode=mode, tone=tone, length=length, voice=voice,
+                                   model=model, **kw)
+    if code:
+        return jsonify({'error': _AI_ERRORS.get(code, 'ai_failed'),
+                        'detail': detail, 'model': model}), 502
+    log.info("KI-Über-uns %s (%s, %s)", mode, model, tone)
+    return jsonify({'ok': True, 'about': data})
+
+
+# ── Hilfe in der Suche: Fragen an die Doku ──
+# DOCS.md wird an den Überschriften in Abschnitte zerlegt; eine Stichwortsuche
+# (BM25-artig, mit Teilwort-Treffern für deutsche Komposita) wählt die
+# passenden aus, und nur die gehen an die KI — die ganze Doku wären bei jeder
+# Frage rund 35 000 Tokens. Ohne KI kommen die Abschnitte selbst zurück.
+# Sprungziele schickt der Browser aus dem Index der Einstellungssuche mit; die
+# KI darf nur deren IDs nennen, Menüpunkte erfinden kann sie so nicht.
+DOCS_PATH = Path(_BASE) / 'DOCS.md'
+HELP_CHUNK_MAX = 2500
+HELP_BUDGET = 12000                 # Zeichen Doku pro Frage (~3 000 Tokens)
+HELP_Q_MAX = 300
+HELP_SKIP_MARK = '<!-- hilfe:aus -->'
+HELP_TARGETS_MAX = 20
+_help_cache: dict = {'mtime': None, 'chunks': []}
+_HELP_STOP = frozenset((
+    'wie wo was wann warum wer welche welcher welches kann konnen muss soll mochte will '
+    'ich man mein meine meinen meiner mir mich du dein sie ihr wir uns '
+    'der die das den dem des ein eine einen einem einer und oder aber mit fur von zu zum zur '
+    'im in am an auf aus ist sind wird werden wurde bei nicht auch noch mal dann hier dort da '
+    'gibt geht machen mache macht einstellen andern etwas alle als wenn so es '
+    'the how what where when why can could should would do does did i my me you your we our '
+    'a an to of in on for is are was be with and or it this that there set change'
+).split())
+# Allgemeine Tätigkeitswörter (in Grundform nach _help_term): sie sagen, DASS
+# man etwas tun will, nicht WAS — und kommen in der Doku überall vor.
+_HELP_STOP_STEMS = frozenset((
+    'richt einricht ander eintrag einschalt ausschalt abschalt bekomm hinzufug anleg '
+    'erstell loesch losch speich zeig find sehe benutz nutz verwend funktion '
+    'add create enable disable remove delete show find use make get'
+).split())
+
+
+def _help_norm(text: str) -> str:
+    t = unicodedata.normalize('NFD', (text or '').casefold().replace('ß', 'ss'))
+    t = ''.join(ch for ch in t if not unicodedata.combining(ch))
+    return t.replace('ae', 'a').replace('oe', 'o').replace('ue', 'u')
+
+
+def _help_tokens(text: str) -> list:
+    return re.findall(r'[a-z0-9]+', _help_norm(text))
+
+
+def _help_split(body: str) -> list:
+    """Lange Abschnitte (etwa die Liste aller Module) an Aufzählungspunkten oder
+    Leerzeilen teilen, damit ein Treffer nicht den halben Text mitzieht."""
+    if len(body) <= HELP_CHUNK_MAX:
+        return [body]
+    out, cur = [], []
+    size = 0
+    for line in body.splitlines():
+        boundary = line.startswith('- ') or not line.strip()
+        if cur and size + len(line) > HELP_CHUNK_MAX and boundary:
+            out.append('\n'.join(cur).strip())
+            cur, size = [], 0
+        cur.append(line)
+        size += len(line) + 1
+    if cur:
+        out.append('\n'.join(cur).strip())
+    return [x[:HELP_CHUNK_MAX * 2] for x in out if x]
+
+
+def _help_chunks() -> list:
+    try:
+        mtime = DOCS_PATH.stat().st_mtime
+    except OSError:
+        return []
+    if _help_cache['mtime'] == mtime:
+        return _help_cache['chunks']
+    chunks, path, buf, in_code = [], [], [], False
+
+    def flush():
+        body = '\n'.join(buf).strip()
+        if not body:
+            return
+        title = ' › '.join(path) or 'MyPage'
+        # Abschnitte, die nur Beispielwörter aufzählen (die Suche selbst),
+        # zögen sonst jede Frage an sich.
+        if HELP_SKIP_MARK in body:
+            return
+        for piece in _help_split(body):
+            words = _help_tokens(piece)
+            counts: dict = {}
+            for w in words:
+                counts[w] = counts.get(w, 0) + 1
+            chunks.append({'title': title, 'text': piece, 'counts': counts,
+                           'len': max(1, len(words)), 'head': set(_help_tokens(title))})
+
+    for line in DOCS_PATH.read_text(encoding='utf-8').splitlines():
+        if line.startswith('```'):
+            in_code = not in_code
+        m = None if in_code else re.match(r'(#{1,4})\s+(.+)', line)
+        if m:
+            flush()
+            buf = []
+            lvl = len(m.group(1))
+            title = m.group(2).strip().strip('#').strip()
+            path = [] if lvl == 1 else path[:lvl - 2] + [title]
+            continue
+        buf.append(line)
+    flush()
+    _help_cache.update(mtime=mtime, chunks=chunks)
+    return chunks
+
+
+def _help_term(term: str) -> str:
+    """Grobe Grundform: „passworter“ → „passwort“, „bildern“ → „bild“."""
+    for suf in ('ern', 'en', 'er', 'es', 'e', 'n', 's'):
+        if term.endswith(suf) and len(term) - len(suf) >= 5:
+            return term[:-len(suf)]
+    return term
+
+
+def _help_tf(counts: dict, term: str) -> int:
+    # Kurz: nur ganze Wörter. Mittel: Wortanfang („bild“ → „bilder“). Ab sechs
+    # Zeichen auch im Wort, für Komposita („wasserzeichen“ in
+    # „wasserzeichentext“) — kürzer träfe „richt“ jede „Nachricht“.
+    if len(term) <= 3:
+        return counts.get(term, 0)
+    if len(term) <= 5:
+        return sum(c for w, c in counts.items() if w.startswith(term))
+    return sum(c for w, c in counts.items() if term in w)
+
+
+_help_en_cache: dict = {}
+
+
+def _help_en_to_de(terms: list) -> list:
+    """Englische Suchwörter über die Oberflächentexte ins Deutsche übertragen:
+    gleicher Schlüssel in en.json und de.json, also „Redirects (301)“ →
+    „Weiterleitungen (301)“. Die Doku ist deutsch; ohne das fände eine
+    englische Frage fast nie etwas. Nur kurze Texte (Beschriftungen), keine
+    Hinweisabsätze — die brächten zu viele Nebenwörter mit."""
+    if not _help_en_cache:
+        en, de = load_translations('en'), load_translations('de')
+        pairs = []
+        for k, v in en.items():
+            dv = de.get(k)
+            if isinstance(v, str) and isinstance(dv, str) and len(v) <= 60 and len(dv) <= 60:
+                pairs.append((set(_help_tokens(v)), _help_tokens(dv)))
+        _help_en_cache['pairs'] = pairs
+    extra = []
+    for t in terms:
+        hits = [de for en_set, de in _help_en_cache['pairs'] if t in en_set][:6]
+        for de_tokens in hits:
+            for w in de_tokens:
+                w = _help_term(w)
+                if len(w) >= 4 and w not in _HELP_STOP and w not in _HELP_STOP_STEMS \
+                        and w not in terms and w not in extra:
+                    extra.append(w)
+    return extra[:8]
+
+
+def help_search(question: str, budget: int = HELP_BUDGET, lang: str = 'de') -> list:
+    terms = []
+    for t in _help_tokens(question):
+        if len(t) >= 3 and t not in _HELP_STOP:
+            t = _help_term(t)
+            if t not in terms and t not in _HELP_STOP_STEMS \
+                    and not any(t.startswith(x) for x in _HELP_STOP_STEMS if len(x) >= 5):
+                terms.append(t)
+    if lang == 'en' and terms:
+        terms += _help_en_to_de(terms)
+    chunks = _help_chunks()
+    if not terms or not chunks:
+        return []
+    n = len(chunks)
+    avg = sum(c['len'] for c in chunks) / n
+    scored = []
+    tfs = [[_help_tf(c['counts'], t) for t in terms] for c in chunks]
+    for j, t in enumerate(terms):
+        df = sum(1 for row in tfs if row[j])
+        idf = math.log(1 + (n - df + 0.5) / (df + 0.5))
+        for i, c in enumerate(chunks):
+            tf = tfs[i][j]
+            if not tf:
+                continue
+            head = any(t in w for w in c['head'])
+            # BM25: lange Abschnitte nicht bevorzugen, nur weil mehr drinsteht
+            norm = 1.2 * (0.25 + 0.75 * c['len'] / avg)
+            add = idf * (tf * 2.2 / (tf + norm)) + (2.0 * idf if head else 0)
+            if len(scored) <= i:
+                scored.extend([0.0] * (i + 1 - len(scored)))
+            scored[i] += add
+    order = sorted((i for i, sc in enumerate(scored) if sc > 0), key=lambda i: -scored[i])
+    out, used = [], 0
+    for i in order[:8]:
+        c = chunks[i]
+        if out and used + len(c['text']) > budget:
+            continue
+        out.append(c)
+        used += len(c['text'])
+    return out
+
+
+def _ai_help(question: str, sections: list, targets: list, lang: str, model: str
+             ) -> tuple[dict | None, str, str]:
+    site = load_site()
+    sys = (
+        "Du bist die Hilfe im Admin-Bereich von MyPage, einem Homepage-Baukasten. "
+        "Beantworte die Frage ausschließlich anhand der mitgelieferten Auszüge aus "
+        "der Dokumentation. Erfinde keine Reiter, Felder, Knöpfe oder Funktionen. "
+        f"Antworte auf {'Englisch' if lang == 'en' else 'Deutsch'}"
+        + (" (Namen aus der deutschen Doku sinngemäß übersetzen)" if lang == 'en' else '')
+        + ", kurz und konkret, ohne Markdown. Felder: 'found' = 'ja', wenn die "
+        "Auszüge die Frage beantworten, sonst 'nein'; 'answer' = ein bis drei "
+        "Sätze — bei 'nein' ehrlich sagen, dass die Dokumentation dazu nichts "
+        "enthält, nicht raten; 'steps' = die Schritte in der Oberfläche als kurze "
+        "Anweisungen (Reiter, Bereich, Feld, Knopf), leer wenn keine nötig; "
+        "'targets' = höchstens drei IDs aus der Liste der Sprungziele, die genau "
+        "zu den Schritten passen, wichtigstes zuerst — nur IDs aus der Liste, "
+        "sonst leer."
+    )
+    sys += _ai_address_note(site)
+    docs = '\n\n'.join(f"### {c['title']}\n{c['text']}" for c in sections)
+    tl = '\n'.join(f"{t['id']}: {t['label']}" for t in targets) or '(keine)'
+    prompt = (f"Frage: {question}\n\nAuszüge aus der Dokumentation:\n\n{docs}\n\n"
+              f"Sprungziele (ID: Reiter › Bereich › Feld):\n{tl}")
+    schema = _json_obj({'found': _STR, 'answer': _STR, 'steps': _STR_LIST, 'targets': _STR_LIST})
+    data, code, detail = _ai_call(model=model, system=sys, prompt=prompt, schema=schema,
+                                  log_ctx='KI-Hilfe')
+    if code:
+        return None, code, detail
+    valid = {t['id'] for t in targets}
+    tg = []
+    for x in data.get('targets') if isinstance(data.get('targets'), list) else []:
+        x = _clean_str(x, 8)
+        if x in valid and x not in tg:
+            tg.append(x)
+    steps = [_clean_str(x, 300) for x in (data.get('steps') if isinstance(data.get('steps'), list) else [])
+             if isinstance(x, str) and x.strip()][:8]
+    answer = _clean_str(data.get('answer'), 1500)
+    found = _clean_str(data.get('found'), 10).lower() in ('ja', 'yes', 'true')
+    if not answer and not steps:
+        return None, 'empty', ''
+    return {'found': found, 'answer': answer, 'steps': steps if found else [],
+            'targets': tg[:3] if found else []}, '', ''
+
+
+@admin_app.route('/api/help/ask', methods=['POST'])
+def api_help_ask():
+    err = _api_auth()
+    if err:
+        return err
+    raw = request.get_json(silent=True) or {}
+    q = _clean_str(raw.get('q'), HELP_Q_MAX)
+    if len(q) < 3:
+        return jsonify({'error': 'invalid'}), 400
+    lang = 'en' if raw.get('lang') == 'en' else 'de'
+    targets = []
+    for t in (raw.get('targets') if isinstance(raw.get('targets'), list) else [])[:HELP_TARGETS_MAX]:
+        if not isinstance(t, dict):
+            continue
+        tid, label = _clean_str(t.get('id'), 8), _clean_str(t.get('label'), 200)
+        if tid.isdigit() and label:
+            targets.append({'id': tid, 'label': label})
+    secs = help_search(q, lang=lang)
+    sources = [{'title': c['title'], 'text': c['text'][:1500]} for c in secs[:4]]
+    if not ai_text_enabled():
+        return jsonify({'ok': True, 'ai': False, 'sections': sources})
+    if not secs:
+        return jsonify({'ok': True, 'ai': True, 'found': False, 'answer': '', 'steps': [],
+                        'targets': [], 'sections': []})
+    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+        return jsonify({'error': 'rate_limited'}), 429
+    model = _ai_help_model()
+    data, code, detail = _ai_help(q, secs, targets, lang, model)
+    if code:
+        return jsonify({'error': _AI_ERRORS.get(code, 'ai_failed'),
+                        'detail': detail, 'model': model, 'sections': sources}), 502
+    log.info("KI-Hilfe (%s, %d Abschnitte)", model, len(secs))
+    return jsonify({'ok': True, 'ai': True, 'model': model, 'sections': sources, **data})
+
+
 @admin_app.route('/api/ai/seo', methods=['POST'])
 def api_ai_seo():
     """SEO-Beschreibung aus einem vorhandenen Text — für den Knopf an der Vorschau."""
     err = _api_auth()
     if err:
         return err
-    if not gemini_text_enabled():
+    if not ai_text_enabled():
         return jsonify({'error': 'no_api_key'}), 400
     raw = request.get_json(silent=True) or {}
     lang = 'en' if raw.get('lang') == 'en' else 'de'
@@ -9099,10 +10555,10 @@ def api_ai_seo():
     # nur, wenn es sonst nichts gibt — dann bleibt es eine Umschreibung.
     if len(text) < 40 and len(title) < 3:
         return jsonify({'error': 'invalid'}), 400
-    model = _ai_model_or(raw.get('model'), _gemini_text_model())
+    model = _ai_model_or(raw.get('model'), _ai_text_model())
     if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
         return jsonify({'error': 'rate_limited'}), 429
-    desc, code, detail = _gemini_seo_desc(text=text, title=title, lang=lang, model=model)
+    desc, code, detail = _ai_seo_desc(text=text, title=title, lang=lang, model=model)
     if code:
         return jsonify({'error': _AI_ERRORS.get(code, 'ai_failed'),
                         'detail': detail, 'model': model}), 502
@@ -9674,63 +11130,13 @@ def api_travel_day(tid: str, did: str):
 def _travel_article_schema(langs: list[str], photos: int):
     """Antwortformat: je Sprache Titel, Anriss und Text, dazu Schlagwörter und
     eine Bildunterschrift je Fotohinweis."""
-    per_lang = genai_types.Schema(
-        type=genai_types.Type.OBJECT,
-        properties={
-            'title':  genai_types.Schema(type=genai_types.Type.STRING),
-            'teaser': genai_types.Schema(type=genai_types.Type.STRING),
-            'body':   genai_types.Schema(type=genai_types.Type.STRING),
-        },
-        required=['title', 'teaser', 'body'],
-    )
+    per_lang = _json_obj({'title': _STR, 'teaser': _STR, 'body': _STR})
     props = {lg: per_lang for lg in langs}
-    props['tags'] = genai_types.Schema(
-        type=genai_types.Type.ARRAY,
-        items=genai_types.Schema(type=genai_types.Type.STRING))
+    props['tags'] = _STR_LIST
     if photos:
-        props['captions'] = genai_types.Schema(
-            type=genai_types.Type.ARRAY,
-            items=genai_types.Schema(
-                type=genai_types.Type.OBJECT,
-                properties={lg: genai_types.Schema(type=genai_types.Type.STRING)
-                            for lg in langs},
-                required=list(langs)))
-    return genai_types.Schema(type=genai_types.Type.OBJECT, properties=props,
-                              required=list(langs) + ['tags'])
-
-
-# ── Wetter aus Home Assistant ─────────────────────────────────────────────────
-#
-# Das Wetter von Hand einzutippen ist unterwegs die lästigste Stelle des
-# Formulars — und das Add-on läuft in Home Assistant, das den Wert kennt. Es
-# gilt aber eine Einschränkung, die nicht wegzudiskutieren ist: eine
-# Wetter-Entität misst dort, wo sie eingerichtet wurde, meist also zu Hause.
-# Für eine Reise nach Kreta muss in HA eine Entität für das Reiseziel
-# angelegt werden. Deshalb wird die Entität je Reise gewählt und nichts
-# automatisch geraten.
-#
-# Ohne Supervisor-Token (MyPage unter Docker, ohne HA) gibt es diese Funktion
-# nicht: dann fehlen die Knöpfe in der Oberfläche ganz, statt eine Meldung
-# anzubieten, aus der niemand einen Ausweg hat.
-
-_HA_STATES = 'http://supervisor/core/api/states'
-_HA_HISTORY = 'http://supervisor/core/api/history/period'
-_HA_ENTITY_RE = re.compile(r'^weather\.[a-z0-9_]{1,64}$')
-
-# Home Assistant kennt mehr Zustände als das Formular Auswahlpunkte hat. Was
-# sich nicht sinnvoll zuordnen lässt, bleibt bewusst leer — ein falsch geratenes
-# Wetter wäre schlimmer als ein leeres Feld, das nachfragt.
-_HA_CONDITIONS = {
-    'sunny': 'sonnig', 'clear-night': 'sonnig',
-    'partlycloudy': 'leicht bewölkt',
-    'cloudy': 'bewölkt',
-    'fog': 'neblig',
-    'rainy': 'regnerisch', 'pouring': 'regnerisch', 'snowy-rainy': 'regnerisch',
-    'snowy': 'Schneefall',
-    'hail': 'stürmisch', 'lightning': 'stürmisch', 'lightning-rainy': 'stürmisch',
-    'windy': 'stürmisch', 'windy-variant': 'stürmisch',
-    'exceptional': 'wechselhaft',
-}
+        props['captions'] = {'type': 'array',
+                             'items': _json_obj({lg: _STR for lg in langs})}
+    return _json_obj(props, list(langs) + ['tags'])
 
 
 def _ha_wind_label(speed, unit: str) -> str:
@@ -9871,35 +11277,14 @@ def _travel_article_call(*, prompt: str, system: str, langs: list[str],
     """Ein Reisebericht-Lauf. Erzeugen und Überarbeiten unterscheiden sich nur in
     Prompt und Systemanweisung — der Rest bis hin zur Fehlerbehandlung ist gleich,
     und zweimal derselbe Block wäre zweimal zu pflegen."""
-    try:
-        client = _gemini_client()
-        resp = client.models.generate_content(
-            model=model, contents=[prompt],
-            config=genai_types.GenerateContentConfig(
-                system_instruction=system,
-                response_mime_type='application/json',
-                response_schema=_travel_article_schema(langs, photos),
-                http_options=genai_types.HttpOptions(timeout=GEMINI_TEXT_TIMEOUT_MS),
-            ),
-        )
-        _ai_usage_record(model, resp)
-        cands = resp.candidates or []
-        finish = cands[0].finish_reason if cands else None
-        reason = getattr(finish, 'name', None) or (str(finish) if finish else '')
-        if finish in _GEMINI_TEXT_REFUSALS:
-            return None, {'error': 'ai_refused', 'detail': reason}, 502
-        raw = json.loads(resp.text or '')
-        if not isinstance(raw, dict):
-            return None, {'error': 'ai_empty', 'detail': reason}, 502
-    except genai_errors.APIError as e:
-        code = getattr(e, 'code', None)
-        log.warning("Reisebericht fehlgeschlagen (%s): Status %s", model, code)
-        return None, {'error': 'ai_model_missing' if code == 404 else 'ai_failed',
-                      'detail': f'HTTP {code}' if code else '', 'model': model}, 502
-    except Exception as e:
-        log.error("Reisebericht (%s) unerwartet fehlgeschlagen: %s: %s",
-                  model, type(e).__name__, e)
-        return None, {'error': 'ai_failed', 'detail': type(e).__name__, 'model': model}, 502
+    raw, code, detail = _ai_call(model=model, system=system, prompt=prompt,
+                                 schema=_travel_article_schema(langs, photos),
+                                 log_ctx='Reisebericht')
+    if code:
+        out = {'error': _AI_ERRORS.get(code, 'ai_failed'), 'detail': detail}
+        if code in ('model_missing', 'failed'):
+            out['model'] = model
+        return None, out, 502
     return tb.normalize_article(raw), {}, 200
 
 
@@ -9908,7 +11293,7 @@ def api_travel_generate(tid: str, did: str):
     err = _api_auth()
     if err:
         return err
-    if not gemini_text_enabled():
+    if not ai_text_enabled():
         return jsonify({'error': 'no_api_key'}), 400
     data = load_travel()
     trip = _trip(data, tid)
@@ -9924,7 +11309,7 @@ def api_travel_generate(tid: str, did: str):
     photo_notes = [p for p in (day.get('photos') or []) if p.get('photo_note')]
     if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
         return jsonify({'error': 'rate_limited'}), 429
-    model = _gemini_text_model()
+    model = _ai_text_model()
     article, err, status = _travel_article_call(
         prompt=prompt, system=tb.SYSTEM_PROMPT + _ai_address_note(), langs=langs,
         photos=len(photo_notes), model=model)
@@ -9946,7 +11331,7 @@ def api_travel_revise(tid: str, did: str):
     err = _api_auth()
     if err:
         return err
-    if not gemini_text_enabled():
+    if not ai_text_enabled():
         return jsonify({'error': 'no_api_key'}), 400
     raw = request.get_json(silent=True) or {}
     action = raw.get('action') if raw.get('action') in tb.REVISE_ACTIONS else ''
@@ -9976,7 +11361,7 @@ def api_travel_revise(tid: str, did: str):
         trip, article, langs, action, note,
         data_block=tb.build_prompt(trip, day, include_style=False),
         photo_notes=[p['photo_note'] for p in photo_notes])
-    model = _gemini_text_model()
+    model = _ai_text_model()
     fresh, err, status = _travel_article_call(
         prompt=prompt, system=tb.REVISE_SYSTEM_PROMPT + _ai_address_note(), langs=langs,
         photos=len(photo_notes), model=model)
@@ -10048,52 +11433,21 @@ def api_travel_geocode():
 # gar keiner.
 
 def _travel_recap_schema(langs: list[str]):
-    per_lang = genai_types.Schema(
-        type=genai_types.Type.OBJECT,
-        properties={'title':  genai_types.Schema(type=genai_types.Type.STRING),
-                    'teaser': genai_types.Schema(type=genai_types.Type.STRING),
-                    'body':   genai_types.Schema(type=genai_types.Type.STRING)},
-        required=['title', 'teaser', 'body'])
-    props = {lg: per_lang for lg in langs}
-    props['tags'] = genai_types.Schema(
-        type=genai_types.Type.ARRAY,
-        items=genai_types.Schema(type=genai_types.Type.STRING))
-    return genai_types.Schema(type=genai_types.Type.OBJECT, properties=props,
-                              required=list(langs) + ['tags'])
+    props = {lg: _json_obj({'title': _STR, 'teaser': _STR, 'body': _STR}) for lg in langs}
+    props['tags'] = _STR_LIST
+    return _json_obj(props, list(langs) + ['tags'])
 
 
 def _travel_recap_call(*, prompt: str, system: str, langs: list[str], model: str
                        ) -> tuple[dict | None, dict, int]:
     """Wie `_travel_article_call`, nur mit dem Schema ohne Bildunterschriften."""
-    try:
-        client = _gemini_client()
-        resp = client.models.generate_content(
-            model=model, contents=[prompt],
-            config=genai_types.GenerateContentConfig(
-                system_instruction=system,
-                response_mime_type='application/json',
-                response_schema=_travel_recap_schema(langs),
-                http_options=genai_types.HttpOptions(timeout=GEMINI_TEXT_TIMEOUT_MS),
-            ),
-        )
-        _ai_usage_record(model, resp)
-        cands = resp.candidates or []
-        finish = cands[0].finish_reason if cands else None
-        reason = getattr(finish, 'name', None) or (str(finish) if finish else '')
-        if finish in _GEMINI_TEXT_REFUSALS:
-            return None, {'error': 'ai_refused', 'detail': reason}, 502
-        raw = json.loads(resp.text or '')
-        if not isinstance(raw, dict):
-            return None, {'error': 'ai_empty', 'detail': reason}, 502
-    except genai_errors.APIError as e:
-        code = getattr(e, 'code', None)
-        log.warning("Reise-Rückblick fehlgeschlagen (%s): Status %s", model, code)
-        return None, {'error': 'ai_model_missing' if code == 404 else 'ai_failed',
-                      'detail': f'HTTP {code}' if code else '', 'model': model}, 502
-    except Exception as e:
-        log.error("Reise-Rückblick (%s) unerwartet fehlgeschlagen: %s: %s",
-                  model, type(e).__name__, e)
-        return None, {'error': 'ai_failed', 'detail': type(e).__name__, 'model': model}, 502
+    raw, code, detail = _ai_call(model=model, system=system, prompt=prompt,
+                                 schema=_travel_recap_schema(langs), log_ctx='Reise-Rückblick')
+    if code:
+        out = {'error': _AI_ERRORS.get(code, 'ai_failed'), 'detail': detail}
+        if code in ('model_missing', 'failed'):
+            out['model'] = model
+        return None, out, 502
     return tb.normalize_recap(raw), {}, 200
 
 
@@ -10124,7 +11478,7 @@ def api_travel_recap(tid: str):
         trip['recap_published'] = bool(raw.get('recap_published'))
         return _saved(save_travel(data))
 
-    if not gemini_text_enabled():
+    if not ai_text_enabled():
         return jsonify({'error': 'no_api_key'}), 400
     days = _recap_days(trip)
     if not days:
@@ -10133,7 +11487,7 @@ def api_travel_recap(tid: str):
     if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
         return jsonify({'error': 'rate_limited'}), 429
     prompt = tb.build_recap_prompt(trip, days)
-    model = _gemini_text_model()
+    model = _ai_text_model()
     recap, err, status = _travel_recap_call(
         prompt=prompt, system=tb.RECAP_SYSTEM_PROMPT + _ai_address_note(),
         langs=langs, model=model)
@@ -10150,7 +11504,7 @@ def api_travel_recap_revise(tid: str):
     err = _api_auth()
     if err:
         return err
-    if not gemini_text_enabled():
+    if not ai_text_enabled():
         return jsonify({'error': 'no_api_key'}), 400
     raw = request.get_json(silent=True) or {}
     action = raw.get('action') if raw.get('action') in tb.REVISE_ACTIONS else ''
@@ -10174,7 +11528,7 @@ def api_travel_recap_revise(tid: str):
     prompt = tb.build_revise_prompt(
         trip, recap, langs, action, note, recap=True,
         data_block=tb.build_recap_prompt(trip, _recap_days(trip)))
-    model = _gemini_text_model()
+    model = _ai_text_model()
     fresh, err, status = _travel_recap_call(
         prompt=prompt, system=tb.RECAP_SYSTEM_PROMPT + _ai_address_note(),
         langs=langs, model=model)
@@ -10277,15 +11631,28 @@ def _ai_usage_record(model: str, resp, images: int = 0) -> None:
 
     # Denk-Tokens werden wie Ausgabe abgerechnet und gehören deshalb dazu
     tin, tout = _n('prompt_token_count'), _n('candidates_token_count') + _n('thoughts_token_count')
+    _ai_usage_add(model, tin, tout, images=images)
+
+
+def _ai_usage_add(model: str, tin: int, tout: int, *, images: int = 0,
+                  cost: float | None = None) -> None:
+    """Bucht Token-Zahlen auf den laufenden Monat.
+
+    `cost` kommt von LiteLLM (Header `x-litellm-response-cost`) und ist dort die
+    echte Zahl — für die Modelle hinter dem Proxy gibt es keine Preistabelle.
+    Eine Zeile mit `cost_usd` rechnet `_ai_usage_cost` deshalb nur damit ab.
+    """
     month = date.today().strftime('%Y-%m')
     with _ai_usage_lock:
         data = _ai_usage_load()
         row = data['months'].setdefault(month, {}).setdefault(
             model, {'calls': 0, 'in': 0, 'out': 0, 'images': 0})
         row['calls'] += 1
-        row['in'] += tin
-        row['out'] += tout
+        row['in'] += max(0, int(tin or 0))
+        row['out'] += max(0, int(tout or 0))
         row['images'] += images
+        if litellm_client.is_litellm_model(model):
+            row['cost_usd'] = round(float(row.get('cost_usd') or 0) + (cost or 0), 6)
         for old in sorted(data['months'])[:-AI_USAGE_KEEP_MONTHS]:
             del data['months'][old]
         try:
@@ -10295,7 +11662,11 @@ def _ai_usage_record(model: str, resp, images: int = 0) -> None:
 
 
 def _ai_usage_cost(row: dict, price: dict) -> float:
-    """Kosten einer Zeile. Preise sind je Million Tokens bzw. je Bild."""
+    """Kosten einer Zeile. Preise sind je Million Tokens bzw. je Bild.
+
+    LiteLLM-Zeilen bringen ihre Kosten selbst mit (`cost_usd`)."""
+    if 'cost_usd' in row:
+        return round(float(row.get('cost_usd') or 0), 4)
     return round((row.get('in', 0) / 1e6) * float(price.get('in') or 0)
                  + (row.get('out', 0) / 1e6) * float(price.get('out') or 0)
                  + row.get('images', 0) * float(price.get('image') or 0), 4)
@@ -10320,8 +11691,11 @@ def api_ai_usage():
         out[month] = rows
     # Auch die gerade eingestellten Modelle anbieten, damit ein Preis schon vor
     # der ersten Anfrage hinterlegt werden kann
-    known = sorted({m for mo in months.values() for m in mo}
-                   | {_gemini_image_model(), _gemini_text_model()} | set(prices))
+    # LiteLLM-Modelle fehlen in der Preisliste: ihre Kosten meldet der Proxy
+    # selbst, ein eingetragener Preis würde nie gerechnet.
+    known = sorted(m for m in ({m for mo in months.values() for m in mo}
+                               | {_gemini_image_model(), _ai_text_model()} | set(prices))
+                   if not litellm_client.is_litellm_model(m))
     return jsonify({'months': out, 'prices': prices, 'models': known,
                     'defaults': GEMINI_DEFAULT_PRICES,
                     'can_fetch': bool(_billing_key()),
@@ -10614,34 +11988,27 @@ def api_ai_prices():
     return jsonify({'ok': True})
 
 
-def _gemini_translate(text: str, src: str, dst: str) -> str:
-    """Übersetzt in einem Rutsch — Gemini kommt mit 20 000 Zeichen zurecht.
+def _ai_translate(text: str, src: str, dst: str) -> str:
+    """Übersetzt in einem Rutsch — die KI kommt mit 20 000 Zeichen zurecht.
 
     Das Zerlegen in 450-Zeichen-Häppchen wie bei MyMemory würde hier schaden:
     ohne den Zusammenhang übersetzt jedes Stück für sich, und Markdown-Blöcke
-    zerfielen mitten im Satz. Ausnahmen fliegen bewusst nach oben — der Aufrufer
-    fällt dann auf MyMemory zurück.
+    zerfielen mitten im Satz. Fehler fliegen bewusst als Ausnahme nach oben —
+    der Aufrufer fällt dann auf MyMemory zurück.
     """
     names = {'de': 'Deutsch', 'en': 'Englisch'}
-    model = _gemini_text_model()
-    client = _gemini_client()
-    resp = client.models.generate_content(
-        model=model, contents=[text],
-        config=genai_types.GenerateContentConfig(
-            system_instruction=(
-                f"Übersetze den Text von {names[src]} nach {names[dst]}. "
-                "Antworte ausschließlich mit der Übersetzung — keine Vorrede, keine "
-                "Anführungszeichen, keine Erklärung. Markdown, Links, Code-Blöcke, "
-                "Zeilenumbrüche und Emojis bleiben unverändert erhalten. "
-                "Eigennamen und Produktnamen werden nicht übersetzt."
-            ),
-            http_options=genai_types.HttpOptions(timeout=GEMINI_TEXT_TIMEOUT_MS),
-        ),
-    )
-    _ai_usage_record(model, resp)
-    out = (resp.text or '').strip()
-    if not out:
-        raise ValueError('empty translation')
+    model = _ai_text_model()
+    out, code, detail = _ai_call(
+        model=model, prompt=text, log_ctx='KI-Übersetzung',
+        system=(
+            f"Übersetze den Text von {names[src]} nach {names[dst]}. "
+            "Antworte ausschließlich mit der Übersetzung — keine Vorrede, keine "
+            "Anführungszeichen, keine Erklärung. Markdown, Links, Code-Blöcke, "
+            "Zeilenumbrüche und Emojis bleiben unverändert erhalten. "
+            "Eigennamen und Produktnamen werden nicht übersetzt."
+        ))
+    if code or not out:
+        raise RuntimeError(f'translation {code or "empty"} {detail}'.strip())
     return out
 
 
@@ -12169,14 +13536,32 @@ def health_checks() -> list:
     else:
         add('github', 'err' if 'github' in notes else 'ok')
 
-    # KI-Schlüssel
-    add('ai', 'ok' if (cfg.get('gemini_api_key') or '').strip() else 'off')
+    # KI-Zugang: Gemini-Key und/oder LiteLLM. Bis 0.15.0 zählte nur der
+    # Gemini-Key, ein eingerichtetes LiteLLM stand als „nicht eingerichtet“ da.
+    # Beim Proxy zählt auch, ob er antwortet (Modellliste, zwischengespeichert).
+    gem, lit = gemini_text_enabled(), litellm_enabled()
+    if not (gem or lit):
+        add('ai', 'off')
+    else:
+        detail = ' + '.join(n for n, on in (('Gemini', gem), ('LiteLLM', lit)) if on)
+        level = 'ok'
+        if lit:
+            _models, lit_err = litellm_client.list_models(cfg)
+            if lit_err:
+                level = 'warn' if gem else 'err'
+                detail += f' — {lit_err}'
+        add('ai', level, detail)
 
     # Bildverarbeitung und PDF-Erzeugung
     add('pillow', 'ok' if _HAS_PIL else 'err')
     lib_pdf = any((e.get('pdf_mode') or '') == 'generated'
                   for e in _library(site).get('entries', []))
-    add('weasy', 'off' if not lib_pdf else ('ok' if _HAS_WEASY else 'err'))
+    # Kein Schalter: genutzt wird sie, sobald ein Bibliothek-Eintrag sein PDF
+    # erzeugen lässt. Bis dahin „bereit“ statt „nicht eingerichtet“.
+    if not lib_pdf:
+        add('weasy', 'off', '' if _HAS_WEASY else 'missing')
+    else:
+        add('weasy', 'ok' if _HAS_WEASY else 'err')
 
     # Länderdaten der Statistik
     try:
@@ -12544,16 +13929,16 @@ def api_ai_alt():
     err = _api_auth()
     if err:
         return err
-    if not gemini_text_enabled():
+    if not ai_text_enabled():
         return jsonify({'error': 'no_api_key'}), 400
     name = Path(_clean_str((request.get_json(silent=True) or {}).get('name'), 120)).name
     ref = _ai_ref_image('/uploads/' + name) if name else None
     if ref is None:
         return jsonify({'error': 'bad_ref'}), 400
-    model = _ai_model_or((request.get_json(silent=True) or {}).get('model'), _gemini_text_model())
+    model = _ai_model_or((request.get_json(silent=True) or {}).get('model'), _ai_text_model())
     if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
         return jsonify({'error': 'rate_limited'}), 429
-    data, code, detail = _gemini_image_alt(ref, model=model)
+    data, code, detail = _ai_image_alt(ref, model=model)
     if code:
         return jsonify({'error': _AI_ERRORS.get(code, 'ai_failed'),
                         'detail': detail, 'model': model}), 502
@@ -13299,11 +14684,62 @@ def public_uploads(filename: str):
     """
     if _is_ai_image(filename):
         return _serve_image_with_overlay(filename, detect_language(request))
+    w = _variant_width(filename)
+    if w:
+        resp = _serve_variant(filename, '', w)
+        if resp is not None:
+            return resp
     return send_from_directory(UPLOADS_DIR, filename, max_age=86400)
+
+
+def _variant_width(filename: str) -> int:
+    """Angefragte Breite aus `?w=` — nur die festen Stufen, nur für Rasterbilder.
+    Freie Werte würden den Zwischenspeicher mit beliebig vielen Fassungen füllen."""
+    w = request.args.get('w', type=int)
+    if w not in IMG_VARIANT_WIDTHS or Path(filename).suffix.lower() not in _IMG_VARIANT_EXT:
+        return 0
+    return w
+
+
+def _serve_variant(filename: str, text: str, w: int):
+    """Verkleinerte Fassung (ggf. mit eingebranntem Text) aus dem Zwischenspeicher.
+    None, wenn keine nötig ist — dann gilt das Original."""
+    safe = secure_filename(filename)
+    src = safe_under(UPLOADS_DIR, safe)
+    if not safe or src is None or not src.is_file():
+        abort(404)
+    # Schlüssel ohne Bindestrich: `_unused_wm_cache` trennt den Stamm am letzten.
+    key = hashlib.sha256(f'{w}|{text}|{safe}'.encode()).hexdigest()[:20]
+    # Der Name enthält den Bildstamm aus der Adresse — über safe_under (safe_join)
+    # bilden, nicht mit `/`: nur so gilt der Pfad auch für CodeQL als geprüft.
+    cached = safe_under(WM_CACHE_DIR, f'{Path(safe).stem}-w{w}{key}.webp')
+    if cached is None:
+        abort(404)
+    if not cached.is_file():
+        data = _render_image(src, text, width=w)
+        if data is None:
+            return None
+        # Erst unter Zufallsnamen schreiben, dann umbenennen: zwei gleichzeitige
+        # Abrufe dürfen sich keine halbe Datei ausliefern. Der Zufallsname
+        # entsteht ohne Bezug zur Anfrage.
+        tmp = WM_CACHE_DIR / f'.{uuid.uuid4().hex}.tmp'
+        tmp.write_bytes(data)
+        os.replace(tmp, cached)
+    return send_file(cached, mimetype='image/webp', max_age=86400)
 
 
 @public_app.route('/fonts/<path:filename>')
 def public_fonts(filename: str):
+    safe = secure_filename(filename)
+    target = safe_under(FONTS_DIR, safe)
+    if target is None or not target.is_file():
+        abort(404)
+    return send_from_directory(FONTS_DIR, safe, max_age=2592000)  # 30 Tage
+
+
+@admin_app.route('/fonts/<path:filename>')
+def admin_fonts(filename: str):
+    """Schrift des Admin-Bereichs (Inter). Ohne Login, wie jede Schriftdatei."""
     safe = secure_filename(filename)
     target = safe_under(FONTS_DIR, safe)
     if target is None or not target.is_file():
@@ -13349,10 +14785,33 @@ def effective_watermark() -> str:
 
 def _render_watermark(src: Path, text: str) -> bytes | None:
     """Brennt das Wasserzeichen unten rechts ins Bild (mit Schatten für Lesbarkeit)."""
+    return _render_image(src, text)
+
+
+def _render_image(src: Path, text: str = '', width: int = 0) -> bytes | None:
+    """Bild als WebP — auf `width` verkleinert und/oder mit eingebranntem Text.
+
+    Ohne Text bleibt ein Alphakanal erhalten (Logos mit transparentem Grund).
+    None, wenn es nichts zu tun gibt (Bild schon schmaler) oder Pillow scheitert;
+    dann liefert der Aufrufer das Original.
+    """
     if not _HAS_PIL:
         return None
     try:
-        img = Image.open(src).convert('RGBA')
+        img = Image.open(src)
+        img.load()
+        if width:
+            if img.width <= width:
+                return None
+            img = img.resize((width, max(1, round(img.height * width / img.width))),
+                             Image.LANCZOS)
+        if not text:
+            keep_alpha = img.mode in ('RGBA', 'LA', 'PA') or 'transparency' in img.info
+            out = img.convert('RGBA' if keep_alpha else 'RGB')
+            buf = io.BytesIO()
+            out.save(buf, 'WEBP', quality=82)
+            return buf.getvalue()
+        img = img.convert('RGBA')
         w, h = img.size
         layer = Image.new('RGBA', img.size, (0, 0, 0, 0))
         draw = ImageDraw.Draw(layer)
@@ -13383,7 +14842,7 @@ def _render_watermark(src: Path, text: str) -> bytes | None:
         out.save(buf, 'WEBP', quality=82)
         return buf.getvalue()
     except Exception as e:
-        log.warning("Wasserzeichen für '%s' fehlgeschlagen: %s", src.name, e)
+        log.warning("Bildfassung für '%s' fehlgeschlagen: %s", src.name, e)
         return None
 
 
@@ -13416,6 +14875,11 @@ def _serve_image_with_overlay(filename: str, lang: str):
     if not safe or src is None or not src.is_file():
         abort(404)
     text = _image_overlay_text(safe, load_site(), lang)
+    w = _variant_width(safe)
+    if w:
+        resp = _serve_variant(safe, text, w)
+        if resp is not None:
+            return resp
     if not text:
         return send_from_directory(UPLOADS_DIR, safe, max_age=86400)
     # Cache-Schlüssel aus Text + Dateiname → geänderter Text erzeugt eine neue
@@ -16273,6 +17737,9 @@ def public_index():
     countdown_title = loc(cd, 'title')
     ft = sections.get('freetext') or {}
     freetext_title = loc(ft, 'title')
+    ab = sections.get('about') or {}
+    about_present = bool(loc(ab, 'lead') or loc(ab, 'text') or ab.get('highlights'))
+    about_label_key = 'about_heading_me' if site['design'].get('entity_type', 'person') == 'person' else 'about_heading'
 
     # Umfrage: Ergebnis-Sicht des Besuchers (eigene Stimme über Mitglied/Cookie)
     poll = _active_poll(site) if not static_export else None
@@ -16297,6 +17764,7 @@ def public_index():
 
     # Eigenschaften je Abschnitt: (Anker, Übersetzungs-Schlüssel, ob Inhalt vorhanden)
     section_defs = {
+        'about':        ('ueber-uns',    about_label_key,        about_present),
         'news':         ('news',         'news_heading',         bool(sections.get('news'))),
         'countdown':    ('countdown',    'countdown_heading',    bool(cd.get('target'))),
         'tips':         ('tips',         'tips_heading_week' if tips_weekly else 'tips_heading', bool(tips)),
@@ -16326,8 +17794,7 @@ def public_index():
         'forms':        ('formulare',    'forms_heading',        bool(form_cards)),
     }
     # Gespeicherte Reihenfolge bereinigen: nur gültige Keys, fehlende hinten anhängen
-    stored = [k for k in (site.get('section_order') or []) if k in section_defs]
-    section_order = stored + [k for k in SECTION_KEYS if k not in stored]
+    section_order = merge_section_order(site.get('section_order'), section_defs)
     # Ausgeblendete Abschnitte entfernen (Inhalt bleibt erhalten, nur nicht sichtbar)
     hidden = set(site.get('hidden_sections') or [])
     section_order = [k for k in section_order if k not in hidden]

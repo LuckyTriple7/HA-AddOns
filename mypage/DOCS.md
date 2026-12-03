@@ -20,9 +20,9 @@ Die übrigen Optionen sind seit **0.11.2** aus dem Schema entfernt und tauchen i
 
 ### Reiter „Einstellungen" (Admin-Panel)
 
-Zu erreichen über das **Zahnrad** rechts oben in der Kopfzeile, neben Sprachwahl und Design-Umschalter.
+Zu erreichen über **Einstellungen** in der Seitenleiste, Gruppe „System“.
 
-Gespeichert wird in `settings.json` im Add-on-Konfigurationsordner. Geheime Felder (GitHub-Token, SMTP-Passwort, Telegram-Token, SMB-Passwort, Gemini-Keys) werden mit `settings.key` verschlüsselt, im Browser nie angezeigt (nur „gesetzt"/„nicht gesetzt") und im Protokoll nur als Feldname geführt.
+Gespeichert wird in `settings.json` im Add-on-Konfigurationsordner. Geheime Felder (GitHub-Token, SMTP-Passwort, Telegram-Token, SMB-Passwort, Gemini-Keys, LiteLLM-Key) werden mit `settings.key` verschlüsselt, im Browser nie angezeigt (nur „gesetzt"/„nicht gesetzt") und im Protokoll nur als Feldname geführt.
 
 Der **Schlüssel liegt seit 0.11.4 nicht mehr im Konfigurationsordner**, sondern im privaten Add-on-Verzeichnis (`/data`, dort wo Home Assistant auch `options.json` hält). Grund: Der Konfigurationsordner ist über den Samba-Share einsehbar — lägen `settings.json` und `settings.key` dort nebeneinander, könnte jeder mit Share-Zugriff die Zugangsdaten entschlüsseln. Ein vorhandener Schlüssel wird beim ersten Start automatisch verschoben. Im [Standalone-Betrieb](STANDALONE.md) bleibt er bei den Daten, weil `/data` dort nur containerintern und nach einem Neuaufbau weg wäre.
 
@@ -38,6 +38,10 @@ Im Reiter **Einstellungen** ganz unten. Der Export verpackt `settings.key` mit e
 * Beim Einspielen auf einer frischen Installation läuft der Import ohne Rückfrage durch. Liegt dagegen schon ein **anderer** Schlüssel mit nutzbaren Daten, kommt eine Warnung: Ersetzen macht die damit verschlüsselten Zugangsdaten unwiderruflich unlesbar.
 * Nach dem Import meldet MyPage, wie viele Felder wieder lesbar sind.
 * SMB-Felder greifen sofort, wenn beim Start schon eine Freigabe eingerichtet war — sonst erst nach einem Neustart des Add-ons (die Oberfläche sagt es).
+
+#### Alle Einstellungen im Überblick
+
+Mailversand (SMTP), Benachrichtigungen (Telegram), Dienste (GitHub-Token, Übersetzung), KI-Zugänge (Gemini, LiteLLM), Dateien und Mitgliederbereich (SMB, Upload-Grenzen), Besucherzähler und Statistik:
 
 | Einstellung | Beschreibung |
 |---|---|
@@ -67,8 +71,11 @@ Im Reiter **Einstellungen** ganz unten. Der Export verpackt `settings.key` mit e
 | `smb_share` | Name der SMB-Freigabe (z. B. `FRITZ.NAS`) |
 | `smb_user` / `smb_password` | Zugangsdaten für die SMB-Freigabe |
 | `gemini_api_key` | Optional: Google-Gemini-Key — schaltet den Tab **KI** und im Bibliothek-Editor den Knopf **Bild generieren** frei. Key auf [aistudio.google.com](https://aistudio.google.com) holen. **Bild- und Texterzeugung sind je nach Modell kostenpflichtig** |
-| `gemini_image_model` | Startwert für die Bilderzeugung: `gemini-nano-banana-2.1` (Allrounder, Standard), `gemini-3.1-flash-lite-image` (am schnellsten), `gemini-3-pro-image` (Premium), `gemini-2.5-flash-image` (älter). Im Tab **KI** überschreibbar |
-| `gemini_image_ratio` | Startwert für das Seitenverhältnis der erzeugten Bilder (Standard `16:9`). Im Tab **KI** überschreibbar |
+| `gemini_image_model` | Gemini-Startwert für die Bilderzeugung (Standard `gemini-nano-banana-2.1`). Steht seit 0.12.2 nicht mehr auf der Einstellungsseite: Text- und Bildmodell wählst du im Tab **KI** unter **Einstellungen** (Knopf **„Modelle wählen →“** im KI-Bereich der Einstellungen). Ein früher gespeicherter Wert gilt weiter, solange dort nichts gewählt ist |
+| `gemini_image_ratio` | Startwert für das Seitenverhältnis der erzeugten Bilder (Standard `16:9`). Wie das Bildmodell nur noch im Tab **KI** einstellbar |
+| `litellm_url` | Optional: Adresse eines eigenen [LiteLLM](https://docs.litellm.ai)-Proxys, z. B. `http://litellm:4000` oder `https://litellm.example.com` (ein `/v1` am Ende wird entfernt). Zusammen mit dem Key unten erscheinen die LiteLLM-Modelle in der Text- und Bildmodell-Auswahl des Tabs **KI** |
+| `litellm_api_key` | Virtueller Key aus LiteLLM (*Keys → Create Key*). Welche Modelle MyPage anbietet, bestimmt die Modell-Freigabe dieses Keys; ein Budget am Key begrenzt die Kosten. Gilt für Text- und Bildfunktionen |
+| `litellm_bypass_headroom` | Schickt bei jeder LiteLLM-Anfrage `x-headroom-bypass: true` mit, damit Headroom (Kompression älterer Nachrichten im Proxy) umgangen wird. **Standard aus**: MyPage schickt jede Anfrage einzeln ohne Verlauf, Headroom kürzt dort nichts |
 
 ## Ports
 
@@ -89,20 +96,58 @@ Im Reiter **Einstellungen** ganz unten. Der Export verpackt `settings.key` mit e
 
 ## Admin-Panel
 
+**Seitenleiste:** Alle Bereiche stehen links in vier Gruppen: **Inhalt** (Profil, Inhalte, Projekte, Blog, Reiseblog, Seiten, Bibliothek, Formulare), **Gestaltung** (Design, Rechtliches), **Besucher** (Nachrichten, Benutzer, Statistik, Explorer) und **System** (KI, System, Einstellungen). Bereiche, deren Funktion abgeschaltet ist, fehlen in der Liste. Oben stehen das Suchfeld, unten Sprache, Hell/Dunkel und Abmelden.
+- **Einklappen:** Der Knopf rechts neben „MyPage“ schrumpft die Leiste auf eine schmale Icon-Spalte; beim Überfahren eines Icons erscheint sein Name. Ein zweiter Klick klappt sie wieder aus. Der Browser merkt sich die Wahl.
+- **Handy und schmale Fenster** (unter 860 px): Die Leiste ist ausgeblendet, oben steht eine schmale Leiste mit Menüknopf und Lupe. Der Menüknopf schiebt die Seitenleiste über den Inhalt; nach der Auswahl, mit Esc oder einem Tipp daneben schließt sie wieder.
+
+**Schrift:** Der Admin nutzt durchgehend **Inter** (mitgeliefert, kein externer Abruf), unabhängig davon, welche Schriften auf dem Gerät installiert sind. Knöpfe und Überschriften tragen schlichte Strich-Icons statt Emojis; der **Globus** steht für Übersetzen, die **Funken** für KI, die **Stecknadel** für Festhalten. Im Reiter **Einstellungen** steht links je Bereich Titel und Erklärung, rechts die Felder.
+
+**Speichern bleibt immer sichtbar.** In den Reitern Profil, Inhalte, Design, Rechtliches und Einstellungen klebt die Leiste mit „Speichern“ am unteren Fensterrand, du musst also nicht ans Ende scrollen. Sobald du dort etwas änderst, pulsiert der Knopf und daneben steht **„● Ungespeicherte Änderungen“**. Nach dem Speichern oder „Neu laden“ verschwindet die Anzeige. Nicht mitgezählt werden Felder mit eigener Aktion, etwa die KI-Leisten, die Suchfelder oder die Passphrase zum Sichern des Schlüssels.
+
+### Suche (Strg+K)
+<!-- hilfe:aus -->
+Das Suchfeld oben in der Seitenleiste, **Strg+K** (Mac: ⌘K) oder **/** (außerhalb von Eingabefeldern) öffnet die Suche über das ganze Admin-Panel. Eintippen, was man einstellen will — „Passwort“, „Favicon“, „Impressum“, „Weiterleitung“ —, mit ↑/↓ auswählen und Enter drücken oder klicken: MyPage wechselt in den passenden Reiter, klappt den Bereich auf, scrollt hin, hebt die Stelle kurz hervor und setzt den Cursor ins Feld. Esc schließt.
+
+Durchsucht werden Reiternamen, Bereichsüberschriften, Feldbeschriftungen, die Werte von Auswahllisten und die Hinweistexte unter den Feldern. Groß-/Kleinschreibung und Umlaute spielen keine Rolle („ubersetzung“, „uebersetzung“ und „Übersetzung“ finden dasselbe), mehrere Wörter müssen alle vorkommen. Für Stellen, die man oft unter anderem Namen sucht, gibt es zusätzliche Suchwörter in beiden Sprachen (z. B. „2FA“ → Zwei-Faktor-Anmeldung, „Domain“ → öffentliche URL, „Backup“ → automatisches Backup, „404“ → Nicht gefunden). Was gerade ausgeblendet ist — der Reiter KI ohne Anbieter, abgeschaltete Module —, taucht nicht auf. Inhalte (Beiträge, Seiten, Projekte) durchsucht die Suche nicht, nur die Einstellungen.
+
+**Hilfe fragen:** Ab drei Zeichen steht in der Trefferliste zusätzlich **„✦ Hilfe fragen: …“** — bei einer Frage („Wie …?“, „Wo …?“ oder drei und mehr Wörter) ganz oben, sonst unten. Die Hilfe sucht in dieser Dokumentation die passenden Abschnitte heraus und lässt die KI daraus eine kurze Antwort mit den Schritten in der Oberfläche formulieren. Darunter stehen **Sprungknöpfe** zur richtigen Stelle; die KI wählt sie aus den Treffern der Einstellungssuche aus und kann deshalb keine Menüpunkte erfinden. Steht etwas nicht in der Doku, sagt die Hilfe das, statt zu raten. Die Quelle (Abschnitt der Doku) steht unter der Antwort.
+- **Modell**: eigenes Modell im Reiter KI → KI-Einstellungen → „Modell für die Hilfe (Suche)“; leer = das Textmodell. Ein kleines, schnelles Modell reicht meist. Jede Frage zählt ins Stundenkontingent der Texte; an die KI gehen nur die passenden Abschnitte (rund 3 000 Tokens), nicht die ganze Doku.
+- **Ohne KI-Anbieter** heißt der Eintrag „In der Doku nachsehen“: Er zeigt die passenden Abschnitte zum Aufklappen und mögliche Sprungziele.
+- **Englisch**: Die Doku ist deutsch. Englische Fragen werden über die Beschriftungen der Oberfläche auf die deutschen Begriffe übertragen; die Antwort kommt auf Englisch.
+
 ### Profil
-Name, Kurzbeschreibung (Tagline), „Über mich"-Text, Profilbild, GitHub-Benutzername, E-Mail und beliebige weitere Links. Tagline und Bio gibt es jeweils in **DE und EN** — fehlt eine Sprache, wird automatisch die andere angezeigt.
+Name, Kurzbeschreibung (Tagline), „Über mich"-Text, Profilbild, GitHub-Benutzername, E-Mail und beliebige weitere Links. Tagline und Bio gibt es jeweils in **DE und EN** — fehlt eine Sprache, wird automatisch die andere angezeigt. Für eine ausführliche Vorstellung gibt es das Modul **Über uns** (Reiter Inhalte); „Über mich“ im Profil sollte dann bei ein, zwei Sätzen bleiben.
+
+**Handlungsaufrufe:** bis zu zwei Knöpfe im Kopfbereich, der erste in der Akzentfarbe (z. B. „Termin anfragen“). Ziel ist eine Sprungmarke der Startseite (`#kontakt`), eine eigene Adresse (`/seite/anfahrt`), eine fremde Adresse oder `mailto:`; Beschriftung in DE und EN.
+
+**Form des Profilbilds** (Tab *Design* → „Marke & Aussehen“ → „Form des Bildes“): **Rund** und **Abgerundet** schneiden auf ein Quadrat zu, **Unbeschnitten** behält das Seitenverhältnis (96 px hoch, höchstens 280 px breit). **Automatisch** entscheidet je nach Bild: annähernd quadratisch (Seitenverhältnis 0,8–1,25) wird abgerundet, ein breites Logo oder ein hohes Bild bleibt unbeschnitten. Bei eigenen Uploads liest MyPage die Maße auf dem Server, die Seite springt also nicht. Bei einer fremden Bildadresse oder einem SVG entscheidet der Browser nach dem Laden.
 
 ### Inhalte
 Der Tab **Inhalt** zeigt alle Startseiten-Bereiche als einklappbare Karten (Akkordeon). Jede Karte hat links einen **Griff (⠿)** und ein **Auge-Symbol**:
 
 - **Reihenfolge:** Am Griff per **Drag & Drop** sortieren (Maus + Touch) — die Startseite übernimmt die Reihenfolge sofort. Der Kopfbereich bleibt immer oben, das Kontaktformular immer unten. Auch **Projekte**, **Blog** und **Bibliothek** lassen sich hier positionieren (bearbeitet werden sie in ihren eigenen Tabs).
 - **Sichtbarkeit:** Mit dem Auge blendest du einen Bereich von der Startseite (und der Navigation) aus, ohne seinen Inhalt zu löschen.
+- **Ausgeblendete einklappen:** Über der Liste steht dann **„▸ N ausgeblendete Module zeigen“**. Eingeklappt verschwinden die ausgeblendeten Karten aus der Liste und stehen nur noch als kleine Namensknöpfe daneben; ein Klick auf einen Namen holt genau dieses Modul aufgeklappt zurück. Ein gerade ausgeblendetes Modul bleibt stehen, bis du umschaltest oder neu lädst, und die Suche (Strg+K) findet Felder in eingeklappten Modulen weiterhin. Der Browser merkt sich, ob eingeklappt ist (Standard: eingeklappt); an der Startseite ändert das nichts.
 
 Verfügbare Bereiche:
 
+- **Über uns**: ausführliche Vorstellung, steht standardmäßig direkt unter dem Kopfbereich. Ins Profil („Über mich“) gehören dann nur noch ein bis zwei Sätze — längerer Text liest sich zentriert im Kopf schlecht.
+  - **Felder**: Einleitung (1–2 Sätze, größer gesetzt), Text (Markdown, Absätze durch eine Leerzeile), Bild (optional, links oder rechts neben dem Text, auf dem Handy darunter), **Stärken** (bis zu sechs Kacheln mit Symbol, Titel und einem Satz), **Zielgruppen** (kommagetrennt, erscheinen als Marken „Für: …“) und ein **Knopf**. Für den Knopf reicht eine Beschriftung, dann springt er zum Kontaktformular; als Ziel gehen auch `#anker`, eigene Seiten (`/leistungen`), `https://…`, `mailto:` und `tel:`. Alles in DE und EN.
+  - **Überschrift**: bei Typ „Person“ (Design → Marke & Aussehen) „Über mich“, sonst „Über uns“, oder eine eigene.
+  - **Mit KI** (nur wenn Gemini oder LiteLLM eingerichtet ist): Tonfall, Länge des Texts (kurz, mittel, lang) und **Wir- oder Ich-Form** (vorbelegt nach dem Typ) gelten für alle drei Wege:
+    - **„Aus Stichpunkten erstellen“**: lose aufschreiben, wer ihr seid, was ihr macht, für wen und was euch unterscheidet. Die KI füllt Einleitung, Text, Stärken und Zielgruppen auf Deutsch und Englisch.
+    - **„Aus ‚Über mich‘ übernehmen“**: verteilt den vorhandenen Profiltext auf die Felder und schlägt eine Kurzfassung fürs Profil vor. Der Vorschlag lässt sich noch ändern; „Abschnitt speichern und Kurzfassung ins Profil übernehmen“ speichert beides in einem Schritt.
+    - **„Einleitung und Text überarbeiten“**: glätten, kürzen, ausbauen, nur Fehler korrigieren oder ein eigener Auftrag. Stärken, Zielgruppen, Bild und Knopf bleiben unberührt; fehlt eine Sprache, wird sie ergänzt.
+    - **Leitplanken**: Die KI erfindet keine Zahlen, Jahreszahlen, Kunden, Zertifikate oder Zielgruppen. Vorhandener Inhalt wird erst nach Rückfrage ersetzt, und **„↶ KI-Änderung rückgängig“** holt den Stand davor zurück. Gespeichert wird wie immer erst mit „Speichern“.
+  - **SEO**: Die Zielgruppen stehen in schema.org als `audience` an den Leistungen; die Einleitung dient als Beschreibung, wenn keine eigene gesetzt ist.
 - **Countdown**: zählt sichtbar auf ein Zieldatum/-zeit herunter (z. B. Eröffnung, Launch, Veranstaltung) — Kacheln für Tage/Stunden/Minuten/Sekunden im Karten-Stil mit Akzentfarbe, optionaler Überschrift, Untertitel und Bild darüber. Bei Ablauf erscheint ein frei wählbarer „Es ist soweit!"-Text. Optional ein **„Benachrichtige mich"-Button**, über den Besucher ihre E-Mail fürs Newsletter-Abo hinterlegen (benötigt aktiven Newsletter). Leeres Zieldatum = Abschnitt aus. Ist ein Countdown eingerichtet, erscheint er **auch auf der Wartungs-/„Seite im Aufbau"-Seite** (siehe Wartungsmodus) — ideal als Coming-Soon-Seite; das Newsletter-Abo funktioniert dort trotz Wartungsmodus.
 - **Skills**: kommagetrennte Liste, wird als Chips angezeigt
 - **Leistungen**: Angebote/Dienstleistungen als Karten mit Symbol (Emoji), Beschreibung (DE/EN) und optionalem Preis
+  - **Mit KI** (nur wenn Gemini oder LiteLLM eingerichtet ist): Über der Liste stehen **Tonfall** (sachlich, locker, werbend; Standard sachlich) und **Länge** (kurz: 1–2 Sätze, ausführlich: 3–4 Sätze).
+    - **✦ an einer Leistung**: Titel und ein paar Stichpunkte ins deutsche Beschreibungsfeld schreiben, dann ✦ klicken. Die KI glättet den Titel, schreibt Beschreibung und Titel auf Deutsch und Englisch und wählt ein Symbol, wenn noch keins gesetzt ist. **↶** holt den Stand davor zurück. Gespeichert wird erst mit „Speichern“.
+    - **„✦ Leistungen aus Stichpunkten erstellen“**: eine Zeile pro Leistung (z. B. `Webseiten – WordPress, responsive, SEO, ab 990 €`), höchstens 20. Ein Klick legt alle als fertige Zeilen an, wahlweise **angehängt** oder als **Ersatz** für die vorhandenen (mit Rückfrage).
+    - **Leitplanken**: Preise erfindet die KI nicht. Ein Preis wird nur übernommen, wenn seine Zahlen in den Stichpunkten stehen; ein schon eingetragener Preis und ein vorhandenes Symbol bleiben unverändert. Auch Zertifikate, Jahres- oder Kundenzahlen dichtet sie nicht dazu. Die Beschreibung bleibt unter 600 Zeichen und wird notfalls am Satzende gekürzt. Es gelten die Anrede (du/Sie) und die Dauervorgaben aus dem Reiter KI.
+    - Ein Klick ist ein KI-Aufruf, auch bei 20 Leistungen. Er zählt ins Stundenkontingent der Texte und steht im Verbrauch.
 - **Referenzen**: Kundenstimmen mit Zitat (DE/EN), Name, Funktion und optionalem Foto
 - **Team**: Personen mit Foto, Funktion (DE/EN) und Kurzbeschreibung
 - **Aktuelles**: kurze News-Einträge mit Datum und optionalem Link
@@ -125,7 +170,9 @@ Alle Markdown-Textfelder (Blog-Beiträge, eigene Seiten, Bibliothek-Einträge un
 - Reihenfolge per ↑/↓-Buttons ändern.
 
 ### Nachrichten
-Das Kontaktformular (im Design-Tab aktivierbar) speichert Nachrichten im Tab „Nachrichten". Spam-Schutz dreifach: unsichtbares Honeypot-Feld, ein einfaches Rechen-Captcha („7 + 3 = ?", selbst gehostet, kein externer Dienst) und Rate-Limit (5 Nachrichten/Stunde pro IP). Benachrichtigungen bei neuen Nachrichten wahlweise per **Telegram** (Bot-Token + Chat-ID), **E-Mail** (SMTP-Optionen) und/oder als **Home-Assistant-Benachrichtigung** (`ha_notify`).
+Das Kontaktformular (im Design-Tab aktivierbar) speichert Nachrichten im Tab „Nachrichten". Spam-Schutz dreifach: unsichtbares Honeypot-Feld, ein einfaches Rechen-Captcha („7 + 3 = ?", selbst gehostet, kein externer Dienst) und Rate-Limit (5 Nachrichten/Stunde pro IP). Benachrichtigungen bei neuen Nachrichten wahlweise per **Telegram** (Bot-Token + Chat-ID), **E-Mail** (SMTP-Optionen) und/oder als **Home-Assistant-Benachrichtigung** (`ha_notify`). Unter dem Schalter im Design-Tab steht, über welche dieser Wege neue Nachrichten gerade gemeldet werden; ist keiner eingerichtet, warnt der Hinweis gelb und führt mit „E-Mail oder Telegram einrichten“ direkt zu den Mail-Einstellungen.
+
+**Immer offen oder erst aufklappen:** Daneben legt „Kontaktformular auf der Seite“ fest, ob das Formular immer ganz zu sehen ist oder unter der Überschrift nur ein Knopf **„✉ Nachricht schreiben“** steht, der es auf Klick öffnet. Links auf `#kontakt`, etwa der Knopf aus „Über uns“, öffnen das eingeklappte Formular direkt.
 
 Im selben Tab werden unter **„Blog-Kommentare"** alle Mitglieder-Kommentare zur Moderation gelistet (mit Beitragstitel, verlinkt zur Vorschau). Einzelne Kommentare lassen sich per ✕ entfernen.
 
@@ -157,7 +204,7 @@ Eine Sammlung eigenständiger **Markdown-Dokumente mit Kategorien** — für all
 - **Name frei wählbar**: Der Anzeigename der Sammlung wird im Tab *Bibliothek* gesetzt (DE/EN). Leer gelassen heißt sie „Bibliothek" — trägst du „Reiseführer" ein, heißt sie überall so (Navigation, Startseiten-Abschnitt, Suchergebnisse). Dazu optional eine **Einleitung** (Markdown), die über der Übersicht steht.
 - **Kategorien**: frei anlegbar, je mit Name (DE/EN) und optionalem Emoji, per Drag & Drop sortierbar. Auf der Übersicht erscheinen sie als **Filter-Chips**. Eine gelöschte Kategorie nimmt ihre Einträge nicht mit — die rutschen nur in „ohne Kategorie".
 - **Einträge**: Titel, Kurzbeschreibung, Titelbild, bis zu 8 Schlagwörter (erscheinen auf der Übersicht als **Filter-Chips**, kombinierbar mit Kategorie und Suche), Text in **Markdown** (DE/EN, gleicher Editor mit Live-Vorschau wie im Blog), eigene SEO-Beschreibung, Adresse (Slug, leer = automatisch aus dem Titel), Status *Veröffentlicht/Entwurf* und der Schalter **Nur für Mitglieder** (Gäste sehen dann nur einen Anriss). Reihenfolge per Drag & Drop; **Vorschau** zeigt auch Entwürfe. **Kopieren** dupliziert einen Eintrag samt PDF-Einstellung als Entwurf — praktisch für Einträge nach gleichem Muster.
-- **Titelbild von der KI erzeugen lassen** (nur wenn `gemini_api_key` gesetzt ist): Neben dem Bild-Feld erscheint **✨ Bild generieren**. Der Knopf öffnet ein Feld mit einer **vorgeschlagenen Bildbeschreibung aus Titel, Kategorie, Schlagwörtern und Kurzbeschreibung** des Eintrags — trägt der Eintrag das Schlagwort „Rhodos", steht es im Vorschlag und das Bild passt dazu. Die Beschreibung ist frei änderbar; „Erzeugen" dauert etwa 10–60 Sekunden. Das fertige Bild wird auf max. 1600 px verkleinert, als WebP abgelegt und **sofort als Titelbild eingetragen** — gespeichert ist der Eintrag damit noch nicht, dazu braucht es „Speichern". Modell und Seitenverhältnis stehen in den App-Optionen; höchstens 20 Bilder pro Stunde. Lehnt die KI eine Beschreibung ab, sagt der Admin das und du kannst sie umformulieren.
+- **Titelbild von der KI erzeugen lassen** (nur wenn `gemini_api_key` gesetzt ist oder LiteLLM ein Bildmodell anbietet): Neben dem Bild-Feld erscheint **✨ Bild generieren**. Der Knopf öffnet ein Feld mit einer **vorgeschlagenen Bildbeschreibung aus Titel, Kategorie, Schlagwörtern und Kurzbeschreibung** des Eintrags — trägt der Eintrag das Schlagwort „Rhodos", steht es im Vorschlag und das Bild passt dazu. Die Beschreibung ist frei änderbar; „Erzeugen" dauert etwa 10–60 Sekunden. Das fertige Bild wird auf max. 1600 px verkleinert, als WebP abgelegt und **sofort als Titelbild eingetragen** — gespeichert ist der Eintrag damit noch nicht, dazu braucht es „Speichern". Modell und Seitenverhältnis kommen aus dem Tab **KI** (Einstellungen); höchstens 20 Bilder pro Stunde. Lehnt die KI eine Beschreibung ab, sagt der Admin das und du kannst sie umformulieren.
 - **PDF je Eintrag** — drei Möglichkeiten:
   - *Kein PDF*: Besucher können die Seite trotzdem über den **Druck-Knopf** als PDF speichern. Die Eintragsseite bringt ein eigenes Druck-Stylesheet mit (ohne Navigation, Fußzeile und Knöpfe, Links werden ausgeschrieben).
   - *Aus dem Text erzeugen*: Beim Speichern rendert das Add-on ein PDF aus dem Markdown — mit Titelkopf, Seitenzahlen, Tabellen und Code-Blöcken — und bietet es zum Download an. Währenddessen läuft oben ein **Banner mit Spinner**; danach meldet es grün „PDF erzeugt." oder rot den Grund. Der Speichern-Knopf ist so lange gesperrt. Unveränderte Einträge werden nicht neu gerendert (Zwischenspeicher über einen Fingerabdruck des Quelltexts). Braucht `weasyprint`; fehlt es, sagt der Admin das und die anderen beiden Wege funktionieren weiter.
@@ -173,11 +220,17 @@ Eine Sammlung eigenständiger **Markdown-Dokumente mit Kategorien** — für all
 - **SEO**: Veröffentlichte Einträge landen in `sitemap.xml`, im **IndexNow-Ping**, in der Volltextsuche und im statischen Export (dort inklusive der PDF-Dateien). Jede Eintragsseite liefert strukturierte Daten (`schema.org/Article`). Alle Inhalte liegen in `site.json` (im Backup).
 
 ### KI
-Der Tab bündelt alles, was mit Google Gemini erzeugt wird. Ohne `gemini_api_key` bleibt davon nur der **Logo-Designer** sichtbar — der rechnet selbst und braucht keinen Schlüssel, solange man ihm ein eigenes Bild gibt.
+Der Tab bündelt alles, was mit KI erzeugt wird — über Google Gemini und/oder einen eigenen LiteLLM-Proxy. Ohne `gemini_api_key` und ohne LiteLLM bleibt davon nur der **Logo-Designer** sichtbar — der rechnet selbst und braucht keinen Schlüssel, solange man ihm ein eigenes Bild gibt.
 
-- **Einstellungen**: Text- und Bildmodell, Seitenverhältnis und der Übersetzungsdienst. Die Modell-Listen werden **live bei Google abgefragt** (stündlich zwischengespeichert) — neue Modelle stehen also ohne Add-on-Update zur Auswahl. Was hier gespeichert wird, **überschreibt die App-Optionen** `gemini_image_model` und `gemini_image_ratio`; ein Modellwechsel braucht damit keinen Neustart. Darunter steht das verbrauchte Stundenkontingent.
+- **LiteLLM** (optional): Sind `litellm_url` und `litellm_api_key` gesetzt, holt MyPage die für den Key freigegebenen Modelle vom Proxy (10 Minuten zwischengespeichert) und sortiert sie nach dem Typ, den LiteLLM meldet (`model_info.mode`): **Chat-Modelle** kommen als **„LiteLLM · <Name>“** in die Textmodell-Auswahl, **Bildmodelle** (`image_generation`, `image_edit`) in die Bildmodell-Auswahl. Ein Chat-Modell wie Haiku steht deshalb nie in der Bildauswahl. Geht auch ganz ohne Gemini. Fehlt der eingestellte Anbieter (Key entfernt) oder gibt der Key ein gespeichertes Bildmodell nicht mehr frei, nimmt MyPage automatisch ein vorhandenes.
+  - **Text**: Das gewählte Textmodell gilt für KI-Texte, SEO-Beschreibung, Alternativtexte (das Modell muss dafür Bilder verstehen), Reiseberichte, Rückblick, Leistungen und KI-Übersetzung.
+  - **Bilder**: Neuerzeugung über `/v1/images/generations` — Gemini-Modelle bekommen das Seitenverhältnis direkt (`aspect_ratio`), andere eine passende Größe (`size`, z. B. 16:9 → 1792×1024). Mit **Vorlagenbild** geht die Anfrage an `/v1/images/edits`; das Modell muss dafür in LiteLLM Bildbearbeitung können. Lehnt ein Anbieter die Größenangabe ab, wiederholt MyPage einmal ohne. Eine Absage des Anbieters erscheint mit seinem Grund, ein Modell ohne Bildfähigkeit als „Modell nicht verfügbar“.
+  - Hat der Key keine Berechtigung für `/v1/model/info` (nur `/v1/models`), fehlt der Typ; dann rät MyPage am Namen (`image`, `banana`, `dall-e`, `imagen`, `flux` …).
+  - Jede Anfrage schickt `x-caveman-style: off` mit und übergeht den LiteLLM-Antwort-Cache. `x-headroom-bypass: true` geht nur mit, wenn in den Einstellungen **„LiteLLM: Headroom-Kompression umgehen“** angehakt ist (Standard aus — MyPage schickt keine Gesprächsverläufe, Headroom hat nichts zu kürzen); fremde LiteLLM-Installationen ignorieren die Header. Die **Kosten meldet der Proxy selbst**, sie erscheinen im Verbrauch ohne eigenen Preis.
+
+- **Einstellungen**: Text- und Bildmodell, Seitenverhältnis und der Übersetzungsdienst. Hier — und nur hier — wählst du die Modelle, auch die LiteLLM-Modelle („LiteLLM · …“). Die Gemini-Listen werden **live bei Google abgefragt** (stündlich zwischengespeichert), die LiteLLM-Listen beim Proxy — neue Modelle stehen also ohne Add-on-Update zur Auswahl. **„↻ Modelle neu laden“** neben „Speichern“ fragt beide Listen sofort neu ab, etwa direkt nachdem du dem LiteLLM-Key ein Modell freigegeben hast; ohne den Knopf erscheint es nach spätestens 10 Minuten und einem Neuladen der Seite. Ist der Proxy dabei nicht erreichbar, bleibt die zuletzt bekannte Liste stehen. Was hier gespeichert wird, **überschreibt** die alten Startwerte `gemini_image_model` und `gemini_image_ratio`; ein Modellwechsel braucht keinen Neustart. Darunter steht das verbrauchte Stundenkontingent.
 - **Immer beachten (Dauervorgaben)**: ein Feld unter den Einstellungen, dessen Inhalt bei **jedem** Textlauf mitgeht — auch beim Überarbeiten. Gedacht für das, was man sonst in jedes Thema tippt: „Leser duzen", „keine Emojis", „Produktname immer als MyPage schreiben". Höchstens 800 Zeichen; leer lassen schaltet es ab. Die Vorgabe steht in der Systemanweisung, ändert also nichts an der Form der Antwort.
-- **Übersetzung**: `MyMemory` (kostenlos, ohne Schlüssel — Standard) oder `Gemini` (deutlich bessere Qualität, verbraucht Kontingent). Die Wahl gilt für **alle 🌐-Knöpfe im Admin**. Scheitert Gemini, übernimmt automatisch MyMemory — eine schlechtere Übersetzung ist besser als keine.
+- **Übersetzung**: `MyMemory` (kostenlos, ohne Schlüssel — Standard) oder `KI-Textmodell` (deutlich bessere Qualität, verbraucht Kontingent; nutzt das oben gewählte Textmodell, also Gemini oder LiteLLM). Die Wahl gilt für **alle 🌐-Knöpfe im Admin**. Scheitert die KI, übernimmt automatisch MyMemory — eine schlechtere Übersetzung ist besser als keine.
 - **🌐 Übersetzen** (eigener Bereich im Tab): Was die 🌐-Knöpfe in den Formularen nicht können — **freier Text** und **beide Richtungen**. Oben wählt man **Eintrag** und **Feld**: „freie Eingabe" oder einen vorhandenen Blogbeitrag, ein Projekt, einen Bibliothek-Eintrag oder eine Seite, daneben das Feld. Vorbelegt ist der **Fließtext**; Titel und SEO-Beschreibung stehen in derselben Auswahl. „Laden" holt die Fassung in der **Ausgangssprache** — bei „Englisch → Deutsch" also die englische. **„⇅ Richtung tauschen"** dreht Richtung und Texte für die Gegenprobe.
   - **Zurückgeschrieben wird nichts.** Das Ergebnis steht unten zum Kopieren; das Original bleibt unangetastet. Wer die Übersetzung direkt im Beitrag haben will, nimmt weiter den 🌐-Knopf im jeweiligen Formular (der füllt nur leere EN-Felder, DE→EN).
   - Übersetzt wird über denselben Anbieter wie überall — welcher gerade aktiv ist, steht unter der Auswahl. Der Bereich ist **auch ohne Gemini-Schlüssel da**, weil MyMemory keinen braucht. Mit Gemini zählt jede Übersetzung aufs Textkontingent. Höchstens 20.000 Zeichen pro Durchgang.
@@ -308,8 +361,11 @@ Der Anriss zeigt höchstens die Hälfte des Textes (max. ~280 Zeichen), sodass a
 
 ### System
 - **Wartungsmodus**: Schalter, der die öffentliche Seite durch eine Hinweisseite ersetzt (HTTP 503, eigener Text in DE/EN, Markdown möglich). Das Admin-Panel bleibt erreichbar. Ist im Tab **Inhalt** ein **Countdown** eingerichtet, wird er auf dieser Seite mit angezeigt — so entsteht eine Coming-Soon-Seite mit Countdown und optionalem „Benachrichtige mich"-Newsletter-Button.
+  - **Vorschau-Link (trotz Wartungsmodus)**: erzeugt eine Adresse, unter der die echte Seite erreichbar ist — mit Navigation, Unterseiten und allem, was der Vorschaurahmen im Design-Reiter nicht kann. Auch abgeschaltete Bereiche (Blog, Bibliothek, Projekte, Reiseblog, Formulare) sind darin sichtbar. Alle anderen sehen weiter die Wartungsseite. Gültig für 1 Stunde, 8 Stunden oder 7 Tage, jederzeit widerrufbar; teilbar, etwa mit Vorstand oder Kunde vor dem Livegang, ohne Zugang zum Admin.
 - **Admin-Protokoll (Audit-Log)**: Listet sicherheitsrelevante Admin-Aktionen mit Zeitpunkt und IP — erfolgreiche und fehlgeschlagene Logins, Benutzer angelegt/gelöscht/freigegeben, Passwort/Quota/Spiele geändert, Einstellungen gespeichert und Backup eingespielt. Die letzten 500 Einträge werden in `audit.json` gehalten und im Backup mitgesichert.
-- **Systemzustand** (ganz oben im Tab) — elf Prüfungen mit Ampelpunkt: öffentliche Adresse, echte Besucher-Adresse, automatisches Backup, freier Speicherplatz, E-Mail-Versand, GitHub-Token, KI-Schlüssel, Bildverarbeitung, PDF-Erzeugung, Länderdaten, Indexierung. **Gezeigt wird nur, was auffällt**; „alles anzeigen" blendet den Rest ein. Neben jeder auffälligen Zeile steht, was sie bedeutet und wo die Einstellung liegt.
+- **Systemzustand** (ganz oben im Tab) — Prüfungen mit Ampelpunkt: öffentliche Adresse, echte Besucher-Adresse, automatisches Backup, freier Speicherplatz, Speicherlimit, E-Mail-Versand, GitHub-Token, KI-Schlüssel, Bildverarbeitung, PDF-Erzeugung, Länderdaten, Indexierung. **Gezeigt wird nur, was auffällt**; „alles anzeigen" blendet den Rest ein. Neben jeder auffälligen Zeile steht, was sie bedeutet und wo die Einstellung liegt.
+  - **KI-Schlüssel** zeigt, welcher Zugang eingerichtet ist (Gemini, LiteLLM oder beide). Beim LiteLLM-Proxy zählt auch, ob er antwortet: Lehnt er den Key ab oder ist er nicht erreichbar, wird die Zeile rot (gelb, wenn Gemini als Ausweg bleibt).
+  - **PDF-Erzeugung** ist kein Schalter. Die Bibliothek nutzt sie, sobald ein Eintrag beim PDF „Aus dem Text erzeugen“ wählt; bis dahin steht dort „bereit“.
   - Hintergrund: Das Add-on meldet Störungen an über hundert Stellen ins Log — dort sieht sie niemand. Mailversand, GitHub-Abruf, automatisches Backup und die Besucher-Adresse halten ihre letzte Störung deshalb in `health.json` fest (mit Zeitpunkt und Häufigkeit) und melden Entwarnung, sobald es wieder läuft.
   - `health.json` liegt **bewusst nicht im Backup**: Ein zurückgespielter Stand brächte sonst längst behobene Warnungen mit.
   - „nicht eingerichtet" heißt: Die Sache ist gar nicht in Gebrauch (kein Mailserver hinterlegt, keine Projekte mit GitHub verknüpft). Steht dazu aber eine festgehaltene Störung, gilt die — sie war offensichtlich einmal in Gebrauch.
@@ -345,11 +401,103 @@ Der Anriss zeigt höchstens die Hälfte des Textes (max. ~280 Zeichen), sodass a
   - Die Stände sind **nicht** Teil des Backup-ZIPs — wie bei den automatischen Backups würde sich das Backup sonst mit allen Vorgängerständen selbst aufblähen.
 - **Statischer Export**: Die Seite als fertiges HTML-Paket (deutsch), z. B. für GitHub Pages. Kontaktformular und Sprachumschalter sind im Export deaktiviert.
 
+### Design
+**Aufbau des Reiters:** Die rund fünfzig Optionen stehen in **aufklappbaren Gruppen** — Design-Vorlagen, Marke & Aussehen, Startseite & Navigation, Ankündigungs-Banner, Sprache & Feeds, Suchmaschinen, Bereiche an und aus, Mitglieder & Newsletter, Knöpfe & Links, Spielereien & Effekte, Alle SEO-Beschreibungen. Offen startet nur „Marke & Aussehen"; welche Gruppen du aufklappst, merkt sich der Browser. Oben liegt die **Sprungleiste** (Chips, klebt unter der Kopfzeile) und daneben das Feld **„Option finden"**: Tippen filtert über alle Beschriftungen und Hinweistexte, klappt die passenden Gruppen auf und blendet den Rest aus. **Gespeichert wird immer der ganze Reiter** — der Knopf klebt unten, zugeklappte Gruppen werden mitgespeichert.
+
+**Anrede in KI-Texten (Gruppe „Sprache & Feeds“):** **Sie** (Vorgabe) oder **Du**. Die Wahl hängt an jedem KI-Auftrag: SEO-Beschreibungen, Texte aus dem KI-Studio und Reiseberichte. Ohne Vorgabe siezt Gemini auf Deutsch von sich aus — auch dann, wenn die übrige Website durchweg duzt. Englische Fassungen bleiben beim neutralen „you“. Wirkt nur auf **neu** erzeugte Texte; vorhandene bleiben, wie sie sind.
+
+**Design-Vorlagen (1-Klick-Stile):** Oben im Design-Tab gibt es eine Galerie fertiger Vorlagen (z. B. „Elegant Dunkel", „Hell & Clean", „Verspielt", „Tech Neon", „Magazin", „Natur Warm" sowie „Standard"). Ein Klick setzt **Modus, Akzentfarbe, Schrift und Layout** auf einmal — die Felder werden gefüllt, mit „Speichern" wird die Vorlage angewendet. Dein eigenes CSS bleibt dabei unangetastet.
+
+**Marke & Aussehen** — neben Seitentitel, Akzentfarbe, Modus und Layout:
+- **Favicon**: das Symbol im Browser-Tab, als Adresse oder Upload (am besten quadratisch, z. B. 512 × 512 px). Passende Dateien in allen Größen erzeugt der Logo-Designer im Reiter KI.
+- **Hintergrundbild des Kopfbereichs**: wird über die volle Breite gezeigt und abgedunkelt, damit Name und Text lesbar bleiben. Ein ruhiges, breites Bild wirkt am besten.
+
+**Einblend-Effekt (Gruppe „Startseite & Navigation“):** Inhalte erscheinen beim Öffnen und beim Scrollen animiert (Standard aus). **Karten nacheinander** lässt die Kacheln eines Abschnitts leicht versetzt erscheinen statt alle gleichzeitig (Standard an). Wer im Betriebssystem „Bewegung reduzieren“ eingeschaltet hat, sieht alles ohne Animation.
+
+**Spielereien & Effekte:**
+- **Easter Eggs** (Standard aus): Konami-Code (↑↑↓↓←→←→ B A) → Konfetti und eine Nachricht, fünf Klicks aufs Profilbild → Geheim-Tagline, das Wort „matrixx“ tippen → Code-Regen, dazu ein Gruß in der Browser-Konsole. Nachricht und Geheim-Tagline sind frei wählbar (leer = Standardtext).
+- **Mini Games** (Standard aus): ein Link „Mini Games“ im Footer zu Snake, Dino, Pong, Foto-Memory (mit deinen Albumbildern), Slot Machine, 17+4, Video Poker und einem Fangfragen-Quiz.
+
+**Ankündigungs-Banner:** Eine schmale Hinweisleiste ganz oben auf allen öffentlichen Seiten (z. B. „Sommerfest am 12.7.!"). Text in DE/EN, optionaler Link (URL oder interner Pfad wie `/formular/anmeldung`) mit eigenem Link-Text, in Akzentfarbe. Wahlweise **schließbar** — Besucher können es ausblenden; wird der Text geändert, erscheint es erneut.
+
+Einzeln einstellbar: Seitentitel, Akzentfarbe (Farbwähler), Standard-Theme (hell/dunkel/auto), Layout (Karten/Liste/Minimal), Schriftart (System-Fonts, Web-Fonts oder eigener Font-Upload), Besucherzähler ein/aus, Navigationsleiste ein/aus, Kontaktformular ein/aus, **Kommentare & Reaktionen** ein/aus, **Selbst-Registrierung** ein/aus (+ Standard-Quota), **Newsletter / Blog-Abo** ein/aus, **Wöchentlicher Rückblick** ein/aus (siehe [Statistik](#statistik)), Footer-Text, eigenes CSS.
+
+- **Unterstützen-Button**: Frei konfigurierbarer Link (Buy Me a Coffee, Ko-fi, PayPal, Patreon, GitHub Sponsors …). Das passende Icon wird automatisch anhand der URL gewählt; eine eigene Beschriftung ist möglich.
+- **Termin-/Buchungs-Button**: Link zu einem externen Buchungsdienst (z. B. Calendly, Cal.com). Erscheint mit Kalender-Symbol im Kopfbereich neben dem Unterstützen-Button und öffnet beim Klick einen neuen Tab. Ist kein Link gesetzt, erscheint kein Button. Details siehe [README](README.md#-buchungskalender--termin-button).
+- **Navigationsleiste**: Sprungmarken im Kopf zu den vorhandenen Bereichen; folgt der im Inhalt-Tab gewählten Reihenfolge und blendet ausgeblendete/leere Bereiche aus.
+
+### Rechtliches
+Impressum und Datenschutzerklärung als Freitext (DE/EN). Der Text wird als **Markdown** ausgegeben: `##` wird eine Überschrift, `**Text**` fett, `- ` eine Aufzählung. Zum Schreiben steht über **„✏️ Bearbeiten“** derselbe [Markdown-Editor](#markdown-editor) mit Werkzeugleiste und Live-Vorschau bereit wie beim Blog. Wer einfach nur Zeilen tippt, bekommt sie unverändert wie bisher. Bis zu 150 000 Zeichen je Feld. Sobald Text eingetragen ist, werden `/impressum` und `/datenschutz` im Footer der öffentlichen Seite verlinkt. Vorlagen liefern z. B. der [Impressum-Generator von e-recht24](https://www.e-recht24.de/impressum-generator.html) und der [Datenschutz-Generator von Dr. Schwenke](https://datenschutz-generator.de) (für Privatpersonen kostenlos). Ein Cookie-Banner ist nicht nötig: MyPage setzt nur technisch notwendige Cookies (Sprachwahl nach Klick, Anmeldung, Umfrage-Kennung) und keinerlei Tracking.
+
+**Aus PDF übernehmen.** Über jedem Textfeld sitzt ein Knopf „📄 Aus PDF". Damit lässt sich das PDF eines Generators direkt einlesen, statt es abzutippen:
+
+- Viele Generatoren (e-Recht24 zum Beispiel) legen den fertigen HTML-Quelltext unsichtbar als Formularfeld ins PDF. Genau der wird bevorzugt gelesen — Überschriftenebenen, Aufzählungen und Links kommen dadurch **exakt** an und werden in Markdown umgesetzt.
+- Fehlt so ein Feld, wird die Struktur aus dem Seitenlayout geschätzt: die häufigste Schriftgröße gilt als Fließtext, größere Zeilen werden Überschriften, fette Zeilen werden hervorgehoben. Das steht dann auch so im Fenster, damit klar ist, dass man die Vorschau prüfen sollte.
+- Vor dem Übernehmen zeigt ein Fenster links den Text und rechts die gerenderte Fassung — gerendert mit derselben Funktion, die auch die öffentliche Seite benutzt. Der Text ist schon dort bearbeitbar, danach im Feld ohnehin.
+- **Ersetzen** überschreibt das Feld, **Anhängen** hängt an vorhandenen Text an. Gespeichert wird beides erst mit „Speichern".
+- Passt das PDF nicht zum gewählten Feld (Datenschutz-PDF im Impressum-Feld, englisches PDF im deutschen Feld), erscheint ein Hinweis — verboten wird es nicht.
+- Grenzen: höchstens 20 MB und 200 Seiten. Reine Scans ohne Texterkennung enthalten keinen Text und werden abgewiesen.
+
+### Statistik
+Aufrufe gesamt, Aufrufe und eindeutige Besucher heute, Verlauf der letzten 30 Tage. Eindeutige Besucher werden über gesalzene Tages-Hashes erkannt; bekannte Bots und Monitoring-Tools zählen nicht in die Statistik.
+
+Zusätzlich gibt es **Top-Seiten** (meistbesuchte Seiten aus den letzten Aufrufen, ohne Bots — für Blog-Beiträge und Projekt-Detailseiten mit Titel statt nur Pfad) sowie Verteilungen nach **Referrern, Browsern und Ländern**.
+
+**Wöchentlicher Rückblick** (im Design-Tab aktivierbar, Standard aus): Montags ab 8 Uhr verschickt MyPage eine Zusammenfassung der Vorwoche — Aufrufe (inkl. Trend gegenüber der Vorwoche), eindeutige Besucher, Datenvolumen (ebenfalls mit Trend), Top-Seite, neue Mitglieder und neue Nachrichten — als **Home-Assistant-Benachrichtigung** und, falls SMTP eingerichtet ist, zusätzlich **per E-Mail** an die Admin-Adresse (`smtp_to`). Pro Kalenderwoche wird höchstens einmal gesendet.
+
+Zusätzlich zeigt das **Besucher-Log** die letzten 500 Aufrufe mit Zeit, Land, IP-Adresse, Browser/User-Agent, Sprache und Referrer (Bots werden markiert). Hinweis: Wer die Seite öffentlich betreibt, sollte die IP-Speicherung ggf. in seiner Datenschutzerklärung erwähnen.
+
+**Datenvolumen:** Die Statistik zeigt, wie viele Daten MyPage ausgeliefert hat — als Kachel für heute und die letzten 30 Tage, dazu ein Tagesbalken mit getrennten Werten für Besucher und Bots. Gezählt wird an der Server-Schnittstelle: jede Antwort samt Kopfzeilen, Uploads getrennt als Eingang. Abgebrochene Downloads zählen nur mit dem, was wirklich hinausging.
+
+Wichtig für die Einordnung: Das ist **nicht die Leitungslast**. Ein vorgelagerter Reverse Proxy (NGINX, NPMplus, Cloudflare) komprimiert selbst und legt TLS obendrauf — bei HTML/CSS/JS liegen die echten Werte deutlich darunter, bei Bildern und PDFs etwa gleichauf. Wer die tatsächliche Last am Anschluss braucht, wertet die Protokolle des Proxys aus. Antwortet der Proxy aus seinem Zwischenspeicher, sieht MyPage die Anfrage gar nicht.
+
+Die Tageswerte stehen in `stats.json` neben Aufrufen und Besuchern und werden einmal pro Minute geschrieben, nicht bei jeder Anfrage. Zusätzlich gibt es `sensor.mypage_traffic_today` und `sensor.mypage_traffic_total`, und der wöchentliche Rückblick nennt das Volumen der Woche samt Trend gegenüber der Vorwoche.
+
+**Länder-Erkennung** (in dieser Reihenfolge):
+1. **Cloudflare-Header** `CF-IPCountry` — exakt, falls die Seite hinter Cloudflare läuft
+2. **Lokale IP-Tabelle** — Standard, solange die Option `geoip_offline` aktiv ist. Das Add-on hält eine eigene Tabelle „IP-Bereich → Land“ und fragt **keinen Dienst** mehr an: Es verlässt keine Besucher-IP das Add-on, es gibt kein Tageslimit und keinen API-Schlüssel.
+   - Quelle ist **[DB-IP Lite](https://db-ip.com)** (*IP Geolocation by DB-IP*, CC BY 4.0). Fällt der Download aus, greift das Add-on auf die Delegationsdateien der fünf Regional Internet Registries zurück (APNIC, RIPE NCC, ARIN, LACNIC, AFRINIC) — dieselben Rohdaten, aus denen NPMplus seine Ländersperre baut. Die Registries führen allerdings das Land der *Zuteilung*: Telekom-Bereiche stehen dort auch mal auf `GB`, Wikimedia-Server in Amsterdam auf `US`. Deshalb ist DB-IP erste Wahl.
+   - Die Tabelle liegt unter `/config/geoip/ranges.tsv.gz` (rund 10 MB) und wird wöchentlich erneuert; ein Neustart lädt nichts nach. Im Betrieb kostet sie gut 20 MB Arbeitsspeicher, ein Lookup wenige Mikrosekunden.
+   - Fehlende Länder werden **nachträglich ergänzt**: stündlich im Besucher-Log, und nach jeder Tabellen-Erneuerung auch in den Monatsdateien des Besucher-Archivs. Alte Einträge ohne Land füllen sich damit von selbst auf.
+   - Genauigkeit: Land, keine Stadt. VPN, Proxy und Anycast-Adressen (z. B. `8.8.8.8`) zeigen den Ort des Dienstes, nicht den des Besuchers.
+3. **Browser-Sprache** als Näherung (`de-DE` → Deutschland) — Fallback, wenn beides nicht greift
+
+**Reverse-Proxy (NGINX):** Damit Besucher-IPs, Brute-Force-Schutz und Rate-Limit korrekt arbeiten, muss der Proxy die Original-IP weiterreichen: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`
+
+#### Besucher-Archiv (Datei)
+
+Das Besucher-Log im Admin ist ein **Ringpuffer** — es zeigt die neuesten 500 Aufrufe, ältere fallen heraus. Wer die vollständige Historie behalten will, schaltet das Archiv ein. Dafür gibt es zwei gleichwertige Wege (Standard: beide aus):
+
+- die Add-on-Option **`visit_file_log`**, oder
+- den Knopf **„Archiv jetzt einschalten"** im Admin-Reiter **Explorer**. Der Schalter gehört der Seite selbst und lässt sich dort auch wieder umlegen; die Add-on-Option hat Vorrang, solange sie an ist.
+
+- **Ablage**: `addon_configs/XXX_mypage/visits/visits-JJJJ-MM.csv` — eine Datei je Monat, über den Share direkt erreichbar.
+- **Format**: CSV mit Semikolon als Trennzeichen und UTF-8-BOM, also **per Doppelklick in Excel/LibreOffice** korrekt in Spalten und mit richtigen Umlauten. Spalten: `datum`, `ip`, `land`, `browser`, `system`, `pfad`, `referrer`, `sprache`, `bot`, `neuer_besucher`, `user_agent`. Semikolons und Anführungszeichen in Referrer/User-Agent werden maskiert.
+- **Aufbewahrung**: `visit_file_keep` (Standard **1 Monat**, `0` = unbegrenzt). Aufgeräumt wird beim **Start des Add-ons** und beim Anlegen einer neuen Monatsdatei — eine gesenkte Frist greift also sofort, weil Home Assistant das Add-on nach jeder Optionsänderung neu startet. Bei `1` reicht das Archiv je nach Tag im Monat 1 bis 31 Tage zurück; das deckt sich mit der in vielen Datenschutzerklärungen zugesagten Frist von 30 Tagen.
+- Es werden — wie im Admin-Log — nur **öffentliche IPs** geschrieben; Bots stehen mit `bot=1` drin.
+- **Was als Scanner gilt**: eine Sitzung mit **einem** Aufruf, **ohne** Referrer und **ohne** Sprachangabe. Jeder Browser schickt `Accept-Language` mit — wer ohne Sprache genau eine Seite abholt und nie wiederkommt, hat keine Seite angesehen, sondern eine Adresse abgeklopft. Solche Sitzungen blendet der Explorer aus, solange der Bot-Schalter aus ist; unter der Tabelle steht, wie viele es waren. Diese Prüfung greift unabhängig von der Herkunft und damit auch bei Scannern aus Mobilfunk- und Endkundennetzen, für die keine Netzliste reicht.
+- **Was als Bot gilt**: die übliche Textsuche in der Browserkennung (`bot`, `crawl`, `spider`, `curl`, …) **und** die Herkunft aus einem bekannten Rechenzentrums-Netz (AWS, Azure, Google, Tencent, Alibaba, Oracle, DigitalOcean, Hetzner, OVH, Linode, Vultr, Scaleway). Scanner geben sich massenhaft als „Safari · iOS" aus und wären sonst nicht von echten Besuchern zu unterscheiden — im Explorer fielen sie als Ein-Seiten-Aufrufe ohne Verweildauer auf. Eigene Netze lassen sich über die Option `visit_bot_nets` ergänzen. Die Netzprüfung greift auch **rückwirkend** beim Auswerten, alte Archivdateien werden dadurch mitbereinigt.
+- **Datenschutz**: IP-Adressen sind personenbezogene Daten. Deshalb ist die Option bewusst standardmäßig aus, und die Aufbewahrungsdauer ist begrenzbar. Das Archiv ist **nicht** Teil des Backups (es würde jedes Backup mit der Zeit aufblähen) — sichere den Ordner bei Bedarf selbst.
+
+#### Besucher-Explorer
+
+Der Reiter **Explorer** im Admin liest dieses Archiv und macht daraus lesbare Auswertungen — die CSV selbst muss niemand mehr öffnen. Oben wird der Monat gewählt, wahlweise ein einzelner Tag, und ob Suchmaschinen-Bots mitzählen (Standard: nicht).
+
+- **Sitzungen**: eine Zeile je Besuch mit Beginn, Adresse, Browser, Land, Seitenzahl, Dauer und Einstieg → Ausstieg. Ein Klick auf **„Weg ansehen"** öffnet die Zeitleiste: welche Seite in welcher Reihenfolge, mit Verweildauer je Schritt. Zur letzten Seite gibt es keine Verweildauer — es ist nicht erfasst, wann jemand die Seite verlässt.
+- **Weg durch die Seite**: häufigste Einstiegs- und Ausstiegsseiten und die häufigsten Seitenfolgen.
+- **Wann kommen die Besucher**: Wochentag × Stunde als Raster.
+- **Wiederkehrende Besucher**: gleiche Adresse und gleiche Browserkennung an mindestens zwei verschiedenen Tagen.
+
+Eine **Sitzung** ist dabei geschätzt, nicht gemessen: Aufrufe derselben Adresse mit derselben Browserkennung, höchstens **30 Minuten** auseinander. Hinter einem gemeinsamen Anschluss (Mobilfunk, Firmennetz) können mehrere Personen zusammenfallen. Alle Zeiten sind Add-on-Zeit; die CSV speichert keine Zeitzone.
+
+Erfasst werden nur die öffentlichen Seiten (Start, Blog, Projekte, Seiten, Bibliothek, Reiseblog, Suche, Formulare) — keine Bilder, keine Admin-Aufrufe. Die Wege sind dadurch echte Seitenfolgen. Was aus dem Heimnetz kommt, steht ohnehin nicht im Archiv.
+
 ## Persönlicher Bereich (Mitglieder)
 
 Unter `/bereich` (Login-Link im Footer) gibt es einen passwortgeschützten Dateibereich pro Benutzer — praktisch zum einfachen Teilen von Dateien mit Familie und Freunden.
 
 - **Benutzer anlegen** im Admin-Tab „Benutzer": E-Mail (= Benutzername), Passwort (min. 8 Zeichen), Speicher-Quota. Ist ein Mailserver konfiguriert, bekommt der Benutzer die Zugangsdaten **automatisch per E-Mail** (ebenso bei Passwort-Reset).
+- **Absender für Zugangs-Mails** (Reiter Benutzer): optionale Alias-Adresse (z. B. `noreply@…`) nur für Willkommens- und Passwort-Mails. Sie muss am Postfach als erlaubter Absender eingerichtet sein; leer = der normale Absender aus den Einstellungen.
 - **E-Mail-Sprache pro Mitglied (DE/EN)**: Jedes Konto hat eine bevorzugte Sprache, in der **alle automatischen E-Mails** ankommen (Zugangsdaten, neues Passwort, Passwort-Reset, E-Mail-Bestätigung, Konto-Freischaltung, Kommentar-Antworten, Postfach-Erinnerung). Beim Anlegen im Admin wählbar, jederzeit über den **🌐-Knopf** in der Benutzerliste umschaltbar; bei der Selbst-Registrierung wird die aktuelle Seitensprache übernommen. Mitglieder können ihre Sprache auch **selbst im Profil** ändern (nur sichtbar, wenn ein Mailserver konfiguriert ist). Standard ist Deutsch.
 - **Selbst-Registrierung**: Besucher können sich (optional) selbst ein Konto anlegen — Details siehe Abschnitt [Selbst-Registrierung](#selbst-registrierung) unten.
 - **Passwort vergessen (Self-Service)**: Sind ein Mailserver (`smtp_host`) **und** die öffentliche URL gesetzt, erscheint auf der Login-Seite ein „Passwort vergessen?"-Link. Das Mitglied erhält einen zeitlich begrenzten Link (1 Stunde gültig) und setzt selbst ein neues Passwort — ohne Admin. Aus Sicherheitsgründen: stets dieselbe neutrale Rückmeldung (keine Rückschlüsse, ob eine E-Mail existiert), Einmal-Token, Rate-Limit pro IP, und nach dem Zurücksetzen werden alle bestehenden Sitzungen beendet.
@@ -462,16 +610,25 @@ Wiederholungen derselben Quelle aktualisieren dieselbe Meldung, statt sie zu ver
 
 | Seite | Typ |
 | --- | --- |
-| Startseite | `Person` + `WebPage` |
-| Blog-Beitrag, Reisetag | `BlogPosting` |
+| Startseite | `Person`, `Organization` oder `LocalBusiness` (je nach *Design → Art der Website*); dazu Leistungen als `makesOffer`, kommende Termine als `Event` und die FAQ als `FAQPage`, verbunden über `@graph` |
+| Blog-Beitrag, Reisetag | `BlogPosting` (Beitrag mit `dateModified`, sobald er nach dem Erscheinen inhaltlich geändert wurde) |
 | Projekt | `SoftwareSourceCode` |
 | Bibliothek-Eintrag | `Article` |
 | Eigene Seite (`/seite/<slug>`) | `WebPage` |
 | Blog-Übersicht, Bibliothek, Reiseblog, Tagesliste einer Reise | `ItemList` |
+| Beitrag, eigene Seite, Projekt, Bibliothek-Eintrag, Reise, Reisetag | zusätzlich `BreadcrumbList` (Startseite › Bereich › Seite) — Google zeigt dann den Pfad statt der nackten Adresse |
+
+**Startseite im Detail (seit 0.13.4).** Einiges davon ist im Admin Freitext und wird für Google übersetzt. Was sich nicht eindeutig lesen lässt, **bleibt weg** — falsche Öffnungszeiten oder Termine im Suchergebnis wären schlimmer als keine.
+- **Öffnungszeiten** (Bereich *Standort*, nur bei „Lokales Geschäft“) werden zu `openingHoursSpecification`. Verstanden werden Zeilen wie `Mo–Fr 9–17 Uhr`, `Mo, Mi, Fr 8:30–12 und 14–18 Uhr`, `Sa 10.00–14.00`, `Täglich 11–23`, `Fr 18–02` (über Mitternacht) und mehrere Angaben in einer Zeile (`Mo–Fr 9–17, Sa 10–14`). Zeilen ohne Uhrzeit (`So geschlossen`, `Feiertage nach Absprache`) werden übergangen. **Alle** Öffnungszeiten entfallen, wenn eine Uhrzeit ohne erkennbare Tage dasteht, ein Tag auf zwei Zeilen vorkommt oder vor bzw. nach der Uhrzeit unbekannte Wörter stehen (`… außer in den Ferien`). Dann am besten den Zusatz in eine eigene Zeile schreiben. Es zählt die deutsche Fassung, ist sie leer oder unlesbar, die englische.
+- **Adresse** im Format `Straße 1, 12345 Ort` (auch mit vorangestelltem Namen, mit `CH-8001` oder `…, Österreich`) wird in Straße, PLZ, Ort und Land zerlegt; eine fünfstellige PLZ ohne Landesangabe gilt als Deutschland. Passt das Format nicht, geht die Adresse wie bisher als Ganzes mit.
+- **Leistungen**: Titel und Beschreibung als `Service`; ein Preis nur, wenn er eindeutig ist (`990 €`, `ab 990 €` → Mindestpreis, `1.200,50 €`). `75 €/h`, Spannen, `ca.` oder `auf Anfrage` lassen den Preis weg, die Leistung bleibt.
+- **Termine**: nur kommende, mit lesbarem Datum (`2026-07-15`, `2026-07-15 19:00`, `15.07.2026`, `15.7.2026, 19 Uhr`). Ohne eigenen Ort gilt die Adresse aus *Standort*; gibt es auch die nicht, entfällt der Termin, denn Google verlangt einen Ort. Ohne Zeitzone, weil ein falscher Versatz schlimmer wäre als keiner.
+- **FAQ** als Klartext. Seit Mai 2026 erzeugt Google daraus **keinen** erweiterten Treffer mehr; die Angabe schadet nicht und wird von KI-Crawlern gelesen.
+- Ausgeblendete und reine Mitglieder-Bereiche tauchen nicht auf. Bewertungen (*Stimmen*) gehen bewusst **nicht** als `Review` raus — selbst eingetragene Bewertungen wertet Google als Verstoß.
 
 - **Es wird nichts gespeichert und nichts umgestellt.** Der Block entsteht bei jedem Aufruf aus den Feldern, die die Seite ohnehin anzeigt. Bestehende Beiträge haben ihn ab dem Update genauso wie neue; es gibt keinen Stapellauf und keine zweite Ablage, die veralten könnte.
 - **Die Listen führen nur, was die Seite zeigt.** Auf Seite 3 der Blog-Übersicht stehen die Beiträge 21 bis 26 mit genau diesen Platznummern. Ein Schlagwort- oder Suchfilter verkleinert die Liste entsprechend.
-- **Ohne Indexierung kein Block.** Ist *Design → Von Suchmaschinen indexieren lassen* aus, entfällt er — wie `canonical` und `hreflang` auch.
+- **Ohne Indexierung kein Block.** Ist *Design → Von Suchmaschinen indexieren lassen* aus, entfällt er — wie `canonical` und `hreflang` auch. Ausnahme wie bisher: Startseite, Beitrag, Projekt, Bibliothek-Eintrag und Reisetag behalten ihr Hauptobjekt; Leistungen, Termine, FAQ und Brotkrumen entfallen.
 - **Prüfen** lässt sich das Ergebnis mit dem [Schema Markup Validator](https://validator.schema.org) (nimmt auch eingefügten Quelltext, funktioniert also vor der Veröffentlichung). Der [Rich Results Test](https://search.google.com/test/rich-results) von Google zeigt dagegen **nur Typen, die einen erweiterten Treffer erzeugen** — `WebPage` und `ItemList` erscheinen dort nicht, obwohl sie korrekt sind.
 
 **Search-Console-Verifizierung (optional):** Im Design-Tab gibt es Felder für den **Google-Search-Console-** und **Bing-Webmaster-Code**. Trägst du dort den Bestätigungs-Code ein (oder fügst das komplette Meta-Tag ein — der Code wird automatisch herausgelesen), setzt MyPage das passende `<meta>`-Tag in den Kopf der Startseite, sodass du die Seite per „HTML-Tag"-Methode bestätigen kannst. Leer lassen, wenn deine Seite dort bereits bestätigt ist.
@@ -485,6 +642,16 @@ Welche Sprache eine Adresse **ohne Zusatz** ausliefert, legt *Design → Standar
 **Snippet-Vorschau:** Im Design-Tab (Startseite) sowie in den Dialogen für **Blog-Beitrag**, **eigene Seite**, **Bibliothek-Eintrag** und im **Reisebericht** eines Reisetags steht unter den SEO-Feldern eine Vorschau des Suchtreffers, wie Google ihn baut — Adresse als Pfad-Krumen, Titel, Beschreibung. Sie zeigt auch die **Rückfallkette**: ist kein eigener SEO-Text gesetzt, greift dieselbe Reihenfolge wie auf der Seite (eigenes Feld → Textauszug der ersten 155 Zeichen → Beschreibung der Startseite → Tagline → Bio-Auszug). Zwei Zähler nennen die Länge von Titel (Ziel 20–60 Zeichen) und Beschreibung (Ziel 120–160): grün passt, gelb ist zu kurz, rot wird von Google gekürzt. Die Anzeige selbst kürzt genauso wie Google — am letzten Wortende vor der Grenze, nicht mitten im Wort. Mit **DE/EN** schaltest du zwischen beiden Sprachfassungen um — beim Reisebericht stehen nur die Sprachen zur Wahl, die für diese Reise eingestellt sind. Die Reise-Übersichtsseite `/reiseblog/<slug>` bekommt keine eigene Vorschau: ihre Beschreibung ist der Anrisstext des ersten veröffentlichten Tages, also genau das, was dessen Vorschau schon zeigt.
 
 **✦ KI-Beschreibung:** Mit hinterlegtem Gemini-Schlüssel steht neben der Sprachumschaltung der Vorschau ein Knopf, der aus dem vorhandenen Fließtext eine SEO-Beschreibung schreibt — ein Satz, Ziellänge 120–155 Zeichen, in der Sprache, die gerade gewählt ist. Ist die Fassung dieser Sprache noch leer, geht die vorhandene andere in die Anfrage; geschrieben wird trotzdem in der gewählten. Das Ergebnis landet im Feld, nicht auf der Platte: gespeichert wird der Dialog wie immer von Hand.
+
+**SEO-Check je Beitrag (seit 0.13.5):** Unten im Dialog **Blog-Beitrag** steht eine Ampel 🚦, die sich beim Tippen neu berechnet (gespeichert wird dabei nichts). Grün passt, gelb geht besser, rot fehlt. Geprüft wird je Sprache — Englisch nur, wenn dort Titel oder Text steht:
+- **Titel**: fehlt (rot), kürzer als 20 oder länger als 60 Zeichen (gelb) — dieselben Grenzen wie der Zähler der Snippet-Vorschau.
+- **SEO-Beschreibung**: nicht gesetzt (gelb, Google nimmt dann den Textanfang), kürzer als 120 oder länger als 160 Zeichen (gelb).
+- **Titelbild**: fehlt (gelb) — beim Teilen erscheint dann nur das Profilbild.
+- **Textlänge**: unter 150 Wörtern rot, unter 300 gelb.
+- **Zwischenüberschriften**: ab 300 Wörtern sollte mindestens eine `##`-Überschrift den Text gliedern; eine Überschrift mit einfachem `#` im Text wird angemerkt, weil der Titel schon die Hauptüberschrift ist.
+- **Alternativtexte**: Titelbild, Galerie und Bilder im Text — gezählt wird, was beim Ausliefern wirklich einen Text bekommt (eigenes `![Beschreibung](…)` oder ein Eintrag unter *System → Alternativtexte*, die andere Sprache zählt mit).
+
+In der **Beitragsliste** zeigt ein farbiger Punkt vor jedem Titel die schlechteste Stufe des gespeicherten Beitrags. Bewusst nicht geprüft werden Keyword-Dichte und Lesbarkeits-Punktzahlen — die wertet Google seit Jahren nicht.
 
 **Alle SEO-Beschreibungen (Design-Tab):** Unter der Snippet-Vorschau listet ein eigener, **zugeklappter** Bereich **Startseite, Blog-Beiträge, eigene Seiten und Bibliothek-Einträge** untereinander — je Zeile Art, Titel, Link auf die Seite, Eingabefeld und Zeichenzähler, umschaltbar zwischen DE und EN. Wo kein eigener Text gesetzt ist, steht darunter, was Google heute ausliefert (**„Zeigt heute:"**) — meist der Anfang des Fließtextes. **„Nur ohne eigene Beschreibung"** filtert auf genau diese Lücken, **„✦ Leere per KI füllen"** arbeitet sie der Reihe nach ab (das Stundenlimit der KI gilt weiter). Geschrieben wird alles erst mit **„Beschreibungen speichern"**; bei Blog-Beiträgen geht danach ein IndexNow-Ping raus. Die Zeile der Startseite ist dasselbe Feld wie oben im Design-Formular — eine Änderung hier steht sofort auch dort.
 
@@ -525,6 +692,8 @@ Projekte und Bibliothek sind abschaltbar, weil sie sich selten ändern: beim Ein
 
 Uploads werden automatisch auf maximal 1600 px verkleinert und als WebP gespeichert (GIFs bleiben unverändert, damit Animationen erhalten bleiben). Dabei wird die **EXIF-Orientierung angewendet** (Handy-Hochkant-Fotos erscheinen also richtig herum) und die **Metadaten werden entfernt** — insbesondere ein evtl. eingebetteter **GPS-Standort**, der sonst öffentlich auslesbar wäre. KI-erzeugte Bilder (siehe [Bibliothek](#bibliothek)) laufen durch dieselbe Verarbeitung.
 
+**Responsive Bilder (seit 0.13.1):** Auf der öffentlichen Seite bekommen eigene Bilder ein `srcset`. Ein Handy lädt damit eine 480 px oder 960 px breite Fassung statt der vollen 1600 px; das spart Datenvolumen und macht die Seite schneller (Core Web Vitals). Die kleinen Fassungen entstehen beim **ersten Abruf** (`/uploads/<bild>?w=480` bzw. `?w=960`) und liegen danach im Bild-Zwischenspeicher `wm_cache/`, nicht bei den Uploads. Ersetzen oder Löschen eines Bildes räumt seine Fassungen mit weg, „Speicher aufräumen“ ebenso; ins Backup kommen sie nicht, sie rechnen sich bei Bedarf neu. Hochgerechnet wird nie: Ein Bild, das schmaler als 480 px ist, bleibt wie es ist. Transparenz (Logos) bleibt erhalten, KI-Bilder tragen auch verkleinert ihre Kennzeichnung. Im statischen Export und im RSS-Feed steht kein `srcset`, dort gilt das Original.
+
 ### Kennzeichnung von KI-Bildern
 
 Bilder, die über **✨ Bild generieren** entstanden sind, tragen beim Ausliefern immer den eingebrannten Hinweis **„KI generiert"** (englische Seite: „AI generated") — **unabhängig** vom Schalter „Bilder schützen". Er erfüllt die Transparenzpflicht für KI-erzeugte Inhalte und lässt sich deshalb bewusst nicht abschalten.
@@ -538,59 +707,6 @@ Bilder, die über **✨ Bild generieren** entstanden sind, tragen beim Ausliefer
 **Wasserzeichen in der Bibliothek** wird im Tab *Bibliothek* unter „Bilder schützen" ein- und ausgeschaltet — es ist dieselbe Einstellung wie unter *Inhalt → Fotoalben*, nur an beiden Stellen bedienbar. Es gilt für das Titelbild *und* für Bilder im Markdown-Text eines Eintrags. Eingebundene Fremd-URLs bleiben unangetastet — an fremden Bildern hat weder ein Wasserzeichen noch ein KI-Marker etwas zu suchen.
 
 **KI-Bilder, die du verwirfst, bleiben zunächst liegen.** Das Bild entsteht beim Klick auf „Erzeugen", nicht erst beim Speichern des Eintrags — schließt du den Dialog ohne zu speichern, liegt die Datei weiter unter `/uploads`. Sie verschwindet, sobald du im Tab **System** auf „Unbenutzte Uploads aufräumen" gehst; automatisch gelöscht wird nie etwas. Dasselbe gilt für ein Bild, das du von Hand hochlädst und dann doch nicht speicherst.
-
-### Design
-**Aufbau des Reiters:** Die rund fünfzig Optionen stehen in **aufklappbaren Gruppen** — Design-Vorlagen, Marke & Aussehen, Startseite & Navigation, Ankündigungs-Banner, Sprache & Feeds, Suchmaschinen, Bereiche an und aus, Mitglieder & Newsletter, Knöpfe & Links, Spielereien & Effekte, Alle SEO-Beschreibungen. Offen startet nur „Marke & Aussehen"; welche Gruppen du aufklappst, merkt sich der Browser. Oben liegt die **Sprungleiste** (Chips, klebt unter der Kopfzeile) und daneben das Feld **„Option finden"**: Tippen filtert über alle Beschriftungen und Hinweistexte, klappt die passenden Gruppen auf und blendet den Rest aus. **Gespeichert wird immer der ganze Reiter** — der Knopf klebt unten, zugeklappte Gruppen werden mitgespeichert.
-
-**Anrede in KI-Texten (Gruppe „Sprache & Feeds“):** **Sie** (Vorgabe) oder **Du**. Die Wahl hängt an jedem KI-Auftrag: SEO-Beschreibungen, Texte aus dem KI-Studio und Reiseberichte. Ohne Vorgabe siezt Gemini auf Deutsch von sich aus — auch dann, wenn die übrige Website durchweg duzt. Englische Fassungen bleiben beim neutralen „you“. Wirkt nur auf **neu** erzeugte Texte; vorhandene bleiben, wie sie sind.
-
-**Design-Vorlagen (1-Klick-Stile):** Oben im Design-Tab gibt es eine Galerie fertiger Vorlagen (z. B. „Elegant Dunkel", „Hell & Clean", „Verspielt", „Tech Neon", „Magazin", „Natur Warm" sowie „Standard"). Ein Klick setzt **Modus, Akzentfarbe, Schrift und Layout** auf einmal — die Felder werden gefüllt, mit „Speichern" wird die Vorlage angewendet. Dein eigenes CSS bleibt dabei unangetastet.
-
-**Ankündigungs-Banner:** Eine schmale Hinweisleiste ganz oben auf allen öffentlichen Seiten (z. B. „Sommerfest am 12.7.!"). Text in DE/EN, optionaler Link (URL oder interner Pfad wie `/formular/anmeldung`) mit eigenem Link-Text, in Akzentfarbe. Wahlweise **schließbar** — Besucher können es ausblenden; wird der Text geändert, erscheint es erneut.
-
-Einzeln einstellbar: Seitentitel, Akzentfarbe (Farbwähler), Standard-Theme (hell/dunkel/auto), Layout (Karten/Liste/Minimal), Schriftart (System-Fonts, Web-Fonts oder eigener Font-Upload), Besucherzähler ein/aus, Navigationsleiste ein/aus, Kontaktformular ein/aus, **Kommentare & Reaktionen** ein/aus, **Selbst-Registrierung** ein/aus (+ Standard-Quota), **Newsletter / Blog-Abo** ein/aus, **Wöchentlicher Rückblick** ein/aus (siehe [Statistik](#statistik)), Footer-Text, eigenes CSS.
-
-- **Unterstützen-Button**: Frei konfigurierbarer Link (Buy Me a Coffee, Ko-fi, PayPal, Patreon, GitHub Sponsors …). Das passende Icon wird automatisch anhand der URL gewählt; eine eigene Beschriftung ist möglich.
-- **Termin-/Buchungs-Button**: Link zu einem externen Buchungsdienst (z. B. Calendly, Cal.com). Erscheint mit Kalender-Symbol im Kopfbereich neben dem Unterstützen-Button und öffnet beim Klick einen neuen Tab. Ist kein Link gesetzt, erscheint kein Button. Details siehe [README](README.md#-buchungskalender--termin-button).
-- **Navigationsleiste**: Sprungmarken im Kopf zu den vorhandenen Bereichen; folgt der im Inhalt-Tab gewählten Reihenfolge und blendet ausgeblendete/leere Bereiche aus.
-
-### Rechtliches
-Impressum und Datenschutzerklärung als Freitext (DE/EN). Der Text wird als **Markdown** ausgegeben: `##` wird eine Überschrift, `**Text**` fett, `- ` eine Aufzählung. Zum Schreiben steht über **„✏️ Bearbeiten“** derselbe [Markdown-Editor](#markdown-editor) mit Werkzeugleiste und Live-Vorschau bereit wie beim Blog. Wer einfach nur Zeilen tippt, bekommt sie unverändert wie bisher. Bis zu 150 000 Zeichen je Feld. Sobald Text eingetragen ist, werden `/impressum` und `/datenschutz` im Footer der öffentlichen Seite verlinkt. Vorlagen liefern z. B. der [Impressum-Generator von e-recht24](https://www.e-recht24.de/impressum-generator.html) und der [Datenschutz-Generator von Dr. Schwenke](https://datenschutz-generator.de) (für Privatpersonen kostenlos). Ein Cookie-Banner ist nicht nötig: MyPage setzt nur technisch notwendige Cookies (Sprachwahl nach Klick, Anmeldung, Umfrage-Kennung) und keinerlei Tracking.
-
-**Aus PDF übernehmen.** Über jedem Textfeld sitzt ein Knopf „📄 Aus PDF". Damit lässt sich das PDF eines Generators direkt einlesen, statt es abzutippen:
-
-- Viele Generatoren (e-Recht24 zum Beispiel) legen den fertigen HTML-Quelltext unsichtbar als Formularfeld ins PDF. Genau der wird bevorzugt gelesen — Überschriftenebenen, Aufzählungen und Links kommen dadurch **exakt** an und werden in Markdown umgesetzt.
-- Fehlt so ein Feld, wird die Struktur aus dem Seitenlayout geschätzt: die häufigste Schriftgröße gilt als Fließtext, größere Zeilen werden Überschriften, fette Zeilen werden hervorgehoben. Das steht dann auch so im Fenster, damit klar ist, dass man die Vorschau prüfen sollte.
-- Vor dem Übernehmen zeigt ein Fenster links den Text und rechts die gerenderte Fassung — gerendert mit derselben Funktion, die auch die öffentliche Seite benutzt. Der Text ist schon dort bearbeitbar, danach im Feld ohnehin.
-- **Ersetzen** überschreibt das Feld, **Anhängen** hängt an vorhandenen Text an. Gespeichert wird beides erst mit „Speichern".
-- Passt das PDF nicht zum gewählten Feld (Datenschutz-PDF im Impressum-Feld, englisches PDF im deutschen Feld), erscheint ein Hinweis — verboten wird es nicht.
-- Grenzen: höchstens 20 MB und 200 Seiten. Reine Scans ohne Texterkennung enthalten keinen Text und werden abgewiesen.
-
-### Statistik
-Aufrufe gesamt, Aufrufe und eindeutige Besucher heute, Verlauf der letzten 30 Tage. Eindeutige Besucher werden über gesalzene Tages-Hashes erkannt; bekannte Bots und Monitoring-Tools zählen nicht in die Statistik.
-
-Zusätzlich gibt es **Top-Seiten** (meistbesuchte Seiten aus den letzten Aufrufen, ohne Bots — für Blog-Beiträge und Projekt-Detailseiten mit Titel statt nur Pfad) sowie Verteilungen nach **Referrern, Browsern und Ländern**.
-
-**Wöchentlicher Rückblick** (im Design-Tab aktivierbar, Standard aus): Montags ab 8 Uhr verschickt MyPage eine Zusammenfassung der Vorwoche — Aufrufe (inkl. Trend gegenüber der Vorwoche), eindeutige Besucher, Datenvolumen (ebenfalls mit Trend), Top-Seite, neue Mitglieder und neue Nachrichten — als **Home-Assistant-Benachrichtigung** und, falls SMTP eingerichtet ist, zusätzlich **per E-Mail** an die Admin-Adresse (`smtp_to`). Pro Kalenderwoche wird höchstens einmal gesendet.
-
-Zusätzlich zeigt das **Besucher-Log** die letzten 500 Aufrufe mit Zeit, Land, IP-Adresse, Browser/User-Agent, Sprache und Referrer (Bots werden markiert). Hinweis: Wer die Seite öffentlich betreibt, sollte die IP-Speicherung ggf. in seiner Datenschutzerklärung erwähnen.
-
-**Datenvolumen:** Die Statistik zeigt, wie viele Daten MyPage ausgeliefert hat — als Kachel für heute und die letzten 30 Tage, dazu ein Tagesbalken mit getrennten Werten für Besucher und Bots. Gezählt wird an der Server-Schnittstelle: jede Antwort samt Kopfzeilen, Uploads getrennt als Eingang. Abgebrochene Downloads zählen nur mit dem, was wirklich hinausging.
-
-Wichtig für die Einordnung: Das ist **nicht die Leitungslast**. Ein vorgelagerter Reverse Proxy (NGINX, NPMplus, Cloudflare) komprimiert selbst und legt TLS obendrauf — bei HTML/CSS/JS liegen die echten Werte deutlich darunter, bei Bildern und PDFs etwa gleichauf. Wer die tatsächliche Last am Anschluss braucht, wertet die Protokolle des Proxys aus. Antwortet der Proxy aus seinem Zwischenspeicher, sieht MyPage die Anfrage gar nicht.
-
-Die Tageswerte stehen in `stats.json` neben Aufrufen und Besuchern und werden einmal pro Minute geschrieben, nicht bei jeder Anfrage. Zusätzlich gibt es `sensor.mypage_traffic_today` und `sensor.mypage_traffic_total`, und der wöchentliche Rückblick nennt das Volumen der Woche samt Trend gegenüber der Vorwoche.
-
-**Länder-Erkennung** (in dieser Reihenfolge):
-1. **Cloudflare-Header** `CF-IPCountry` — exakt, falls die Seite hinter Cloudflare läuft
-2. **Lokale IP-Tabelle** — Standard, solange die Option `geoip_offline` aktiv ist. Das Add-on hält eine eigene Tabelle „IP-Bereich → Land“ und fragt **keinen Dienst** mehr an: Es verlässt keine Besucher-IP das Add-on, es gibt kein Tageslimit und keinen API-Schlüssel.
-   - Quelle ist **[DB-IP Lite](https://db-ip.com)** (*IP Geolocation by DB-IP*, CC BY 4.0). Fällt der Download aus, greift das Add-on auf die Delegationsdateien der fünf Regional Internet Registries zurück (APNIC, RIPE NCC, ARIN, LACNIC, AFRINIC) — dieselben Rohdaten, aus denen NPMplus seine Ländersperre baut. Die Registries führen allerdings das Land der *Zuteilung*: Telekom-Bereiche stehen dort auch mal auf `GB`, Wikimedia-Server in Amsterdam auf `US`. Deshalb ist DB-IP erste Wahl.
-   - Die Tabelle liegt unter `/config/geoip/ranges.tsv.gz` (rund 10 MB) und wird wöchentlich erneuert; ein Neustart lädt nichts nach. Im Betrieb kostet sie gut 20 MB Arbeitsspeicher, ein Lookup wenige Mikrosekunden.
-   - Fehlende Länder werden **nachträglich ergänzt**: stündlich im Besucher-Log, und nach jeder Tabellen-Erneuerung auch in den Monatsdateien des Besucher-Archivs. Alte Einträge ohne Land füllen sich damit von selbst auf.
-   - Genauigkeit: Land, keine Stadt. VPN, Proxy und Anycast-Adressen (z. B. `8.8.8.8`) zeigen den Ort des Dienstes, nicht den des Besuchers.
-3. **Browser-Sprache** als Näherung (`de-DE` → Deutschland) — Fallback, wenn beides nicht greift
-
-**Reverse-Proxy (NGINX):** Damit Besucher-IPs, Brute-Force-Schutz und Rate-Limit korrekt arbeiten, muss der Proxy die Original-IP weiterreichen: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`
 
 ## Sicherheit
 
@@ -619,34 +735,6 @@ Du kannst dich praktisch nie wirklich aussperren — vom bequemsten zum letzten 
 ## Veröffentlichen (Cloudflare Tunnel)
 
 Im Tunnel nur `http://<host>:17760` als Ziel eintragen. Das Admin-Panel auf 17761 sollte nicht öffentlich erreichbar sein — falls doch nötig, schützt der Login mit Rate-Limit.
-
-### Besucher-Archiv (Datei)
-
-Das Besucher-Log im Admin ist ein **Ringpuffer** — es zeigt die neuesten 500 Aufrufe, ältere fallen heraus. Wer die vollständige Historie behalten will, schaltet das Archiv ein. Dafür gibt es zwei gleichwertige Wege (Standard: beide aus):
-
-- die Add-on-Option **`visit_file_log`**, oder
-- den Knopf **„Archiv jetzt einschalten"** im Admin-Reiter **Explorer**. Der Schalter gehört der Seite selbst und lässt sich dort auch wieder umlegen; die Add-on-Option hat Vorrang, solange sie an ist.
-
-- **Ablage**: `addon_configs/XXX_mypage/visits/visits-JJJJ-MM.csv` — eine Datei je Monat, über den Share direkt erreichbar.
-- **Format**: CSV mit Semikolon als Trennzeichen und UTF-8-BOM, also **per Doppelklick in Excel/LibreOffice** korrekt in Spalten und mit richtigen Umlauten. Spalten: `datum`, `ip`, `land`, `browser`, `system`, `pfad`, `referrer`, `sprache`, `bot`, `neuer_besucher`, `user_agent`. Semikolons und Anführungszeichen in Referrer/User-Agent werden maskiert.
-- **Aufbewahrung**: `visit_file_keep` (Standard **1 Monat**, `0` = unbegrenzt). Aufgeräumt wird beim **Start des Add-ons** und beim Anlegen einer neuen Monatsdatei — eine gesenkte Frist greift also sofort, weil Home Assistant das Add-on nach jeder Optionsänderung neu startet. Bei `1` reicht das Archiv je nach Tag im Monat 1 bis 31 Tage zurück; das deckt sich mit der in vielen Datenschutzerklärungen zugesagten Frist von 30 Tagen.
-- Es werden — wie im Admin-Log — nur **öffentliche IPs** geschrieben; Bots stehen mit `bot=1` drin.
-- **Was als Scanner gilt**: eine Sitzung mit **einem** Aufruf, **ohne** Referrer und **ohne** Sprachangabe. Jeder Browser schickt `Accept-Language` mit — wer ohne Sprache genau eine Seite abholt und nie wiederkommt, hat keine Seite angesehen, sondern eine Adresse abgeklopft. Solche Sitzungen blendet der Explorer aus, solange der Bot-Schalter aus ist; unter der Tabelle steht, wie viele es waren. Diese Prüfung greift unabhängig von der Herkunft und damit auch bei Scannern aus Mobilfunk- und Endkundennetzen, für die keine Netzliste reicht.
-- **Was als Bot gilt**: die übliche Textsuche in der Browserkennung (`bot`, `crawl`, `spider`, `curl`, …) **und** die Herkunft aus einem bekannten Rechenzentrums-Netz (AWS, Azure, Google, Tencent, Alibaba, Oracle, DigitalOcean, Hetzner, OVH, Linode, Vultr, Scaleway). Scanner geben sich massenhaft als „Safari · iOS" aus und wären sonst nicht von echten Besuchern zu unterscheiden — im Explorer fielen sie als Ein-Seiten-Aufrufe ohne Verweildauer auf. Eigene Netze lassen sich über die Option `visit_bot_nets` ergänzen. Die Netzprüfung greift auch **rückwirkend** beim Auswerten, alte Archivdateien werden dadurch mitbereinigt.
-- **Datenschutz**: IP-Adressen sind personenbezogene Daten. Deshalb ist die Option bewusst standardmäßig aus, und die Aufbewahrungsdauer ist begrenzbar. Das Archiv ist **nicht** Teil des Backups (es würde jedes Backup mit der Zeit aufblähen) — sichere den Ordner bei Bedarf selbst.
-
-### Besucher-Explorer
-
-Der Reiter **Explorer** im Admin liest dieses Archiv und macht daraus lesbare Auswertungen — die CSV selbst muss niemand mehr öffnen. Oben wird der Monat gewählt, wahlweise ein einzelner Tag, und ob Suchmaschinen-Bots mitzählen (Standard: nicht).
-
-- **Sitzungen**: eine Zeile je Besuch mit Beginn, Adresse, Browser, Land, Seitenzahl, Dauer und Einstieg → Ausstieg. Ein Klick auf **„Weg ansehen"** öffnet die Zeitleiste: welche Seite in welcher Reihenfolge, mit Verweildauer je Schritt. Zur letzten Seite gibt es keine Verweildauer — es ist nicht erfasst, wann jemand die Seite verlässt.
-- **Weg durch die Seite**: häufigste Einstiegs- und Ausstiegsseiten und die häufigsten Seitenfolgen.
-- **Wann kommen die Besucher**: Wochentag × Stunde als Raster.
-- **Wiederkehrende Besucher**: gleiche Adresse und gleiche Browserkennung an mindestens zwei verschiedenen Tagen.
-
-Eine **Sitzung** ist dabei geschätzt, nicht gemessen: Aufrufe derselben Adresse mit derselben Browserkennung, höchstens **30 Minuten** auseinander. Hinter einem gemeinsamen Anschluss (Mobilfunk, Firmennetz) können mehrere Personen zusammenfallen. Alle Zeiten sind Add-on-Zeit; die CSV speichert keine Zeitzone.
-
-Erfasst werden nur die öffentlichen Seiten (Start, Blog, Projekte, Seiten, Bibliothek, Reiseblog, Suche, Formulare) — keine Bilder, keine Admin-Aufrufe. Die Wege sind dadurch echte Seitenfolgen. Was aus dem Heimnetz kommt, steht ohnehin nicht im Archiv.
 
 ## Daten
 

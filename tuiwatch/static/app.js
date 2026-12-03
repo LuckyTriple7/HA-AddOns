@@ -3841,12 +3841,20 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       row.classList.toggle('active', !!fav.watch);
       $('#watch-on').checked = !!fav.watch;
       $('#watch-max').value = fav.max_price!=null?Math.round(fav.max_price):'';
+      $('#watch-hours').value = fav.check_hours ? String(fav.check_hours) : '';
       const hits = fav.hits||[];
+      const avail = !fav.max_price;   // ohne Schwelle: Verfügbarkeits-Alarm
       let info = '';
       if(fav.watch){
-        info = hits.length
-          ? `<a href="#" onclick="showWatchHits(${fav.id});return false">${hits.length} Hotel(s) ≤ ${eur(fav.max_price)} — anzeigen</a>`
-          : 'aktuell kein Hotel unter der Schwelle';
+        if(avail){
+          info = hits.length
+            ? `<a href="#" onclick="showWatchHits(${fav.id});return false">${hits.length} Hotel(s) buchbar — anzeigen</a>`
+            : 'noch keine Angebote — Meldung, sobald welche da sind';
+        } else {
+          info = hits.length
+            ? `<a href="#" onclick="showWatchHits(${fav.id});return false">${hits.length} Hotel(s) ≤ ${eur(fav.max_price)} — anzeigen</a>`
+            : 'aktuell kein Hotel unter der Schwelle';
+        }
         if(fav.last_checked) info += ' · geprüft '+ago(fav.last_checked);
       }
       $('#watch-info').innerHTML = info;
@@ -3856,15 +3864,17 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       if(!id){ toast('Bitte eine gespeicherte Suche wählen'); return; }
       const on = $('#watch-on').checked;
       const mx = parseFloat($('#watch-max').value)||0;
-      if(on && !(mx>0)){ toast('Bitte einen Schwellenpreis angeben'); return; }
+      const hours = parseInt($('#watch-hours').value)||null;
       let ok=false;
       try {
         const r = await fetch(api('/api/searches/'+id), {method:'PATCH', headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({watch:on, max_price:mx||null})});
+          body: JSON.stringify({watch:on, max_price:mx||null, check_hours:hours})});
         ok = r.ok;
       } catch(e){}
       if(!ok){ toast('Speichern fehlgeschlagen'); return; }
-      toast(on?'Suchabo aktiv — erster Lauf startet':'Suchabo deaktiviert');
+      toast(!on ? 'Suchabo deaktiviert'
+        : (mx>0 ? 'Suchabo aktiv — erster Lauf startet'
+                : 'Verfügbarkeits-Alarm aktiv — Meldung, sobald es Angebote gibt'));
       await renderFavs(); $('#srch-favsel').value=id; favBtnState();
       if(on) watchCheckNow(true);
     }
@@ -3874,10 +3884,13 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       let r, d;
       try { r = await fetch(api('/api/searches/'+id+'/check'), {method:'POST'}); d = await r.json().catch(()=>({})); }
       catch(e){ toast('Prüfen fehlgeschlagen'); return; }
-      if(r.status===400){ toast('Suchabo zuerst aktivieren (Beobachten + Schwellenpreis)'); return; }
+      if(r.status===400){ toast('Suchabo zuerst aktivieren (Beobachten anhaken, Übernehmen)'); return; }
       if(r.status===429){ toast('Bitte kurz warten ('+(d.retry_after||30)+'s) — gerade erst geprüft'); return; }
       if(!r.ok){ toast('Prüfen fehlgeschlagen — Suche nicht ausführbar'); return; }
-      toast((d.hits||[]).length+' Hotel(s) unter der Schwelle'+(d.new?(' ('+d.new+' neu gemeldet)'):''));
+      const favNow = srchFavs.find(x=>String(x.id)===String(id));
+      const availMode = favNow && !favNow.max_price;
+      toast((d.hits||[]).length+(availMode ? ' Hotel(s) buchbar' : ' Hotel(s) unter der Schwelle')
+            +(d.new?(' ('+d.new+' neu gemeldet)'):''));
       await renderFavs(); $('#srch-favsel').value=id; favBtnState();
       if((d.hits||[]).length) showWatchHits(parseInt(id));
     }
@@ -6295,6 +6308,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     function setWidth(f){
       if(f.kind === 'int' || f.kind === 'float') return ' style="max-width:150px"';
       if(f.kind === 'choice') return ' style="max-width:260px"';
+      if(f.kind === 'model') return ' style="max-width:420px"';
       return '';
     }
 
@@ -6323,6 +6337,18 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           `<option value="${esc(c)}"${String(f.value) === String(c) ? ' selected' : ''}>${esc(c)}</option>`).join('');
         return row(`<div class="set-lbl-row"><label class="set-lbl" for="${id}">${esc(f.label)}</label>${info}</div>
           <select id="${id}" data-set="${f.key}"${setWidth(f)}>${opts}</select>`);
+      }
+      if(f.kind === 'model'){
+        // Die Modelle kommen erst nach dem Rendern aus /api/ai/models (LiteLLM
+        // fragt TUIWatch zur Laufzeit ab). Bis dahin steht nur der gespeicherte
+        // Wert drin — so bleibt er erhalten und der Änderungszähler ruhig.
+        const cur = String(f.value || '');
+        const reload = f.filter === 'litellm'
+          ? ` <button class="btn sec" type="button" title="Modellliste neu aus LiteLLM laden" onclick="setModelSelectsFill(true)">↻</button>` : '';
+        return row(`<div class="set-lbl-row"><label class="set-lbl" for="${id}">${esc(f.label)}</label>${info}</div>
+          <div style="display:flex;gap:8px;align-items:center"><select id="${id}" data-set="${f.key}" data-model-filter="${esc(f.filter || 'all')}"${setWidth(f)}>
+            <option value="${esc(cur)}" selected>${cur ? esc(cur) : '—'}</option></select>${reload}</div>
+          <div class="hint set-model-note" data-model-note="${f.key}" hidden></div>`);
       }
       if(f.kind === 'int' || f.kind === 'float'){
         const step = f.kind === 'float' ? ' step="0.1"' : '';
@@ -6367,11 +6393,73 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       body.querySelectorAll('[data-clear]').forEach(b =>
         b.addEventListener('click', () => clearSecret(b.dataset.clear)));
       setBuildNav();
+      setModelSelectsFill(false);
+      setProviderChoicesMark();
       setSelectCat(SET_CAT && SET_GROUPS.some(g => g.group === SET_CAT)
                    ? SET_CAT : (SET_GROUPS[0] || {}).group);
       setSnapshot();
       const suche = $('#set-search');
       if(suche && suche.value) setSearch(suche.value);
+    }
+
+    // Auswahllisten vom Typ „model“ füllen: alle Modelle der eingerichteten
+    // Anbieter, bei „LiteLLM-Standardmodell“ nur die aus LiteLLM. Ein
+    // gespeichertes Modell, das (gerade) nicht in der Liste steht, bleibt als
+    // „nicht verfügbar“ stehen — sonst ginge es beim nächsten Speichern verloren.
+    const SET_MODEL_ERR = {
+      not_configured: 'LiteLLM-URL und -Key eintragen und speichern, dann erscheinen hier die Modelle.',
+      unreachable: 'LiteLLM ist nicht erreichbar — URL prüfen.',
+      unauthorized: 'LiteLLM lehnt den Key ab.',
+      failed: 'Modellliste aus LiteLLM konnte nicht geladen werden.',
+    };
+    async function setModelSelectsFill(refresh){
+      const sels = [...document.querySelectorAll('#settings-body select[data-model-filter]')];
+      if(!sels.length) return;
+      let d;
+      try {
+        const r = await fetch(api('/api/ai/models' + (refresh ? '?refresh=1' : '')));
+        if(!r.ok) throw 0;
+        d = await r.json();
+      } catch(e){ if(refresh) toast('Modellliste konnte nicht geladen werden'); return; }
+      const models = d.models || [];
+      sels.forEach(sel => {
+        const key = sel.dataset.set, litellmOnly = sel.dataset.modelFilter === 'litellm';
+        const cur = sel.value;
+        const list = models.filter(m => !litellmOnly || m.provider === 'litellm');
+        const opt = (v, label) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(label)}</option>`;
+        let html = opt('', litellmOnly ? '— erstes Modell der Liste —' : '— Standard (aktiver Anbieter) —');
+        html += list.map(m => opt(m.id, m.label + (m.web_search === false ? ' (ohne Websuche)' : ''))).join('');
+        if(cur && !list.some(m => m.id === cur)) html += opt(cur, cur + ' (nicht verfügbar)');
+        sel.innerHTML = html;
+        const note = document.querySelector(`[data-model-note="${key}"]`);
+        if(note){
+          const msg = litellmOnly && d.litellm_error ? (SET_MODEL_ERR[d.litellm_error] || '') : '';
+          note.textContent = msg;
+          note.hidden = !msg;
+        }
+      });
+      if(refresh) toast('Modellliste neu geladen');
+    }
+
+    // „KI-Anbieter“: nur eingerichtete Anbieter wählbar. Ohne Zugang würde
+    // TUIWatch still auf einen anderen ausweichen — die Auswahl sähe gültig aus,
+    // hätte aber keine Wirkung. Ein gespeicherter, nicht (mehr) eingerichteter
+    // Anbieter bleibt sichtbar markiert, damit nichts unbemerkt umspringt.
+    async function setProviderChoicesMark(){
+      const sel = document.querySelector('#settings-body select[data-set="ai_provider"]');
+      if(!sel) return;
+      let d;
+      try {
+        const r = await fetch(api('/api/ai/provider'));
+        if(!r.ok) return;
+        d = await r.json();
+      } catch(e){ return; }
+      const ok = new Set(d.configured_providers || []);
+      [...sel.options].forEach(o => {
+        const name = AI_PROVIDER_LABEL[o.value] || o.value;
+        o.disabled = !ok.has(o.value) && !o.selected;
+        o.textContent = ok.has(o.value) ? name : name + ' (nicht eingerichtet)';
+      });
     }
 
     // ── Kategorien, Suche, Änderungszähler ────────────────────────────────────
@@ -9065,7 +9153,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     loadAiUsageFooter();
     setInterval(whenVisible(loadAiUsageFooter), 300000);
 
-    const AI_PROVIDER_LABEL = { anthropic: 'Claude', gemini: 'Gemini', perplexity: 'Perplexity' };
+    const AI_PROVIDER_LABEL = { anthropic: 'Claude', gemini: 'Gemini', perplexity: 'Perplexity', litellm: 'LiteLLM' };
     const AI_PROVIDER_NAME = Object.fromEntries(
       Object.entries(AI_PROVIDER_LABEL).map(([k,v]) => [k, v]));
     let _aiActiveProvider = null;  // zuletzt bekannter aktiver Provider, für "<Name> durchsucht…" in Ladetexten

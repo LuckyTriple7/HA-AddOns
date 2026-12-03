@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.121.5] - 2026-12-02
+
+- Neu: Suchabo ohne Schwellenpreis = Verfügbarkeits-Alarm — meldet einmal „Jetzt buchbar: N Hotels ab X €“, sobald eine bisher leere Suche Treffer liefert (z. B. wenn TUI einen Zeitraum freischaltet), danach nur neu hinzugekommene Hotels
+- Neu: Prüfintervall je Suchabo (stündlich, alle 6 Std., 2× täglich, täglich oder wie das allgemeine Prüfintervall)
+- Wechsel zwischen Schwellenpreis und Verfügbarkeit bzw. eine geänderte Schwelle setzen das Meldegedächtnis zurück; Backup/Restore übernehmen das Intervall
+
+## [0.121.4] - 2026-12-02
+
+- Log: Jeder KI-Aufruf schreibt jetzt eine Start- und eine Ergebniszeile (Funktion, Anbieter, Modell, Websuche/JSON-Schema, Dauer, Tokens, Kosten bzw. Fehlercode); Hintergrund-Aufträge melden Start, Ende mit Dauer und bei Fehlern den Grund; Abfragen unbekannter Aufträge (z. B. nach einem Neustart) und Treffer aus dem KI-Fazit-Zwischenspeicher stehen ebenfalls im Log. Prompt- und Antworttexte kommen nicht ins Log
+
+## [0.121.3] - 2026-12-02
+
+- Fix: In der Auswahl „KI-Anbieter“ sind Anbieter ohne Zugangsdaten ausgegraut und als „nicht eingerichtet“ markiert — vorher ließen sie sich wählen, TUIWatch wich dann aber still auf einen anderen Anbieter aus. Die Liste zeigt jetzt die Namen (Claude, Gemini, Perplexity, LiteLLM) statt der internen Kennungen
+
+## [0.121.2] - 2026-12-02
+
+- Option „Perplexity über LiteLLM leiten“ entfernt: der Pass-Through verbuchte in LiteLLM keine echten Kosten. Perplexity über LiteLLM läuft stattdessen als Sonar-Modell (z. B. über OpenRouter), die Perplexity-Stufen weiterhin direkt mit eigenem Key
+
+## [0.121.1] - 2026-12-02
+
+- Fix: Wer in den Einstellungen den KI-Anbieter ändert, bekommt ihn jetzt auch — vorher behielt eine frühere Wahl im Footer-Umschalter Vorrang, und die Anfragen liefen still weiter über den alten Anbieter
+
+## [0.121.0] - 2026-12-02
+
+- Neu: LiteLLM als vierter KI-Anbieter. Mit LiteLLM-URL und virtuellem Key holt sich TUIWatch die freigegebenen Chat-Modelle (`/v1/model/info`) und bietet sie im Anbieter-Umschalter an; Websuche über `web_search_options`, echte Kosten aus `x-litellm-response-cost`, Antwort-Cache von LiteLLM je Anfrage umgangen
+- Neu: Modell je Funktion — eigenes Modell für KI-Fazit, Vergleich, TripPilot, Portfolio-Frage, Reiseführer & Klima, Preis-Analysen, Auto-Tags, Wochenüberblick und Reisen, quer über alle Anbieter (z. B. TripPilot mit pplx-high, Auto-Tags mit einem LiteLLM-Modell)
+- Neu: Perplexity optional über LiteLLM leiten (Pass-Through `/perplexity`); Stufen, Hintergrund-Recherche, Quellen und echte Kosten bleiben unverändert
+- Quellen-Nummern in LiteLLM-Antworten werden anklickbar, wenn das Modell Quellen als `url_citation` mitliefert (z. B. Perplexity Sonar über OpenRouter)
+- LiteLLM-Anfragen schicken `x-caveman-style: off` und, abschaltbar (Standard an), `x-headroom-bypass: true`
+
 ## [0.120.13.2] - 2026-11-30
 
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)

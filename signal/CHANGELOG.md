@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.8.11] - 2026-12-02
+- Neu: Chats stummschalten (Lautsprecher-Symbol in der Chat-Kopfzeile). Stumme Chats rutschen ans Listenende unter „Stummgeschaltet“, sind blasser und zeigen neue Nachrichten nur mit grauem Zähler. Sie zählen nicht zur Ungelesen-Summe, lösen keine HA-Benachrichtigung aus und ändern `/api/last-received` nicht. Rein lokal, gespeichert in `/config/muted_chats.json`; API: `POST /api/chat-mute`
+
 ## [1.8.10.1] - 2026-11-30
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
 

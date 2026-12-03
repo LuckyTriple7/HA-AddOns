@@ -67,7 +67,7 @@ Der Dialog ist zweispaltig: **links die Kategorien**, rechts die Felder der gew�
 * **Punkt vor der Kategorie** bei allem, was Zugangsdaten braucht (Telegram, E-Mail, Nextcloud, KI): gefüllt = hinterlegt, offen = fehlt. So sieht man Einrichtungslücken, ohne hineinzuklicken.
 * **Speichern-Leiste unten** bleibt stehen und zählt die offenen Änderungen — auch über Kategoriewechsel hinweg, gespeichert wird immer alles zusammen.
 
-* **Geheime Felder** (Telegram-Token, SMTP-Passwort, Nextcloud-App-Passwort, Anthropic-/Gemini-/Perplexity-Key) werden mit `settings.key` verschlüsselt und nie an den Browser zurückgegeben — er sieht nur „gesetzt"/„nicht gesetzt". Ein **leeres Feld heißt „unverändert lassen"**; zum Entfernen den Knopf **Löschen** benutzen.
+* **Geheime Felder** (Telegram-Token, SMTP-Passwort, Nextcloud-App-Passwort, Anthropic-/Gemini-/Perplexity-/LiteLLM-Key) werden mit `settings.key` verschlüsselt und nie an den Browser zurückgegeben — er sieht nur „gesetzt"/„nicht gesetzt". Ein **leeres Feld heißt „unverändert lassen"**; zum Entfernen den Knopf **Löschen** benutzen.
 * Fast alles greift **sofort**, ohne Neustart. Ausnahme: `enable_public_share` und `public_port` — der zweite Webserver für die öffentlichen Angebots-Links wird einmalig beim Start gebunden. Der Dialog weist darauf hin.
 * Das TUIWatch-Backup enthält `settings.json`, aber **nicht** den Schlüssel `settings.key`. Zugangsdaten sind aus diesem ZIP also nicht lesbar; nach einem Restore auf einer frischen Installation müssen sie einmal neu eingetragen werden.
 * Das **Home-Assistant-Add-on-Backup** sichert dagegen `/data` komplett und enthält damit auch den Schlüssel. Es schützt die Zugangsdaten nur, wenn das HA-Backup selbst verschlüsselt (mit Passwort) angelegt wird.
@@ -125,15 +125,26 @@ Im Einstellungen-Dialog ganz unten. Der Export verpackt `settings.key` mit einer
   **geräteübergreifend** verfügbar (gleiche Liste auf Handy, Tablet, PC).
 - **🔔 Suchabo (Sammel-Alarm):** Jede gespeicherte Suche lässt sich **beobachten** — ist
   eine Suche im Dropdown gewählt, erscheint die Abo-Zeile: **„Beobachten"** anhaken,
-  **Schwellenpreis** (pro Person) setzen, **Übernehmen**. TUIWatch führt die Suche dann
-  regelmäßig aus (im Takt von `poll_interval`, mindestens stündlich) und **meldet per
-  Telegram/HA**, wenn ein Hotel **neu unter die Schwelle** fällt oder ein bereits
-  gemeldetes **noch günstiger** wird (kein Spam: je Hotel wird der tiefste gemeldete
-  Preis gemerkt; steigt es über die Schwelle und fällt später wieder darunter, kommt
-  erneut eine Meldung). **„Jetzt prüfen"** führt das Abo sofort aus; die aktuellen
-  Treffer unter der Schwelle lassen sich jederzeit über den Link in der Abo-Zeile als
-  normale Trefferliste **anzeigen** (inkl. „Tracken"). Aktive Abos sind im Dropdown mit
-  🔔 markiert.
+  optional einen **Schwellenpreis** (pro Person) und das **Prüfintervall** wählen,
+  **Übernehmen**. Zwei Arten:
+  - **Mit Schwellenpreis:** TUIWatch **meldet per Telegram/HA**, wenn ein Hotel **neu
+    unter die Schwelle** fällt oder ein bereits gemeldetes **noch günstiger** wird (kein
+    Spam: je Hotel wird der tiefste gemeldete Preis gemerkt; steigt es über die Schwelle
+    und fällt später wieder darunter, kommt erneut eine Meldung).
+  - **Ohne Schwellenpreis = Verfügbarkeits-Alarm** (seit 0.121.5): für Suchen, die noch
+    keine Treffer liefern, z. B. weil TUI den Zeitraum noch nicht freigeschaltet hat.
+    Sobald es Angebote gibt, kommt **einmal** „Jetzt buchbar: N Hotels ab X € p. P."
+    mit den günstigsten Hotels, danach nur noch Meldungen über **neu hinzugekommene
+    Hotels** — Preisbewegungen werden hier nicht gemeldet. Gezählt wird, was die
+    Sterne-/Weiterempfehlungs-Filter der Suche passiert.
+
+  **Prüfintervall je Abo:** stündlich, alle 6 Stunden, 2× täglich oder täglich; „wie
+  Prüfintervall" nimmt das allgemeine `poll_interval` (mindestens stündlich). Für einen
+  Verfügbarkeits-Alarm reicht 2× täglich. **„Jetzt prüfen"** führt das Abo sofort aus;
+  die aktuellen Treffer lassen sich jederzeit über den Link in der Abo-Zeile als normale
+  Trefferliste **anzeigen** (inkl. „Tracken"). Aktive Abos sind im Dropdown mit 🔔
+  markiert. Wechselt man zwischen Schwellenpreis und Verfügbarkeit (oder ändert die
+  Schwelle), beginnt das Meldegedächtnis von vorn.
 
 **2. Aus einem Angebot:** Bei jedem aktiven Angebot der Button **Region** sucht **weitere
 Hotels derselben Region** für dieselben Reisedaten/Dauer/Reisende/Abflughafen; Veranstalter
@@ -299,7 +310,8 @@ sie komplett ausgeblendet).
 ### KI-Anbieter
 
 `ai_provider` schaltet **global für alle KI-Features** zwischen Anthropic
-(Standard), Google Gemini und Perplexity um:
+(Standard), Google Gemini, Perplexity und LiteLLM um (einzelne Funktionen lassen
+sich davon abweichend festlegen, siehe [Modell je Funktion](#modell-je-funktion-seit-01210)):
 - **Anthropic/Claude:** `anthropic_model` (Standard `claude-opus-5-5`; auch
   `claude-sonnet-5-5`, `claude-haiku-5-5`, `claude-fable-5-1` wählbar —
   schneller/günstiger bzw. teurer; eine alte Auswahl `claude-opus-5`,
@@ -351,12 +363,77 @@ sie komplett ausgeblendet).
   Zitat-Marker wie `[1][5]` in der Antwort sind anklickbare Links zur jeweiligen
   Quelle (hochgestellte Zahl) — in Web-UI, PDF-Export und E-Mail.
 
-Sind **mindestens 2 der 3** API-Keys hinterlegt, erscheint im Footer ein
-Umschalter („🤖 Claude aktiv" / „✨ Gemini aktiv" / „🔎 Perplexity aktiv") —
+- **LiteLLM** (seit 0.121.0): ein eigener LiteLLM-Proxy als Anbieter, siehe
+  [LiteLLM](#litellm-seit-01210).
+
+Sind **mindestens 2** Anbieter eingerichtet, erscheint im Footer ein
+Umschalter („Claude aktiv" / „Gemini aktiv" / „Perplexity aktiv" / „LiteLLM aktiv") —
 ein Klick wechselt zyklisch zum jeweils nächsten konfigurierten Anbieter für
 alle KI-Features, ohne die Add-on-Konfiguration zu öffnen. Ist nur ein Key
 gesetzt, läuft automatisch alles über diesen (der Umschalter bleibt dann
 versteckt, `ai_provider` wird ignoriert).
+
+### LiteLLM (seit 0.121.0)
+
+[LiteLLM](https://docs.litellm.ai/) ist ein Proxy vor vielen KI-Anbietern. Mit
+**LiteLLM-URL** und **LiteLLM-Key** (virtueller Key aus LiteLLM) in den
+Einstellungen wird er zum vierten Anbieter:
+
+- **Modellliste wie bei Nextcloud:** TUIWatch fragt `/v1/model/info` ab und
+  bietet die Chat-Modelle an, die der Key darf — welche Modelle TUIWatch sieht,
+  steuerst du also in LiteLLM über die Modell-Freigabe des Keys. Die Liste wird
+  10 Minuten zwischengespeichert; der Knopf ↻ neben „LiteLLM-Standardmodell" lädt
+  sie sofort neu.
+- **Angesprochen** wird die OpenAI-kompatible Schnittstelle
+  `/v1/chat/completions`. Websuche läuft über `web_search_options`: LiteLLM
+  übersetzt das bei Claude in das `web_search`-Werkzeug, bei Gemini in die
+  Google-Suche. Eine genaue Zahl wie `ai_max_web_searches` lässt sich hier nicht
+  durchreichen — es gibt nur die Stufen low/medium/high (bei Claude 1/5/10
+  Suchen); TUIWatch nimmt die nächste Stufe nach oben (bis 1 → low, bis 5 →
+  medium, darüber high). Modelle, die laut LiteLLM keine Websuche können, stehen
+  mit dem Zusatz „ohne Websuche" in der Liste und laufen ohne Recherche.
+- **Kosten** meldet LiteLLM je Aufruf im Header `x-litellm-response-cost` — die
+  Kostenanzeige nutzt diese echte Zahl. Fehlt sie, zählt der Aufruf mit 0.
+- **Antwort-Cache:** TUIWatch schaltet den Antwort-Cache von LiteLLM je Anfrage
+  ab (`cache: no-cache, no-store`), damit „Neu prüfen" und Wiederholen wirklich
+  neu fragen.
+- **Steuer-Header:** Jede Anfrage trägt `x-caveman-style: off` (ein Plugin, das
+  Antworten global kürzt, würde KI-Fazit und JSON-Antworten beschädigen) und —
+  abschaltbar über „LiteLLM: Headroom-Kompression umgehen", Standard an —
+  `x-headroom-bypass: true`. Headroom kürzt ältere Nachrichten eines Gesprächs;
+  bei TUIWatch trifft das nur Folgefragen im KI-Verlauf. Fremde
+  LiteLLM-Installationen ignorieren beide Header.
+
+- **Quellen:** Liefert ein Modell seine Quellen als `url_citation` mit (z. B.
+  Perplexity Sonar über OpenRouter), werden Nummern wie `[3]` im Text zu Links auf
+  die jeweilige Quelle — wie beim direkten Perplexity-Zugang.
+
+Läuft TUIWatch im selben Docker-Netz wie LiteLLM, genügt als URL der
+Container-Name, z. B. `http://litellm:4000` (ohne `/v1`).
+
+**Perplexity Sonar über OpenRouter:** Ist OpenRouter in LiteLLM eingerichtet,
+lassen sich die Sonar-Modelle als gewöhnliche LiteLLM-Modelle anlegen (Provider
+OpenRouter, Custom Model Name z. B. `perplexity/sonar-pro`, API Key
+`os.environ/OPENROUTER_API_KEY`). Die Kosten berechnet dann LiteLLM selbst aus
+OpenRouters Abrechnung, inklusive Suchgebühr; sie zählen aufs Budget des Keys.
+Unterschied zum direkten Perplexity-Anbieter: Das sind die Sonar-Modelle, nicht
+die Stufen der Agent API (die laufen weiterhin nur direkt mit eigenem Perplexity-Key), und ein festes Antwortformat (JSON-Schema) kann bei OpenRouter nur
+`perplexity/sonar-pro-search` — für Auto-Tags, Buchungsscore, Region-Ausblick und
+Reise-PDF-Import also dieses Modell oder ein anderes wählen.
+
+### Modell je Funktion (seit 0.121.0)
+
+Unter Einstellungen → KI lässt sich für jede Funktionsgruppe ein eigenes Modell
+wählen, quer über alle eingerichteten Anbieter (Claude, Gemini, Perplexity-Stufen,
+LiteLLM-Modelle): KI-Fazit, Vergleich, TripPilot, Portfolio-Frage, Reiseführer &
+Klima, Preis-Analysen (Buchungsscore, Kalender-Analyse, Region-Ausblick,
+Suchtipps), Auto-Tags, Wochenüberblick und Reisen (PDF-Import, Feldvorschläge).
+Beispiel: TripPilot mit `pplx-high`, Vergleich mit `pplx-medium`, Auto-Tags mit
+einem günstigen LiteLLM-Modell. „Standard" nimmt den aktiven Anbieter. Ist das
+gewählte Modell nicht mehr nutzbar (Anbieter ausgetragen, Modell in LiteLLM
+entzogen), fällt die Funktion auf den aktiven Anbieter zurück und das Log
+vermerkt es. Folgefragen und Wiederholen im KI-Verlauf bleiben beim Modell bzw.
+Anbieter, den du dort wählst.
 
 - **🤖 KI-Fazit** (je Suchtreffer) — Claude durchsucht live das Web (HolidayCheck,
   Tripadvisor, Google, Klimatabellen) und liefert eine ausführliche Einschätzung zu

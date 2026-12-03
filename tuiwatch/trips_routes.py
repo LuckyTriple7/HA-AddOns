@@ -333,7 +333,7 @@ def _parse_trip_pdf_bytes(raw: bytes, manual: dict | None = None, use_ai: bool =
         _apply_manual_overrides(data)
     ai_filled = []
     pre_warnings = A.check_fields(data)
-    ai_key, ai_model = A._ai_config()
+    ai_key, ai_model = A._ai_config('trips')
     if use_ai and pre_warnings and ai_key:
         try:
             cleaned = A._clean_text(A.extract_pdf_text(io.BytesIO(raw)))
@@ -661,7 +661,7 @@ def api_trip_fields_suggest(tid):
     KI-Fallback beim Import)."""
     if (err := A._require_api()):
         return err
-    api_key, model = A._ai_config()
+    api_key, model = A._ai_config('trips')
     if not api_key:
         return jsonify({'error': 'no_api_key'}), 400
     with A.db() as con:

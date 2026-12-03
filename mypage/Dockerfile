@@ -25,7 +25,10 @@ RUN pip install --no-cache-dir -r requirements.txt && \
     pip uninstall -y pip
 
 COPY app.py .
+# Grundlage der Hilfe in der Admin-Suche (Fragen an die Doku)
+COPY DOCS.md .
 COPY settings.py .
+COPY litellm_client.py .
 COPY travelblog.py .
 COPY visitexplorer.py .
 COPY pdfimport.py .

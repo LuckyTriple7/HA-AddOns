@@ -654,6 +654,10 @@ def api_restore():
                 except (TypeError, ValueError):
                     max_price = None
                 seen = s.get('seen') if isinstance(s.get('seen'), str) else '{}'
+                try:
+                    check_hours = int(s.get('check_hours') or 0) or None
+                except (TypeError, ValueError):
+                    check_hours = None
                 hits = s.get('hits') if isinstance(s.get('hits'), str) else '[]'
                 last_checked = s.get('last_checked')
                 ex = con.execute('SELECT id, watch FROM saved_searches WHERE name=?',
@@ -668,12 +672,15 @@ def api_restore():
                     # einer frischen Installation stillschweigend aus.
                     if not ex['watch'] and watch:
                         con.execute('UPDATE saved_searches SET watch=?, max_price=?, '
-                                    'last_checked=?, seen=?, hits=? WHERE id=?',
-                                    (watch, max_price, last_checked, seen, hits, ex['id']))
+                                    'last_checked=?, seen=?, hits=?, check_hours=? WHERE id=?',
+                                    (watch, max_price, last_checked, seen, hits, check_hours,
+                                     ex['id']))
                 else:
                     con.execute('INSERT INTO saved_searches (name, payload, ts, watch, '
-                                'max_price, last_checked, seen, hits) VALUES (?,?,?,?,?,?,?,?)',
-                                (name, payload, ts, watch, max_price, last_checked, seen, hits))
+                                'max_price, last_checked, seen, hits, check_hours) '
+                                'VALUES (?,?,?,?,?,?,?,?,?)',
+                                (name, payload, ts, watch, max_price, last_checked, seen, hits,
+                                 check_hours))
                     searches_n += 1
         if isinstance(ai_analyses, list) and ai_analyses:
             for a in ai_analyses:

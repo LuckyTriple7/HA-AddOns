@@ -1,5 +1,91 @@
 # Changelog
 
+## [0.17.0] - 2026-12-03
+- Geändert: **Strich-Icons statt Emojis** im ganzen Admin – an Knöpfen, Überschriften, Kennzeichen und in den Benutzer-, Backup- und Dateilisten (rund 50 einheitliche Icons, in Textfarbe). Die Emoji-Auswahl im Markdown-Editor und die Symbolfelder für Leistungen und Kategorien bleiben Emojis
+- Geändert: **einheitliche Bedienelemente.** Aufklapp-Pfeile als Chevron in Akzentfarbe, Auge und Schloss an den Modulen als Strich-Icons, Sekundärknöpfe auf der Fläche mit Rahmen, Sprung-Chips eckig statt Pillen, Panels etwas ruhiger, Checkboxen in Akzentfarbe
+- Geändert: **Formularraster in den Einstellungen** – links Titel und Erklärung je Bereich, rechts die Felder; auf schmalen Bildschirmen untereinander
+- Behoben: Felder ohne Typangabe und Passwortfelder (u. a. SMTP-Server, Tokens in den Einstellungen) erschienen als weiße Browser-Standardfelder statt im Admin-Stil
+
+## [0.16.0] - 2026-12-03
+- Neu: **Seitenleiste statt Reiterleiste.** Die 17 Bereiche stehen links in vier Gruppen (Inhalt, Gestaltung, Besucher, System), jeder mit einem schlichten Strich-Icon; scrollen in der Reiterleiste entfällt. Suche oben, Sprache, Hell/Dunkel und Abmelden unten in der Leiste. Einstellungen steht jetzt in der Gruppe System statt als Zahnrad rechts oben
+- Neu: **Seitenleiste einklappbar** auf eine Icon-Spalte (Namen als Tooltip), der Browser merkt sich die Wahl. Unter 860 px Breite wird sie zum Menü hinter einem Menüknopf
+- Geändert: **ruhigere Schrift und Farben.** Der Admin bringt Inter als variable Schrift mit (vorher fiel er auf die Systemschrift zurück, unter Linux das breite Noto Sans), Überschriften halbfett statt fett, übrige Hervorhebungen mittel. Hauptknöpfe sind blau statt grün; Grün bleibt für Erfolgsmeldungen. Etwas ruhigere Grau- und Flächentöne in Dunkel und Hell
+
+## [0.15.3] - 2026-12-03
+- Neu: **Ausgeblendete Module einklappen.** Im Reiter Inhalte verschwinden ausgeblendete Module auf Knopfdruck aus der Liste und stehen als kleine Namensknöpfe darüber; ein Klick holt ein einzelnes Modul zurück. Die Einstellung merkt sich der Browser, die Suche findet Felder darin weiterhin
+- Neu: **Kontaktformular erst aufklappen.** Im Design-Tab lässt sich wählen, ob das Formular immer offen ist oder nur ein Knopf „✉ Nachricht schreiben“ erscheint. Links auf #kontakt öffnen es direkt
+- Neu: Der Hinweis am Kontaktformular-Schalter zeigt, wohin neue Nachrichten gemeldet werden (E-Mail, Telegram, Home Assistant), und warnt, wenn kein Weg eingerichtet ist. Der alte Text verwies noch auf die Add-on-Optionen
+
+## [0.15.2] - 2026-12-03
+- Geändert: **Speichern bleibt immer sichtbar.** In Profil, Inhalte, Design, Rechtliches und Einstellungen klebt eine schmale Leiste mit dem Speichern-Knopf am unteren Fensterrand, das Scrollen ans Seitenende entfällt
+- Neu: **Hinweis auf ungespeicherte Änderungen.** Nach einer Änderung pulsiert der Knopf und daneben steht „● Ungespeicherte Änderungen“; nach dem Speichern oder Neuladen verschwindet beides. Bei reduzierter Bewegung leuchtet der Knopf, statt zu pulsieren
+
+## [0.15.1] - 2026-12-03
+- Behoben: Der Systemzustand zeigte „KI-Schlüssel: nicht eingerichtet“, wenn nur LiteLLM eingerichtet war — gezählt wurde allein der Gemini-Key. Die Zeile nennt jetzt den Zugang (Gemini, LiteLLM oder beide) und meldet einen nicht erreichbaren Proxy
+- Geändert: „PDF-Erzeugung“ zeigt „bereit“ statt „nicht eingerichtet“, solange kein Bibliothek-Eintrag sie nutzt — es gibt dafür keinen Schalter, genutzt wird sie über „Aus dem Text erzeugen“ beim PDF eines Eintrags. Die Suche findet „PDF“ jetzt beim Reiter Bibliothek
+
+## [0.15.0] - 2026-12-03
+- Neu: **Hilfe in der Suche (Strg+K).** Eine Frage eintippen („Wie lege ich eine Weiterleitung an?“) und „✦ Hilfe fragen“ wählen: MyPage sucht die passenden Abschnitte der Dokumentation heraus, die KI antwortet kurz mit den Schritten, und Sprungknöpfe führen direkt zum Feld. Die Ziele wählt die KI nur aus den Treffern der Einstellungssuche aus, Menüpunkte erfinden kann sie nicht; steht etwas nicht in der Doku, sagt sie das. Ohne KI-Anbieter zeigt die Hilfe die passenden Doku-Abschnitte und mögliche Ziele. Englische Fragen funktionieren trotz deutscher Doku
+- Neu: **eigenes Modell für die Hilfe** im Reiter KI → KI-Einstellungen (leer = Textmodell)
+- Doku: Gliederung aufgeräumt (Einstellungstabelle mit eigener Überschrift, Design, Rechtliches und Statistik unter „Admin-Panel“ statt unter „Bilder“) und Lücken geschlossen: Favicon, Hintergrundbild des Kopfbereichs, Handlungsaufrufe, Einblend-Effekt, Easter Eggs, Mini Games, Vorschau-Link im Wartungsmodus, Absender für Zugangs-Mails. Die Doku liegt jetzt im Container (Grundlage der Hilfe)
+
+## [0.14.2] - 2026-12-03
+- Geändert: Die Pfeile zum Auf- und Zuklappen im Admin (Inhalte-Karten, Bereiche in Design/System, kleine Aufklapper wie die KI-Wege) stehen jetzt in der Akzentfarbe und etwas größer — grau wurden sie leicht übersehen
+
+## [0.14.1] - 2026-12-03
+- Behoben: Die KI-Leisten von „Über uns“ und „Leistungen“ blieben auch in zugeklappter Karte sichtbar, die Felder mit dem Ergebnis aber nicht — es sah aus, als käme nichts an. Die Leisten klappen jetzt mit zu, und nach einer KI-Generierung bei „Über uns“ öffnet sich die Karte, scrollt zur Einleitung und hebt die neuen Felder kurz hervor
+
+## [0.14.0] - 2026-12-03
+- Neu: **Inhaltsmodul „Über uns“** für eine ausführliche Vorstellung unter dem Kopfbereich: Einleitung, Text in Absätzen, optionales Bild links oder rechts, drei bis sechs Stärken als Kacheln (Symbol, Titel, ein Satz), Zielgruppen als Marken und ein Knopf (Kontakt, eigene Seite, Adresse, Mail oder Telefon). Linksbündig mit gut lesbarer Zeilenlänge statt zentrierter Textwand. Bei Typ „Person“ heißt es auf der Seite „Über mich“, die Überschrift ist frei wählbar. Auf bestehenden Seiten steht es direkt unter dem Kopf, bleibt aber leer und unsichtbar, bis etwas eingetragen ist
+- Neu: **KI für „Über uns“**: aus Stichpunkten erstellen (Einleitung, Text, Stärken, Zielgruppen in DE und EN; Tonfall, Länge, Wir- oder Ich-Form), **aus „Über mich“ übernehmen** (verteilt den Profiltext auf die Felder und schlägt fürs Profil eine Kurzfassung in ein bis zwei Sätzen vor, die sich mit einem Klick übernehmen lässt) und Einleitung und Text überarbeiten (glätten, kürzen, ausbauen, nur Fehler korrigieren, eigener Auftrag). Jede KI-Änderung lässt sich rückgängig machen; erfunden werden keine Zahlen, Kunden oder Zielgruppen
+- SEO: Die Zielgruppen aus „Über uns“ gehen als `audience` an die Leistungen in schema.org; fehlt eine Beschreibung der Seite, dient die Einleitung als `description`
+
+## [0.13.7] - 2026-12-03
+- Behoben: Im zentrierten „Über mich“-Text und im Freitext-Modul blieb oft ein einzelnes Wort allein in der letzten Zeile stehen. Die letzten Zeilen eines Absatzes werden jetzt gleichmäßiger umbrochen, eine zweizeilige Tagline in zwei etwa gleich lange Zeilen (`text-wrap`; Firefox umbricht noch wie bisher)
+
+## [0.13.6] - 2026-12-03
+- Neu: **Suche über das Admin-Panel.** Lupe oben rechts, **Strg+K** (Mac: ⌘K) oder **/** öffnet ein Suchfeld: „Passwort“, „Favicon“, „SMTP“, „Wasserzeichen“ eintippen, Treffer mit Pfad (Reiter › Bereich) auswählen — MyPage wechselt in den Reiter, klappt den Bereich auf, scrollt hin, hebt die Stelle kurz hervor und setzt den Cursor ins Feld. Gefunden werden Reiter, Bereichsüberschriften, Feldbeschriftungen, Auswahlwerte und Hinweistexte, unabhängig von Groß-/Kleinschreibung und Umlauten („ubersetzung“ = „uebersetzung“ = „Übersetzung“), dazu Suchwörter in beiden Sprachen für Stellen, die man unter anderem Namen sucht (2FA, Domain, Backup, 404 …). Ausgeblendetes (KI ohne Anbieter, abgeschaltete Module) erscheint nicht. Der Index entsteht aus der Oberfläche selbst — neue Felder sind ohne Pflege auffindbar
+
+## [0.13.5] - 2026-12-03
+- Neu: **SEO-Check je Blog-Beitrag.** Eine Ampel unten im Beitragsdialog prüft beim Tippen Titel, SEO-Beschreibung, Titelbild, Textlänge, Zwischenüberschriften und Alternativtexte — je Sprache, Englisch nur wenn vorhanden. In der Beitragsliste zeigt ein farbiger Punkt den Stand jedes Beitrags. Grenzen wie bei der Snippet-Vorschau (Titel 20–60, Beschreibung 120–160 Zeichen)
+
+## [0.13.4] - 2026-12-03
+- SEO: **schema.org auf der Startseite erweitert.** Lokale Betriebe melden Google ihre Öffnungszeiten jetzt als `openingHoursSpecification` (vorher Freitext, den Google nicht lesen konnte) und die Adresse zerlegt in Straße, PLZ, Ort und Land. Dazu Leistungen (`makesOffer`, Preis nur wenn eindeutig), kommende Termine (`Event`) und FAQ, verbunden über `@graph`. Unklare Angaben bleiben weg statt geraten zu werden
+- SEO: **Brotkrumen** (`BreadcrumbList`) auf Beitrag, eigener Seite, Projekt, Bibliothek-Eintrag, Reise und Reisetag — Google zeigt dann den Pfad statt der Adresse
+- SEO: Blog-Beiträge merken sich das Datum der letzten inhaltlichen Änderung und melden es als `dateModified`
+
+## [0.13.3] - 2026-12-03
+- Sicherheit: Dateipfad der verkleinerten Bildfassungen (srcset, 0.13.1) wird über `safe_join` gebildet statt zusammengesetzt (CodeQL `py/path-injection`, Alerts #271–#275). Ausnutzbar war es nicht — der Name lief schon durch `secure_filename` —, aber so ist die Prüfung auch für die Code-Analyse sichtbar
+
+## [0.13.2] - 2026-12-03
+- Geändert: Headroom im LiteLLM-Proxy wird nicht mehr fest umgangen. Neuer Schalter **„LiteLLM: Headroom-Kompression umgehen“** in den Einstellungen unter KI (wie in TUIWatch), **Standard aus** — MyPage schickt jede Anfrage ohne Verlauf, Headroom kürzt dort nichts. `x-caveman-style: off` geht weiterhin immer mit
+
+## [0.13.1] - 2026-12-03
+- Schneller: **Responsive Bilder.** Eigene Bilder auf der öffentlichen Seite kommen mit `srcset` — Handys laden eine 480 oder 960 px breite Fassung statt 1600 px (Titelbilder, Galerien, Karten, Profilbild, Bilder im Markdown, Bibliothek, Reiseblog). Die Fassungen entstehen beim ersten Abruf und liegen im Bild-Zwischenspeicher; Ersetzen, Löschen und Aufräumen nehmen sie mit, ins Backup kommen sie nicht. Auch bestehende Bilder profitieren ohne Neu-Hochladen. Transparenz bleibt erhalten, KI-Bilder bleiben gekennzeichnet
+
+## [0.13.0] - 2026-12-03
+- Neu: KI für den Bereich **Leistungen**. ✦ an einer Leistung macht aus Titel und Stichpunkten einen geglätteten Titel, eine professionelle Beschreibung auf Deutsch und Englisch und ein passendes Symbol; ↶ nimmt es zurück. **„✦ Leistungen aus Stichpunkten erstellen“** legt aus einer Zeile pro Leistung (höchstens 20) alle Karten auf einmal an, angehängt oder als Ersatz. Tonfall (Standard sachlich) und Länge wählbar
+- Preise erfindet die KI nicht: übernommen wird nur ein Preis, dessen Zahlen in den Stichpunkten stehen; eingetragene Preise und Symbole bleiben. Anrede und Dauervorgaben aus dem Reiter KI gelten, Gemini und LiteLLM gehen beide
+
+## [0.12.4] - 2026-12-03
+- Neu: Form des Profilbilds **„Automatisch“** (Design → Marke & Aussehen → Form des Bildes). Annähernd quadratische Bilder werden abgerundet, breite Logos und hohe Bilder bleiben unbeschnitten — wer das Profilbild mal gegen ein Foto, mal gegen ein Logo tauscht, muss die Form nicht mehr mitwechseln. Eigene Uploads misst der Server (kein Springen beim Laden), bei fremden Adressen und SVG entscheidet der Browser
+
+## [0.12.3] - 2026-12-03
+- Neu: Knopf **„↻ Modelle neu laden“** im Reiter KI unter „Einstellungen“. Er fragt die Modelllisten sofort neu ab, statt die Zwischenspeicher abzuwarten (LiteLLM 10 Minuten, Google 1 Stunde). Ein gerade in LiteLLM freigegebenes Modell steht damit ohne Wartezeit zur Wahl. Eine noch nicht gespeicherte Auswahl bleibt stehen; ist der Proxy nicht erreichbar, bleibt die zuletzt bekannte Liste und eine Meldung sagt warum
+
+## [0.12.2] - 2026-12-03
+- Verständlicher: Im KI-Bereich der Einstellungen stand noch ein fest verdrahtetes Gemini-Bildmodell samt Seitenverhältnis — das sah aus wie die einzige Modellwahl, ohne Textmodell und ohne LiteLLM-Modelle. Die Zeile ist weg; stattdessen ein Hinweis mit Knopf **„Modelle wählen →“**, der in den Reiter KI springt. Dort unter „Einstellungen“ stehen Text- und Bildmodell (Gemini und LiteLLM) und das Seitenverhältnis. Ein früher gespeicherter Wert gilt weiter als Startwert
+
+## [0.12.1] - 2026-12-02
+- Neu: Bilder auch über LiteLLM (Bild-Studio, KI-Logo, Titelbilder der Bibliothek). Die Bildmodell-Auswahl zeigt die Bildmodelle des LiteLLM-Keys (`mode` `image_generation` oder `image_edit`) als „LiteLLM · …“; Chat-Modelle wie Haiku tauchen dort nicht auf. Neuerzeugung über `/v1/images/generations` (Gemini-Modelle mit `aspect_ratio`, andere mit `size`), Vorlagenbild über `/v1/images/edits`. Geht auch ganz ohne Gemini-Key
+- Ein gespeichertes Bildmodell, das der Key nicht (mehr) als Bildmodell freigibt, wird automatisch durch ein vorhandenes ersetzt; ein trotzdem gewähltes Chat-Modell meldet „Modell nicht verfügbar“ statt eines allgemeinen Fehlers
+- Bildkosten kommen bei LiteLLM vom Proxy und stehen im Verbrauch
+
+## [0.12.0] - 2026-12-02
+- Neu: LiteLLM als zweiter KI-Anbieter für alle Textfunktionen (KI-Texte, SEO-Beschreibung, Alternativtexte, Reiseberichte und Rückblick, KI-Übersetzung). In den Einstellungen unter „KI“ LiteLLM-URL und virtuellen Key eintragen — die für den Key freigegebenen Modelle erscheinen dann als „LiteLLM · …“ in der Textmodell-Auswahl im Reiter KI. Funktioniert auch ganz ohne Gemini-Key; die Bilderzeugung bleibt bei Gemini
+- LiteLLM-Kosten kommen direkt vom Proxy (`x-litellm-response-cost`) und stehen im Verbrauch, ohne eigene Preistabelle
+- Modelle ohne Structured Output bekommen das Antwortformat im Prompt; lehnt ein Anbieter `response_format` ab, wird einmal so wiederholt
+
 ## [0.11.75.1] - 2026-11-30
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
 

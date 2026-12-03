@@ -26,23 +26,11 @@
       bekommt kein Kartenblatt mit Adresse und Öffnungszeiten, ein lokales
       Geschäft schon. Bei „Organisation" und „Lokales Geschäft" führt der
       Seitentitel den Namen, denn dort steht der Betrieb und nicht der Mensch. -#}
-  {%- set ent = site.design.entity_type or 'person' %}
-  {%- set ld_type = {'organization': 'Organization', 'localbusiness': 'LocalBusiness'}.get(ent, 'Person') %}
-  {%- set ld = {
-    '@context': 'https://schema.org',
-    '@type': ld_type,
-    'name': (site.design.site_title or site.profile.name) if ent != 'person' else site.profile.name,
-    'description': meta_desc,
-    'sameAs': (['https://github.com/' + site.profile.github] if site.profile.github else [])
-  } %}
-  {%- if ent == 'localbusiness' %}
-    {%- set lb = site.sections.location or {} %}
-    {%- if lb.address %}{% set _ = ld.update({'address': {'@type': 'PostalAddress', 'streetAddress': lb.address}}) %}{% endif %}
-    {%- if loc(lb, 'hours') %}{% set _ = ld.update({'openingHours': loc(lb, 'hours')}) %}{% endif %}
-    {%- if lb.lat and lb.lng %}{% set _ = ld.update({'geo': {'@type': 'GeoCoordinates', 'latitude': lb.lat, 'longitude': lb.lng}}) %}{% endif %}
-  {%- endif %}
-  {%- if canonical_url %}{% set _ = ld.update({'url': canonical_url, 'mainEntityOfPage': {'@type': 'WebPage', '@id': canonical_url}}) %}{% endif %}
-  {%- if site.profile.avatar %}{% set _ = ld.update({'image': site.profile.avatar|abs_url}) %}{% endif %}
+  {#- Gebaut in app.py (`home_jsonld`): Öffnungszeiten, Adresse, Termin-Daten
+      und Preise sind Freitext und werden dort geparst — bei Unklarem bleibt
+      die Angabe weg. Leistungen, Termine und FAQ kommen nur bei erlaubter
+      Indexierung dazu, verbunden über @graph. -#}
+  {%- set ld = home_jsonld(site, meta_desc, canonical_url) %}
   <script type="application/ld+json">{{ ld|tojson }}</script>
   <style>
     :root {
@@ -139,6 +127,12 @@
        Zeilenumbruch bereits ein <br>, und das im HTML verbliebene \n käme
        zusätzlich als Umbruch an — jede Zeile stünde doppelt abgesetzt da. */
     .bio { color: var(--muted); max-width: 640px; }
+    /* Zentrierter Fließtext ließ einzelne Wörter allein in der letzten Zeile
+       stehen („Lösungen.“, „Infrastruktur.“). `pretty` verteilt die letzten
+       Zeilen gleichmäßiger, `balance` macht eine umbrechende Tagline zu zwei
+       etwa gleich langen Zeilen. Browser ohne Unterstützung umbrechen wie bisher. */
+    .bio p, .bio li, .freetext p { text-wrap: pretty; }
+    .tagline { text-wrap: balance; }
     .social { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
     .social a {
       display: inline-flex; align-items: center; gap: 6px;
@@ -351,6 +345,13 @@
     }
     .contact button:hover { filter: brightness(1.12); }
     .contact button:disabled { opacity: .6; cursor: default; }
+    /* Eingeklapptes Kontaktformular: nur der Knopf, das Formular öffnet sich auf Klick oder über #kontakt */
+    .contact-open {
+      margin: 4px 0 48px; background: var(--accent); border: none; color: #fff;
+      padding: 9px 22px; border-radius: 6px; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    }
+    .contact-open:hover { filter: brightness(1.12); }
+    .contact-open[hidden], .contact[hidden] { display: none; }
     .contact-status { margin-top: 10px; font-size: 0.84rem; min-height: 1.2em; }
     .contact-status.ok { color: #2ea043; }
     .contact-status.err { color: #f85149; }
@@ -370,6 +371,30 @@
     .counter { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; }
     .counter svg { width: 13px; height: 13px; fill: currentColor; }
     /* Leistungen */
+    /* Über uns: Text links, Bild rechts (oder umgekehrt), darunter Stärken,
+       Zielgruppen und Knopf. Linksbündig und mit begrenzter Zeilenlänge —
+       längerer Text liest sich zentriert schlecht. */
+    .about { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; }
+    .about.has-img { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+    .about.has-img.img-left { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+    .about.img-left .about-img { order: -1; }
+    .about-body { max-width: 72ch; }
+    .about-lead { font-size: 1.2rem; line-height: 1.5; font-weight: 500; color: var(--text); margin-bottom: 14px; text-wrap: pretty; }
+    .about-text p { color: var(--muted); margin-bottom: 12px; text-wrap: pretty; }
+    .about-img img { width: 100%; height: auto; border-radius: 12px; display: block; border: 1px solid var(--border); }
+    .about-hl { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 24px; }
+    .about-hl-card { background: var(--surf); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+    .about-hl-icon { font-size: 1.5rem; line-height: 1; margin-bottom: 8px; }
+    .about-hl-title { font-weight: 700; margin-bottom: 4px; }
+    .about-hl-text { color: var(--muted); font-size: 0.9rem; }
+    .about-aud { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 20px; }
+    .about-aud-label { color: var(--muted); font-size: 0.85rem; margin-right: 2px; }
+    .about-aud span.chip { border: 1px solid var(--border); background: var(--surf); border-radius: 999px; padding: 4px 12px; font-size: 0.85rem; }
+    .about .hero-cta { margin-top: 22px; }
+    @media (max-width: 760px) {
+      .about.has-img, .about.has-img.img-left { grid-template-columns: minmax(0, 1fr); }
+      .about.img-left .about-img { order: 0; }
+    }
     .svc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
     .svc-card { background: var(--surf); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
     .svc-icon { font-size: 1.8rem; line-height: 1; margin-bottom: 8px; }
@@ -722,9 +747,23 @@
       {#- Das größte Bild oberhalb der Falz und damit fast immer der Wert, an dem
           der Browser die Ladezeit misst: feste Maße gegen den Sprung beim Laden,
           fetchpriority, damit es vor allem anderen geholt wird. Nie `lazy`. -#}
-      {% if site.profile.avatar %}<img class="avatar {{ site.design.avatar_shape or 'circle' }}" src="{{ site.profile.avatar }}"
+      {% if site.profile.avatar %}<img class="avatar {{ avatar_class(site.design, site.profile.avatar) }}" src="{{ site.profile.avatar }}"{{ img_srcset(site.profile.avatar, '280px') }}
            alt="{{ alt_for(site.profile.avatar, '', site.profile.name) }}"
-           width="128" height="128" fetchpriority="high" decoding="async">{% endif %}
+           width="128" height="128" fetchpriority="high" decoding="async">
+      {%- if 'auto' in avatar_class(site.design, site.profile.avatar) %}
+      {#- Maße serverseitig unbekannt (fremde Adresse, SVG): erst nach dem Laden
+          steht fest, ob das Bild quadratisch genug für den Zuschnitt ist. -#}
+      <script>
+        (function () {
+          var av = document.currentScript.previousElementSibling;
+          function fit() {
+            var w = av.naturalWidth, h = av.naturalHeight;
+            if (w && h && (w / h > 1.25 || w / h < 0.8)) av.classList.replace('rounded', 'free');
+          }
+          if (av.complete) fit(); else av.addEventListener('load', fit, { once: true });
+        })();
+      </script>
+      {%- endif %}{% endif %}
       <div>
         <h1>{{ site.profile.name or site.design.site_title or 'MyPage' }}</h1>
         {% if loc(site.profile, 'tagline') %}<div class="tagline">{{ loc(site.profile, 'tagline') }}</div>{% endif %}
@@ -804,7 +843,38 @@
     {% if hero_bg %}</div>{% endif %}
 
     {% for _sec in section_order %}
-    {% if _sec == 'news' %}
+    {% if _sec == 'about' %}
+    {% set ab = sections.about or {} %}
+    {% if loc(ab, 'lead') or loc(ab, 'text') or ab.highlights %}
+    <h2 class="section-title" id="ueber-uns">{{ sec_titles.get('about') or (t.about_heading_me if (site.design.entity_type or 'person') == 'person' else t.about_heading) }}</h2>
+    <div class="about{% if ab.image %} has-img{% if ab.image_pos == 'left' %} img-left{% endif %}{% endif %}">
+      <div class="about-body">
+        {% if loc(ab, 'lead') %}<p class="about-lead">{{ loc(ab, 'lead') }}</p>{% endif %}
+        {% if loc(ab, 'text') %}<div class="about-text">{{ render_md(loc(ab, 'text'))|safe }}</div>{% endif %}
+      </div>
+      {% if ab.image %}<div class="about-img"><img src="{{ ab.image }}"{{ img_srcset(ab.image, SIZES_CARD) }} alt="{{ alt_for(ab.image) }}" loading="lazy"></div>{% endif %}
+    </div>
+    {% if ab.highlights %}
+    <div class="about-hl">
+      {% for h in ab.highlights %}
+      <div class="about-hl-card">
+        {% if h.icon %}<div class="about-hl-icon" aria-hidden="true">{{ h.icon }}</div>{% endif %}
+        <div class="about-hl-title">{{ loc(h, 'title') }}</div>
+        {% if loc(h, 'text') %}<div class="about-hl-text">{{ loc(h, 'text') }}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% set aud = about_audience(loc(ab, 'audience')) %}
+    {% if aud %}
+    <div class="about-aud"><span class="about-aud-label">{{ t.about_audience_for }}</span>{% for a in aud %}<span class="chip">{{ a }}</span>{% endfor %}</div>
+    {% endif %}
+    {% if loc(ab, 'cta_label') or ab.cta_url %}
+    <div class="hero-cta"><a class="primary" href="{{ ab.cta_url or '#kontakt' }}"{% if ab.cta_url and ab.cta_url.startswith('http') %} target="_blank" rel="noopener"{% endif %}>{{ loc(ab, 'cta_label') or t.about_cta_default }}</a></div>
+    {% endif %}
+    {% endif %}
+
+    {% elif _sec == 'news' %}
     {% if sections.news %}
     <h2 class="section-title" id="news">{{ sec_titles.get('news') or t.news_heading }}</h2>
     <div class="news-list">
@@ -904,7 +974,7 @@
       <div class="lib-rail" id="lib-rail">
         {% for le in library_entries %}
         <a class="lib-card" href="/bibliothek/{{ le.slug }}" data-tags="{{ le.tags|map('lower')|join('|') }}">
-          {% if le.image %}<img class="lib-thumb" src="{{ le.image }}" alt="{{ alt_for(le.image) }}" loading="lazy">{% endif %}
+          {% if le.image %}<img class="lib-thumb" src="{{ le.image }}"{{ img_srcset(le.image, SIZES_CARD) }} alt="{{ alt_for(le.image) }}" loading="lazy">{% endif %}
           <div class="lib-body">
             {% if le.cat_name %}<div class="lib-cat">{% if le.cat_icon %}{{ le.cat_icon }} {% endif %}{{ le.cat_name }}</div>{% endif %}
             <div class="lib-name">{{ le.title }}</div>
@@ -934,7 +1004,7 @@
     <div class="trav-grid">
       {% for tr in travel_trips %}
       <a class="lib-card" href="/reiseblog/{{ tr.slug }}">
-        {% if tr.image %}<img class="lib-thumb" src="{{ tr.image }}" alt="{{ alt_for(tr.image) }}" loading="lazy">{% endif %}
+        {% if tr.image %}<img class="lib-thumb" src="{{ tr.image }}"{{ img_srcset(tr.image, SIZES_CARD) }} alt="{{ alt_for(tr.image) }}" loading="lazy">{% endif %}
         <div class="lib-body">
           {% if tr.destination %}<div class="lib-cat">📍 {{ tr.destination }}</div>{% endif %}
           <div class="lib-name">{{ tr.name }}</div>
@@ -1006,8 +1076,8 @@
       {% for p in projects %}
       <article class="row-item">
         {% if p.image %}
-          {% if p.has_detail %}<a href="/p/{{ p.id }}"><img class="row-img" src="{{ p.image }}" alt="{{ alt_for(p.image, '', p.title) }}" loading="lazy"></a>
-          {% else %}<img class="row-img" src="{{ p.image }}" alt="{{ alt_for(p.image, '', p.title) }}" loading="lazy">{% endif %}
+          {% if p.has_detail %}<a href="/p/{{ p.id }}"><img class="row-img" src="{{ p.image }}"{{ img_srcset(p.image, SIZES_CARD) }} alt="{{ alt_for(p.image, '', p.title) }}" loading="lazy"></a>
+          {% else %}<img class="row-img" src="{{ p.image }}"{{ img_srcset(p.image, SIZES_CARD) }} alt="{{ alt_for(p.image, '', p.title) }}" loading="lazy">{% endif %}
         {% endif %}
         <div class="card-body" style="padding:0">
           <div class="card-title">
@@ -1032,8 +1102,8 @@
       {% for p in projects %}
       <article class="card">
         {% if p.image %}
-          {% if p.has_detail %}<a href="/p/{{ p.id }}"><img class="card-img" src="{{ p.image }}" alt="{{ alt_for(p.image, '', p.title) }}" loading="lazy"></a>
-          {% else %}<img class="card-img" src="{{ p.image }}" alt="{{ alt_for(p.image, '', p.title) }}" loading="lazy">{% endif %}
+          {% if p.has_detail %}<a href="/p/{{ p.id }}"><img class="card-img" src="{{ p.image }}"{{ img_srcset(p.image, SIZES_CARD) }} alt="{{ alt_for(p.image, '', p.title) }}" loading="lazy"></a>
+          {% else %}<img class="card-img" src="{{ p.image }}"{{ img_srcset(p.image, SIZES_CARD) }} alt="{{ alt_for(p.image, '', p.title) }}" loading="lazy">{% endif %}
         {% endif %}
         <div class="card-body">
           <div class="card-title">
@@ -1110,7 +1180,7 @@
         {% else %}
         <article class="album-card" onclick="openAlbum({{ loop.index0 }})">
           <div class="album-cover">
-            <img src="{{ a.images[0] }}" alt="{{ alt_for(a.images[0], '', loc(a, 'title')) }}" loading="lazy">
+            <img src="{{ a.images[0] }}"{{ img_srcset(a.images[0], SIZES_CARD) }} alt="{{ alt_for(a.images[0], '', loc(a, 'title')) }}" loading="lazy">
             <span class="album-count">{{ a.images|length }} 📷</span>
           </div>
           <div class="album-body">
@@ -1198,7 +1268,7 @@
     <div class="team-grid">
       {% for m in sections.team %}
       <div class="team-card">
-        {% if m.photo %}<img class="team-photo" src="{{ m.photo }}" alt="{{ m.name }}" loading="lazy">{% else %}<div class="team-photo team-ph"></div>{% endif %}
+        {% if m.photo %}<img class="team-photo" src="{{ m.photo }}"{{ img_srcset(m.photo, SIZES_THUMB) }} alt="{{ m.name }}" loading="lazy">{% else %}<div class="team-photo team-ph"></div>{% endif %}
         <div class="team-name">{{ m.name }}</div>
         {% if loc(m, 'role') %}<div class="team-role">{{ loc(m, 'role') }}</div>{% endif %}
         {% if loc(m, 'bio') %}<p class="team-bio">{{ loc(m, 'bio') }}</p>{% endif %}
@@ -1288,7 +1358,8 @@
 
     {% if contact_enabled %}
     <h2 class="section-title" id="kontakt">{{ t.contact_heading }}</h2>
-    <form class="contact" id="contact-form">
+    {% if site.design.contact_collapsed %}<button type="button" class="contact-open" id="contact-open" aria-expanded="false" aria-controls="contact-form">✉ {{ t.contact_open_btn }}</button>{% endif %}
+    <form class="contact" id="contact-form"{% if site.design.contact_collapsed %} hidden{% endif %}>
       <div class="contact-row">
         <div>
           <label for="c-name">{{ t.contact_name }} *</label>
@@ -1439,6 +1510,25 @@
         } catch {}
       }
       loadCaptcha();
+      // Eingeklappt: Knopf oder ein Link auf #kontakt (z. B. aus „Über uns“) öffnet das Formular.
+      const openBtn = document.getElementById('contact-open');
+      if (openBtn) {
+        const openContact = focus => {
+          if (!form.hidden) return;
+          form.hidden = false;
+          openBtn.hidden = true;
+          openBtn.setAttribute('aria-expanded', 'true');
+          if (focus) document.getElementById('c-name').focus({ preventScroll: true });
+        };
+        openBtn.addEventListener('click', () => openContact(true));
+        const fromHash = () => { if (location.hash === '#kontakt') openContact(false); };
+        fromHash();
+        window.addEventListener('hashchange', fromHash);
+        document.addEventListener('click', e => {
+          const a = e.target.closest('a[href$="#kontakt"]');
+          if (a) openContact(false);
+        });
+      }
       form.addEventListener('submit', async e => {
         e.preventDefault();
         const btn = form.querySelector('button');

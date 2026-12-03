@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.8.75.3] - 2026-12-02
+- Abhängigkeit aktualisiert: ws 8.21.1 → 8.23.1
+
+## [1.8.75.2] - 2026-12-02
+- Sicherheit: ws 8.21.1 → 8.23.1 (Dependabot-Warnung: Speicherauslastung durch unbegrenzte Pong-Antworten)
+
 ## [1.8.75.1] - 2026-12-02
 - Sicherheit: minimatch 11.0.3 → 11.0.10 (zwei Dependabot-Warnungen: quadratische Laufzeit bei langen Wildcard-Mustern, Speicherauslastung durch Muster-Cache)
 

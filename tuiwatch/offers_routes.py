@@ -593,7 +593,7 @@ _EVENT_COLS = ('ts', 'type', 'text')
 # Spalten einer gespeicherten Suche fürs Backup — inklusive der Suchabo-Felder,
 # die früher fehlten (siehe _build_backup_zip).
 _SEARCH_BACKUP_COLS = ('name', 'payload', 'ts', 'watch', 'max_price', 'last_checked',
-                       'seen', 'hits')
+                       'seen', 'hits', 'check_hours')
 # Feste Whitelist der beim Restore einspielbaren Angebots-Spalten (Spaltennamen kommen
 # damit NIE aus den Backup-Daten → keine per String gebaute Query aus Nutzerquellen).
 # Spalten, die ein Restore aus dem Backup uebernehmen darf. Feste Whitelist:

@@ -93,12 +93,22 @@ FIELDS: dict = {
                             'gemini-3-pro-image', 'gemini-2.5-flash-image')),
     'gemini_image_ratio': ('choice', '16:9',
                            ('16:9', '3:2', '4:3', '1:1', '3:4', '2:3', '9:16', '21:9')),
+    # Gemini-Bildmodell und -Seitenverhältnis stehen nicht mehr auf der
+    # Einstellungsseite (die Wahl liegt im Reiter KI); ein früher gespeicherter
+    # Wert bleibt als Standard, solange dort nichts gewählt ist.
+    # KI über einen eigenen LiteLLM-Proxy (Texte und Bilder). URL + Key
+    # zusammen schalten die LiteLLM-Modelle in den Modell-Auswahlen im Reiter KI frei.
+    'litellm_url':        ('str',    '',    400),
+    'litellm_api_key':    ('str',    '',    400),
+    # Headroom (Kompression älterer Nachrichten im LiteLLM-Proxy) kürzt bei
+    # MyPage nichts — jede Anfrage steht für sich. Umgehen deshalb nur auf Wunsch.
+    'litellm_bypass_headroom': ('bool', False, None),
 }
 
 # Verschlüsselt gespeichert und nie an den Browser zurückgegeben.
 SECRET_KEYS = frozenset({
     'telegram_bot_token', 'smtp_password', 'github_token',
-    'smb_password', 'gemini_api_key', 'gemini_billing_key',
+    'smb_password', 'gemini_api_key', 'gemini_billing_key', 'litellm_api_key',
 })
 
 # SMB-Felder: greifen sofort, wenn der Mountpunkt schon existiert (Remount).

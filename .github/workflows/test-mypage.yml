@@ -75,6 +75,10 @@ jobs:
         working-directory: mypage
         run: python test_routes.py
 
+      - name: LiteLLM-Anbieter
+        working-directory: mypage
+        run: python test_litellm.py
+
       - name: Besucher-Auswerter
         working-directory: mypage
         run: python test_visitexplorer.py
