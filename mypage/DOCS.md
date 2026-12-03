@@ -142,13 +142,17 @@ Name, Kurzbeschreibung (Tagline), „Über mich"-Text, Profilbild (dein Foto ode
 **Form des Profilbilds** (Tab *Design* → „Marke & Aussehen“ → „Form des Bildes“): **Rund** und **Abgerundet** schneiden auf ein Quadrat zu, **Unbeschnitten** behält das Seitenverhältnis (96 px hoch, höchstens 280 px breit). **Automatisch** entscheidet je nach Bild: annähernd quadratisch (Seitenverhältnis 0,8–1,25) wird abgerundet, ein breites Logo oder ein hohes Bild bleibt unbeschnitten. Bei eigenen Uploads liest MyPage die Maße auf dem Server, die Seite springt also nicht. Bei einer fremden Bildadresse oder einem SVG entscheidet der Browser nach dem Laden.
 
 ### Inhalte
-Der Tab **Inhalt** zeigt alle Startseiten-Bereiche als einklappbare Karten (Akkordeon). Jede Karte hat links einen **Griff (⠿)** und ein **Auge-Symbol**:
+Der Tab **Inhalt** zeigt alle Startseiten-Bereiche als einklappbare Karten (Akkordeon). Jede Karte hat links einen **Griff (⠿)** und ein **Auge-Symbol**.
+
+#### Bereiche der Startseite verschieben, sortieren und ausblenden
+
+Elemente, Blöcke oder Abschnitte der Homepage verschieben, umsortieren, nach oben oder unten ziehen, verstecken:
 
 - **Reihenfolge:** Am Griff per **Drag & Drop** sortieren (Maus + Touch) — die Startseite übernimmt die Reihenfolge sofort. Der Kopfbereich bleibt immer oben, das Kontaktformular immer unten. Auch **Projekte**, **Blog** und **Bibliothek** lassen sich hier positionieren (bearbeitet werden sie in ihren eigenen Tabs).
 - **Sichtbarkeit:** Mit dem Auge blendest du einen Bereich von der Startseite (und der Navigation) aus, ohne seinen Inhalt zu löschen.
 - **Ausgeblendete einklappen:** Über der Liste steht dann **„▸ N ausgeblendete Module zeigen“**. Eingeklappt verschwinden die ausgeblendeten Karten aus der Liste und stehen nur noch als kleine Namensknöpfe daneben; ein Klick auf einen Namen holt genau dieses Modul aufgeklappt zurück. Blendest du ein Modul mit dem Auge aus, verblasst es kurz und wandert dann zu den Namensknöpfen; die Suche (Strg+K) findet Felder in eingeklappten Modulen weiterhin. Der Browser merkt sich, ob eingeklappt ist (Standard: eingeklappt); an der Startseite ändert das nichts.
 
-Verfügbare Bereiche:
+#### Verfügbare Bereiche
 
 - **Über uns**: ausführliche Vorstellung, steht standardmäßig direkt unter dem Kopfbereich. Ins Profil („Über mich“) gehören dann nur noch ein bis zwei Sätze — längerer Text liest sich zentriert im Kopf schlecht.
   - **Felder**: Einleitung (1–2 Sätze, größer gesetzt), Text (Markdown, Absätze durch eine Leerzeile), Bild (optional, links oder rechts neben dem Text, auf dem Handy darunter), **Stärken** (bis zu sechs Kacheln mit Symbol, Titel und einem Satz), **Zielgruppen** (kommagetrennt, erscheinen als Marken „Für: …“) und ein **Knopf**. Für den Knopf reicht eine Beschriftung, dann springt er zum Kontaktformular; als Ziel gehen auch `#anker`, eigene Seiten (`/leistungen`), `https://…`, `mailto:` und `tel:`. Alles in DE und EN.

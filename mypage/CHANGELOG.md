@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.23.1] - 2026-12-03
+- Verbessert: **Hilfe in der Suche (Strg+K) versteht Alltagswörter.** Fragen wie „Elemente auf der Homepage verschieben“ fanden die Doku nicht, weil dort „Bereiche der Startseite“ und „Reihenfolge“ steht. Eine Synonymliste übersetzt jetzt z. B. Homepage/Webseite → Startseite, Element/Block/Abschnitt → Bereich, verschieben/anordnen → Reihenfolge, verstecken → ausblenden
+- Doku: eigener Abschnitt „Bereiche der Startseite verschieben, sortieren und ausblenden“ im Tab Inhalt
+
 ## [0.23.0] - 2026-12-03
 - Neu: **Inhaltsverzeichnis.** Häkchen „Inhaltsverzeichnis voranstellen“ bei eigenen Seiten, Bibliothek-Einträgen und im Freitext-Abschnitt: über dem Text steht dann ein Kasten mit Sprunglinks zu den Überschriften (ab zwei Überschriften)
 - Neu: **Sprungmarken an Überschriften.** Jede Markdown-Überschrift hat eine Adresse, z. B. `/seite/rhodos#h-anreise` — zum Verlinken einzelner Abschnitte

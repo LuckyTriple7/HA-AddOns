@@ -10553,6 +10553,30 @@ _HELP_STOP_STEMS = frozenset((
     'erstell loesch losch speich zeig find sehe benutz nutz verwend funktion '
     'add create enable disable remove delete show find use make get'
 ).split())
+# Alltagswörter → Wörter der Doku (beide in Grundform nach _help_term).
+# Nutzer schreiben „Homepage“, „Elemente“, „verschieben“; die Doku sagt
+# „Startseite“, „Bereiche“, „Reihenfolge“. Ohne Brücke findet BM25 dann nichts
+# und die KI antwortet „steht nicht drin“. Schlüssel gelten als Wortanfang.
+_HELP_SYN = {
+    'homepag': ('startseit',), 'webseit': ('startseit',), 'websit': ('startseit',),
+    'hauptseit': ('startseit',), 'home': ('startseit',),
+    'element': ('bereich', 'modul'), 'block': ('bereich', 'modul'),
+    'blocke': ('bereich', 'modul'), 'abschnitt': ('bereich', 'modul'),
+    'sektion': ('bereich', 'modul'), 'section': ('bereich', 'modul'),
+    'kachel': ('bereich', 'modul'), 'widget': ('bereich', 'modul'),
+    'verschieb': ('reihenfolg', 'sortier', 'drag'), 'schieb': ('reihenfolg', 'sortier', 'drag'),
+    'anordn': ('reihenfolg', 'sortier', 'drag'), 'umstell': ('reihenfolg', 'sortier'),
+    'umsortier': ('reihenfolg', 'sortier', 'drag'), 'position': ('reihenfolg', 'sortier'),
+    'move': ('reihenfolg', 'sortier', 'drag'), 'reorder': ('reihenfolg', 'sortier', 'drag'),
+    'order': ('reihenfolg',), 'oben': ('reihenfolg',), 'unten': ('reihenfolg',),
+    'versteck': ('ausblend', 'sichtbar'), 'verberg': ('ausblend', 'sichtbar'),
+    'ausblend': ('sichtbar',), 'hide': ('ausblend', 'sichtbar'),
+    'unsichtbar': ('ausblend', 'sichtbar'),
+    'farb': ('design',), 'aussehen': ('design',), 'theme': ('design',),
+    'dunkel': ('dunkelmodus', 'design'), 'logo': ('profilbild',),
+    'menu': ('navigation',), 'menue': ('navigation',),
+}
+_HELP_SYN_WEIGHT = 0.7      # Brückenwörter zählen etwas weniger als getippte
 
 
 def _help_norm(text: str) -> str:
@@ -10685,6 +10709,11 @@ def help_search(question: str, budget: int = HELP_BUDGET, lang: str = 'de') -> l
                 terms.append(t)
     if lang == 'en' and terms:
         terms += _help_en_to_de(terms)
+    typed = len(terms)
+    for t in list(terms):
+        for key, syns in _HELP_SYN.items():
+            if t.startswith(key):
+                terms += [s for s in syns if s not in terms]
     chunks = _help_chunks()
     if not terms or not chunks:
         return []
@@ -10693,6 +10722,7 @@ def help_search(question: str, budget: int = HELP_BUDGET, lang: str = 'de') -> l
     scored = []
     tfs = [[_help_tf(c['counts'], t) for t in terms] for c in chunks]
     for j, t in enumerate(terms):
+        weight = 1.0 if j < typed else _HELP_SYN_WEIGHT
         df = sum(1 for row in tfs if row[j])
         idf = math.log(1 + (n - df + 0.5) / (df + 0.5))
         for i, c in enumerate(chunks):
@@ -10702,7 +10732,7 @@ def help_search(question: str, budget: int = HELP_BUDGET, lang: str = 'de') -> l
             head = any(t in w for w in c['head'])
             # BM25: lange Abschnitte nicht bevorzugen, nur weil mehr drinsteht
             norm = 1.2 * (0.25 + 0.75 * c['len'] / avg)
-            add = idf * (tf * 2.2 / (tf + norm)) + (2.0 * idf if head else 0)
+            add = weight * (idf * (tf * 2.2 / (tf + norm)) + (2.0 * idf if head else 0))
             if len(scored) <= i:
                 scored.extend([0.0] * (i + 1 - len(scored)))
             scored[i] += add
