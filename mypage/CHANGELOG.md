@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.13.3] - 2026-12-03
+- Sicherheit: Dateipfad der verkleinerten Bildfassungen (srcset, 0.13.1) wird über `safe_join` gebildet statt zusammengesetzt (CodeQL `py/path-injection`, Alerts #271–#275). Ausnutzbar war es nicht — der Name lief schon durch `secure_filename` —, aber so ist die Prüfung auch für die Code-Analyse sichtbar
+
 ## [0.13.2] - 2026-12-03
 - Geändert: Headroom im LiteLLM-Proxy wird nicht mehr fest umgangen. Neuer Schalter **„LiteLLM: Headroom-Kompression umgehen“** in den Einstellungen unter KI (wie in TUIWatch), **Standard aus** — MyPage schickt jede Anfrage ohne Verlauf, Headroom kürzt dort nichts. `x-caveman-style: off` geht weiterhin immer mit
 

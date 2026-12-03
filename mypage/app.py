@@ -13678,14 +13678,19 @@ def _serve_variant(filename: str, text: str, w: int):
         abort(404)
     # Schlüssel ohne Bindestrich: `_unused_wm_cache` trennt den Stamm am letzten.
     key = hashlib.sha256(f'{w}|{text}|{safe}'.encode()).hexdigest()[:20]
-    cached = WM_CACHE_DIR / f'{Path(safe).stem}-w{w}{key}.webp'
+    # Der Name enthält den Bildstamm aus der Adresse — über safe_under (safe_join)
+    # bilden, nicht mit `/`: nur so gilt der Pfad auch für CodeQL als geprüft.
+    cached = safe_under(WM_CACHE_DIR, f'{Path(safe).stem}-w{w}{key}.webp')
+    if cached is None:
+        abort(404)
     if not cached.is_file():
         data = _render_image(src, text, width=w)
         if data is None:
             return None
         # Erst unter Zufallsnamen schreiben, dann umbenennen: zwei gleichzeitige
-        # Abrufe dürfen sich keine halbe Datei ausliefern.
-        tmp = cached.with_name(f'.{uuid.uuid4().hex}.tmp')
+        # Abrufe dürfen sich keine halbe Datei ausliefern. Der Zufallsname
+        # entsteht ohne Bezug zur Anfrage.
+        tmp = WM_CACHE_DIR / f'.{uuid.uuid4().hex}.tmp'
         tmp.write_bytes(data)
         os.replace(tmp, cached)
     return send_file(cached, mimetype='image/webp', max_age=86400)
