@@ -2341,8 +2341,8 @@ def manifest():
         'scope': base + '/',
         'display': 'standalone',
         'orientation': 'portrait-primary',
-        'background_color': '#0d1117',
-        'theme_color': '#161b22',
+        'background_color': '#141415',
+        'theme_color': '#141415',
         'icons': [
             {'src': url_for('static', filename='icon-192.png'), 'sizes': '192x192',
              'type': 'image/png', 'purpose': 'any maskable'},

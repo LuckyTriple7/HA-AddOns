@@ -98,6 +98,7 @@
     .card { background:var(--surf); border:1px solid var(--border); border-radius:var(--r-lg); margin-bottom:16px; overflow:hidden; }
     .card-header { padding:12px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:8px; font-weight:500; font-size:14px; }
     .card-body { padding:0; }
+    .card-header > svg:not(.ic), .modal h3 > svg:not(.ic) { fill:var(--text2); }
     .section-title { font-size:12px; font-weight:500; color:var(--text2); padding:16px 16px 8px; }
 
     /* ── Lage-Zeile (Summary Bar) ───────────────────────────── */
@@ -343,6 +344,11 @@
       #main-scroll { padding:16px; }
       .ro-grid { grid-template-columns:1fr; }
       header { padding:8px 12px; gap:4px; }
+      #rl-badge, #refresh-badge { display:none !important; }
+      .token-badge { font-size:0; gap:0; }
+      .item-row > div:first-child { flex-wrap:wrap; }
+      .item-row .item-main { flex-basis:calc(100% - 40px); }
+      .item-row .item-title { white-space:normal; }
     }
   </style>
 </head>
@@ -387,7 +393,7 @@
           <button class="bm-disable" onclick="disableNotifs()">{{ t.notif_disable }}</button>
         </div>
         <div id="bm-enable-section" style="display:none">
-          <button style="width:100%;background:var(--accent);color:var(--on-accent);border:none;padding:8px;border-radius:var(--r-sm);font-size:13px;font-weight:600;cursor:pointer" onclick="enableNotifs()">{{ t.btn_enable }}</button>
+          <button style="width:100%;background:var(--accent);color:var(--on-accent);border:none;padding:8px;border-radius:var(--r-sm);font-size:13px;font-weight:500;cursor:pointer" onclick="enableNotifs()">{{ t.btn_enable }}</button>
         </div>
       </div>
     </div>
@@ -535,17 +541,17 @@
       <!-- Tab-Bar -->
       <div style="display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:16px;overflow-x:auto">
         <button id="stab-repos" onclick="_sTab('repos')"
-          style="background:none;border:none;border-bottom:2px solid var(--accent);padding:8px 12px;font-size:13px;font-weight:600;color:var(--accent);cursor:pointer;white-space:nowrap;flex-shrink:0">{{ t.settings_tab_repos }}</button>
+          style="background:none;border:none;border-bottom:2px solid var(--accent);padding:8px 12px;font-size:13px;font-weight:500;color:var(--accent);cursor:pointer;white-space:nowrap;flex-shrink:0">{{ t.settings_tab_repos }}</button>
         <button id="stab-tg" onclick="_sTab('tg')"
-          style="background:none;border:none;border-bottom:2px solid transparent;padding:8px 12px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0">{{ t.settings_tab_tg }}</button>
+          style="background:none;border:none;border-bottom:2px solid transparent;padding:8px 12px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0">{{ t.settings_tab_tg }}</button>
         <button id="stab-email" onclick="_sTab('email')"
-          style="background:none;border:none;border-bottom:2px solid transparent;padding:8px 12px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0">{{ t.settings_tab_email }}</button>
+          style="background:none;border:none;border-bottom:2px solid transparent;padding:8px 12px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0">{{ t.settings_tab_email }}</button>
         <button id="stab-browser" onclick="_sTab('browser')"
-          style="background:none;border:none;border-bottom:2px solid transparent;padding:8px 12px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0">{{ t.settings_tab_browser }}</button>
+          style="background:none;border:none;border-bottom:2px solid transparent;padding:8px 12px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0">{{ t.settings_tab_browser }}</button>
         <button id="stab-advanced" onclick="_sTab('advanced')"
-          style="background:none;border:none;border-bottom:2px solid transparent;padding:8px 12px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0">{{ t.settings_tab_advanced }}</button>
+          style="background:none;border:none;border-bottom:2px solid transparent;padding:8px 12px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0">{{ t.settings_tab_advanced }}</button>
         <button id="stab-webhooks" onclick="_sTab('webhooks')"
-          style="background:none;border:none;border-bottom:2px solid transparent;padding:8px 12px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0">{{ t.settings_tab_webhooks }}</button>
+          style="background:none;border:none;border-bottom:2px solid transparent;padding:8px 12px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0">{{ t.settings_tab_webhooks }}</button>
       </div>
       <!-- Tab: Repos -->
       <div id="stab-panel-repos">
@@ -583,12 +589,12 @@
         <div style="font-size:12px;color:var(--muted);margin-bottom:16px">{{ t.settings_adv_hint }}</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
           <div>
-            <label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px">{{ t.settings_adv_main_branch }}</label>
+            <label style="font-size:12px;font-weight:500;display:block;margin-bottom:4px">{{ t.settings_adv_main_branch }}</label>
             <input id="adv-main-branch" type="text" placeholder="main"
               style="width:100%;box-sizing:border-box;padding:4px 8px;font-size:13px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:var(--r-sm)">
           </div>
           <div>
-            <label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px">{{ t.settings_adv_dev_branch }}</label>
+            <label style="font-size:12px;font-weight:500;display:block;margin-bottom:4px">{{ t.settings_adv_dev_branch }}</label>
             <input id="adv-dev-branch" type="text" placeholder="dev"
               style="width:100%;box-sizing:border-box;padding:4px 8px;font-size:13px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:var(--r-sm)">
           </div>
@@ -621,7 +627,7 @@
         <div id="wh-secret-hint" style="font-size:12px;color:var(--yellow);margin-bottom:12px;display:none">{{ ic('alert') }} {{ t.wh_no_secret }}</div>
         <div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:8px">
           <div style="flex:1">
-            <label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px">{{ t.wh_url_label }}</label>
+            <label style="font-size:12px;font-weight:500;display:block;margin-bottom:4px">{{ t.wh_url_label }}</label>
             <input id="wh-url-input" type="text" placeholder="{{ t.wh_url_placeholder }}"
               style="width:100%;box-sizing:border-box;padding:4px 8px;font-size:13px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:var(--r-sm)">
           </div>
@@ -840,7 +846,7 @@
     <!-- ── Tab: Console ─────────────────────────────────────── -->
     <div id="tab-cherry" style="display:none">
       <div style="padding:12px 16px 0">
-        <div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:12px">{{ t.tab_cherry }}</div>
+        <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:12px">{{ t.tab_cherry }}</div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
           <select id="cp-repo" onchange="cpOnRepoChange()" style="background:var(--surf2);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:var(--r-sm);font-size:13px;min-width:180px">
             <option value="">{{ t.cp_select_repo }}</option>
@@ -858,7 +864,7 @@
       </div>
       <div id="cp-list" style="padding:0 16px 16px"></div>
       <div style="margin:0 16px;border-top:1px solid var(--border);padding-top:16px;padding-bottom:16px">
-        <div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:12px">{{ t.bm_title }}</div>
+        <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:12px">{{ t.bm_title }}</div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
           <select id="bm-repo" style="background:var(--surf2);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:var(--r-sm);font-size:13px;min-width:180px">
             <option value="">{{ t.cp_select_repo }}</option>
@@ -905,7 +911,7 @@
     <!-- Confirm-Dialog Add-on Manager -->
     <div id="am-confirm-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;align-items:center;justify-content:center">
       <div style="background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:24px;max-width:420px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,.4)">
-        <div id="am-confirm-title" style="font-weight:600;font-size:16px;margin-bottom:8px">{{ t.am_confirm_title }}</div>
+        <div id="am-confirm-title" style="font-weight:500;font-size:16px;margin-bottom:8px">{{ t.am_confirm_title }}</div>
         <div id="am-confirm-msg" style="font-size:14px;color:var(--muted);margin-bottom:20px;line-height:1.5"></div>
         <div style="display:flex;gap:12px;justify-content:flex-end">
           <button class="hdr-btn" style="background:var(--surf)" onclick="amConfirmCancel()">{{ t.am_confirm_no }}</button>
@@ -918,7 +924,7 @@
     <div id="am-pr-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9002;align-items:center;justify-content:center">
       <div style="background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:24px;max-width:680px;width:95%;max-height:82vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.4)">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px">
-          <div id="am-pr-title" style="font-weight:600;font-size:16px;flex:1"></div>
+          <div id="am-pr-title" style="font-weight:500;font-size:16px;flex:1"></div>
           <button class="hdr-btn" onclick="amClosePrPicker()">{{ t.am_revert_close }}</button>
         </div>
         <div id="am-pr-list" style="overflow-y:auto;flex:1"></div>
@@ -929,7 +935,7 @@
     <div id="am-history-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9001;align-items:center;justify-content:center">
       <div style="background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:24px;max-width:620px;width:95%;max-height:78vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.4)">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px">
-          <div id="am-history-title" style="font-weight:600;font-size:16px;flex:1"></div>
+          <div id="am-history-title" style="font-weight:500;font-size:16px;flex:1"></div>
           <button class="hdr-btn" onclick="amCloseHistory()">{{ t.am_revert_close }}</button>
         </div>
         <div id="am-history-list" style="overflow-y:auto;flex:1"></div>
@@ -2081,13 +2087,13 @@
   }
 
   function labelColor(name) {
-    if (name == null) return '#8b949e';
-    const colors = { bug:'#f85149', enhancement:'#58a6ff', documentation:'var(--purple)',
-                     question:'#d29922', 'good first issue':'#3fb950', help:'#e3b341',
-                     wontfix:'#8b949e', duplicate:'#8b949e', invalid:'#f0883e' };
+    if (name == null) return 'var(--muted)';
+    const colors = { bug:'var(--red)', enhancement:'var(--accent)', documentation:'var(--purple)',
+                     question:'var(--yellow)', 'good first issue':'var(--green)', help:'var(--yellow)',
+                     wontfix:'var(--muted)', duplicate:'var(--muted)', invalid:'var(--orange)' };
     const lc = name.toLowerCase();
     for (const [k,v] of Object.entries(colors)) if (lc.includes(k)) return v;
-    return '#8b949e';
+    return 'var(--muted)';
   }
 
   // ── GitHub-Status ─────────────────────────────────────────────────
@@ -2160,11 +2166,11 @@
       return;
     }
     const incLabel = GHS_INCIDENT();
-    let html = `<div style="margin-bottom:12px;font-weight:600">${escHtml(st.description || '')}</div>`;
+    let html = `<div style="margin-bottom:12px;font-weight:500">${escHtml(st.description || '')}</div>`;
     for (const inc of (st.incidents || [])) {
       html += `
         <div style="border:1px solid color-mix(in srgb,var(--red) 30%,transparent);background:color-mix(in srgb,var(--red) 8%,transparent);border-radius:var(--r-sm);padding:8px 12px;margin-bottom:8px">
-          <div style="font-weight:600">${escHtml(inc.name)}</div>
+          <div style="font-weight:500">${escHtml(inc.name)}</div>
           <div style="font-size:12px;color:var(--muted);margin:2px 0 8px">
             ${escHtml(incLabel[inc.status] || inc.status)} · ${relTime(inc.updated)}
           </div>
@@ -2175,7 +2181,7 @@
     for (const m of (st.maintenances || [])) {
       html += `
         <div style="border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:var(--r-sm);padding:8px 12px;margin-bottom:8px">
-          <div style="font-weight:600">{{ ic('wrench') }} ${escHtml(m.name)}</div>
+          <div style="font-weight:500">{{ ic('wrench') }} ${escHtml(m.name)}</div>
           <div style="font-size:12px;color:var(--muted)">${escHtml(incLabel[m.status] || m.status)}${m.scheduled ? ' · ' + new Date(m.scheduled).toLocaleString() : ''}</div>
           ${m.url ? `<a href="${escHtml(m.url)}" target="_blank" rel="noopener noreferrer" style="font-size:12px;color:var(--accent)">${T.link_view}</a>` : ''}
         </div>`;
@@ -2207,7 +2213,7 @@
     const pct     = Math.round(rem / lim * 100);
     const resetIn = rl.reset ? Math.max(0, Math.ceil((rl.reset * 1000 - Date.now()) / 60000)) : 0;
     const cls     = rem < 200 ? 'rl-crit' : rem < 500 ? 'rl-warn' : 'rl-ok';
-    const resetStr = resetIn > 0 ? ` ⏱ ${resetIn}m` : '';
+    const resetStr = resetIn > 0 ? ` · ${resetIn}m` : '';
     el.className   = `rl-badge ${cls}`;
     el.innerHTML = `{{ ic('zap') }} ${rem}/${lim}${resetStr}`;
     const pollMin  = data.poll_interval_now ? Math.round(data.poll_interval_now / 60) : 0;
@@ -2230,15 +2236,15 @@
       : ci.state === 'pending'
         ? `${T.ci_running} · ${T.ci_checks}: ${ci.passed}/${ci.total}`
         : `${T.ci_checks}: ${ci.passed}/${ci.total}`;
-    return `<span style="color:${look[0]};font-size:12px;font-weight:600" title="${escHtml(tip)}">${look[1]} CI</span>`;
+    return `<span style="color:${look[0]};font-size:12px;font-weight:500" title="${escHtml(tip)}">${look[1]} CI</span>`;
   }
 
   // ── Review Badge ──────────────────────────────────────────────────
   function reviewBadge(state) {
     const map = {
-      approved:           `<span style="color:var(--green);font-size:12px;font-weight:600">{{ ic('check') }} ${T.review_approved}</span>`,
-      changes_requested:  `<span style="color:var(--red);font-size:12px;font-weight:600">{{ ic('x') }} ${T.review_changes}</span>`,
-      pending:            `<span style="color:var(--yellow);font-size:12px;font-weight:600">○ ${T.review_pending}</span>`,
+      approved:           `<span style="color:var(--green);font-size:12px;font-weight:500">{{ ic('check') }} ${T.review_approved}</span>`,
+      changes_requested:  `<span style="color:var(--red);font-size:12px;font-weight:500">{{ ic('x') }} ${T.review_changes}</span>`,
+      pending:            `<span style="color:var(--yellow);font-size:12px;font-weight:500">○ ${T.review_pending}</span>`,
     };
     return map[state] || '';
   }
@@ -2249,7 +2255,7 @@
     const rs = (reviewers || []).filter(Boolean);
     if (!rs.length) return '';
     const names = rs.map(r => '@' + r).join(', ');
-    return `<span class="label-chip" style="color:var(--purple);border-color:var(--purple)40"`
+    return `<span class="label-chip" style="color:var(--purple);border-color:color-mix(in srgb,var(--purple) 30%,transparent)"`
          + ` title="${escHtml(T.review_pending + ': ' + names)}">{{ ic('eye') }} ${escHtml(names)}</span>`;
   }
 
@@ -2554,7 +2560,7 @@
               ${cmtBadge(pr, repo.repo)}
               ${hasBody ? `<button class="act-btn" style="padding:1px 8px;font-size:11px" id="bodybtn-${bdomId}" onclick="toggleBody(${safeJsArg(bkey)},this)">${bodyOpen ? T.pr_body_hide : T.pr_body_show}</button>` : ''}
               ${pr.comments > 0 ? `<button class="act-btn act-btn-dispatch${cmtBtnClass(pr, repo.repo)}" style="padding:1px 8px;font-size:11px" onclick="loadComments(${safeJsArg(repo.repo)},${pr.number},'cmts-${bdomId}','pr')">{{ t.comments_load }}${cmtNew ? ` +${cmtNew}` : ''}</button>` : ''}
-              ${(pr.labels||[]).filter(Boolean).map(l=>`<span class="label-chip" style="color:${labelColor(l)};border-color:${labelColor(l)}40">${escHtml(l)}</span>`).join('')}
+              ${(pr.labels||[]).filter(Boolean).map(l=>`<span class="label-chip" style="color:${labelColor(l)};border-color:color-mix(in srgb,${labelColor(l)} 30%,transparent)">${escHtml(l)}</span>`).join('')}
             </div>
           </div>
           ${conflict && isDependabot ? `<button class="act-btn act-btn-dispatch" title="${T.btn_dependabot_rebase_hint}" onclick="dependabotRebase(this,${safeJsArg(repo.repo)},${pr.number})">{{ ic('refresh') }} ${T.btn_dependabot_rebase}</button>` : ''}
@@ -2638,7 +2644,7 @@
               ${cmtBadge(iss, repo.repo)}
               ${hasBody ? `<button class="act-btn" style="padding:1px 8px;font-size:11px" id="bodybtn-${bdomId}" onclick="toggleBody(${safeJsArg(bkey)},this)">${bodyOpen ? T.pr_body_hide : T.pr_body_show}</button>` : ''}
               ${iss.comments > 0 ? `<button class="act-btn act-btn-dispatch${cmtBtnClass(iss, repo.repo)}" style="padding:1px 8px;font-size:11px" onclick="loadComments(${safeJsArg(repo.repo)},${iss.number},'cmts-${bdomId}','issue')">{{ t.comments_load }}${cmtNew ? ` +${cmtNew}` : ''}</button>` : ''}
-              ${(iss.labels||[]).filter(Boolean).map(l=>`<span class="label-chip" style="color:${labelColor(l)};border-color:${labelColor(l)}40">${escHtml(l)}</span>`).join('')}
+              ${(iss.labels||[]).filter(Boolean).map(l=>`<span class="label-chip" style="color:${labelColor(l)};border-color:color-mix(in srgb,${labelColor(l)} 30%,transparent)">${escHtml(l)}</span>`).join('')}
             </div>
           </div>
           ${!closed ? `<button class="act-btn act-btn-dispatch" onclick="openCommentModal(${safeJsArg(repo.repo)},${iss.number},${safeJsArg('#' + iss.number + ' ' + iss.title)})">{{ ic('message') }} ${T.btn_comment}</button>` : ''}
@@ -2802,8 +2808,8 @@
                          : wf.state === 'disabled_inactivity' ? T.ci_wf_state_inactive
                          : T.ci_wf_state_disabled;
         const stateColor = isActive ? 'var(--green)' : 'var(--muted)';
-        const stateBg    = isActive ? 'var(--green)18' : 'var(--bg)';
-        const stateBorder= isActive ? 'var(--green)66' : 'var(--border)';
+        const stateBg    = isActive ? 'color-mix(in srgb,var(--green) 10%,transparent)' : 'var(--bg)';
+        const stateBorder= isActive ? 'color-mix(in srgb,var(--green) 40%,transparent)' : 'var(--border)';
         return `<div class="run-row" style="padding:8px 0">
           <span style="flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(wf.path)}">${escHtml(wf.name)}</span>
           <span style="font-size:12px;color:${stateColor};background:${stateBg};border:1px solid ${stateBorder};border-radius:var(--r-sm);padding:1px 8px;white-space:nowrap;flex-shrink:0">${stateLabel}</span>
@@ -3171,7 +3177,7 @@
   // an einer Codestelle. Ohne die Kennzeichnung wirkt ein Review wie ein Kommentar.
   function cmtKindChip(c) {
     const chip = (color, txt, title) =>
-      ` <span class="label-chip" style="color:${color};border-color:${color}40;font-weight:600"`
+      ` <span class="label-chip" style="color:${color};border-color:color-mix(in srgb,${color} 30%,transparent);font-weight:500"`
       + ` title="${escHtml(title || txt)}">${escHtml(txt)}</span>`;
     if (c.kind === 'review') {
       if (c.state === 'APPROVED')          return chip('var(--green)', '{{ ic('check') }} ' + T.review_approved);
@@ -3200,7 +3206,7 @@
       <div style="display:flex;gap:8px;padding:8px 0;border-top:1px solid var(--border)">
         <img src="${escHtml(c.avatar)}" alt="${escHtml(c.user)}" style="width:22px;height:22px;border-radius:50%;flex-shrink:0">
         <div style="flex:1;min-width:0">
-          <div style="font-size:12px;font-weight:600;color:var(--accent)">@${escHtml(c.user)} <span style="font-weight:400;color:var(--muted)">${relTime(c.created)}</span>${cmtKindChip(c)}</div>
+          <div style="font-size:12px;font-weight:500;color:var(--accent)">@${escHtml(c.user)} <span style="font-weight:400;color:var(--muted)">${relTime(c.created)}</span>${cmtKindChip(c)}</div>
           <div style="font-size:12px;color:var(--text);line-height:1.5;margin-top:2px">${renderMd((c.body||'').trim())}</div>
         </div>
       </div>`).join('');
@@ -3248,7 +3254,7 @@
               ${cmtBadge(item)}
               ${hasBody ? `<button class="act-btn" style="padding:1px 8px;font-size:11px;margin-left:4px" id="bodybtn-${bdomId}" onclick="toggleBody(${safeJsArg(item.repo+'#'+item.number)},this)">${bodyOpen ? T.pr_body_hide : T.pr_body_show}</button>` : ''}
               ${item.comments > 0 ? `<button class="act-btn act-btn-dispatch${cmtBtnClass(item)}" style="padding:1px 8px;font-size:11px" onclick="loadComments(${safeJsArg(item.repo)},${item.number},'cmts-${bdomId}',${safeJsArg(type === 'issue' ? 'issue' : 'pr')})">{{ ic('message') }} {{ t.comments_load }}${cmtNew ? ` +${cmtNew}` : ''}</button>` : ''}
-              ${(item.labels||[]).filter(Boolean).map(l=>`<span class="label-chip" style="color:${labelColor(l)};border-color:${labelColor(l)}40">${escHtml(l)}</span>`).join('')}
+              ${(item.labels||[]).filter(Boolean).map(l=>`<span class="label-chip" style="color:${labelColor(l)};border-color:color-mix(in srgb,${labelColor(l)} 30%,transparent)">${escHtml(l)}</span>`).join('')}
             </div>
           </div>
           ${showClose && myRepoSet.has(item.repo) ? (type !== 'issue'
@@ -3399,13 +3405,13 @@
       const depNoScope   = sec.dependabot_access === false;
       const depHtml = dep.length ? `
         <div style="margin-bottom:8px">
-          <div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px">
+          <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:8px">
             {{ ic('bot') }} {{ t.security_dependabot }} (${dep.length})
           </div>
           ${dep.map(a => { const sev=_secSevOf(a,'dependabot'); return `
             <div class="row-item" style="gap:8px;padding:8px 12px;font-size:13px">
               <span>${_sevIcon[sev]||'<span class="sev-dot"></span>'}</span>
-              <span style="font-size:11px;font-weight:600;color:${_secSevColor[sev]||'var(--muted)'};min-width:54px">${_sevLabel[sev]||sev.toUpperCase()}</span>
+              <span style="font-size:11px;font-weight:500;color:${_secSevColor[sev]||'var(--muted)'};min-width:54px">${_sevLabel[sev]||sev.toUpperCase()}</span>
               <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(a.summary)}">
                 <b>${escHtml(a.package)}</b>${a.ecosystem?' <span style="color:var(--muted)">('+escHtml(a.ecosystem)+')</span>':''} — ${escHtml(a.summary)}
               </span>
@@ -3420,13 +3426,13 @@
 
       const csHtml = cs.length ? `
         <div style="margin-bottom:8px">
-          <div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px">
+          <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:8px">
             {{ ic('search') }} {{ t.security_codescanning }} (${cs.length})
           </div>
           ${cs.map(a => { const sev=_secSevOf(a,'code_scanning'); return `
             <div class="row-item" style="gap:8px;padding:8px 12px;font-size:13px">
               <span>${_sevIcon[sev]||'<span class="sev-dot"></span>'}</span>
-              <span style="font-size:11px;font-weight:600;color:${_secSevColor[sev]||'var(--muted)'};min-width:54px">${_sevLabel[sev]||sev.toUpperCase()}</span>
+              <span style="font-size:11px;font-weight:500;color:${_secSevColor[sev]||'var(--muted)'};min-width:54px">${_sevLabel[sev]||sev.toUpperCase()}</span>
               <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(a.description)}">
                 <b>${escHtml(a.tool)}</b> — ${escHtml(a.description)}
               </span>
@@ -3440,20 +3446,20 @@
 
       const ssHtml = ss.length ? `
         <div style="margin-bottom:8px">
-          <div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px">
+          <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:8px">
             {{ ic('key') }} {{ t.security_secretscanning }} (${ss.length})
           </div>
           ${ss.map(a => `
             <div class="row-item" style="gap:8px;padding:8px 12px;font-size:13px">
               <span>{{ ic('shield') }}</span>
-              <span style="font-size:11px;font-weight:600;color:${_secSevColor.critical};min-width:54px">CRITICAL</span>
+              <span style="font-size:11px;font-weight:500;color:${_secSevColor.critical};min-width:54px">CRITICAL</span>
               <span style="flex:1">${escHtml(a.type)}</span>
               ${a.url ? `<a class="act-btn act-btn-open" href="${escHtml(a.url)}" target="_blank" style="padding:2px 8px;font-size:12px">#${a.number}</a>` : ''}
             </div>`).join('')}
         </div>` : '';
 
       return `<div class="card" style="margin-bottom:12px">
-        <div class="card-header" style="padding:12px 16px;font-size:14px;font-weight:600">
+        <div class="card-header" style="padding:12px 16px;font-size:14px;font-weight:500">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="var(--accent)"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.28-.01-1.03-.02-2.03-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5.99.11-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 3-.4c1.02 0 2.04.14 3 .4 2.28-1.55 3.29-1.23 3.29-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22 0 1.6-.01 2.9-.01 3.29 0 .32.21.7.82.58C20.56 21.8 24 17.3 24 12c0-6.63-5.37-12-12-12z"/></svg>
           ${escHtml(repo.repo)}
         </div>
@@ -3712,7 +3718,7 @@
       const hhmm  = until.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
       if (statusEl)   statusEl.innerHTML = `<span style="color:var(--yellow)">{{ ic('bell-off') }} {{ t.notif_snoozed }} ${hhmm}</span>`;
       if (snoozeSection) snoozeSection.style.display = '';
-      if (enableSection) { enableSection.style.display = ''; enableSection.innerHTML = `<button style="width:100%;background:var(--accent);color:var(--on-accent);border:none;padding:8px;border-radius:var(--r-sm);font-size:13px;font-weight:600;cursor:pointer;margin-top:8px" onclick="enableNotifs()">{{ t.notif_unsnooze }}</button>`; }
+      if (enableSection) { enableSection.style.display = ''; enableSection.innerHTML = `<button style="width:100%;background:var(--accent);color:var(--on-accent);border:none;padding:8px;border-radius:var(--r-sm);font-size:13px;font-weight:500;cursor:pointer;margin-top:8px" onclick="enableNotifs()">{{ t.notif_unsnooze }}</button>`; }
     } else {
       btn.style.color   = 'var(--accent)';
       btn.style.opacity = '1';
@@ -3923,7 +3929,7 @@
         const lvl = l.match(/^#+/)[0].length;
         const txt = inlineMd(l.replace(/^#+\s*/, ''));
         const sz = lvl === 1 ? '.9rem' : lvl === 2 ? '.85rem' : '.8rem';
-        html += `<div style="font-weight:600;font-size:${sz};margin:8px 0 2px;color:var(--text)">${txt}</div>`;
+        html += `<div style="font-weight:500;font-size:${sz};margin:8px 0 2px;color:var(--text)">${txt}</div>`;
         continue;
       }
       // Horizontal rule
@@ -4071,7 +4077,7 @@
     const id = `am-${a.dir}`;
     return `<div style="background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:16px 16px;margin-bottom:12px">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap">
-        <span style="font-weight:600;font-size:16px">${escHtml(a.name)}</span>
+        <span style="font-weight:500;font-size:16px">${escHtml(a.name)}</span>
         <span style="font-size:13px;color:var(--muted)">${escHtml(a.dir)}</span>
         <span style="font-size:13px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:2px 8px">{{ t.am_current_ver }}: <b>${escHtml(a.version)}</b></span>
         ${a.image ? `<span id="${id}-imgbadge" title="${escHtml(a.image)}:${escHtml(a.version)}" style="font-size:12px;color:var(--muted);white-space:nowrap"><span class="spin">{{ ic('loader') }}</span> {{ t.am_img_checking }}</span>` : ''}
@@ -4204,7 +4210,7 @@
       list.innerHTML = d.history.map((h, i) => {
         const isCurrent = i === 0;
         return `<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);flex-wrap:wrap">
-          <span style="background:${isCurrent ? 'var(--green)' : 'var(--bg)'};color:${isCurrent ? '#fff' : 'var(--text)'};border:1px solid ${isCurrent ? 'var(--green)' : 'var(--border)'};border-radius:var(--r-sm);padding:2px 8px;font-size:13px;font-weight:600;white-space:nowrap;min-width:70px;text-align:center">v${escHtml(h.version)}</span>
+          <span style="background:${isCurrent ? 'var(--surf2)' : 'var(--bg)'};color:var(--text);border:1px solid ${isCurrent ? 'var(--green)' : 'var(--border)'};border-radius:var(--r-sm);padding:2px 8px;font-size:13px;font-weight:500;white-space:nowrap;min-width:70px;text-align:center">v${escHtml(h.version)}</span>
           <span style="font-size:12px;color:var(--muted);white-space:nowrap">${escHtml(h.date)}</span>
           <span style="flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(h.message)}">${escHtml(h.message)}</span>
           <a href="https://github.com/${escHtml(repo)}/commit/${escHtml(h.sha)}" target="_blank" rel="noopener noreferrer" style="font-size:12px;color:var(--muted);font-family:monospace;text-decoration:none">${escHtml(h.short_sha)}</a>
@@ -4256,7 +4262,7 @@
           const hasBody = (pr.body || '').trim().length > 0;
           return `<div style="border:1px solid var(--border);border-radius:var(--r-sm);padding:12px 12px;margin-bottom:8px;background:var(--bg)">
             <div style="display:flex;gap:8px;align-items:baseline;margin-bottom:8px;flex-wrap:wrap">
-              <span style="font-weight:600;font-size:14px">#${pr.number} ${escHtml(pr.title)}</span>
+              <span style="font-weight:500;font-size:14px">#${pr.number} ${escHtml(pr.title)}</span>
               <span style="font-size:12px;color:var(--muted)">${escHtml(pr.branch)}</span>
               <span style="font-size:12px;color:var(--muted);margin-left:auto">${dateStr}</span>
             </div>
@@ -4424,7 +4430,7 @@
           <div id="cp-result" style="margin-top:12px"></div>`;
       })
       .catch(() => {
-        list.innerHTML = `<div style="color:var(--red);font-size:14px;padding:8px 0">Netzwerkfehler</div>`;
+        list.innerHTML = `<div style="color:var(--red);font-size:14px;padding:8px 0">${T.sec_af_network}</div>`;
       });
   }
 
@@ -4459,7 +4465,7 @@
           res.innerHTML = `
             <div style="color:var(--green);font-size:14px;margin-bottom:8px">{{ ic('check') }} ${T.cp_success}</div>
             <a href="${escHtml(data.pr_url)}" target="_blank" rel="noopener noreferrer"
-               style="font-size:14px;color:var(--accent)">PR #${data.pr_number} auf GitHub öffnen ↗</a>
+               style="font-size:14px;color:var(--accent)">PR #${data.pr_number} · ${T.link_view}</a>
             ${data.errors && data.errors.length
               ? `<div style="color:var(--yellow);font-size:12px;margin-top:8px">{{ ic('alert') }} ${data.errors.map(escHtml).join('<br>')}</div>`
               : ''}`;
@@ -4477,7 +4483,7 @@
         btn.innerHTML = `{{ ic('cherry') }} ${T.cp_btn}`;
         const msg = err.name === 'AbortError'
           ? 'Timeout — Branch wurde möglicherweise bereits erstellt, bitte GitHub prüfen'
-          : 'Netzwerkfehler';
+          : T.sec_af_network;
         res.innerHTML = `<div style="color:var(--yellow);font-size:14px">{{ ic('alert') }} ${msg}</div>`;
       });
   }
@@ -4552,7 +4558,7 @@
         document.querySelectorAll('.bm-cb').forEach(cb => cb.addEventListener('change', bmUpdateBulkBtn));
       })
       .catch(() => {
-        list.innerHTML = `<div style="color:var(--red);font-size:14px">Netzwerkfehler</div>`;
+        list.innerHTML = `<div style="color:var(--red);font-size:14px">${T.sec_af_network}</div>`;
       });
   }
 
@@ -4611,7 +4617,7 @@
         if (status) { status.innerHTML = '{{ ic('x') }} ' + escHtml(data.error || '?'); status.style.color = 'var(--red)'; }
       }
     } catch {
-      if (status) { status.innerHTML = '{{ ic('x') }} Netzwerkfehler'; status.style.color = 'var(--red)'; }
+      if (status) { status.innerHTML = '{{ ic('x') }} ' + T.sec_af_network; status.style.color = 'var(--red)'; }
     }
   }
 

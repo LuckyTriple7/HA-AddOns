@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.6.1] - 2026-12-04
+
+- Fix: Rahmen der Label-Chips und der aktive Workflow-Schalter hatten seit 0.6.0 ungültige Farbwerte und wurden ohne Rahmen gezeigt
+- Label-Farben (bug, enhancement, documentation …) nutzen jetzt die Palette, Symbole in Kartenköpfen und Dialogtiteln sind gedämpft
+- Handy: PR- und Issue-Zeilen brechen sauber um (Aktionen unter dem Text), Rate-Limit und Countdown im Kopf ausgeblendet, Token-Status nur als Punkt
+- Schriftgewichte in Listen und Dialogen weiter reduziert
+- Restliche fest deutsche Texte („Netzwerkfehler", „PR auf GitHub öffnen") übersetzt
+- PWA-Manifest nutzt die neue Hintergrundfarbe
+
 ## [0.6.0] - 2026-12-04
 
 - Optik überarbeitet: eigene ruhige Graphit-Palette statt GitHub-Farben, ein Akzent, Farbe nur noch als Signal (fehlgeschlagene CI, Sicherheitswarnungen). Hell- und Dunkelmodus angepasst, auch die Login-Seite
