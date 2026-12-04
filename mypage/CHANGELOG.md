@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.25.0] - 2026-12-04
+- Neu: **Einsatzgebiet** im Bereich *Standort* (DE/EN), für Dienstleister, die zum Kunden kommen. Steht auf der Seite unter den Öffnungszeiten und geht als `areaServed` an Suchmaschinen: am Betrieb bzw. an der Organisation und an jedem Angebot. Der Standort-Bereich erscheint auch, wenn nur das Einsatzgebiet ausgefüllt ist
+- Hinweis beim Seitentyp nennt, welcher Typ für Dienstleister passt
+
 ## [0.24.1] - 2026-12-03
 - Sicherheit: Das Inhaltsverzeichnis für die KI-Hilfe entfernt HTML-Kommentare ohne regulären Ausdruck, auch mehrzeilige (CodeQL py/bad-tag-filter, Alert #279)
 

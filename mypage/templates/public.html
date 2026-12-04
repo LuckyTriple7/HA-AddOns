@@ -567,6 +567,8 @@
     .loc-name { font-weight: 700; }
     .loc-addr { color: var(--muted); margin: 4px 0 10px; white-space: pre-line; }
     .loc-hours { font-size: 0.9rem; }
+    .loc-area { font-size: 0.9rem; }
+    .loc-area-label { color: var(--muted); }
     .loc-route { display: inline-block; margin-top: 12px; }
     .loc-map { aspect-ratio: 16/10; background: var(--surf); border: 1px solid var(--border); border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
     .loc-map:hover { border-color: var(--accent); }
@@ -1366,13 +1368,14 @@
 
     {% elif _sec == 'location' %}
     {% set L = sections.location or {} %}
-    {% if L.address or L.hours_de or L.hours_en %}
+    {% if L.address or L.hours_de or L.hours_en or L.area_de or L.area_en %}
     <h2 class="section-title" id="standort">{{ sec_titles.get('location') or t.location_heading }}</h2>
     <div class="loc-box">
       <div class="loc-info">
         {% if L.name %}<div class="loc-name">{{ L.name }}</div>{% endif %}
         {% if L.address %}<div class="loc-addr">{{ L.address }}</div>{% endif %}
         {% if loc(L, 'hours') %}<div class="loc-hours">{{ render_md(loc(L, 'hours'))|safe }}</div>{% endif %}
+        {% if loc(L, 'area') %}<div class="loc-area"><span class="loc-area-label">{{ t.location_area }}:</span> {{ loc(L, 'area') }}</div>{% endif %}
         {% if L.address %}<a class="loc-route" href="https://www.openstreetmap.org/search?query={{ L.address|urlencode }}" target="_blank" rel="noopener">🗺 {{ t.location_route }}</a>{% endif %}
       </div>
       {% if L.show_map and L.lat and L.lng %}

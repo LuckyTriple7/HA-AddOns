@@ -1723,6 +1723,11 @@ def home_jsonld(site: dict, meta_desc: str, canonical_url: str) -> dict:
         main['image'] = _abs_url(prof['avatar'])
     lb = sections.get('location') or {}
     biz_addr = ld_postal_address(lb.get('address'))
+    # Einsatzgebiet: schema.org kennt areaServed an Organization/LocalBusiness, nicht an
+    # Person; dort hängt es nur an den einzelnen Leistungen.
+    area = (loc(lb, 'area') or '').strip() if _ld_section_on(site, 'location') else ''
+    if area and ent != 'person':
+        main['areaServed'] = area
     if ent == 'localbusiness':
         if biz_addr:
             main['address'] = biz_addr
@@ -1749,6 +1754,8 @@ def home_jsonld(site: dict, meta_desc: str, canonical_url: str) -> dict:
                     svc['description'] = loc(s, 'desc')
                 if audience:
                     svc['audience'] = [{'@type': 'Audience', 'audienceType': a} for a in audience]
+                if area:
+                    svc['areaServed'] = area
                 offer = {'@type': 'Offer', 'itemOffered': svc}
                 price = ld_price(s.get('price'))
                 if price:
@@ -7332,6 +7339,8 @@ def api_sections():
             'address':  _clean_str(L.get('address'), 200),
             'hours_de': _clean_str(L.get('hours_de'), 500),
             'hours_en': _clean_str(L.get('hours_en'), 500),
+            'area_de':  _clean_str(L.get('area_de'), 200),
+            'area_en':  _clean_str(L.get('area_en'), 200),
             'lat':      _coord(L.get('lat')),
             'lng':      _coord(L.get('lng')),
             'show_map': bool(L.get('show_map')),
@@ -18207,7 +18216,8 @@ def public_index():
                   for f in _public_forms(site) if loc(f, 'title')]
 
     loc_block = sections.get('location') or {}
-    loc_present = bool(loc_block.get('address') or loc_block.get('hours_de') or loc_block.get('hours_en'))
+    loc_present = bool(loc_block.get('address') or loc_block.get('hours_de') or loc_block.get('hours_en')
+                       or loc_block.get('area_de') or loc_block.get('area_en'))
 
     # Tipp des Tages/der Woche: deterministisch übers Datum (für alle Besucher gleich)
     tips = sections.get('tips') or []

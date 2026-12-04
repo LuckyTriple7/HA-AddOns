@@ -301,7 +301,8 @@ def main():
                            'site_title': 'Pruefbetrieb'})
     site['sections']['location'] = {'name': 'Laden', 'address': 'Musterstraße 1, 12345 Musterstadt',
                                     'hours_de': 'Mo–Fr 9–17 Uhr\nSa 10–14 Uhr\nSo geschlossen',
-                                    'hours_en': '', 'lat': '52.520000', 'lng': '13.405000',
+                                    'hours_en': '', 'area_de': 'Musterstadt und 30 km Umkreis',
+                                    'area_en': '', 'lat': '52.520000', 'lng': '13.405000',
                                     'show_map': False}
     site['sections']['services'] = [
         {'icon': '', 'title_de': 'Webseiten', 'title_en': 'Websites', 'desc_de': 'Mit WordPress.',
@@ -316,7 +317,9 @@ def main():
         {'date': 'irgendwann', 'title_de': 'Unklar', 'title_en': '', 'location': 'X', 'url': ''}]
     site['sections']['faq'] = [{'q_de': 'Parken?', 'q_en': '', 'a_de': 'Ja, **hinter** dem Haus.', 'a_en': ''}]
     app.save_site(site)
-    ld = _lds(pub.get('/').get_data(as_text=True))
+    home = pub.get('/').get_data(as_text=True)
+    check('Musterstadt und 30 km Umkreis</div>' in home, 'Einsatzgebiet steht im Standort-Kasten')
+    ld = _lds(home)
     g = ld[0].get('@graph') if ld else None
     check(bool(g), 'Startseite: JSON-LD als @graph')
     if g:
@@ -332,6 +335,9 @@ def main():
         check(len(offers) == 2 and offers[0]['priceSpecification'] ==
               {'@type': 'PriceSpecification', 'minPrice': '990', 'priceCurrency': 'EUR'}
               and 'priceSpecification' not in offers[1], 'Leistungen: Preis nur, wenn eindeutig')
+        check(main.get('areaServed') == 'Musterstadt und 30 km Umkreis'
+              and all(o['itemOffered'].get('areaServed') == main.get('areaServed') for o in offers),
+              'Einsatzgebiet am Betrieb und an jedem Angebot')
         evs = [x for x in g if x['@type'] == 'Event']
         check([e['name'] for e in evs] == ['Tag der offenen Tür', 'Stadtfest'],
               f'nur kommende, lesbare Termine ({[e["name"] for e in evs]})')

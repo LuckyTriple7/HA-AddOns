@@ -1392,6 +1392,11 @@
           <div><label>{{ t.location_hours }} (EN)</label><textarea data-md id="loc-hours_en" placeholder="Mon–Fri 9–17"></textarea></div>
         </div>
         <div class="row">
+          <div><label>{{ t.location_area }} (DE)</label><input type="text" id="loc-area_de" maxlength="200" placeholder="{{ t.location_area_ph_de }}"></div>
+          <div><label>{{ t.location_area }} (EN)</label><input type="text" id="loc-area_en" maxlength="200" placeholder="{{ t.location_area_ph_en }}"></div>
+        </div>
+        <p class="hint">{{ t.location_area_hint }}</p>
+        <div class="row">
           <div>
             <label>{{ t.location_show_map }}</label>
             <select id="loc-show_map"><option value="0">{{ t.no }}</option><option value="1">{{ t.yes }}</option></select>
@@ -6575,6 +6580,8 @@
       el('loc-address').value = L.address || '';
       el('loc-hours_de').value = L.hours_de || '';
       el('loc-hours_en').value = L.hours_en || '';
+      el('loc-area_de').value = L.area_de || '';
+      el('loc-area_en').value = L.area_en || '';
       el('loc-show_map').value = L.show_map ? '1' : '0';
       el('loc-coords').value = (L.lat && L.lng) ? (L.lat + ', ' + L.lng) : '';
       const CD = s.countdown || {};
@@ -7541,6 +7548,8 @@
         address:  el('loc-address').value,
         hours_de: el('loc-hours_de').value,
         hours_en: el('loc-hours_en').value,
+        area_de:  el('loc-area_de').value,
+        area_en:  el('loc-area_en').value,
         lat:      coords[0] || '',
         lng:      coords[1] || '',
         show_map: el('loc-show_map').value === '1',
