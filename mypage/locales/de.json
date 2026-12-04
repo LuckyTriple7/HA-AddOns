@@ -3631,5 +3631,9 @@
   "health_ai_off": "nicht eingerichtet — Einstellungen → KI (Gemini-Key oder LiteLLM)",
   "health_ai_hint": "Der LiteLLM-Proxy antwortet nicht oder lehnt den Key ab — KI-Funktionen über LiteLLM schlagen fehl. Adresse und Key unter Einstellungen → KI prüfen.",
   "health_weasy_off": "bereit — wird genutzt, sobald ein Bibliothek-Eintrag beim PDF „Aus dem Text erzeugen“ wählt",
+  "discard": "Verwerfen",
+  "discard_title": "Ungespeicherte Änderungen dieses Reiters verwerfen und den gespeicherten Stand wiederherstellen",
+  "discard_confirm": "Alle ungespeicherten Änderungen in diesem Reiter verwerfen?",
+  "discard_done": "Änderungen verworfen",
   "unsaved_changes": "Ungespeicherte Änderungen"
 }

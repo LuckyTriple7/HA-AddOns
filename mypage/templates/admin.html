@@ -667,6 +667,8 @@
     /* Ungespeicherte Änderungen: Knopf pulsiert, daneben ein Hinweis. */
     .dirty-note { display: none; color: #d29922; font-size: 0.82rem; font-weight: 500; }
     .save-bar.is-dirty .dirty-note { display: inline; }
+    .save-bar .discard-btn { display: none; }
+    .save-bar.is-dirty .discard-btn { display: inline-flex; }
     .save-bar .btn.dirty { animation: dirty-pulse 1.8s ease-out infinite; }
     @keyframes dirty-pulse {
       0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-fill) 75%, transparent); }
@@ -998,6 +1000,7 @@
         <div class="save-bar">
           <button class="btn" onclick="saveProfile()">{{ t.save }}</button>
           <span class="dirty-note">● {{ t.unsaved_changes }}</span>
+          <button class="btn secondary discard-btn" onclick="discardTab('profile')" title="{{ t.discard_title }}">↶ {{ t.discard }}</button>
           {% if lang != 'en' %}<button class="btn secondary" onclick="translateFields(this, [['p-tagline_de','p-tagline_en'],['p-bio_de','p-bio_en']])">{{ ic('globe') }}{{ t.tr_btn }}</button>{% endif %}
         </div>
       </div>
@@ -1452,6 +1455,7 @@
       <div class="save-bar">
         <button class="btn" onclick="saveSections()">{{ t.save }}</button>
         <span class="dirty-note">● {{ t.unsaved_changes }}</span>
+        <button class="btn secondary discard-btn" onclick="discardTab('content')" title="{{ t.discard_title }}">↶ {{ t.discard }}</button>
       </div>
     </section>
 
@@ -2669,6 +2673,7 @@
       <div class="save-bar">
         <button class="btn" onclick="saveDesign()">{{ t.save }}</button>
         <span class="dirty-note">● {{ t.unsaved_changes }}</span>
+        <button class="btn secondary discard-btn" onclick="discardTab('design')" title="{{ t.discard_title }}">↶ {{ t.discard }}</button>
         <span class="hint" style="margin:0">{{ t.design_save_hint }}</span>
       </div>
     </section>
@@ -2716,6 +2721,7 @@
       <div class="save-bar">
         <button class="btn" onclick="saveLegal()">{{ t.save }}</button>
         <span class="dirty-note">● {{ t.unsaved_changes }}</span>
+        <button class="btn secondary discard-btn" onclick="discardTab('legal')" title="{{ t.discard_title }}">↶ {{ t.discard }}</button>
       </div>
     </section>
 
@@ -5747,6 +5753,19 @@
       if (b) b.classList.toggle('dirty', on);
     }
     function clearDirty(...tabs) { tabs.forEach(t => setDirty(el('tab-' + t), false)); }
+    // Änderungen verwerfen: gespeicherten Stand holen und nur diesen Reiter neu befüllen —
+    // ungespeicherte Eingaben in anderen Reitern bleiben stehen.
+    async function discardTab(tab) {
+      if (!confirm(T.discard_confirm)) return;
+      const r = await api('api/site');
+      if (!r.ok) { toast(T.error_load, true); return; }
+      SITE = await r.json();
+      ({ profile: fillProfile, content: fillSections, design: fillDesign, legal: fillLegal })[tab]();
+      if (window.snipRenderAll) snipRenderAll();
+      if (tab === 'design' && typeof reloadPreview === 'function') reloadPreview();
+      clearDirty(tab);
+      toast(T.discard_done);
+    }
     document.querySelectorAll('main > section.tab').forEach(sec => {
       if (!sec.querySelector('.save-bar')) return;
       const mark = e => {

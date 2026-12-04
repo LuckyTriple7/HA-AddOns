@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.29.0] - 2026-12-04
+- Neu: **„↶ Verwerfen“** in der Speichern-Leiste von Profil, Inhalte, Design und Rechtliches. Erscheint nur bei ungespeicherten Änderungen und stellt nach einer Rückfrage den gespeicherten Stand dieses Reiters wieder her; andere Reiter bleiben unberührt
+
 ## [0.28.0] - 2026-12-04
 - Neu: **Schriftvorschau** im Design-Reiter. Unter der Schriftauswahl zeigt jede Schrift „Aa“ und ihren Namen in sich selbst, ein Klick wählt sie aus; ein Mustertext (Überschrift, Fließtext, Umlaute, Ziffern, €) zeigt die gewählte Schrift. Eine hochgeladene eigene Schrift erscheint mit
 - Die Schriftdateien lädt der Browser erst, wenn der Design-Reiter offen ist

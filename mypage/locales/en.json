@@ -3719,5 +3719,9 @@
   "health_ai_off": "not set up — Settings → AI (Gemini key or LiteLLM)",
   "health_ai_hint": "The LiteLLM proxy does not respond or rejects the key — AI features via LiteLLM fail. Check address and key under Settings → AI.",
   "health_weasy_off": "ready — used as soon as a library entry sets its PDF to “Generate from the text”",
+  "discard": "Discard",
+  "discard_title": "Discard unsaved changes in this tab and restore the saved state",
+  "discard_confirm": "Discard all unsaved changes in this tab?",
+  "discard_done": "Changes discarded",
   "unsaved_changes": "Unsaved changes"
 }
