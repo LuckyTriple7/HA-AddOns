@@ -847,23 +847,12 @@ Kleinkram — **erledigt mit v0.21.4:**
 
 ---
 
-## Aus dem Audit vom 04.12.2026 (offen)
+## Aus dem Audit vom 04.12.2026
 
-Erledigt: Ingress nur noch 172.30.32.2 und `@_holding` (v0.30.1); Sitzungen
-mit Sperre und eindeutiger Temp-Datei, Seitenaufrufe gepuffert,
-Ingress-Grenztest, `_json_load`/`_json_save` (v0.30.2). Offen:
+Alle zehn Punkte erledigt (v0.30.1 bis v0.30.3). Offen geblieben ist nur
+eine Beobachtung dabei:
 
-- **Abgelaufene unbestätigte Newsletter-Anmeldungen** werden nie gelöscht
-  (`newsletter_subscribe`). Beim Anmelden vorher filtern:
-  `confirmed or confirm.exp > now`.
-- **2FA-Code im Zeitfenster mehrfach verwendbar** (`totp_verify`): zuletzt
-  angenommenen Zeitschritt in `2fa.json` merken, gleiche/ältere ablehnen.
-- **Leere Einträge in Sperrlisten** (`is_rate_limited` legt
-  `_failed_attempts[ip]` an, `_contact_times` ebenso): leere Listen per `pop`
-  entfernen.
-- **bump_post_view lädt stats.json zweimal** und schreibt bei jedem
-  Beitragsaufruf: einmal laden, Bot-Prüfung davor; ggf. wie die Seitenaufrufe
-  über `_visits_pending` puffern.
 - **record_notfound schreibt stats.json bei jedem 404** — bei Scanner-Wellen
-  der größere Teil der Schreiblast, seit die Seitenaufrufe gepuffert sind.
-  Puffern ist hier aufwendiger (Zusammenführen je Pfad samt IP-Liste).
+  jetzt der größte Teil der Schreiblast, da Seiten- und Beitragsaufrufe
+  gepuffert sind. Puffern ist hier aufwendiger (Zusammenführen je Pfad samt
+  IP-Liste und Verweis-Merkmalen).

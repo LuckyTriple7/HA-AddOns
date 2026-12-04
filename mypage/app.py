@@ -2947,9 +2947,7 @@ def newsletter_open() -> bool:
 
 
 def newsletter_rate_limited(ip: str) -> bool:
-    now = time.time()
-    _newsletter_times[ip] = [t for t in _newsletter_times[ip] if now - t < 3600]
-    return len(_newsletter_times[ip]) >= NEWSLETTER_MAX_PER_HOUR
+    return len(_hits(_newsletter_times, ip, 3600)) >= NEWSLETTER_MAX_PER_HOUR
 
 
 def record_newsletter_attempt(ip: str) -> None:
@@ -3291,6 +3289,30 @@ def _clear_ip_warning() -> None:
 
 # ── Brute-Force-Schutz ────────────────────────────────────────────────────────
 
+_HITS_SWEEP_AT = 1000   # ab so vielen Schlüsseln wird das ganze Dict durchgefegt
+
+
+def _hits(d: dict, key: str, window: float) -> list:
+    """Zeitstempel von `key` innerhalb von `window` Sekunden.
+
+    Abgelaufene Einträge fliegen raus, ein leerer Schlüssel ganz. Vorher blieb
+    für jede Adresse, die einmal anklopfte, ein Eintrag für immer stehen — mit
+    wechselnden Adressen wuchs das Dict ohne Ende. Adressen, die nie
+    wiederkommen, räumt der Durchgang ab `_HITS_SWEEP_AT` Schlüsseln ab.
+    """
+    now = time.time()
+    if len(d) > _HITS_SWEEP_AT:
+        for k, v in list(d.items()):
+            if not v or now - v[-1] >= window:
+                d.pop(k, None)
+    recent = [t for t in d.get(key, ()) if now - t < window]
+    if recent:
+        d[key] = recent
+    else:
+        d.pop(key, None)
+    return recent
+
+
 def is_rate_limited(ip: str, peer: str = '') -> bool:
     now = time.time()
     for key, blocked in ((ip, _blocked_ips), (peer, _blocked_peers)):
@@ -3298,7 +3320,7 @@ def is_rate_limited(ip: str, peer: str = '') -> bool:
             if now < blocked[key]:
                 return True
             del blocked[key]
-    _failed_attempts[ip] = [t for t in _failed_attempts[ip] if now - t < RATE_LIMIT_WINDOW]
+    _hits(_failed_attempts, ip, RATE_LIMIT_WINDOW)
     return False
 
 
@@ -3306,15 +3328,13 @@ def record_failed_attempt(ip: str, peer: str = '') -> None:
     now = time.time()
     _failed_login_times.append(now)
     if peer:
-        _failed_peers[peer] = [t for t in _failed_peers[peer]
-                               if now - t < RATE_LIMIT_WINDOW] + [now]
+        _failed_peers[peer] = _hits(_failed_peers, peer, RATE_LIMIT_WINDOW) + [now]
         if len(_failed_peers[peer]) >= RATE_LIMIT_PEER_MAX:
             _blocked_peers[peer] = now + RATE_LIMIT_BLOCK
             log.warning("Verbindung von %s für %d Minuten gesperrt "
                         "(%d Fehlversuche, gemeldete Adressen wechselnd)",
                         peer, RATE_LIMIT_BLOCK // 60, len(_failed_peers[peer]))
-    _failed_attempts[ip].append(now)
-    recent = [t for t in _failed_attempts[ip] if now - t < RATE_LIMIT_WINDOW]
+    recent = _hits(_failed_attempts, ip, RATE_LIMIT_WINDOW) + [now]
     _failed_attempts[ip] = recent
     if len(recent) >= RATE_LIMIT_MAX:
         _blocked_ips[ip] = now + RATE_LIMIT_BLOCK
@@ -3376,13 +3396,26 @@ def _totp_at(secret_b32: str, t: float) -> str:
     return str(num % (10 ** TOTP_DIGITS)).zfill(TOTP_DIGITS)
 
 
+# Zuletzt angenommener Zeitschritt je Secret. Ohne das galt derselbe Code im
+# ganzen Prüffenster (gut 90 s) mehrfach: wer Passwort und Code mitlas oder
+# per Phishing-Proxy weiterreichte, kam damit ein zweites Mal hinein.
+_totp_used: dict[str, int] = {}
+_totp_lock = threading.Lock()
+
+
 def totp_verify(secret_b32: str, code: str) -> bool:
     code = (code or '').strip().replace(' ', '')
     if not (secret_b32 and code.isdigit() and len(code) == TOTP_DIGITS):
         return False
     now = time.time()
     for w in range(-TOTP_WINDOW, TOTP_WINDOW + 1):
-        if secrets.compare_digest(_totp_at(secret_b32, now + w * TOTP_STEP), code):
+        t = now + w * TOTP_STEP
+        if secrets.compare_digest(_totp_at(secret_b32, t), code):
+            step = int(t // TOTP_STEP)
+            with _totp_lock:
+                if step <= _totp_used.get(secret_b32, -1):
+                    return False      # schon benutzt (oder ein älterer Code)
+                _totp_used[secret_b32] = step
             return True
     return False
 
@@ -4149,7 +4182,7 @@ _traffic_pending: dict = {}          # Tag → {'out': n, 'in': n, 'out_bot': n,
 # Seitenaufrufe seit dem letzten Schreiben. Vorher schrieb jeder Aufruf die
 # ganze stats.json samt Besucher-Log neu (mit fsync) — bei einer Scanner-Welle
 # hunderte Male in wenigen Sekunden. Geschützt durch _traffic_lock.
-_visits_pending: dict = {'log': [], 'days': {}, 'total': 0, 'new_uniques': 0}
+_visits_pending: dict = {'log': [], 'days': {}, 'total': 0, 'new_uniques': 0, 'posts': {}}
 
 
 def human_size(n: int) -> str:
@@ -4247,11 +4280,11 @@ def _traffic_flush() -> None:
     """Gesammelte Bytes und Seitenaufrufe in die Statistik übernehmen."""
     with _traffic_lock:
         visits = _visits_pending.copy()
-        if not _traffic_pending and not visits['log'] and not visits['days']:
+        if not (_traffic_pending or visits['log'] or visits['days'] or visits['posts']):
             return
         pending = dict(_traffic_pending)
         _traffic_pending.clear()
-        _visits_pending.update(log=[], days={}, total=0, new_uniques=0)
+        _visits_pending.update(log=[], days={}, total=0, new_uniques=0, posts={})
     stats = load_stats()
     days = stats.setdefault('days', {})
     for day, fields in pending.items():
@@ -4271,6 +4304,10 @@ def _traffic_flush() -> None:
             entry['uniques'] = entry.get('uniques', 0) + c['uniques']
         stats['total'] = stats.get('total', 0) + visits['total']
         stats['total_uniques'] = base_uniques + visits['new_uniques']
+    if visits['posts']:
+        posts = stats.setdefault('posts', {})
+        for pid, n in visits['posts'].items():
+            posts[pid] = posts.get(pid, 0) + n
     if len(days) > STATS_KEEP_DAYS:
         for k in sorted(days)[:-STATS_KEEP_DAYS]:
             del days[k]
@@ -4299,20 +4336,21 @@ def traffic_totals(stats: dict) -> dict:
     return out
 
 
-@_holding(_stats_lock)
+@_holding(_stats_lock)   # damit _traffic_flush nicht zwischen Puffer und Datei schreibt
 def bump_post_view(pid: str, req) -> int:
-    """Zählt einen Aufruf eines Blog-Beitrags (ohne Bots/Export); liefert den neuen Stand."""
-    cur = load_stats().get('posts', {}).get(pid, 0)
-    if req.headers.get('X-MyPage-Export'):
-        return cur
+    """Zählt einen Aufruf eines Blog-Beitrags (ohne Bots/Export); liefert den neuen Stand.
+
+    Gezählt wird im Puffer, geschrieben gesammelt in `_traffic_flush`.
+    """
     ua = req.headers.get('User-Agent') or ''
-    if (not ua) or any(b in ua.lower() for b in _BOT_UA):
-        return cur
-    stats = load_stats()
-    posts = stats.setdefault('posts', {})
-    posts[pid] = posts.get(pid, 0) + 1
-    save_stats(stats)
-    return posts[pid]
+    count = not (req.headers.get('X-MyPage-Export') or not ua
+                 or any(b in ua.lower() for b in _BOT_UA))
+    with _traffic_lock:
+        posts = _visits_pending['posts']
+        if count:
+            posts[pid] = posts.get(pid, 0) + 1
+        pending = posts.get(pid, 0)
+    return load_stats().get('posts', {}).get(pid, 0) + pending
 
 
 def count_visit(req) -> None:
@@ -5123,9 +5161,7 @@ def reset_enabled() -> bool:
 
 
 def reset_rate_limited(ip: str) -> bool:
-    now = time.time()
-    _reset_times[ip] = [t for t in _reset_times[ip] if now - t < 3600]
-    return len(_reset_times[ip]) >= RESET_MAX_PER_HOUR
+    return len(_hits(_reset_times, ip, 3600)) >= RESET_MAX_PER_HOUR
 
 
 def record_reset_attempt(ip: str) -> None:
@@ -5181,9 +5217,7 @@ def registration_open() -> bool:
 
 
 def register_rate_limited(ip: str) -> bool:
-    now = time.time()
-    _register_times[ip] = [t for t in _register_times[ip] if now - t < 3600]
-    return len(_register_times[ip]) >= REGISTER_MAX_PER_HOUR
+    return len(_hits(_register_times, ip, 3600)) >= REGISTER_MAX_PER_HOUR
 
 
 def record_register_attempt(ip: str) -> None:
@@ -18524,7 +18558,11 @@ def newsletter_subscribe():
     email = _clean_str(request.form.get('email'), 150).lower()
     if not _EMAIL_RE.match(email):
         return redirect(f'{back}?nl=invalidmail')
-    subs = load_subscribers()
+    # Unbestätigte Anmeldungen mit abgelaufenem Link wegräumen — sonst füllten
+    # Bots mit Fantasie-Adressen die Liste dauerhaft.
+    now = int(time.time())
+    subs = [s for s in load_subscribers()
+            if s.get('confirmed') or (s.get('confirm') or {}).get('exp', 0) > now]
     existing = next((s for s in subs if s['email'] == email), None)
     token = secrets.token_urlsafe(24)
     if existing is None:
@@ -19492,8 +19530,7 @@ def contact():
         return jsonify({'error': 'captcha'}), 400
     ip = get_client_ip(request)
     now = time.time()
-    _contact_times[ip] = [x for x in _contact_times[ip] if now - x < 3600]
-    if len(_contact_times[ip]) >= CONTACT_MAX_PER_HOUR:
+    if len(_hits(_contact_times, ip, 3600)) >= CONTACT_MAX_PER_HOUR:
         return jsonify({'error': 'rate limited'}), 429
     name    = _clean_str(request.form.get('name'), 80)
     email   = _clean_str(request.form.get('email'), 150)
@@ -19584,8 +19621,7 @@ def custom_form_submit(slug: str):
         return _render_form(form, site, lang, error=t.get('form_err_captcha', ''))
     ip = get_client_ip(request)
     now = time.time()
-    _contact_times[ip] = [x for x in _contact_times[ip] if now - x < 3600]
-    if len(_contact_times[ip]) >= CONTACT_MAX_PER_HOUR:
+    if len(_hits(_contact_times, ip, 3600)) >= CONTACT_MAX_PER_HOUR:
         return _render_form(form, site, lang, error=t.get('form_err_rate', ''))
 
     loc = _loc_factory(lang)

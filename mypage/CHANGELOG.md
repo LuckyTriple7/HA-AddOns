@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.30.3] - 2026-12-04
+- Sicherheit: Ein 2FA-Code gilt nur noch einmal. Bisher ließ sich derselbe Code im Prüffenster (gut 90 Sekunden) erneut verwenden. Folge: Nach dem Einrichten oder einer Anmeldung braucht die nächste Abfrage einen neuen Code
+- Unbestätigte Newsletter-Anmeldungen mit abgelaufenem Link werden bei der nächsten Anmeldung entfernt, statt die Liste dauerhaft zu füllen
+- Sperrlisten für Login, Kontakt, Formulare, Newsletter, Registrierung und Passwort-Reset behalten keine leeren oder abgelaufenen Einträge mehr; vorher wuchsen sie mit jeder neuen Adresse
+- Aufrufe von Blog-Beiträgen werden wie die Seitenaufrufe gesammelt und einmal pro Minute geschrieben; die angezeigte Zahl ist trotzdem sofort aktuell
+
 ## [0.30.2] - 2026-12-04
 - Seitenaufrufe werden gesammelt und einmal pro Minute in die Statistik geschrieben, statt bei jedem Aufruf die ganze `stats.json` samt Besucher-Log neu zu schreiben. Die Admin-Statistik übernimmt den Puffer vor dem Anzeigen, beim Beenden des Add-ons wird er gesichert. HA-Sensoren und der Besucherzähler auf der Startseite können bis zu einer Minute hinterherhinken
 - Fix: Gleichzeitige Anmeldungen konnten die Sitzungsdatei beschädigen (alle Schreibvorgänge teilten sich eine Temp-Datei, das Sitzungs-Dict wurde während Änderungen durchlaufen). Jeder Schreibvorgang hat jetzt eine eigene Temp-Datei, Sitzungen werden unter einer Sperre gespeichert
