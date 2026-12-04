@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.121.8] - 2026-12-04
+
+- Flug-Dialoge: Zeitraum-Felder (Monat) jetzt ebenfalls im dunklen bzw. hellen Design statt weißer Browser-Standardfelder
+
 ## [0.121.7] - 2026-12-04
 
 - Dialoge: alle Eingabefelder, Auswahllisten und Textfelder einheitlich im dunklen bzw. hellen Design (vorher teils weiße Browser-Standardfelder, z. B. in Einstellungen und Meine Reisen)

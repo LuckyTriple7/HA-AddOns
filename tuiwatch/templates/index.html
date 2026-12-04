@@ -505,7 +505,7 @@
     }
     .modal h2 { font-size:var(--fs-lg); margin-bottom:4px; }
     :where(.modal) :where(input[type=text], input[type=number], input[type=password], input[type=search],
-      input[type=email], input[type=url], input[type=date], input[type=time], input:not([type]), select, textarea) {
+      input[type=email], input[type=url], input[type=date], input[type=month], input[type=time], input:not([type]), select, textarea) {
       background:var(--bg); border:1px solid var(--border); color:var(--text); padding:8px 12px;
       border-radius:var(--r-ui); font:inherit; font-size:var(--fs-sm); }
     :where(.modal) :where(input, select, textarea):focus { outline:none; border-color:var(--accent); }
@@ -702,8 +702,8 @@
     .srch-field.srch-nights { flex:0 0 150px; }
     .srch-field label { font-size:var(--fs-xs); color:var(--muted); }
     .srch-field input, .srch-field select, .srch-dest { background:var(--bg); border:1px solid var(--border); color:var(--text); padding:8px 12px; border-radius:var(--r-ui); font-size:var(--fs-sm); width:100%; }
-    input[type=date]::-webkit-calendar-picker-indicator { filter:invert(0.85); opacity:.9; cursor:pointer; }
-    [data-theme="light"] input[type=date]::-webkit-calendar-picker-indicator { filter:none; }
+    input[type=date]::-webkit-calendar-picker-indicator, input[type=month]::-webkit-calendar-picker-indicator { filter:invert(0.85); opacity:.9; cursor:pointer; }
+    [data-theme="light"] input[type=date]::-webkit-calendar-picker-indicator, [data-theme="light"] input[type=month]::-webkit-calendar-picker-indicator { filter:none; }
     .srch-dest { cursor:pointer; text-align:left; }
     .srch-dest.set { border-color:var(--accent); color:var(--text); font-weight:500; }
     .srch-field .opt { color:var(--muted); font-weight:400; }
