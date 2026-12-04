@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.30.1] - 2026-12-04
+- Sicherheit: Der Admin ohne Anmeldung (Ingress) gilt nur noch für Anfragen vom Supervisor selbst (`172.30.32.2`). Bisher reichte das ganze Netz `172.30.32.0/23` — darin liegen auch das Docker-Gateway (Reverse Proxy im Host-Netz, HA Core) und alle anderen Add-ons, die mit der Kopfzeile `X-Ingress-Path` ohne Passwort in den Admin kamen. Wer `ingress_trust_net` gesetzt hat, behält seine Einträge
+- Fix: Gleichzeitige Änderungen gehen nicht mehr verloren. Kommentare, Reaktionen, Umfragestimmen, Nachrichten, Formulareinsendungen, Newsletter-Anmeldungen, Mitglieder-Nachrichten und Besucherzahlen wurden geladen, geändert und gespeichert, ohne dass die Sperre den ganzen Ablauf umfasste; wer zuletzt speicherte, überschrieb den anderen (im Test zählten 20 parallele Threads 51 statt 1000 Aufrufe)
+
 ## [0.30.0] - 2026-12-04
 - Admin optisch beruhigt: Gruppen der Seitenleiste in normaler Schreibweise statt Großbuchstaben, aktiver Reiter als ruhige Fläche, Abstände auf ein 4-px-Raster
 - Akzentblau nur noch im Verlauf „Letzte 30 Tage“; Ranglisten, Statistik-Zahlen und Aufklapp-Pfeile neutral. Daten und Zähler in Monospace mit gleich breiten Ziffern

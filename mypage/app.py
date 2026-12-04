@@ -11,6 +11,7 @@ import copy
 import csv
 import errno
 import gzip
+import functools
 import hashlib
 import hmac
 import html as html_mod
@@ -372,9 +373,11 @@ public_app.config['MAX_CONTENT_LENGTH'] = 200 * 1024 * 1024
 public_app.config['MAX_FORM_MEMORY_SIZE'] = 2 * 1024 * 1024
 
 
-# Netz des Home-Assistant-Supervisors. Aus diesem Netz — und nur daher —
-# kommen echte Ingress-Anfragen; der Supervisor selbst sitzt auf 172.30.32.2.
-INGRESS_NET_DEFAULT = '172.30.32.0/23'
+# Absender echter Ingress-Anfragen: nur der Supervisor selbst (172.30.32.2).
+# Bis 0.30.0 galt das ganze /23 — darin liegen aber auch das Docker-Gateway
+# 172.30.32.1 (Host-Netz: Reverse Proxy, HA Core) und alle anderen Add-ons
+# (172.30.33.x). Jeder davon kam mit `X-Ingress-Path` ohne Anmeldung in den Admin.
+INGRESS_NET_DEFAULT = '172.30.32.2/32'
 
 
 def _ingress_nets() -> list:
@@ -491,22 +494,39 @@ _merged_stamp: tuple | None = None
 sessions: dict[str, float] = {}
 
 _site_lock  = threading.Lock()
-_stats_lock = threading.Lock()
-_msg_lock   = threading.Lock()
+_stats_lock = threading.RLock()
+_msg_lock   = threading.RLock()
 _users_lock = threading.Lock()
-_comments_lock = threading.Lock()
+_comments_lock = threading.RLock()
 _audit_lock = threading.Lock()
-_dm_lock    = threading.Lock()
+_dm_lock    = threading.RLock()
 _2fa_lock   = threading.Lock()
 _admin_login_lock = threading.Lock()
-_subs_lock = threading.Lock()
+_subs_lock = threading.RLock()
 _slot_lock  = threading.Lock()
 _game_lock  = threading.Lock()
-_polls_lock = threading.Lock()
+_polls_lock = threading.RLock()
 _travel_lock = threading.Lock()
 _ai_drafts_lock = threading.Lock()
 _ai_prompts_lock = threading.Lock()
 _uploads_meta_lock = threading.Lock()
+
+
+def _holding(lock):
+    """Ganze Funktion unter `lock` ausführen — für Laden → Ändern → Speichern.
+
+    load_*() und save_*() sperren jeweils nur für sich. Dazwischen konnte ein
+    zweiter Thread denselben alten Stand laden, und wer zuletzt speicherte,
+    überschrieb den anderen: verschwundene Kommentare, verlorene Aufrufe.
+    Die Sperren sind RLocks, damit load_*/save_* sie hier erneut nehmen dürfen.
+    """
+    def deco(fn):
+        @functools.wraps(fn)
+        def inner(*a, **kw):
+            with lock:
+                return fn(*a, **kw)
+        return inner
+    return deco
 
 # Mitglieder-Sessions (getrennt vom Admin)
 user_sessions: dict[str, list] = {}  # token → [user_id, expires]
@@ -2672,6 +2692,7 @@ def _dm_conversations(me_id: str) -> list:
     return out
 
 
+@_holding(_dm_lock)
 def _dm_thread(me_id: str, partner_id: str) -> list:
     """Nachrichten zwischen mir und Partner (chronologisch). Markiert eingehende als gelesen."""
     msgs = load_dm()
@@ -2755,6 +2776,7 @@ def _dm_purge(msgs: list) -> list:
     return keep
 
 
+@_holding(_dm_lock)
 def _dm_delete_for(me_id: str, mid: str = '', partner_id: str = '') -> None:
     """Markiert eine Nachricht (mid) oder eine ganze Unterhaltung (partner_id)
     als für ``me_id`` gelöscht und räumt vollständig gelöschte Einträge auf."""
@@ -2771,6 +2793,7 @@ def _dm_delete_for(me_id: str, mid: str = '', partner_id: str = '') -> None:
     save_dm(_dm_purge(msgs))
 
 
+@_holding(_dm_lock)
 def _dm_send(frm: str, to: str, text: str, att: dict | None = None) -> None:
     msgs = load_dm()
     msg = {'id': uuid.uuid4().hex[:12], 'frm': frm, 'to': to,
@@ -2806,6 +2829,7 @@ def _dm_owner_notify(to_id: str) -> None:
                     notification_id=f'mypage_dm_{to_id}')
 
 
+@_holding(_dm_lock)
 def _dm_broadcast(text: str) -> int:
     """Admin-Rundnachricht (verschlüsselt) an alle Mitglieder. Liefert die Anzahl."""
     text = (text or '').strip()[:DM_MAX_LEN]
@@ -2845,6 +2869,7 @@ def send_dm_reminder(email: str, name: str, base: str, lang: str = 'de') -> None
                from_addr=(site['design'].get('welcome_from') or '').strip() or None)
 
 
+@_holding(_dm_lock)
 def _dm_check_reminders() -> None:
     """Findet je Empfänger ungelesene Nachrichten, die älter als 3 h sind und noch
     nicht erinnert wurden, verschickt eine neutrale Mail und markiert sie (``rem``)."""
@@ -4076,6 +4101,7 @@ def _geo_refresh() -> bool:
     return loaded
 
 
+@_holding(_stats_lock)
 def _geo_backfill_log() -> int:
     """Fehlende Länder im Besucher-Log nachtragen — offline, also ohne Limit."""
     stats = load_stats()
@@ -4264,6 +4290,7 @@ class TrafficMeter:
         return _TrafficStream(result, day, 'out' + field, info['head'])
 
 
+@_holding(_stats_lock)
 def _traffic_flush() -> None:
     """Gesammelte Bytes in die Tagesstatistik übernehmen."""
     with _traffic_lock:
@@ -4303,6 +4330,7 @@ def traffic_totals(stats: dict) -> dict:
     return out
 
 
+@_holding(_stats_lock)
 def bump_post_view(pid: str, req) -> int:
     """Zählt einen Aufruf eines Blog-Beitrags (ohne Bots/Export); liefert den neuen Stand."""
     cur = load_stats().get('posts', {}).get(pid, 0)
@@ -4318,6 +4346,7 @@ def bump_post_view(pid: str, req) -> int:
     return posts[pid]
 
 
+@_holding(_stats_lock)
 def count_visit(req) -> None:
     global _seen_today, _seen_day
     if req.headers.get('X-MyPage-Export'):
@@ -4463,6 +4492,7 @@ def _is_probe(path: str) -> bool:
     return p.endswith(_PROBE_SUFFIXES) or any(part in p for part in _PROBE_PARTS)
 
 
+@_holding(_stats_lock)
 def record_notfound(req) -> None:
     """Einen ins Leere laufenden Aufruf festhalten — nach Pfad gebündelt.
 
@@ -5630,9 +5660,10 @@ def _weekly_review_worker() -> None:
             if load_stats().get('weekly_review_sent') == wk:
                 continue
             _send_weekly_review()
-            stats = load_stats()
-            stats['weekly_review_sent'] = wk
-            save_stats(stats)
+            with _stats_lock:
+                stats = load_stats()
+                stats['weekly_review_sent'] = wk
+                save_stats(stats)
         except Exception as e:
             log.warning("Wochenrückblick-Worker: %s", e)
 
@@ -7692,6 +7723,7 @@ def api_messages():
 
 
 @admin_app.route('/api/messages/<mid>', methods=['DELETE'])
+@_holding(_msg_lock)
 def api_message_delete(mid: str):
     err = _api_auth()
     if err:
@@ -7722,6 +7754,7 @@ def api_comments():
 
 
 @admin_app.route('/api/comments/<pid>/<cid>', methods=['DELETE'])
+@_holding(_comments_lock)
 def api_comment_delete(pid: str, cid: str):
     err = _api_auth()
     if err:
@@ -7760,6 +7793,7 @@ def api_subscribers():
 
 
 @admin_app.route('/api/subscribers/<sid>', methods=['DELETE'])
+@_holding(_subs_lock)
 def api_subscriber_delete(sid: str):
     err = _api_auth()
     if err:
@@ -14256,6 +14290,7 @@ def api_stats_notfound():
 
 
 @admin_app.route('/api/stats/notfound/clear', methods=['POST'])
+@_holding(_stats_lock)
 def api_stats_notfound_clear():
     """Eine Zeile oder die ganze Liste vergessen.
 
@@ -18531,6 +18566,7 @@ def site_search_page():
 
 
 @public_app.route('/newsletter/subscribe', methods=['POST'])
+@_holding(_subs_lock)
 def newsletter_subscribe():
     site = load_site()
     # Abo bewusst auch im Wartungsmodus erlauben (Coming-Soon-Countdown „Benachrichtige mich")
@@ -18566,6 +18602,7 @@ def newsletter_subscribe():
 
 
 @public_app.route('/newsletter/confirm/<sid>/<token>')
+@_holding(_subs_lock)
 def newsletter_confirm(sid: str, token: str):
     subs = load_subscribers()
     sub = next((s for s in subs if s['id'] == sid), None)
@@ -18584,6 +18621,7 @@ def newsletter_confirm(sid: str, token: str):
 
 
 @public_app.route('/newsletter/unsubscribe/<sid>/<token>')
+@_holding(_subs_lock)
 def newsletter_unsubscribe(sid: str, token: str):
     subs = load_subscribers()
     sub = next((s for s in subs if s['id'] == sid), None)
@@ -18658,6 +18696,7 @@ def _visible_post(site: dict, pid: str) -> dict | None:
 
 
 @public_app.route('/api/poll/vote', methods=['POST'])
+@_holding(_polls_lock)
 def api_poll_vote():
     """Stimme zur Startseiten-Umfrage abgeben (Mitglied per Konto, Gast per Cookie).
     Erneutes Abstimmen ändert die eigene Stimme."""
@@ -18702,6 +18741,7 @@ def api_poll_vote():
 
 
 @public_app.route('/blog/<pid>/comment', methods=['POST'])
+@_holding(_comments_lock)
 def blog_comment(pid: str):
     site = load_site()
     if maintenance_active(site) or not site['design'].get('comments_enabled'):
@@ -18749,6 +18789,7 @@ def blog_comment(pid: str):
 
 
 @public_app.route('/blog/<pid>/react', methods=['POST'])
+@_holding(_comments_lock)
 def blog_react(pid: str):
     site = load_site()
     if maintenance_active(site) or not site['design'].get('comments_enabled'):
@@ -19495,6 +19536,7 @@ def contact_captcha():
 
 
 @public_app.route('/contact', methods=['POST'])
+@_holding(_msg_lock)
 def contact():
     site = load_site()
     if maintenance_active(site) or not site['design'].get('contact_enabled'):
@@ -19582,6 +19624,7 @@ def custom_form(slug: str):
 
 
 @public_app.route('/formular/<slug>', methods=['POST'])
+@_holding(_msg_lock)
 def custom_form_submit(slug: str):
     lang = detect_language(request)
     site = load_site()

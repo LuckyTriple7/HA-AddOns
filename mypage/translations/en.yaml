@@ -13,8 +13,8 @@ configuration:
     description: >-
       Leave empty. Via the Home Assistant panel (Ingress) HA has already
       authenticated the user, so MyPage does not ask for its own login — but only
-      for requests coming from the supervisor network 172.30.32.0/23. If your
-      supervisor comes from a different network (e.g. HA Supervised on a custom
+      for requests coming from the supervisor (172.30.32.2). If your
+      supervisor uses a different address (e.g. HA Supervised on a custom
       Docker network), the panel will ask for username and password; enter that
       network here in CIDR notation (several separated by spaces). Only enter
       networks that really belong to Home Assistant: anything coming from there
