@@ -1,3 +1,12 @@
+## [2.0.10] - 2026-12-04
+
+### Aktualisiert
+
+- GitHub CLI: 2.106.0 → 2.106.1
+- Claude Desktop: 3.3.21+claude6.28899.6 → 3.3.21+claude18.19841.1
+- OpenCode: 2.4.3 → 2.4.4
+- Tailscale: 1.104.7 → 1.106.3
+
 ## [2.0.9] - 2026-12-02
 
 ### Aktualisiert
