@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.8.20] - 2026-12-04
+- Oberfläche entschlackt: Emoji-Symbole durch Linien-Icons ersetzt (Logo, Gruppen-/Kanal-/Bot-Avatare, Offline-Hinweis, Sende-Status, Album-Platzhalter) und Emojis aus Beschriftungen entfernt
+- Ein Telegram-Blau statt sechs Blautönen, ein Rot für Löschen/Fehler; Abmelde-Dialog und Offline-Banner in Telegram- statt WhatsApp-Farben
+- Gemeinsamer Icon-Knopf-Stil für Kopfzeile und Chat-Kopf, sichtbarer Fokusring für die Tastatur
+- Puls-Animation, Zoom-Effekt im Reaktionsmenü und Großbuchstaben-Label entfernt; Schriftgewichte vereinheitlicht
+
 ## [1.8.19] - 2026-12-02
 - Neu: Chats stummschalten (Lautsprecher-Symbol in der Chat-Kopfzeile). Stumme Chats rutschen ans Listenende unter „Stummgeschaltet“, sind blasser und zeigen neue Nachrichten nur mit grauem Zähler. Sie zählen nicht zur Ungelesen-Summe, lösen keine HA-Benachrichtigung aus und ändern `/api/last-received` nicht. Rein lokal, gespeichert in `/config/muted_chats.json`; API: `POST /api/chat-mute`
 

@@ -429,9 +429,9 @@ async function downloadMedia(rawMsg, msgId) {
 // Sprache (GET /api/config → language). Bis zur ersten Antwort oder wenn die
 // Abfrage scheitert, bleibt es beim bisherigen Deutsch.
 const HA_NOTIFY_TEXT = {
-  de: { newMsg: 'Neue Nachricht', photo: '📷 Foto' },
-  en: { newMsg: 'New message', photo: '📷 Photo' },
-  es: { newMsg: 'Nuevo mensaje', photo: '📷 Foto' },
+  de: { newMsg: 'Neue Nachricht', photo: 'Foto' },
+  en: { newMsg: 'New message', photo: 'Photo' },
+  es: { newMsg: 'Nuevo mensaje', photo: 'Foto' },
 };
 let _haLang = 'de';
 function refreshHALanguage() {
@@ -627,8 +627,8 @@ async function processMessage(rawMsg, chatId, chatName, source = 'unknown') {
     }
   }
 
-  const body = rawMsg.message || (type === 'photo' && !mediaFile ? '📷 Foto' : type === 'video' ? '📹 Video' : '');
-  const preview = body || (type === 'photo' ? '📷 Foto' : '[Medien]');
+  const body = rawMsg.message || (type === 'photo' && !mediaFile ? 'Foto' : type === 'video' ? 'Video' : '');
+  const preview = body || (type === 'photo' ? 'Foto' : '[Medien]');
 
   const msgReactions = {};
   let msgMyReaction = null;
@@ -685,7 +685,7 @@ async function processMessage(rawMsg, chatId, chatName, source = 'unknown') {
         type,
         preview,
       };
-      sendHANotification(chatId, chatName, body || (type === 'photo' ? '📷 Foto' : ''));
+      sendHANotification(chatId, chatName, body || (type === 'photo' ? 'Foto' : ''));
     }
   }
   if (WEBHOOK_INCOMING && !fromMe) {
@@ -1133,7 +1133,7 @@ app.get('/api/export/:chatId', (req, res) => {
         const ext = m.mediaFile.split('.').pop().toLowerCase();
         const mime = ext==='png'?'image/png':ext==='webp'?'image/webp':'image/jpeg';
         content = `<img src="data:${mime};base64,${fs.readFileSync(fp).toString('base64')}" style="max-width:280px;max-height:280px;border-radius:6px;display:block;">`;
-      } else { content = isEs ? '📷 Foto' : isEn ? '📷 Photo' : '📷 Foto'; }
+      } else { content = isEs ? 'Foto' : isEn ? 'Photo' : 'Foto'; }
       if (m.body) content += `<div style="margin-top:4px">${escH(m.body)}</div>`;
     } else if (m.type === 'document' && m.filename) {
       content = `<div style="display:flex;align-items:center;gap:8px"><span style="font-size:22px">📄</span><span style="font-weight:500">${escH(m.filename)}</span></div>`;
@@ -1310,7 +1310,7 @@ app.post('/api/send-media', upload.single('file'), async (req, res) => {
       if (!messagesByChatId.has(to)) messagesByChatId.set(to, []);
       messagesByChatId.get(to).push(msgObj);
       if (chatMap.has(to)) {
-        chatMap.get(to).lastMsg = caption || (isImg ? '📷 Foto' : safeName);
+        chatMap.get(to).lastMsg = caption || (isImg ? 'Foto' : safeName);
         chatMap.get(to).lastTime = ts;
       }
       scheduleSave();
@@ -1581,7 +1581,7 @@ app.delete('/api/messages/:chatId/:msgId', deleteRateLimit, async (req, res) => 
     const chat = chatMap.get(chatId);
     if (chat) {
       const last = msgs && msgs[msgs.length - 1];
-      chat.lastMsg = last ? (last.body || (last.type === 'photo' ? '📷 Foto' : '[Medien]')) : '';
+      chat.lastMsg = last ? (last.body || (last.type === 'photo' ? 'Foto' : '[Medien]')) : '';
       if (last) chat.lastTime = last.timestamp;
     }
     res.json({ success: true });
@@ -1867,7 +1867,7 @@ app.get('/api/last-received', (req, res) => {
       chatName: chat?.name || chatId,
       contact: chat?.name || chatId,
       type: last.type || 'text',
-      preview: last.body || (last.type === 'photo' ? '📷 Foto' : last.type === 'video' ? '📹 Video' : last.type === 'voice' ? '🎵 Sprachnachricht' : '[Medien]'),
+      preview: last.body || (last.type === 'photo' ? 'Foto' : last.type === 'video' ? 'Video' : last.type === 'voice' ? 'Sprachnachricht' : '[Medien]'),
     });
   }
   res.json(lastReceivedMsg ? { ...lastReceivedMsg, seq: receivedSeq, unread: totalUnread() } : null);
@@ -2207,6 +2207,12 @@ const _SVG = {
   globe:     '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
   doc:       '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',
   fwd:       '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 10 20 15 15 20"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/></svg>',
+  send: '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>',
+  users: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  megaphone: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>',
+  bot: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>',
+  wifiOff: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></svg>',
+  clock: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
   reply:     '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>',
 };
 
@@ -2230,6 +2236,9 @@ function getHtml() {
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; height: var(--app-height, 100dvh); display: flex; flex-direction: column; overflow: hidden; }
 
+:root { --accent: #2AABEE; --accent-ink: #2AABEE; --danger: #E5534B; --warn: #E0A43A; --type-av: #2B5278; }
+html.light { --accent-ink: #0284C7; --danger: #D93F3F; --warn: #C98A1B; --type-av: #6C9BC4; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 html.dark body { background: #17212B; color: #C1C9D4; }
 html.light body { background: #fff; color: #222; }
 
@@ -2237,14 +2246,15 @@ html.light body { background: #fff; color: #222; }
 .overlay { display: flex; flex-direction: column; align-items: center; justify-content: center; position: fixed; inset: 0; z-index: 100; gap: 16px; padding: 32px; }
 html.dark .overlay { background: #17212B; }
 html.light .overlay { background: #F1F1F1; }
-.overlay h2 { font-size: 22px; font-weight: 600; }
+.overlay h2 { font-size: 22px; font-weight: 500; }
 html.dark .overlay h2 { color: #fff; }
 html.light .overlay h2 { color: #222; }
 .overlay p { font-size: 14px; text-align: center; line-height: 1.6; max-width: 340px; }
 html.dark .overlay p { color: #8E9EAD; }
 html.light .overlay p { color: #555; }
-.tg-logo { font-size: 64px; }
-.spinner { width: 48px; height: 48px; border: 4px solid #2AABEE; border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; }
+.tg-logo { width: 64px; height: 64px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; }
+.tg-logo svg { margin: 2px 2px 0 0; }
+.spinner { width: 40px; height: 40px; border: 3px solid var(--accent); border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .auth-box { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 10px; }
@@ -2254,11 +2264,11 @@ html.dark .auth-input { background: #232E3C; color: #fff; }
 html.dark .auth-input::placeholder { color: #6B7B8D; letter-spacing: normal; }
 html.light .auth-input { background: #fff; color: #222; border: 1px solid #ddd; }
 html.light .auth-input::placeholder { color: #aaa; letter-spacing: normal; }
-.auth-btn { padding: 12px; border-radius: 10px; border: none; background: #2AABEE; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.auth-btn { padding: 12px; border-radius: 10px; border: none; background: var(--accent); color: #fff; font-size: 15px; font-weight: 500; cursor: pointer; font-family: inherit; transition: background-color .15s; }
 .auth-btn:hover { background: #1E98D4; }
-.auth-btn.ghost { background: transparent; color: #2AABEE; font-weight: 400; font-size: 13px; }
+.auth-btn.ghost { background: transparent; color: var(--accent-ink); font-weight: 400; font-size: 13px; }
 .auth-btn.ghost:hover { background: rgba(42,171,238,0.1); }
-.auth-error { color: #e74c3c; font-size: 13px; text-align: center; display: none; }
+.auth-error { color: var(--danger); font-size: 13px; text-align: center; display: none; }
 
 /* ── Topbar ── */
 #topbar { display: none; align-items: center; padding: 0 16px; height: 56px; gap: 12px; flex-shrink: 0; }
@@ -2267,22 +2277,18 @@ html.light #topbar { background: #517DA2; color: #fff; }
 #topbar h1 { font-size: 17px; flex: 1; }
 #topbar .uname { font-size: 13px; opacity: 0.7; }
 #storage-info { font-size: 12px; opacity: 0.6; white-space: nowrap; }
-#logout-btn, #topbar-back { background: none; border: none; color: rgba(255,255,255,0.5); cursor: pointer; padding: 6px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-#logout-btn:hover { color: #f15c5c; }
-#topbar-back { display: none; }
-#topbar-back:hover { color: rgba(255,255,255,0.9); }
-#photo-toggle { background: transparent; border: 1px solid rgba(255,255,255,0.3); color: #fff; padding: 5px 8px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; opacity: 0.55; }
-#photo-toggle:hover { background: rgba(255,255,255,0.1); opacity: 0.8; }
-#photo-toggle.active { opacity: 1; background: rgba(255,255,255,0.22); border-color: rgba(255,255,255,0.8); }
-.scroll-btn { background: transparent; border: 1px solid rgba(255,255,255,0.3); color: #fff; padding: 5px 8px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; opacity: 0.55; }
-.scroll-btn:hover { background: rgba(255,255,255,0.1); opacity: 0.8; }
-#refresh-btn { display: none; background: transparent; border: 1px solid rgba(255,255,255,0.3); color: #fff; padding: 5px 8px; border-radius: 6px; cursor: pointer; align-items: center; justify-content: center; opacity: 0.55; }
-#refresh-btn:hover { background: rgba(255,255,255,0.1); opacity: 0.8; }
-#refresh-btn.spinning { animation: spin 0.7s linear infinite; opacity: 1; }
-#refresh-btn.auto { opacity: 1; background: rgba(42,171,238,0.35); border-color: #2AABEE; box-shadow: inset 0 1px 3px rgba(0,0,0,0.35); }
+:where(#topbar, #chat-header) > button { background: none; border: none; color: rgba(255,255,255,0.7); min-width: 32px; height: 32px; padding: 0 8px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex-shrink: 0; font: inherit; font-size: 12px; transition: background-color .15s, color .15s; }
+:where(#topbar, #chat-header) > button:hover { background: rgba(255,255,255,0.1); color: #fff; }
+#topbar-back, #refresh-btn { display: none; }
+#photo-toggle:not(.active) { color: rgba(255,255,255,0.4); }
+#refresh-btn.spinning svg { animation: spin 0.7s linear infinite; }
+#refresh-btn.auto, #msg-search-btn.active { background: rgba(255,255,255,0.16); color: #fff; }
+#logout-btn:hover, #delete-mode-btn:hover, #clear-chat-btn:hover, #hide-chat-btn:hover { background: rgba(229,83,75,0.22); color: #fff; }
+#delete-mode-btn.active { background: rgba(229,83,75,0.32); color: #fff; }
+#chat-mute-btn.on { color: var(--warn); }
+html.light #chat-mute-btn.on { color: #FFD27A; }
 #refresh-all-btn.busy svg { animation: spin 0.7s linear infinite; }
-#refresh-all-btn.busy { opacity: 1; pointer-events: none; }
-@keyframes spin { to { transform: rotate(360deg); } }
+#refresh-all-btn.busy { pointer-events: none; }
 .photo-placeholder { display: none; }
 body.hide-photos .msg-img,
 body.hide-photos video { display: none !important; }
@@ -2301,16 +2307,14 @@ html.light #search-wrap { border-bottom: 1px solid #e0e0e0; }
 #chat-filter { display:flex; padding:4px 8px; gap:4px; flex-shrink:0; }
 html.dark #chat-filter { background:#232E3C; border-bottom:1px solid #1A2432; }
 html.light #chat-filter { background:#fff; border-bottom:1px solid #e0e0e0; }
-.filter-tab { flex:1; background:none; border:none; border-radius:16px; padding:5px 4px; font-size:11px; cursor:pointer; transition:background 0.12s,color 0.12s; white-space:nowrap; }
+.filter-tab { flex:1; background:none; border:none; border-radius:16px; padding:4px; font-size:12px; cursor:pointer; transition:background 0.12s,color 0.12s; white-space:nowrap; }
 html.dark .filter-tab { color:#6B7B8D; }
 html.light .filter-tab { color:#999; }
 html.dark .filter-tab:hover { background:rgba(255,255,255,0.06); color:#C1C9D4; }
 html.light .filter-tab:hover { background:rgba(0,0,0,0.05); color:#222; }
 html.dark .filter-tab.active { background:#17212B; color:#C1C9D4; font-weight:500; }
-html.light .filter-tab.active { background:#e8f0fe; color:#2563eb; font-weight:500; }
-.avatar.type-group { font-size:22px; }
-.avatar.type-channel { font-size:22px; }
-.avatar.type-bot { font-size:22px; }
+html.light .filter-tab.active { background:rgba(42,171,238,0.12); color:var(--accent-ink); font-weight:500; }
+.avatar.type-group, .avatar.type-channel, .avatar.type-bot { background: var(--type-av); }
 #search-input { width: 100%; padding: 8px 12px; border-radius: 20px; border: none; font-size: 14px; outline: none; font-family: inherit; }
 html.dark #search-input { background: #17212B; color: #C1C9D4; }
 html.dark #search-input::placeholder { color: #6B7B8D; }
@@ -2323,20 +2327,20 @@ html.dark .chat-item:hover { background: #2B3A4A; }
 html.dark .chat-item.active { background: #2B5278; }
 html.light .chat-item:hover { background: #F1F1F1; }
 html.light .chat-item.active { background: #E3F2FD; }
-.avatar { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px; color: #fff; flex-shrink: 0; position: relative; overflow: hidden; }
+.avatar { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 17px; color: #fff; flex-shrink: 0; position: relative; overflow: hidden; }
 .avatar img[data-avatar] { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
 #contact-modal { display: none; position: fixed; inset: 0; z-index: 450; background: rgba(0,0,0,0.65); align-items: center; justify-content: center; }
 #contact-modal.open { display: flex; }
 .contact-modal-box { border-radius: 16px; padding: 28px 24px 20px; max-width: 320px; width: 90%; display: flex; flex-direction: column; align-items: center; gap: 10px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
 html.dark .contact-modal-box { background: #232E3C; }
 html.light .contact-modal-box { background: #fff; }
-.contact-modal-pic { width: 96px; height: 96px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 700; color: #fff; flex-shrink: 0; margin-bottom: 4px; }
+.contact-modal-pic { width: 96px; height: 96px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 500; color: #fff; flex-shrink: 0; margin-bottom: 4px; }
 .contact-modal-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.contact-modal-name { font-size: 18px; font-weight: 600; text-align: center; }
+.contact-modal-name { font-size: 18px; font-weight: 500; text-align: center; }
 html.dark .contact-modal-name { color: #fff; }
 html.light .contact-modal-name { color: #111; }
 .contact-modal-sub { font-size: 13px; color: #6B7B8D; text-align: center; }
-.contact-modal-number { font-size: 14px; color: #2AABEE; font-weight: 500; }
+.contact-modal-number { font-size: 14px; color: var(--accent-ink); font-weight: 500; }
 .contact-modal-about { font-size: 13px; color: #6B7B8D; text-align: center; max-width: 260px; word-break: break-word; }
 .contact-modal-close { margin-top: 10px; border: none; border-radius: 8px; padding: 8px 28px; font-size: 14px; cursor: pointer; }
 html.dark .contact-modal-close { background: #2B3A4A; color: #C1C9D4; }
@@ -2352,7 +2356,7 @@ html.light .chat-preview { color: #999; }
 .chat-time { font-size: 12px; white-space: nowrap; }
 html.dark .chat-time { color: #6B7B8D; }
 html.light .chat-time { color: #999; }
-.unread-badge { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #2AABEE; color: #fff; font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; }
+.unread-badge { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 500; line-height: 20px; font-variant-numeric: tabular-nums; text-align: center; }
 
 /* ── Chat panel ── */
 #chat-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
@@ -2365,7 +2369,7 @@ html.light #no-chat-wrap { color: #888; }
 html.dark #chat-header { background: #232E3C; border-bottom: 1px solid #1A2432; }
 html.light #chat-header { background: #517DA2; }
 #back-btn { display: none; background: none; border: none; color: #fff; cursor: pointer; padding: 4px 8px 4px 0; align-items: center; justify-content: center; }
-#ch-name { font-size: 16px; font-weight: 600; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ch-name { font-size: 16px; font-weight: 500; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #ch-stats { font-size: 11px; color: rgba(255,255,255,0.6); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #ch-typing { display: none; font-size: 12px; color: #8FD3FF; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.light #ch-typing { color: #fff; }
@@ -2373,7 +2377,7 @@ html.light #ch-typing { color: #fff; }
 #ch-presence { font-size: 12px; color: rgba(255,255,255,0.75); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #ch-presence:empty, #chat-header.typing #ch-presence { display: none; }
 #ch-presence.is-online { color: #8FD3FF; }
-html.light #ch-presence.is-online { color: #fff; font-weight: 600; }
+html.light #ch-presence.is-online { color: #fff; font-weight: 500; }
 #chat-header.typing #ch-typing { display: block; }
 .typing-dots span { animation: typing-dot 1.2s infinite; }
 .typing-dots span:nth-child(2) { animation-delay: .2s; }
@@ -2395,8 +2399,8 @@ html.light #ch-presence.is-online { color: #fff; font-weight: 600; }
 #reaction-picker { position: fixed; z-index: 300; border-radius: 28px; padding: 6px 10px; display: none; gap: 2px; box-shadow: 0 2px 16px rgba(0,0,0,0.3); }
 html.dark #reaction-picker { background: #232E3C; border: 1px solid #1A2432; }
 html.light #reaction-picker { background: #fff; border: 1px solid #d9dbdf; }
-#reaction-picker button { background: none; border: none; font-size: 24px; cursor: pointer; padding: 3px 4px; border-radius: 50%; line-height: 1; transition: transform 0.12s; }
-#reaction-picker button:hover { transform: scale(1.4); }
+#reaction-picker button { background: none; border: none; font-size: 24px; cursor: pointer; padding: 4px; border-radius: 50%; line-height: 1; transition: background-color 0.12s; }
+#reaction-picker button:hover { background: rgba(127,127,127,0.18); }
 .react-btn { opacity: 0; pointer-events: none; background: none; border: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 4px; border-radius: 50%; flex-shrink: 0; }
 .bubble-row:hover .react-btn { opacity: 1; pointer-events: auto; }
 html.dark .react-btn { color: rgba(193,201,212,0.5); }
@@ -2407,7 +2411,7 @@ html.light .react-btn:hover { color: #111; }
 .bot-kb-row { display: flex; gap: 4px; }
 .bot-kb-btn { flex: 1; min-width: 0; padding: 7px 10px; border: none; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background .15s; }
 html.dark .bot-kb-btn { background: rgba(43,171,238,0.18); color: #C1C9D4; }
-html.light .bot-kb-btn { background: rgba(42,171,238,0.14); color: #1d6fa5; }
+html.light .bot-kb-btn { background: rgba(42,171,238,0.14); color: var(--accent-ink); }
 html.dark .bot-kb-btn:hover { background: rgba(43,171,238,0.32); }
 html.light .bot-kb-btn:hover { background: rgba(42,171,238,0.26); }
 .bot-kb-btn.busy { opacity: 0.5; cursor: progress; }
@@ -2416,7 +2420,7 @@ html.light .bot-kb-btn:hover { background: rgba(42,171,238,0.26); }
 .reaction-badge { display: inline-flex; align-items: center; gap: 2px; border-radius: 10px; padding: 2px 7px; font-size: 13px; cursor: pointer; border: 1px solid transparent; user-select: none; line-height: 1.5; }
 html.dark .reaction-badge { background: #1A2432; border-color: #2B3A4A; color: #C1C9D4; }
 html.light .reaction-badge { background: #f0f2f5; border-color: #d9dbdf; color: #111; }
-.reaction-badge.own { border-color: #2AABEE; }
+.reaction-badge.own { border-color: var(--accent); }
 html.dark .reaction-badge.own { background: rgba(42,171,238,0.12); }
 html.light .reaction-badge.own { background: rgba(42,171,238,0.1); }
 .reaction-badge:hover { opacity: 0.8; }
@@ -2428,21 +2432,14 @@ html.light .reaction-badge.own { background: rgba(42,171,238,0.1); }
 .bubble-doc .doc-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .bubble-doc .doc-name { font-size: 13px; word-break: break-all; font-weight: 500; }
 .photo-caption { padding: 4px 10px 4px; }
-#chat-mute-btn { background: none; border: 1px solid rgba(255,255,255,0.25); color: rgba(255,255,255,0.65); padding: 5px 8px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: color 0.15s, border-color 0.15s; }
-#chat-mute-btn:hover { border-color: rgba(255,255,255,0.8); color: #fff; }
-#chat-mute-btn.on, #chat-mute-btn.on:hover { border-color: #f0a500; color: #f0a500; }
 .chat-item.muted .chat-name, .chat-item.muted .chat-preview { opacity: 0.55; }
 .chat-item.muted .avatar { opacity: 0.6; }
 .chat-muted-icon { display: inline-flex; opacity: 0.6; }
 .chat-muted-icon svg { width: 13px; height: 13px; }
 .unread-badge.muted { background: #7d8a96 !important; color: #fff !important; }
-.chat-list-muted-sep { padding: 10px 16px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #8a96a3; display: flex; align-items: center; gap: 6px; }
+.chat-list-muted-sep { padding: 16px 16px 4px; font-size: 12px; font-weight: 500; color: #8a96a3; display: flex; align-items: center; gap: 6px; }
 .chat-list-muted-sep svg { width: 12px; height: 12px; }
-#export-btn, #clear-chat-btn, #hide-chat-btn, #delete-mode-btn { background: none; border: 1px solid rgba(255,255,255,0.25); color: rgba(255,255,255,0.65); padding: 5px 8px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: color 0.15s, border-color 0.15s; }
-#export-btn:hover { border-color: rgba(255,255,255,0.8); color: #fff; }
-#delete-mode-btn:hover, #clear-chat-btn:hover, #hide-chat-btn:hover { border-color: #e74c3c; color: #e74c3c; }
 #clear-chat-btn:disabled, #hide-chat-btn:disabled { opacity: 0.4; cursor: wait; }
-#delete-mode-btn.active { border-color: #e74c3c; color: #e74c3c; }
 #messages.delete-mode .bubble-row { cursor: pointer; }
 #messages.delete-mode .fwd-btn, #messages.delete-mode .reply-btn, #messages.delete-mode .react-btn { opacity: 0 !important; pointer-events: none !important; }
 .bubble-row.selected .bubble, .bubble-row.selected .voice-wrap { background: rgba(231,76,60,0.18) !important; outline: 1px solid rgba(231,76,60,0.45); border-radius: 10px; }
@@ -2455,30 +2452,29 @@ html.light .reaction-badge.own { background: rgba(42,171,238,0.1); }
 .bubble-row:hover .fwd-btn, .bubble-row:hover .reply-btn { opacity: 1; pointer-events: auto; }
 html.dark .fwd-btn, html.dark .reply-btn { color: rgba(193,201,212,0.5); }
 html.light .fwd-btn, html.light .reply-btn { color: rgba(0,0,0,0.35); }
-.fwd-btn:hover { color: #2AABEE !important; }
-.reply-btn:hover { color: #2AABEE !important; }
-.quoted-block { border-left: 3px solid #2AABEE; background: rgba(42,171,238,0.08); border-radius: 4px; padding: 4px 8px; margin-bottom: 5px; overflow: hidden; }
-.quoted-sender { font-size: 11px; font-weight: 600; color: #2AABEE; margin-bottom: 1px; }
+.fwd-btn:hover, .reply-btn:hover { color: var(--accent-ink) !important; }
+.quoted-block { border-left: 3px solid var(--accent); background: rgba(42,171,238,0.08); border-radius: 4px; padding: 4px 8px; margin-bottom: 5px; overflow: hidden; }
+.quoted-sender { font-size: 12px; font-weight: 500; color: var(--accent-ink); margin-bottom: 1px; }
 .quoted-text { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.dark .quoted-text { color: rgba(193,201,212,0.7); }
 html.light .quoted-text { color: rgba(0,0,0,0.55); }
-#reply-bar { display: none; border-left: 3px solid #2AABEE; padding: 6px 16px; align-items: center; gap: 10px; flex-shrink: 0; }
+#reply-bar { display: none; border-left: 3px solid var(--accent); padding: 8px 16px; align-items: center; gap: 10px; flex-shrink: 0; }
 html.dark #reply-bar { background: #1a2533; }
 html.light #reply-bar { background: #e8f4fb; }
 #reply-bar.active { display: flex; }
 .reply-bar-content { flex: 1; overflow: hidden; }
-#reply-bar-sender { font-size: 11px; font-weight: 600; color: #2AABEE; }
+#reply-bar-sender { font-size: 12px; font-weight: 500; color: var(--accent-ink); }
 #reply-bar-text { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.dark #reply-bar-text { color: #8696a0; }
 html.light #reply-bar-text { color: #666; }
 #reply-close { background: none; border: none; color: #8696a0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 4px; flex-shrink: 0; }
-#reply-close:hover { color: #e74c3c; }
+#reply-close:hover { color: var(--danger); }
 #fwd-modal { display: none; position: fixed; inset: 0; z-index: 400; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; }
 #fwd-modal.open { display: flex; }
 .fwd-modal-box { border-radius: 12px; padding: 20px; max-width: 400px; width: 92%; max-height: 70vh; display: flex; flex-direction: column; box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
 html.dark .fwd-modal-box { background: #232E3C; }
 html.light .fwd-modal-box { background: #fff; }
-.fwd-modal-box h3 { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+.fwd-modal-box h3 { font-size: 15px; font-weight: 500; margin-bottom: 12px; }
 html.dark .fwd-modal-box h3 { color: #fff; }
 html.light .fwd-modal-box h3 { color: #111; }
 #fwd-search { width: 100%; border: none; border-radius: 8px; padding: 8px 12px; font-size: 14px; outline: none; margin-bottom: 10px; }
@@ -2504,7 +2500,7 @@ html.light .bubble.out { background: #EEFFDE; color: #222; }
 html.dark .bubble-time { color: rgba(193,201,212,0.6); }
 html.light .bubble-time { color: rgba(0,0,0,0.35); }
 .code-block { margin: 4px 0; border-left: 3px solid #6c8ba8; border-radius: 6px; background: rgba(0,0,0,0.22); overflow: hidden; }
-.code-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 10px; font-size: 12px; font-weight: 600; color: #8fb3d4; background: rgba(0,0,0,0.15); }
+.code-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 10px; font-size: 12px; font-weight: 500; color: #8fb3d4; background: rgba(0,0,0,0.15); }
 .code-copy { display: inline-flex; align-items: center; gap: 4px; background: none; border: none; color: inherit; font: inherit; cursor: pointer; opacity: 0.8; padding: 0; }
 .code-copy:hover { opacity: 1; }
 .code-block pre { margin: 0; padding: 8px 10px; overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.45; white-space: pre; word-break: normal; }
@@ -2512,7 +2508,7 @@ html.light .bubble-time { color: rgba(0,0,0,0.35); }
 .code-inline:hover { outline: 1px solid rgba(108,139,168,0.6); }
 .code-inline.copied { background: rgba(76,175,80,0.35); }
 .code-inline.copied::after { content: ' ✓'; }
-.tg-quote { margin: 4px 0; padding: 2px 8px; border-left: 3px solid #53bdeb; background: rgba(83,189,235,0.10); border-radius: 4px; }
+.tg-quote { margin: 4px 0; padding: 2px 8px; border-left: 3px solid var(--accent); background: rgba(42,171,238,0.10); border-radius: 4px; }
 .tg-spoiler { background: currentColor; border-radius: 3px; cursor: pointer; transition: background .2s; }
 .tg-spoiler.revealed { background: rgba(127,127,127,0.18); }
 html.light .code-block { background: #f1f4f7; border-left-color: #517DA2; }
@@ -2520,9 +2516,8 @@ html.light .code-head { background: #e4eaf0; color: #517DA2; }
 html.light .code-inline { background: rgba(0,0,0,0.07); }
 .msg-ack { font-size: 11px; margin-left: 2px; }
 .ack-1 { color: rgba(193,201,212,0.6); }
-.ack-3 { color: #2AABEE; }
+.ack-3 { color: var(--accent-ink); }
 html.light .ack-1 { color: rgba(0,0,0,0.35); }
-html.light .ack-3 { color: #0284C7; }
 .day-sep { align-self: center; font-size: 12px; padding: 4px 12px; border-radius: 12px; margin: 6px 0; }
 html.dark .day-sep { background: rgba(14,22,33,0.9); color: #6B7B8D; }
 html.light .day-sep { background: rgba(255,255,255,0.8); color: #666; }
@@ -2535,7 +2530,7 @@ html.light #input-bar { background: #F1F1F1; border-top: 1px solid #e0e0e0; }
 html.dark #msg-input { background: #17212B; color: #C1C9D4; }
 html.dark #msg-input::placeholder { color: #6B7B8D; }
 html.light #msg-input { background: #fff; color: #222; }
-#send-btn { width: 42px; height: 42px; border-radius: 50%; border: none; background: #2AABEE; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+#send-btn { width: 42px; height: 42px; border-radius: 50%; border: none; background: var(--accent); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background-color .15s; }
 #send-btn:hover { background: #1E98D4; }
 
 /* ── Emoji picker ── */
@@ -2557,7 +2552,7 @@ html.light .emoji-tab.active { background: #E7E7E7; }
 #input-bar .emoji-btn { background: none; border: none; font-size: 22px; cursor: pointer; padding: 3px 5px; border-radius: 6px; width: auto; height: auto; line-height: 1; }
 html.dark #input-bar .emoji-btn:hover { background: rgba(255,255,255,0.06); }
 html.light #input-bar .emoji-btn:hover { background: #F1F1F1; }
-#cmd-toggle { display: inline-flex; opacity: .55; background: none; border: none; cursor: pointer; padding: 6px 8px; border-radius: 50%; font-size: 18px; font-weight: 700; line-height: 1; flex-shrink: 0; }
+#cmd-toggle { display: inline-flex; opacity: .55; background: none; border: none; cursor: pointer; padding: 6px 8px; border-radius: 50%; font-size: 18px; font-weight: 500; line-height: 1; flex-shrink: 0; }
 #cmd-toggle.has-cmds { opacity: 1; }
 html.dark #cmd-toggle { color: #6B7B8D; }
 html.light #cmd-toggle { color: #888; }
@@ -2567,7 +2562,7 @@ html.light #cmd-toggle { color: #888; }
 html.dark #cmd-list { background: #17212B; border-top: 1px solid #1A2432; }
 html.light #cmd-list { background: #fff; border-top: 1px solid #e0e0e0; }
 .cmd-item { display: flex; gap: 12px; align-items: baseline; padding: 8px 16px; cursor: pointer; }
-.cmd-item .cmd-name { font-weight: 600; white-space: nowrap; }
+.cmd-item .cmd-name { font-weight: 500; white-space: nowrap; }
 .cmd-item .cmd-desc { font-size: 13px; opacity: .65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.dark .cmd-item { color: #C1C9D4; }
 html.light .cmd-item { color: #222; }
@@ -2589,11 +2584,11 @@ html.light #cmd-modal { color: #111; }
 html.dark .cmd-field input { background: #17212B; color: #C1C9D4; }
 html.light .cmd-field input { background: #f0f2f5; color: #111; }
 .cmd-check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; cursor: pointer; }
-.cmd-error { color: #e53935; font-size: 13px; min-height: 18px; margin-top: 6px; }
+.cmd-error { color: var(--danger); font-size: 13px; min-height: 18px; margin-top: 6px; }
 .cmd-modal-btns { display: flex; gap: 8px; margin-top: 6px; }
 .cmd-modal-btns .cmd-btn { flex: 1; margin-top: 0; border: none; border-radius: 8px; padding: 8px 10px; font-size: 14px; cursor: pointer; }
-.cmd-btn-save { background: #2AABEE; color: #fff; }
-.cmd-btn-del { background: #e53935; color: #fff; }
+.cmd-btn-save { background: var(--accent); color: #fff; }
+.cmd-btn-del { background: var(--danger); color: #fff; }
 .cmd-btn:hover { opacity: .85; }
 #emoji-toggle { background: none; border: none; cursor: pointer; padding: 6px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 html.dark #emoji-toggle { color: #6B7B8D; }
@@ -2607,13 +2602,10 @@ html.light #input-bar #attach-btn { color: #888; }
 html.dark #attach-bar { background: #1A2432; border-color: #1A2432; color: #C1C9D4; }
 html.light #attach-bar { background: #e8eef4; border-color: #d0d8e0; color: #333; }
 #attach-bar .attach-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#attach-bar .attach-clear { background: none; border: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; color: #e74c3c; padding: 2px 6px; border-radius: 4px; flex-shrink: 0; }
+#attach-bar .attach-clear { background: none; border: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; color: var(--danger); padding: 2px 6px; border-radius: 4px; flex-shrink: 0; }
 #file-input { display: none; }
 
 /* ── Nachrichtensuche ── */
-#msg-search-btn { background: none; border: 1px solid rgba(255,255,255,0.25); color: rgba(255,255,255,0.65); padding: 5px 8px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: color 0.15s, border-color 0.15s; }
-#msg-search-btn:hover { border-color: rgba(255,255,255,0.8); color: #fff; }
-#msg-search-btn.active { color: #2AABEE; border-color: #2AABEE; }
 #msg-search-bar { display: none; align-items: center; gap: 8px; padding: 6px 12px; flex-shrink: 0; }
 html.dark #msg-search-bar { background: #1a2533; border-bottom: 1px solid #1A2432; }
 html.light #msg-search-bar { background: #4a7295; border-bottom: 1px solid rgba(255,255,255,0.2); }
@@ -2626,7 +2618,7 @@ html.light #msg-search-input { background: rgba(255,255,255,0.9); color: #222; }
 .msg-search-nav-btn { background: none; border: none; color: rgba(255,255,255,0.7); cursor: pointer; padding: 4px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .msg-search-nav-btn:hover { color: #fff; background: rgba(255,255,255,0.1); }
 #msg-search-close { background: none; border: none; color: rgba(255,255,255,0.6); cursor: pointer; padding: 4px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-#msg-search-close:hover { color: #e74c3c; }
+#msg-search-close:hover { color: var(--danger); }
 .msg-highlight { background: rgba(255,235,59,0.35); border-radius: 3px; }
 .msg-highlight-active { background: rgba(255,165,0,0.6); border-radius: 3px; outline: 1px solid rgba(255,165,0,0.9); }
 
@@ -2648,35 +2640,35 @@ html.light #msg-search-input { background: rgba(255,255,255,0.9); color: #222; }
 #logout-modal.open { display:flex; }
 .logout-modal-box { background:#232E3C; border-radius:12px; padding:24px; max-width:360px; width:90%; box-shadow:0 8px 32px rgba(0,0,0,0.5); }
 html.light .logout-modal-box { background:#fff; }
-.logout-modal-box p { color:#e9edef; font-size:14px; line-height:1.6; margin-bottom:20px; }
+.logout-modal-box p { color:#C1C9D4; font-size:14px; line-height:1.6; margin-bottom:20px; }
 html.light .logout-modal-box p { color:#111; }
 .logout-modal-actions { display:flex; justify-content:flex-end; gap:10px; }
 .logout-modal-actions button { padding:8px 18px; border-radius:8px; border:none; font-size:14px; cursor:pointer; }
-.logout-modal-no { background:#2a3942; color:#e9edef; }
+.logout-modal-no { background:#2B3A4A; color:#C1C9D4; }
 html.light .logout-modal-no { background:#e0e0e0; color:#111; }
-.logout-modal-no:hover { background:#3d5259; }
-.logout-modal-yes { background:#f15c5c; color:#fff; }
-.logout-modal-yes:hover { background:#d94444; }
+.logout-modal-no:hover { background:#34465A; }
+html.light .logout-modal-no:hover { background:#d4d4d4; }
+.logout-modal-yes { background:var(--danger); color:#fff; }
+.logout-modal-yes:hover { opacity:0.9; }
 /* ── Offline-Banner ── */
-#offline-banner { display:none; position:fixed; inset:0; z-index:800; background:rgba(0,0,0,0.72); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); flex-direction:column; align-items:center; justify-content:center; gap:14px; }
-.ob-icon { font-size:44px; animation:ob-pulse 1.8s ease-in-out infinite; }
-.ob-title { font-size:16px; font-weight:600; color:#e9edef; }
-.ob-sub { font-size:13px; color:#8696a0; }
-.ob-reload { background:#232E3C; border:1px solid #3d5259; color:#e9edef; border-radius:8px; padding:8px 22px; font-size:13px; cursor:pointer; margin-top:4px; }
-.ob-reload:hover { background:#3d5259; border-color:#5a7a87; }
-@keyframes ob-pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+#offline-banner { display:none; position:fixed; inset:0; z-index:800; background:rgba(14,22,33,0.9); flex-direction:column; align-items:center; justify-content:center; gap:12px; }
+.ob-icon { color:#8E9EAD; display:flex; }
+.ob-title { font-size:16px; font-weight:500; color:#fff; }
+.ob-sub { font-size:13px; color:#8E9EAD; }
+.ob-reload { background:#232E3C; border:1px solid rgba(255,255,255,0.12); color:#C1C9D4; border-radius:8px; padding:8px 24px; font-size:13px; cursor:pointer; margin-top:4px; }
+.ob-reload:hover { background:#2B3A4A; }
 </style>
 </head>
 <body>
 
 <div id="overlay-spinner" class="overlay">
-  <div class="tg-logo">✈️</div>
+  <div class="tg-logo">${_SVG.send}</div>
   <div class="spinner"></div>
   <p id="spinner-text" data-i18n="spinnerConnect">Verbinde mit Telegram…</p>
 </div>
 
 <div id="overlay-code" class="overlay" style="display:none">
-  <div class="tg-logo">✈️</div>
+  <div class="tg-logo">${_SVG.send}</div>
   <h2 data-i18n="codeTitle">Code eingeben</h2>
   <p data-i18n="codeInstr">Telegram hat einen Code an deine App oder per SMS gesendet.</p>
   <div class="auth-box">
@@ -2687,7 +2679,7 @@ html.light .logout-modal-no { background:#e0e0e0; color:#111; }
 </div>
 
 <div id="overlay-password" class="overlay" style="display:none">
-  <div class="tg-logo">✈️</div>
+  <div class="tg-logo">${_SVG.send}</div>
   <h2 data-i18n="pwTitle">2-Faktor-Passwort</h2>
   <p data-i18n="pwInstr">Dein Konto ist durch ein Cloud-Passwort geschützt.</p>
   <div class="auth-box">
@@ -2698,7 +2690,7 @@ html.light .logout-modal-no { background:#e0e0e0; color:#111; }
 </div>
 
 <div id="overlay-error" class="overlay" style="display:none">
-  <div class="tg-logo">✈️</div>
+  <div class="tg-logo">${_SVG.send}</div>
   <h2 data-i18n="overlayErrorTitle">Fehler</h2>
   <p id="error-text"></p>
   <button class="auth-btn" style="max-width:220px;margin-top:8px" onclick="reconnect()" data-i18n="btnReconnect">Erneut verbinden</button>
@@ -2707,16 +2699,16 @@ html.light .logout-modal-no { background:#e0e0e0; color:#111; }
 <div id="topbar">
   <button id="topbar-back" onclick="closeChat()" title="Zurück" data-i18n-title="btnBack"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="15 18 9 12 15 6"/></svg></button>
   <h1 ondblclick="tgConsoleToggle()" style="cursor:default;user-select:none;" title="Doppelklick: Console" data-i18n-title="consoleHint">Telegram</h1>
-  <button id="theme-btn" onclick="toggleTheme()" title="Dark / Light Mode" style="background:none;border:none;cursor:pointer;padding:4px 2px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;opacity:0.75;color:inherit;"></button>
+  <button id="theme-btn" onclick="toggleTheme()" title="Dark / Light Mode"></button>
   <span class="uname" id="my-name"></span>
   <span id="storage-info"></span>
   ${DOWNLOAD_MEDIA ? `<button id="photo-toggle" class="active" onclick="togglePhotos()" data-i18n-title="photosOn" title="Medien AN">${_SVG.imageOn}</button>` : ''}
-  ${DOWNLOAD_MEDIA ? `<button class="scroll-btn" onclick="cleanupMedia()" data-i18n-title="cleanupTitle" title="Verwaiste Mediendateien löschen">${_SVG.trash}</button>` : ''}
+  ${DOWNLOAD_MEDIA ? `<button onclick="cleanupMedia()" data-i18n-title="cleanupTitle" title="Verwaiste Mediendateien löschen">${_SVG.trash}</button>` : ''}
   <button id="refresh-btn" onclick="refreshChat()" oncontextmenu="toggleAutoReload(event)" title="Chat neu laden" data-i18n-title="btnReload">${_SVG.refresh}</button>
-  <button id="refresh-all-btn" class="scroll-btn" onclick="refreshAllChats()" data-i18n-title="btnReloadAll" title="Alle Chats nachladen">${_SVG.refresh}<span style="font-size:11px;font-weight:600;margin-left:3px">*</span></button>
-  <button class="scroll-btn" onclick="scrollMsgs(\'top\')" data-i18n-title="btnScrollUp" title="Nach oben">${_SVG.chevUp}</button>
-  <button class="scroll-btn" onclick="scrollMsgs(\'bottom\')" data-i18n-title="btnScrollDown" title="Nach unten">${_SVG.chevDown}</button>
-  <button id="lang-btn" class="scroll-btn" onclick="switchLang()" title="Sprache / Language / Idioma" style="gap:4px;padding:0 8px;">${_SVG.globe} DE</button>
+  <button id="refresh-all-btn" onclick="refreshAllChats()" data-i18n-title="btnReloadAll" title="Alle Chats nachladen">${_SVG.refresh}<span style="font-size:11px;margin-left:-2px">*</span></button>
+  <button onclick="scrollMsgs(\'top\')" data-i18n-title="btnScrollUp" title="Nach oben">${_SVG.chevUp}</button>
+  <button onclick="scrollMsgs(\'bottom\')" data-i18n-title="btnScrollDown" title="Nach unten">${_SVG.chevDown}</button>
+  <button id="lang-btn" onclick="switchLang()" title="Sprache / Language / Idioma">${_SVG.globe} DE</button>
   <button id="logout-btn" onclick="confirmLogout()" data-i18n-title="btnLogout" title="Abmelden"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button>
 </div>
 
@@ -2738,7 +2730,7 @@ html.light .logout-modal-no { background:#e0e0e0; color:#111; }
     <div id="no-chat-wrap" data-i18n="noChatSelected">Wähle einen Chat aus der Liste</div>
     <div id="chat-header">
       <button id="back-btn" onclick="closeChat()">${_SVG.chevLeft}</button>
-      <div class="avatar" id="ch-avatar" style="width:36px;height:36px;font-size:14px;background:#2AABEE">?</div>
+      <div class="avatar" id="ch-avatar" style="width:36px;height:36px;font-size:14px;background:var(--accent)">?</div>
       <div style="flex:1;overflow:hidden">
         <div id="ch-name">–</div>
         <div id="ch-presence"></div>
@@ -2812,7 +2804,7 @@ const LANG = {
     unknownError: 'Unbekannter Fehler',
     photosOn: 'Medien AN', photosOff: 'Medien AUS',
     copyCode: 'Code kopieren', copied: 'Kopiert ✓',
-    videoDownload: '⬇ Video herunterladen', videoTooBig: '📹 Video — zu groß (max ${VIDEO_MAX_MB} MB)',
+    videoDownload: 'Video herunterladen', videoTooBig: 'Video — zu groß (max ${VIDEO_MAX_MB} MB)',
     cleanupTitle: 'Verwaiste Mediendateien löschen',
     btnReload: 'Chat neu laden', btnReloadAutoOn: 'Automatisches Neuladen AN (alle 10 s)', btnReloadAutoHint: 'Rechtsklick: automatisch neu laden ein/aus', btnReloadAll: 'Alle Chats nachladen',
     reloadAllDone: (n, c) => n + ' neue Nachricht(en) aus ' + c + ' Chats nachgeladen.',
@@ -2824,7 +2816,7 @@ const LANG = {
     noChatSelected: 'Wähle einen Chat aus der Liste', noMessages: 'Noch keine Nachrichten',
     emojiTitle: 'Emoji', msgPlaceholder: 'Nachricht…', attachTitle: 'Datei anhängen', cmdTitle: 'Befehle',
     cmdAdd: 'Eigenen Befehl anlegen…', cmdEdit: 'Bearbeiten', cmdPin: 'Als eigenen Befehl merken', cmdForget: 'Aus dem Verlauf entfernen',
-    cmdAddTitle: '★ Eigener Befehl', cmdEditTitle: '★ Befehl bearbeiten', cmdFieldText: 'Befehl (Parameter erlaubt)', cmdFieldDesc: 'Beschreibung',
+    cmdAddTitle: 'Eigener Befehl', cmdEditTitle: 'Befehl bearbeiten', cmdFieldText: 'Befehl (Parameter erlaubt)', cmdFieldDesc: 'Beschreibung',
     cmdFieldInsert: 'Nur ins Eingabefeld einfügen, nicht sofort senden', cmdSave: 'Speichern', cmdCancel: 'Abbrechen',
     cmdErrSlash: 'Der Befehl muss mit / beginnen', cmdErrDup: 'Diesen Befehl gibt es schon', cmdErrSave: 'Speichern fehlgeschlagen',
     emojiSearch:'Suchen…', emojiNone:'Keine Treffer', emojiRecent:'Zuletzt', emojiCatSmileys:'Smileys & Personen', emojiCatAnimals:'Tiere & Natur', emojiCatFood:'Essen & Trinken', emojiCatActivity:'Aktivitäten', emojiCatTravel:'Reisen & Orte', emojiCatObjects:'Objekte', emojiCatSymbols:'Symbole', emojiCatFlags:'Flaggen',
@@ -2840,7 +2832,7 @@ const LANG = {
     cleanupConfirm: 'Verwaiste Mediendateien löschen (nicht mehr referenzierte Fotos)?',
     cleanupSuccess: (c, mb) => c + ' Datei(en) gelöscht, ' + mb + ' MB freigegeben.',
     cleanupError: (e) => 'Fehler beim Cleanup: ' + e,
-    statsMsg: 'Nachrichten', statsSince: 'seit',
+    statsMsg: 'Nachrichten', statsSince: 'seit', statsPhotos: 'Fotos',
     typing: 'tippt', typingOne: 'tippt', typingMany: 'tippen', typingAnd: 'und',
     presOnline: 'online', presToday: x => 'zuletzt online heute um ' + x, presYesterday: x => 'zuletzt online gestern um ' + x,
     presDate: (d, x) => 'zuletzt online am ' + d + ' um ' + x, presRecently: 'zuletzt kürzlich online',
@@ -2848,9 +2840,9 @@ const LANG = {
     offlineTitle: 'Verbindung unterbrochen', offlineSub: 'Stelle Verbindung wieder her…', offlineReload: 'Neu laden',
     ttMuteOff: 'Chat stummschalten — rutscht ans Listenende, keine Benachrichtigung, zählt nicht mehr bei neuen Nachrichten', ttMuteOn: 'Chat ist stummgeschaltet — Klick hebt die Stummschaltung auf', mutedSection: 'Stummgeschaltet',
     msgSearchTitle: 'In Nachrichten suchen', msgSearchPlaceholder: 'Nachrichten durchsuchen…',
-    btnClose: 'Schließen', fwdTitle: '↪ Weiterleiten an…', fwdSearch: '🔍 Chat suchen…', pwPlaceholder: 'Passwort', btnBack: 'Zurück', consoleHint: 'Doppelklick: Console',
+    btnClose: 'Schließen', fwdTitle: 'Weiterleiten an…', fwdSearch: 'Chat suchen…', pwPlaceholder: 'Passwort', btnBack: 'Zurück', consoleHint: 'Doppelklick: Console',
     searchPrev: 'Vorheriger Treffer', searchNext: 'Nächster Treffer', attachRemove: 'Entfernen', cmdPlaceholder: '/befehl parameter', videoDeleteDisk: 'Video von Disk löschen', consoleFilter: 'Text filtern…',
-    voiceMsg: '🎵 Sprachnachricht', photoMsg: '📷 Foto', videoMsg: '📹 Video', btnForward: 'Weiterleiten', btnReplyMsg: 'Antworten', errShort: 'Fehler',
+    voiceMsg: 'Sprachnachricht', photoMsg: 'Foto', videoMsg: 'Video', btnForward: 'Weiterleiten', btnReplyMsg: 'Antworten', errShort: 'Fehler',
     storageTitle: (mb, mediaMb, at, pct, to) => 'Gesamt /config: ' + mb + ' MB\\nMedienordner: ' + mediaMb + ' MB von ' + at + ' MB (' + pct + '%)\\nAuto-Delete startet bei ' + at + ' MB → löscht auf ' + to + ' MB',
   },
   en: {
@@ -2862,7 +2854,7 @@ const LANG = {
     unknownError: 'Unknown error',
     photosOn: 'Media ON', photosOff: 'Media OFF',
     copyCode: 'Copy code', copied: 'Copied ✓',
-    videoDownload: '⬇ Download video', videoTooBig: '📹 Video — too large (max ${VIDEO_MAX_MB} MB)',
+    videoDownload: 'Download video', videoTooBig: 'Video — too large (max ${VIDEO_MAX_MB} MB)',
     cleanupTitle: 'Delete orphaned media files',
     btnReload: 'Reload chat', btnReloadAutoOn: 'Auto reload ON (every 10 s)', btnReloadAutoHint: 'Right-click: toggle auto reload', btnReloadAll: 'Reload all chats',
     reloadAllDone: (n, c) => n + ' new message(s) loaded from ' + c + ' chats.',
@@ -2874,7 +2866,7 @@ const LANG = {
     noChatSelected: 'Select a chat from the list', noMessages: 'No messages yet',
     emojiTitle: 'Emoji', msgPlaceholder: 'Message…', attachTitle: 'Attach file', cmdTitle: 'Commands',
     cmdAdd: 'Add custom command…', cmdEdit: 'Edit', cmdPin: 'Save as custom command', cmdForget: 'Remove from history',
-    cmdAddTitle: '★ Custom command', cmdEditTitle: '★ Edit command', cmdFieldText: 'Command (parameters allowed)', cmdFieldDesc: 'Description',
+    cmdAddTitle: 'Custom command', cmdEditTitle: 'Edit command', cmdFieldText: 'Command (parameters allowed)', cmdFieldDesc: 'Description',
     cmdFieldInsert: 'Only insert into the input field, do not send right away', cmdSave: 'Save', cmdCancel: 'Cancel',
     cmdErrSlash: 'The command must start with /', cmdErrDup: 'This command already exists', cmdErrSave: 'Saving failed',
     emojiSearch:'Search…', emojiNone:'No results', emojiRecent:'Recent', emojiCatSmileys:'Smileys & People', emojiCatAnimals:'Animals & Nature', emojiCatFood:'Food & Drink', emojiCatActivity:'Activities', emojiCatTravel:'Travel & Places', emojiCatObjects:'Objects', emojiCatSymbols:'Symbols', emojiCatFlags:'Flags',
@@ -2890,7 +2882,7 @@ const LANG = {
     cleanupConfirm: 'Delete orphaned media files (photos no longer referenced)?',
     cleanupSuccess: (c, mb) => c + ' file(s) deleted, ' + mb + ' MB freed.',
     cleanupError: (e) => 'Cleanup error: ' + e,
-    statsMsg: 'messages', statsSince: 'since',
+    statsMsg: 'messages', statsSince: 'since', statsPhotos: 'photos',
     typing: 'typing', typingOne: 'is typing', typingMany: 'are typing', typingAnd: 'and',
     presOnline: 'online', presToday: x => 'last seen today at ' + x, presYesterday: x => 'last seen yesterday at ' + x,
     presDate: (d, x) => 'last seen ' + d + ' at ' + x, presRecently: 'last seen recently',
@@ -2898,9 +2890,9 @@ const LANG = {
     offlineTitle: 'Connection lost', offlineSub: 'Reconnecting…', offlineReload: 'Reload',
     ttMuteOff: 'Mute chat — moves to the end of the list, no notifications, no longer counted for new messages', ttMuteOn: 'Chat is muted — click to unmute', mutedSection: 'Muted',
     msgSearchTitle: 'Search in messages', msgSearchPlaceholder: 'Search messages…',
-    btnClose: 'Close', fwdTitle: '↪ Forward to…', fwdSearch: '🔍 Search chat…', pwPlaceholder: 'Password', btnBack: 'Back', consoleHint: 'Double-click: console',
+    btnClose: 'Close', fwdTitle: 'Forward to…', fwdSearch: 'Search chat…', pwPlaceholder: 'Password', btnBack: 'Back', consoleHint: 'Double-click: console',
     searchPrev: 'Previous match', searchNext: 'Next match', attachRemove: 'Remove', cmdPlaceholder: '/command parameter', videoDeleteDisk: 'Delete video from disk', consoleFilter: 'Filter text…',
-    voiceMsg: '🎵 Voice message', photoMsg: '📷 Photo', videoMsg: '📹 Video', btnForward: 'Forward', btnReplyMsg: 'Reply', errShort: 'Error',
+    voiceMsg: 'Voice message', photoMsg: 'Photo', videoMsg: 'Video', btnForward: 'Forward', btnReplyMsg: 'Reply', errShort: 'Error',
     storageTitle: (mb, mediaMb, at, pct, to) => 'Total /config: ' + mb + ' MB\\nMedia folder: ' + mediaMb + ' MB of ' + at + ' MB (' + pct + '%)\\nAuto-delete starts at ' + at + ' MB → cleans to ' + to + ' MB',
   },
   es: {
@@ -2912,7 +2904,7 @@ const LANG = {
     unknownError: 'Error desconocido',
     photosOn: 'Multimedia ACTIVADO', photosOff: 'Multimedia DESACTIVADO',
     copyCode: 'Copiar código', copied: 'Copiado ✓',
-    videoDownload: '⬇ Descargar vídeo', videoTooBig: '📹 Vídeo — demasiado grande (máx. ${VIDEO_MAX_MB} MB)',
+    videoDownload: 'Descargar vídeo', videoTooBig: 'Vídeo — demasiado grande (máx. ${VIDEO_MAX_MB} MB)',
     cleanupTitle: 'Eliminar archivos multimedia huérfanos',
     btnReload: 'Recargar chat', btnReloadAutoOn: 'Recarga automática ACTIVADA (cada 10 s)', btnReloadAutoHint: 'Clic derecho: activar/desactivar la recarga automática', btnReloadAll: 'Recargar todos los chats',
     reloadAllDone: (n, c) => n + ' mensaje(s) nuevo(s) cargado(s) de ' + c + ' chats.',
@@ -2924,7 +2916,7 @@ const LANG = {
     noChatSelected: 'Selecciona un chat de la lista', noMessages: 'Aún no hay mensajes',
     emojiTitle: 'Emoji', msgPlaceholder: 'Mensaje…', attachTitle: 'Adjuntar archivo', cmdTitle: 'Comandos',
     cmdAdd: 'Crear comando propio…', cmdEdit: 'Editar', cmdPin: 'Guardar como comando propio', cmdForget: 'Quitar del historial',
-    cmdAddTitle: '★ Comando propio', cmdEditTitle: '★ Editar comando', cmdFieldText: 'Comando (se permiten parámetros)', cmdFieldDesc: 'Descripción',
+    cmdAddTitle: 'Comando propio', cmdEditTitle: 'Editar comando', cmdFieldText: 'Comando (se permiten parámetros)', cmdFieldDesc: 'Descripción',
     cmdFieldInsert: 'Solo insertar en el campo de texto, sin enviar de inmediato', cmdSave: 'Guardar', cmdCancel: 'Cancelar',
     cmdErrSlash: 'El comando debe empezar por /', cmdErrDup: 'Este comando ya existe', cmdErrSave: 'Error al guardar',
     emojiSearch:'Buscar…', emojiNone:'Sin resultados', emojiRecent:'Recientes', emojiCatSmileys:'Emoticonos y personas', emojiCatAnimals:'Animales y naturaleza', emojiCatFood:'Comida y bebida', emojiCatActivity:'Actividades', emojiCatTravel:'Viajes y lugares', emojiCatObjects:'Objetos', emojiCatSymbols:'Símbolos', emojiCatFlags:'Banderas',
@@ -2940,7 +2932,7 @@ const LANG = {
     cleanupConfirm: '¿Eliminar archivos multimedia huérfanos (fotos que ya no se usan)?',
     cleanupSuccess: (c, mb) => c + ' archivo(s) eliminado(s), ' + mb + ' MB liberados.',
     cleanupError: (e) => 'Error en la limpieza: ' + e,
-    statsMsg: 'mensajes', statsSince: 'desde',
+    statsMsg: 'mensajes', statsSince: 'desde', statsPhotos: 'fotos',
     typing: 'escribiendo', typingOne: 'está escribiendo', typingMany: 'están escribiendo', typingAnd: 'y',
     presOnline: 'en línea', presToday: x => 'últ. vez hoy a las ' + x, presYesterday: x => 'últ. vez ayer a las ' + x,
     presDate: (d, x) => 'últ. vez el ' + d + ' a las ' + x, presRecently: 'últ. vez recientemente',
@@ -2948,9 +2940,9 @@ const LANG = {
     offlineTitle: 'Conexión perdida', offlineSub: 'Reconectando…', offlineReload: 'Recargar',
     ttMuteOff: 'Silenciar chat — pasa al final de la lista, sin notificaciones, ya no cuenta para mensajes nuevos', ttMuteOn: 'Chat silenciado — haz clic para quitar el silencio', mutedSection: 'Silenciados',
     msgSearchTitle: 'Buscar en los mensajes', msgSearchPlaceholder: 'Buscar mensajes…',
-    btnClose: 'Cerrar', fwdTitle: '↪ Reenviar a…', fwdSearch: '🔍 Buscar chat…', pwPlaceholder: 'Contraseña', btnBack: 'Atrás', consoleHint: 'Doble clic: consola',
+    btnClose: 'Cerrar', fwdTitle: 'Reenviar a…', fwdSearch: 'Buscar chat…', pwPlaceholder: 'Contraseña', btnBack: 'Atrás', consoleHint: 'Doble clic: consola',
     searchPrev: 'Resultado anterior', searchNext: 'Resultado siguiente', attachRemove: 'Quitar', cmdPlaceholder: '/comando parámetro', videoDeleteDisk: 'Eliminar vídeo del disco', consoleFilter: 'Filtrar texto…',
-    voiceMsg: '🎵 Mensaje de voz', photoMsg: '📷 Foto', videoMsg: '📹 Vídeo', btnForward: 'Reenviar', btnReplyMsg: 'Responder', errShort: 'Error',
+    voiceMsg: 'Mensaje de voz', photoMsg: 'Foto', videoMsg: 'Vídeo', btnForward: 'Reenviar', btnReplyMsg: 'Responder', errShort: 'Error',
     storageTitle: (mb, mediaMb, at, pct, to) => 'Total /config: ' + mb + ' MB\\nCarpeta multimedia: ' + mediaMb + ' MB de ' + at + ' MB (' + pct + '%)\\nEl borrado automático empieza en ' + at + ' MB → reduce a ' + to + ' MB',
   },
 };
@@ -3482,9 +3474,9 @@ function setFilter(f) {
 function chatAvatar(c) {
   const type = c.chatType || (c.isBot ? 'bot' : 'private');
   const avid = \`data-avid="\${escHtml(c.id)}"\`;
-  if (type === 'group')   return \`<div class="avatar type-group" \${avid} style="background:#2b5278">👥</div>\`;
-  if (type === 'channel') return \`<div class="avatar type-channel" \${avid} style="background:#1e6b8c">📢</div>\`;
-  if (type === 'bot')     return \`<div class="avatar type-bot" \${avid} style="background:#4a3f8c">🤖</div>\`;
+  if (type === 'group')   return \`<div class="avatar type-group" \${avid}>${_SVG.users}</div>\`;
+  if (type === 'channel') return \`<div class="avatar type-channel" \${avid}>${_SVG.megaphone}</div>\`;
+  if (type === 'bot')     return \`<div class="avatar type-bot" \${avid}>${_SVG.bot}</div>\`;
   return \`<div class="avatar" \${avid} style="background:\${avatarColor(c.name||c.id)}">\${avatarInitial(c.name||c.id)}</div>\`;
 }
 
@@ -3593,9 +3585,9 @@ function openChat(chat) {
   av.onclick = null; av.style.cursor = '';
   av.querySelectorAll('img[data-avatar]').forEach(i => i.remove());
   const type = chat.chatType || (chat.isBot ? 'bot' : 'private');
-  if (type === 'group')        { av.textContent = '👥'; av.style.background = '#2b5278'; av.style.fontSize = '22px'; }
-  else if (type === 'channel') { av.textContent = '📢'; av.style.background = '#1e6b8c'; av.style.fontSize = '22px'; }
-  else if (type === 'bot')     { av.textContent = '🤖'; av.style.background = '#4a3f8c'; av.style.fontSize = '22px'; }
+  if (type === 'group')        { av.innerHTML = '${_SVG.users}'; av.style.background = 'var(--type-av)'; av.style.fontSize = ''; }
+  else if (type === 'channel') { av.innerHTML = '${_SVG.megaphone}'; av.style.background = 'var(--type-av)'; av.style.fontSize = ''; }
+  else if (type === 'bot')     { av.innerHTML = '${_SVG.bot}'; av.style.background = 'var(--type-av)'; av.style.fontSize = ''; }
   else { av.textContent = avatarInitial(chat.name||chat.id); av.style.background = avatarColor(chat.name||chat.id); av.style.fontSize = ''; }
   av.setAttribute('data-avid', chat.id);
   if (_avatarState.get(chat.id) === 'loaded') applyAvatar(av, chat.id);
@@ -3900,7 +3892,7 @@ async function updateChatStats(chatId) {
   try {
     const s = await fetch(api('/api/stats?chat='+encodeURIComponent(chatId))).then(r=>r.json());
     const sinceStr = s.first ? new Date(s.first).toLocaleDateString(locale()) : '';
-    const photoStr = s.photos ? '  📷 ' + s.photos : '';
+    const photoStr = s.photos ? '  · ' + s.photos + ' ' + t('statsPhotos') : '';
     document.getElementById('ch-stats').textContent =
       s.total + ' ' + t('statsMsg') + '  ↑ ' + s.sent + '  ↓ ' + s.received + photoStr + (sinceStr ? '  ' + t('statsSince') + ' ' + sinceStr : '');
   } catch(e) {}
@@ -3960,7 +3952,7 @@ function renderMessages(msgs, opts) {
     const quotedHtml = m.quotedMsg ? \`<div class="quoted-block"><div class="quoted-sender">\${escHtml(m.quotedMsg.contact||'')}</div><div class="quoted-text">\${escHtml(m.quotedMsg.body||'')}</div></div>\` : '';
     if (item.isAlbum) {
       var _grid = item.albumMsgs.map(function(am){
-        if (!am.mediaFile) return '<div style="width:140px;height:140px;background:rgba(0,0,0,0.15);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:24px">📷</div>';
+        if (!am.mediaFile) return '<div style="width:140px;height:140px;background:rgba(0,0,0,0.15);border-radius:6px;display:flex;align-items:center;justify-content:center;opacity:.6">${_SVG.imageOn}</div>';
         return '<img class="msg-img" src="'+BASE+'/api/media/'+encodeURIComponent(am.mediaFile)+'" style="width:140px;height:140px;object-fit:cover;border-radius:6px;cursor:zoom-in" loading="lazy" onclick="event.stopPropagation();openLightbox(this.src)">';
       }).join('');
       content = '<div style="display:flex;flex-wrap:wrap;gap:3px;padding:2px">'+_grid+'</div>';
@@ -4034,7 +4026,7 @@ function renderMessages(msgs, opts) {
     const pQuoted = p.quoted
       ? \`<div class="quoted-block"><div class="quoted-sender">\${escHtml(p.quoted.contact||'')}</div><div class="quoted-text">\${escHtml(p.quoted.preview||'')}</div></div>\`
       : '';
-    _pendHtml += pSep + \`<div class="bubble-row out pending" data-pendingid="\${escHtml(p.tmpId)}"><div class="bubble-row-inner"><div class="bubble-stack"><div class="bubble out">\${pQuoted}\${formatText(p.body)}<span class="bubble-time">\${pTime}<span class="msg-pending">🕓</span></span></div></div></div></div>\`;
+    _pendHtml += pSep + \`<div class="bubble-row out pending" data-pendingid="\${escHtml(p.tmpId)}"><div class="bubble-row-inner"><div class="bubble-stack"><div class="bubble out">\${pQuoted}\${formatText(p.body)}<span class="bubble-time">\${pTime}<span class="msg-pending">${_SVG.clock}</span></span></div></div></div></div>\`;
   });
   el.innerHTML = _rowsHtml + _pendHtml;
   if (preserve) el.scrollTop = _prevScrollTop + (el.scrollHeight - _prevScrollHeight);
@@ -4059,7 +4051,7 @@ function clearReply() {
 async function fetchVideo(el) {
   const msgId = el.dataset.msgid;
   if (!msgId) return;
-  el.textContent = '⏳';
+  el.textContent = '…';
   el.style.cursor = 'default';
   el.onclick = null;
   try {
@@ -4072,12 +4064,12 @@ async function fetchVideo(el) {
       await loadMessages(selectedChatId);
       loadStorage();
     } else {
-      el.textContent = '❌ ' + (r.error || t('errShort'));
+      el.textContent = r.error || t('errShort');
       el.style.cursor = 'default';
       el.title = r.error || t('errShort');
     }
   } catch(e) {
-    el.textContent = '❌ ' + t('errShort');
+    el.textContent = t('errShort');
   }
 }
 
@@ -4867,7 +4859,7 @@ applyLang();
 <div id="fwd-modal">
   <div class="fwd-modal-box">
     <h3 data-i18n="fwdTitle">↪ Weiterleiten an…</h3>
-    <input type="text" id="fwd-search" placeholder="🔍 Chat suchen…" data-i18n-pl="fwdSearch" oninput="filterFwdChats()">
+    <input type="text" id="fwd-search" placeholder="Chat suchen" data-i18n-pl="fwdSearch" oninput="filterFwdChats()">
     <div id="fwd-chat-list"></div>
     <button class="fwd-modal-cancel" onclick="closeFwdModal()" data-i18n="cmdCancel">Abbrechen</button>
   </div>
@@ -4882,7 +4874,7 @@ applyLang();
   </div>
 </div>
 <div id="offline-banner">
-  <div class="ob-icon">📡</div>
+  <div class="ob-icon">${_SVG.wifiOff}</div>
   <div class="ob-title" data-i18n="offlineTitle">Verbindung unterbrochen</div>
   <div class="ob-sub" data-i18n="offlineSub">Stelle Verbindung wieder her…</div>
   <button class="ob-reload" onclick="window.location.reload()" data-i18n="offlineReload">Neu laden</button>
@@ -5036,7 +5028,7 @@ try {
           chatName: chat?.name || chatId,
           contact: chat?.name || chatId,
           type: m.type || 'text',
-          preview: m.body || (m.type === 'photo' ? '📷 Foto' : m.type === 'video' ? '📹 Video' : m.type === 'voice' ? '🎵 Sprachnachricht' : '[Medien]'),
+          preview: m.body || (m.type === 'photo' ? 'Foto' : m.type === 'video' ? 'Video' : m.type === 'voice' ? 'Sprachnachricht' : '[Medien]'),
         };
       }
     }
