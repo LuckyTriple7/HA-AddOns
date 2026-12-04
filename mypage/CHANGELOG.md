@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.30.5] - 2026-12-04
+- Fix: Mitgliederkonten und ihre Änderungen gehen nicht mehr verloren. `users.json` wurde bei Login, Upload, Download, Kommentar, Registrierung, Profiländerung und im Admin geladen, geändert und gespeichert, ohne dass die Sperre den ganzen Ablauf umfasste; eine Registrierung in derselben Sekunde wie ein fremder Login konnte das neue Konto überschreiben (im Test blieben von 120 parallelen Journal-Einträgen 15 übrig)
+- Tests für die gepufferten Zählungen (Seiten, Beiträge, 404), den einmaligen 2FA-Code, die Sperrlisten und parallele Benutzer-Schreibvorgänge
+
 ## [0.30.4] - 2026-12-04
 - Ins Leere laufende Aufrufe (404) werden gesammelt und einmal pro Minute in die Statistik geschrieben, statt bei jedem Aufruf die ganze `stats.json` neu zu schreiben. Eine Scanner-Welle mit 1000 Abrufen kostet damit einen Schreibvorgang statt tausend. Die Liste „Nicht gefunden“ im Admin und das Leeren übernehmen den Puffer vorher
 

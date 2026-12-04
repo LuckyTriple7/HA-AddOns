@@ -496,7 +496,7 @@ sessions: dict[str, float] = {}
 _site_lock  = threading.Lock()
 _stats_lock = threading.RLock()
 _msg_lock   = threading.RLock()
-_users_lock = threading.Lock()
+_users_lock = threading.RLock()
 _comments_lock = threading.RLock()
 _audit_lock = threading.Lock()
 _dm_lock    = threading.RLock()
@@ -519,6 +519,11 @@ def _holding(lock):
     zweiter Thread denselben alten Stand laden, und wer zuletzt speicherte,
     überschrieb den anderen: verschwundene Kommentare, verlorene Aufrufe.
     Die Sperren sind RLocks, damit load_*/save_* sie hier erneut nehmen dürfen.
+
+    Reihenfolge, damit sich zwei Threads nie gegenseitig blockieren: Kommentare
+    und Mitglieder-Nachrichten vor Benutzern, Statistik vor dem Puffer
+    (_traffic_lock). Wer `_users_lock` hält, ruft nichts auf, das Kommentare
+    oder Nachrichten sperrt.
     """
     def deco(fn):
         @functools.wraps(fn)
@@ -4408,9 +4413,10 @@ def count_visit(req) -> None:
             'bot':  is_bot,
             'new':  is_new,
         }
+        cap = visit_log_max()   # vor der Sperre: liest ggf. settings.json
         with _traffic_lock:
             _visits_pending['log'].append(entry)
-            del _visits_pending['log'][:-visit_log_max()]
+            del _visits_pending['log'][:-cap]
         # Dauerhaftes Archiv (optional) — der Ringpuffer oben vergisst alte Aufrufe
         append_visit_file(entry)
 
@@ -5135,6 +5141,7 @@ def user_journal_max() -> int:
         return 100
 
 
+@_holding(_users_lock)
 def log_user_event(uid: str, action: str, detail: str = '', ip: str = '') -> None:
     """Journal-Eintrag pro Benutzer (Login, Upload, Download, Löschen, …)."""
     users = load_users()
@@ -13147,6 +13154,7 @@ def api_member_settings():
 
 
 @admin_app.route('/api/users', methods=['POST'])
+@_holding(_users_lock)
 def api_user_create():
     err = _api_auth()
     if err:
@@ -13179,6 +13187,7 @@ def api_user_create():
 
 
 @admin_app.route('/api/users/<uid>', methods=['PUT', 'DELETE'])
+@_holding(_users_lock)
 def api_user_edit(uid: str):
     err = _api_auth()
     if err:
@@ -13246,6 +13255,7 @@ def _admin_get_user(uid: str) -> dict | None:
 
 
 @admin_app.route('/api/users/<uid>/resend', methods=['POST'])
+@_holding(_users_lock)
 def api_user_resend(uid: str):
     """Zugangsdaten erneut senden — erzeugt ein neues Passwort (Hash kennt das alte nicht)."""
     err = _api_auth()
@@ -19019,6 +19029,7 @@ def member_login():
 
 
 @public_app.route('/bereich/forgot', methods=['GET', 'POST'])
+@_holding(_users_lock)
 def member_forgot():
     site = load_site()
     if maintenance_active(site):
@@ -19046,6 +19057,7 @@ def member_forgot():
 
 
 @public_app.route('/bereich/reset/<uid>/<token>', methods=['GET', 'POST'])
+@_holding(_users_lock)
 def member_reset(uid: str, token: str):
     site = load_site()
     if maintenance_active(site):
@@ -19072,6 +19084,7 @@ def member_reset(uid: str, token: str):
 
 
 @public_app.route('/bereich/register', methods=['GET', 'POST'])
+@_holding(_users_lock)
 def member_register():
     site = load_site()
     if maintenance_active(site):
@@ -19134,6 +19147,7 @@ def member_register():
 
 
 @public_app.route('/bereich/verify/<uid>/<token>')
+@_holding(_users_lock)
 def member_verify(uid: str, token: str):
     site = load_site()
     if maintenance_active(site):
@@ -19165,6 +19179,7 @@ def member_logout():
 
 
 @public_app.route('/bereich/profile', methods=['POST'])
+@_holding(_users_lock)
 def member_profile():
     member = current_member(request)
     if member is None:

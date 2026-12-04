@@ -567,6 +567,8 @@ def main():
     check(0 < blocked_at <= app.RATE_LIMIT_PEER_MAX + 1,
           f'wechselnde Adressen laufen in die Verbindungssperre (Versuch {blocked_at})')
 
+    check_shared_state()
+
     # Die Abdeckung offen ausweisen. Ein Rauchtest, der verschweigt, was er
     # nicht anfasst, wiegt in falscher Sicherheit.
     skipped = pub_skip + adm_skip
@@ -577,6 +579,76 @@ def main():
         print(f'  uebersprungen: {line}')
     print(f'\n{len(FAILS)} Fehler')
     return 1 if FAILS else 0
+
+
+def check_shared_state():
+    """Puffer, Sperren und Einmal-Codes — Logik ohne eigene Route.
+
+    Seit 0.30.2 schreiben Seiten-, Beitrags- und 404-Aufrufe erst gesammelt in
+    `_traffic_flush`; ein Fehler beim Zusammenfuehren zaehlt still falsch.
+    """
+    import threading
+    import time
+    from collections import defaultdict
+    print('\nGemeinsamer Zustand:')
+
+    class Req:
+        def __init__(self, path, ip):
+            self.path = path
+            self.headers = {'User-Agent': 'Mozilla/5.0 Firefox'}
+            self.environ = {'REMOTE_ADDR': ip}
+            self.remote_addr = ip
+            self.access_route = [ip]
+            self.cookies = {}
+            self.args = {}
+
+    app._traffic_flush()
+    before = app.load_stats()
+    total0 = before.get('total', 0)
+    post0 = before.get('posts', {}).get('puffer-test', 0)
+    for i in range(3):
+        app.record_notfound(Req('/puffer-test-404', f'8.8.4.{i}'))
+    for i in range(2):
+        app.count_visit(Req('/', f'8.8.8.{i}'))
+    shown = [app.bump_post_view('puffer-test', Req('/blog/x', '8.8.8.8')) for _ in range(2)]
+    check(shown == [post0 + 1, post0 + 2], f'Beitragsaufrufe sofort sichtbar ({shown})')
+    app._traffic_flush()
+    after = app.load_stats()
+    e = after.get('notfound', {}).get('/puffer-test-404', {})
+    check(e.get('n') == 3, f'404 gepuffert und zusammengefuehrt (n={e.get("n")})')
+    check(after.get('total', 0) - total0 == 2,
+          f'Seitenaufrufe gepuffert ({after.get("total", 0) - total0} statt 2)')
+    check(after.get('posts', {}).get('puffer-test') == post0 + 2, 'Beitragsaufrufe geschrieben')
+    app.record_notfound(Req('/puffer-test-404', '8.8.4.9'))
+    app._traffic_flush()
+    e = app.load_stats()['notfound']['/puffer-test-404']
+    check(e.get('n') == 4 and e.get('ips', [None])[0] == '8.8.4.9',
+          'zweiter Durchgang addiert, neueste Adresse vorne')
+
+    sec = app._new_totp_secret()
+    code = app._totp_at(sec, time.time())
+    check(app.totp_verify(sec, code) and not app.totp_verify(sec, code),
+          '2FA-Code gilt nur einmal')
+
+    d = defaultdict(list)
+    for i in range(app._HITS_SWEEP_AT + 200):
+        app._hits(d, f'1.2.{i}', 3600)
+    check(len(d) == 0, f'Sperrliste behaelt keine leeren Eintraege ({len(d)})')
+
+    # Benutzer: parallele Journal-Eintraege duerfen sich nicht ueberschreiben
+    saved = app.load_users()
+    ids = [f'sperrtest{i:02d}' for i in range(12)]
+    app.save_users(saved + [{'id': u, 'email': f'{u}@example.org', 'journal': []} for u in ids])
+
+    def journal(uid):
+        for _ in range(10):
+            app.log_user_event(uid, 'test')
+    ts = [threading.Thread(target=journal, args=(u,)) for u in ids]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    lens = [len(u.get('journal', [])) for u in app.load_users() if u['id'] in ids]
+    check(lens == [10] * len(ids), f'parallele Journal-Eintraege vollstaendig ({lens})')
+    app.save_users(saved)
 
 
 if __name__ == '__main__':
