@@ -458,11 +458,34 @@ function addMsg(chatId, msg) {
   return true;
 }
 
+// Dokumente: nur bekannte Endungen speichern/ausliefern (kein html/svg → kein XSS
+// ueber den Add-on-Origin). Wert = Content-Type; inline = im Browser oeffnen.
+const DOC_TYPES = {
+  pdf: ['application/pdf', true],
+  mp3: ['audio/mpeg', true], m4a: ['audio/mp4', true], aac: ['audio/aac', true], ogg: ['audio/ogg', true],
+  opus: ['audio/ogg', true], wav: ['audio/wav', true], flac: ['audio/flac', true],
+  mp4: ['video/mp4', true], webm: ['video/webm', true], mov: ['video/quicktime', true],
+  jpg: ['image/jpeg', true], jpeg: ['image/jpeg', true], png: ['image/png', true], webp: ['image/webp', true], gif: ['image/gif', true],
+  txt: ['text/plain; charset=utf-8', true], csv: ['text/csv; charset=utf-8', false],
+  doc: ['application/msword', false], docx: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', false],
+  xls: ['application/vnd.ms-excel', false], xlsx: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', false],
+  ppt: ['application/vnd.ms-powerpoint', false], pptx: ['application/vnd.openxmlformats-officedocument.presentationml.presentation', false],
+  odt: ['application/vnd.oasis.opendocument.text', false], ods: ['application/vnd.oasis.opendocument.spreadsheet', false],
+  zip: ['application/zip', false], apk: ['application/vnd.android.package-archive', false],
+};
+function docExtOf(filename, mime) {
+  const m = /\.([a-z0-9]{1,5})$/i.exec(String(filename || ''));
+  const ext = m ? m[1].toLowerCase() : '';
+  if (DOC_TYPES[ext]) return ext;
+  const byMime = Object.keys(DOC_TYPES).find(k => DOC_TYPES[k][0].split(';')[0] === String(mime || '').split(';')[0]);
+  return byMime || 'bin';
+}
+
 async function downloadWAMedia(msg, msgId) {
   try {
     const safeId = msgId.replace(/[^a-zA-Z0-9]/g, '_');
     const mime = msg._data?.mimetype || '';
-    const ext = msg.type === 'sticker' ? 'webp' : (msg.type === 'ptt' || msg.type === 'audio') ? 'ogg' : msg.type === 'video' ? (mime.includes('webm') ? 'webm' : 'mp4') : 'jpg';
+    const ext = msg.type === 'document' ? docExtOf(msg._data?.filename || msg.filename, mime) : msg.type === 'sticker' ? 'webp' : (msg.type === 'ptt' || msg.type === 'audio') ? 'ogg' : msg.type === 'video' ? (mime.includes('webm') ? 'webm' : 'mp4') : 'jpg';
     const filePath = path.resolve(MEDIA_DIR, `${safeId}.${ext}`);
     if (!filePath.startsWith(path.resolve(MEDIA_DIR) + path.sep)) return null;
     if (!existsSync(filePath)) {
@@ -1502,6 +1525,16 @@ app.post('/api/send-media', upload.single('file'), async (req, res) => {
       if (!filePath.startsWith(path.resolve(MEDIA_DIR) + path.sep)) return res.status(400).json({ error: 'Invalid path' });
       fs.writeFileSync(filePath, req.file.buffer);
       mediaFile = `${safeId}.${ext}`;
+    } else {
+      // Dokument (PDF, MP3 …) lokal behalten, damit es in der Oberflaeche
+      // geoeffnet bzw. abgespielt werden kann
+      const safeId = result.id._serialized.replace(/[^a-zA-Z0-9]/g, '_');
+      const ext = docExtOf(origName, mime);
+      const filePath = path.resolve(MEDIA_DIR, `${safeId}.${ext}`);
+      if (filePath.startsWith(path.resolve(MEDIA_DIR) + path.sep)) {
+        try { fs.writeFileSync(filePath, req.file.buffer); mediaFile = `${safeId}.${ext}`; enforceMediaLimitThrottled(); }
+        catch (e) { _logSilent('WARN', `send-media: Dokument nicht gespeichert — ${e.message}`); }
+      }
     }
     if (!chatMap.has(jid)) {
       upsertChat(jid, { name: to.replace(/@[cg]\.us$/, ''), phone: to.replace(/@[cg]\.us$/, '') });
@@ -1685,9 +1718,12 @@ app.get('/api/media/:filename', (req, res) => {
   const filePath = path.resolve(MEDIA_DIR, filename);
   if (!filePath.startsWith(path.resolve(MEDIA_DIR) + path.sep)) return res.status(400).end();
   if (!existsSync(filePath)) return res.status(404).end();
-  const ext = filename.split('.').pop();
-  const mime = ext === 'webp' ? 'image/webp' : ext === 'png' ? 'image/png' : ext === 'ogg' ? 'audio/ogg' : ext === 'mp3' ? 'audio/mpeg' : 'image/jpeg';
+  const ext = filename.split('.').pop().toLowerCase();
+  const dt = DOC_TYPES[ext];
+  const mime = dt ? dt[0] : 'application/octet-stream';
   res.setHeader('Content-Type', mime);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  if (!dt || !dt[1]) res.setHeader('Content-Disposition', 'attachment');
   // Dateiname leitet sich aus der stabilen Message-ID ab → Inhalt ändert sich nie
   res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
   res.sendFile(filePath);
@@ -5265,6 +5301,10 @@ app.get('/', (req, res) => {
     .bubble-document .doc-icon { display:flex; flex-shrink:0; opacity:0.8; }
     .bubble-document .doc-info { flex:1; min-width:0; }
     .bubble-document .doc-name { font-size:13px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
+    .bubble-document.doc-link { color: inherit; text-decoration: none; cursor: pointer; border-radius: 8px; transition: background-color 0.15s ease; }
+    .bubble-document.doc-link:hover { background: rgba(0,0,0,0.12); }
+    html.light .bubble-document.doc-link:hover { background: rgba(0,0,0,0.05); }
+    .bubble-document .doc-hint { display: block; font-size: 12px; opacity: 0.7; margin-top: 2px; }
     .bubble-document .doc-caption { font-size:12px; color:rgba(233,237,239,0.7); margin-top:2px; }
     .reply-bar-content { flex:1; overflow:hidden; }
     #reply-bar-sender { font-size:11px; font-weight:600; color:#00a884; }
@@ -6039,7 +6079,7 @@ app.get('/', (req, res) => {
         btnEmoji:'Emoji', btnAttach:'Datei anhängen', btnLocation:'Standort senden', msgInput:'Nachricht…', attachCaption:'Bildunterschrift (optional)…', btnSend:'Senden',
         emojiSearch:'Suchen…', emojiNone:'Keine Treffer', emojiRecent:'Zuletzt', emojiCatSmileys:'Smileys & Personen', emojiCatAnimals:'Tiere & Natur', emojiCatFood:'Essen & Trinken', emojiCatActivity:'Aktivitäten', emojiCatTravel:'Reisen & Orte', emojiCatObjects:'Objekte', emojiCatSymbols:'Symbole', emojiCatFlags:'Flaggen',
         locModalTitle:'Standort senden', locLat:'Breitengrad', locLng:'Längengrad', locNameLbl:'Name (optional)', locUseGPS:'Aktuelle Position', locSend:'Senden', locCancel:'Abbrechen', locGPSErr:'GPS nicht verfügbar', locLabel:'Standort',
-        videoDownload:'Video herunterladen', videoTooBig:'Video — zu groß (max ${VIDEO_MAX_MB} MB)',
+        videoDownload:'Video herunterladen', docLoad:'Tippen zum Laden', docLoading:'Lädt…', docTooBig:'Zu groß zum Laden (max ${VIDEO_MAX_MB} MB)', videoTooBig:'Video — zu groß (max ${VIDEO_MAX_MB} MB)',
         fwdTitle:'Weiterleiten an', searchForward:'Chat suchen',
         btnCancel:'Abbrechen', btnDeleteYes:'Ja, löschen',
         logoutConfirmMsg:'Möchtest du dich wirklich abmelden?', btnYes:'Ja', btnNo:'Nein',
@@ -6204,7 +6244,7 @@ app.get('/', (req, res) => {
         btnEmoji:'Emoji', btnAttach:'Attach file', btnLocation:'Send location', msgInput:'Message…', attachCaption:'Caption (optional)…', btnSend:'Send',
         emojiSearch:'Search…', emojiNone:'No results', emojiRecent:'Recent', emojiCatSmileys:'Smileys & People', emojiCatAnimals:'Animals & Nature', emojiCatFood:'Food & Drink', emojiCatActivity:'Activities', emojiCatTravel:'Travel & Places', emojiCatObjects:'Objects', emojiCatSymbols:'Symbols', emojiCatFlags:'Flags',
         locModalTitle:'Send Location', locLat:'Latitude', locLng:'Longitude', locNameLbl:'Name (optional)', locUseGPS:'Use current position', locSend:'Send', locCancel:'Cancel', locGPSErr:'GPS not available', locLabel:'Location',
-        videoDownload:'Download video', videoTooBig:'Video — too large (max ${VIDEO_MAX_MB} MB)',
+        videoDownload:'Download video', docLoad:'Tap to load', docLoading:'Loading…', docTooBig:'Too large to load (max ${VIDEO_MAX_MB} MB)', videoTooBig:'Video — too large (max ${VIDEO_MAX_MB} MB)',
         fwdTitle:'Forward to', searchForward:'Search chat',
         btnCancel:'Cancel', btnDeleteYes:'Yes, delete',
         logoutConfirmMsg:'Do you really want to log out?', btnYes:'Yes', btnNo:'No',
@@ -6369,7 +6409,7 @@ app.get('/', (req, res) => {
         btnEmoji:'Emoji', btnAttach:'Adjuntar archivo', btnLocation:'Enviar ubicación', msgInput:'Mensaje…', attachCaption:'Pie de foto (opcional)…', btnSend:'Enviar',
         emojiSearch:'Buscar…', emojiNone:'Sin resultados', emojiRecent:'Recientes', emojiCatSmileys:'Emoticonos y personas', emojiCatAnimals:'Animales y naturaleza', emojiCatFood:'Comida y bebida', emojiCatActivity:'Actividades', emojiCatTravel:'Viajes y lugares', emojiCatObjects:'Objetos', emojiCatSymbols:'Símbolos', emojiCatFlags:'Banderas',
         locModalTitle:'Enviar ubicación', locLat:'Latitud', locLng:'Longitud', locNameLbl:'Nombre (opcional)', locUseGPS:'Usar la posición actual', locSend:'Enviar', locCancel:'Cancelar', locGPSErr:'GPS no disponible', locLabel:'Ubicación',
-        videoDownload:'Descargar vídeo', videoTooBig:'Vídeo — demasiado grande (máx. ${VIDEO_MAX_MB} MB)',
+        videoDownload:'Descargar vídeo', docLoad:'Toca para cargar', docLoading:'Cargando…', docTooBig:'Demasiado grande (máx. ${VIDEO_MAX_MB} MB)', videoTooBig:'Vídeo — demasiado grande (máx. ${VIDEO_MAX_MB} MB)',
         fwdTitle:'Reenviar a', searchForward:'Buscar chat',
         btnCancel:'Cancelar', btnDeleteYes:'Sí, eliminar',
         logoutConfirmMsg:'¿Seguro que quieres cerrar sesión?', btnYes:'Sí', btnNo:'No',
@@ -6669,14 +6709,16 @@ app.get('/', (req, res) => {
     async function fetchWAVideo(el) {
       const msgId = el.dataset.msgid;
       const chatId = el.dataset.chatid || selectedChatId;
-      el.textContent = '…';
+      const isDoc = el.dataset.kind === 'doc';
+      const hint = isDoc ? el.querySelector('.doc-hint') : el;
+      if (hint) hint.textContent = isDoc ? t('docLoading') : '…';
       el.style.pointerEvents = 'none';
       try {
         const r = await fetch('api/fetch-video', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ msgId, chatId }) }).then(r => r.json());
-        if (r.error === 'too_large') { el.textContent = t('videoTooBig'); el.style.textDecoration = 'none'; el.style.cursor = 'default'; el.onclick = null; return; }
+        if (r.error === 'too_large') { if (isDoc) { if (hint) hint.textContent = t('docTooBig'); return; } el.textContent = t('videoTooBig'); el.style.textDecoration = 'none'; el.style.cursor = 'default'; el.onclick = null; return; }
         if (r.success) { await reloadMessages(selectedChatId); loadStorage(); }
-        else { el.textContent = t('spamError'); }
-      } catch(e) { el.textContent = t('spamError'); }
+        else { if (hint) hint.textContent = t('spamError'); el.style.pointerEvents = ''; }
+      } catch(e) { if (hint) hint.textContent = t('spamError'); el.style.pointerEvents = ''; }
     }
     async function deleteWAVideo(msgId) {
       try {
@@ -8485,7 +8527,20 @@ app.get('/', (req, res) => {
           const label = m.locName || (m.locLat.toFixed(4) + ', ' + m.locLng.toFixed(4));
           bub.innerHTML = '<a href="' + mapsUrl + '" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:8px;text-decoration:none;color:inherit;"><span style="display:flex;color:#00a884">${_SVG.mapPin}</span><span style="font-size:13px;text-decoration:underline;opacity:0.9">' + esc(label) + '</span></a><span class="time" style="float:right;margin-top:4px">' + fmtTime(m.timestamp) + ack + '</span>';
         } else if (m.type === 'document') {
-          bub.innerHTML = '<div class="bubble-document"><span class="doc-icon">${_SVG.doc}</span><div class="doc-info"><span class="doc-name">' + esc(m.filename || 'Dokument') + '</span>' + (m.body ? '<div class="doc-caption">' + esc(m.body) + '</div>' : '') + '</div></div><span class="time" style="float:right;padding:0 0 4px;">' + fmtTime(m.timestamp) + ack + '</span>';
+          const docName = m.filename || 'Dokument';
+          const docExt = (docName.match(/[.]([a-z0-9]+)$/i) || ['', ''])[1].toLowerCase();
+          const isAudio = /^(mp3|m4a|aac|ogg|opus|wav|flac)$/.test(docExt);
+          const docUrl = m.mediaFile ? 'api/media/' + encodeURIComponent(m.mediaFile) : '';
+          const docRow = '<span class="doc-icon">${_SVG.doc}</span><div class="doc-info"><span class="doc-name">' + esc(docName) + '</span>'
+            + (docUrl ? '' : '<span class="doc-hint">' + esc(t('docLoad')) + '</span>') + '</div>';
+          const docHead = docUrl
+            ? (isAudio ? '<div class="bubble-document">' + docRow + '</div>'
+                       : '<a class="bubble-document doc-link" href="' + docUrl + '" target="_blank" rel="noopener"' + (/^(pdf|txt|jpe?g|png|webp|gif|mp4|webm|mov)$/.test(docExt) ? '' : ' download="' + esc(docName) + '"') + '>' + docRow + '</a>')
+            : '<div class="bubble-document doc-link" role="button" tabindex="0" data-msgid="' + esc(m.id) + '" data-chatid="' + esc(m.fromMe ? selectedChatId : m.from || selectedChatId) + '" data-kind="doc" onclick="fetchWAVideo(this)">' + docRow + '</div>';
+          bub.innerHTML = docHead
+            + (docUrl && isAudio ? '<audio controls preload="none" style="min-width:220px;max-width:300px;width:100%;display:block;margin:0 8px 4px" src="' + docUrl + '"></audio>' : '')
+            + (m.body ? '<div class="doc-caption" style="padding:0 10px">' + esc(m.body) + '</div>' : '')
+            + '<span class="time" style="float:right;padding:0 0 4px;">' + fmtTime(m.timestamp) + ack + '</span>';
         } else if (m.type === 'voice') {
           const audioSrc = m.mediaFile ? 'api/media/' + encodeURIComponent(m.mediaFile) : '';
           bub.innerHTML = (audioSrc

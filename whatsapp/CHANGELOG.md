@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.8.77] - 2026-12-04
+- Fix: Dokumente (PDF, MP3 und andere Dateien) lassen sich jetzt öffnen bzw. abspielen. Über das Add-on gesendete Dateien werden lokal gespeichert; ältere oder empfangene Dateien lädt ein Tippen auf die Bubble nach (Grenze wie bei Videos: `video_max_mb`)
+- PDFs, Bilder und Videos öffnen im Browser, Audio-Dateien bekommen einen Player, Office- und ZIP-Dateien werden heruntergeladen. Ausgeliefert werden nur bekannte Dateitypen
+
 ## [1.8.76] - 2026-12-04
 - Oberfläche überarbeitet: Emoji-Symbole durch einheitliche Linien-Icons ersetzt (Suche, Senden, Schließen, Archiv, Offline-Hinweis, Lesebestätigungen, gelöschte Nachrichten, Gruppen-Avatare, Standort, Dokumente)
 - Ein einheitlicher Grünton (#00a884, hell #008069) statt fünf verschiedener; Knöpfe in Topbar und Chat-Kopf haben jetzt einen gemeinsamen, randlosen Stil mit sichtbarem Tastatur-Fokus
