@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.6.4] - 2026-12-04
+
+- Fix: Der Inhalt nutzt wieder die volle Bildschirmbreite. Seit 0.6.0 endete er bei 1600 px, Kopf und Tabs liefen weiter
+
 ## [0.6.3] - 2026-12-04
 
 - Fix: Aktionsknöpfe in Add-on-Versionen, Branch-Manager und Dialogen („Add-ons laden", „Branches laden", „Alle auswählen" …) hatten seit 0.6.0 keinen Rahmen und sahen aus wie Text
