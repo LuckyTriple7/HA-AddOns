@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.30.2] - 2026-12-04
+- Seitenaufrufe werden gesammelt und einmal pro Minute in die Statistik geschrieben, statt bei jedem Aufruf die ganze `stats.json` samt Besucher-Log neu zu schreiben. Die Admin-Statistik übernimmt den Puffer vor dem Anzeigen, beim Beenden des Add-ons wird er gesichert. HA-Sensoren und der Besucherzähler auf der Startseite können bis zu einer Minute hinterherhinken
+- Fix: Gleichzeitige Anmeldungen konnten die Sitzungsdatei beschädigen (alle Schreibvorgänge teilten sich eine Temp-Datei, das Sitzungs-Dict wurde während Änderungen durchlaufen). Jeder Schreibvorgang hat jetzt eine eigene Temp-Datei, Sitzungen werden unter einer Sperre gespeichert
+- Intern: Laden und Speichern der Datendateien über zwei gemeinsame Helfer statt fünfzehn fast gleicher Funktionen; Test für die Ingress-Grenze (Docker-Gateway und andere Add-ons)
+
 ## [0.30.1] - 2026-12-04
 - Sicherheit: Der Admin ohne Anmeldung (Ingress) gilt nur noch für Anfragen vom Supervisor selbst (`172.30.32.2`). Bisher reichte das ganze Netz `172.30.32.0/23` — darin liegen auch das Docker-Gateway (Reverse Proxy im Host-Netz, HA Core) und alle anderen Add-ons, die mit der Kopfzeile `X-Ingress-Path` ohne Passwort in den Admin kamen. Wer `ingress_trust_net` gesetzt hat, behält seine Einträge
 - Fix: Gleichzeitige Änderungen gehen nicht mehr verloren. Kommentare, Reaktionen, Umfragestimmen, Nachrichten, Formulareinsendungen, Newsletter-Anmeldungen, Mitglieder-Nachrichten und Besucherzahlen wurden geladen, geändert und gespeichert, ohne dass die Sperre den ganzen Ablauf umfasste; wer zuletzt speicherte, überschrieb den anderen (im Test zählten 20 parallele Threads 51 statt 1000 Aufrufe)

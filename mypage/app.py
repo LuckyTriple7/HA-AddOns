@@ -1962,24 +1962,32 @@ def _inject_font():
 
 def _atomic_write_json(path: str, data, *, indent: int | None = None,
                        ensure_ascii: bool = False, mode: int | None = None) -> None:
-    """Schreibt JSON atomar: erst vollständig in <datei>.tmp, dann os.replace().
+    """Schreibt JSON atomar: erst vollständig in eine Temp-Datei daneben, dann os.replace().
 
     Ein einfaches open(path, 'w') kürzt die Zieldatei sofort auf 0 Byte. Stirbt der
     Prozess in diesem Moment (z. B. SIGKILL beim Add-on-Stop), bleibt eine leere oder
     halbe Datei zurück. os.replace() ist auf einem Dateisystem atomar — es existiert
     immer entweder der alte oder der neue Stand, nie etwas dazwischen.
     """
-    tmp = f'{path}.tmp'
-    with open(tmp, 'w', encoding='utf-8') as f:
-        json.dump(data, f, indent=indent, ensure_ascii=ensure_ascii)
-        f.flush()
-        os.fsync(f.fileno())   # erst auf die Platte, dann umbenennen
-    if mode is not None:
+    # Eigener Name je Schreibvorgang: Mit einem festen `<datei>.tmp` schrieb ein
+    # zweiter Thread in die Datei, die der erste gerade umbenannt hatte — die
+    # Zieldatei war danach halb oder doppelt beschrieben.
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path) or '.',
+                               prefix=os.path.basename(path) + '.', suffix='.tmp')
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            json.dump(data, f, indent=indent, ensure_ascii=ensure_ascii)
+            f.flush()
+            os.fsync(f.fileno())   # erst auf die Platte, dann umbenennen
+        # mkstemp legt 0600 an; ohne `mode` die üblichen Rechte wie bisher.
+        os.chmod(tmp, mode if mode is not None else 0o644)
+        os.replace(tmp, path)
+    except BaseException:
         try:
-            os.chmod(tmp, mode)   # Rechte vor dem Umbenennen setzen — kein offenes Fenster
+            os.remove(tmp)
         except OSError:
             pass
-    os.replace(tmp, path)
+        raise
 
 
 def _quarantine_corrupt(path: str, exc: Exception) -> None:
@@ -2001,6 +2009,37 @@ def _quarantine_corrupt(path: str, exc: Exception) -> None:
         f'{name} konnte nicht gelesen werden und wurde zur Seite gelegt. '
         f'MyPage arbeitet vorerst mit Standardwerten — bitte ein Backup einspielen.',
         notification_id=f'mypage_corrupt_{name}')
+
+def _json_load(path, lock, default):
+    """JSON-Datendatei lesen. `default` erzeugt den Leerstand (z. B. `list`).
+
+    Fehlt die Datei, gilt der Leerstand. Ist sie kaputt, wird sie zur Seite
+    gelegt (`_quarantine_corrupt`), damit der nächste Speichervorgang die
+    Reste nicht überschreibt. Ein falscher Grundtyp gilt ebenfalls als leer.
+    """
+    with lock:
+        try:
+            with open(path, encoding='utf-8') as f:
+                d = json.load(f)
+        except FileNotFoundError:
+            return default()
+        except Exception as e:
+            _quarantine_corrupt(path, e)
+            return default()
+    empty = default()
+    return d if isinstance(d, type(empty)) else empty
+
+
+def _json_save(path, lock, data, *, indent=None, mode=None) -> bool:
+    """JSON-Datendatei atomar schreiben; False, wenn es nicht geklappt hat."""
+    with lock:
+        try:
+            _atomic_write_json(path, data, indent=indent, mode=mode)
+            return True
+        except Exception as e:
+            log.warning("%s konnte nicht gespeichert werden: %s", os.path.basename(path), e)
+            return False
+
 
 
 def load_options() -> dict:
@@ -2087,18 +2126,9 @@ def password_policy_error(pw: str) -> str | None:
 
 
 def load_admin_login() -> dict:
-    with _admin_login_lock:
-        try:
-            with open(ADMIN_LOGIN_PATH, encoding='utf-8') as f:
-                d = json.load(f)
-                return d if isinstance(d, dict) else {}
-        except FileNotFoundError:
-            return {}
-        except Exception as e:
-            # Kaputte Datei beiseitelegen: der nächste Start erzeugt ein neues
-            # Passwort, statt dass die Anmeldung dauerhaft klemmt.
-            _quarantine_corrupt(ADMIN_LOGIN_PATH, e)
-            return {}
+    # Kaputte Datei wird beiseitegelegt: der nächste Start erzeugt ein neues
+    # Passwort, statt dass die Anmeldung dauerhaft klemmt.
+    return _json_load(ADMIN_LOGIN_PATH, _admin_login_lock, dict)
 
 
 def save_admin_login(data: dict) -> None:
@@ -2346,43 +2376,19 @@ def save_site(data: dict) -> None:
 
 
 def load_stats() -> dict:
-    with _stats_lock:
-        try:
-            with open(STATS_PATH, encoding='utf-8') as f:
-                return json.load(f)
-        except FileNotFoundError:
-            return {'total': 0, 'days': {}}
-        except Exception as e:
-            _quarantine_corrupt(STATS_PATH, e)
-            return {'total': 0, 'days': {}}
+    return _json_load(STATS_PATH, _stats_lock, lambda: {'total': 0, 'days': {}})
 
 
 def save_stats(data: dict) -> None:
-    with _stats_lock:
-        try:
-            _atomic_write_json(STATS_PATH, data)
-        except Exception as e:
-            log.warning("stats.json konnte nicht gespeichert werden: %s", e)
+    _json_save(STATS_PATH, _stats_lock, data)
 
 
 def load_messages() -> list:
-    with _msg_lock:
-        try:
-            with open(MESSAGES_PATH, encoding='utf-8') as f:
-                return json.load(f)
-        except FileNotFoundError:
-            return []
-        except Exception as e:
-            _quarantine_corrupt(MESSAGES_PATH, e)
-            return []
+    return _json_load(MESSAGES_PATH, _msg_lock, list)
 
 
 def save_messages(data: list) -> None:
-    with _msg_lock:
-        try:
-            _atomic_write_json(MESSAGES_PATH, data[-MESSAGES_MAX:], indent=2)
-        except Exception as e:
-            log.warning("messages.json konnte nicht gespeichert werden: %s", e)
+    _json_save(MESSAGES_PATH, _msg_lock, data[-MESSAGES_MAX:], indent=2)
 
 
 # ── Blog-Kommentare & -Reaktionen (Mitglieder) ────────────────────────────────
@@ -2392,24 +2398,11 @@ COMMENTS_MAX_PER_POST = 500
 
 def load_comments() -> dict:
     """Pro Beitrag: {post_id: {'comments': [...], 'reactions': {uid: emoji}}}"""
-    with _comments_lock:
-        try:
-            with open(COMMENTS_PATH, encoding='utf-8') as f:
-                d = json.load(f)
-                return d if isinstance(d, dict) else {}
-        except FileNotFoundError:
-            return {}
-        except Exception as e:
-            _quarantine_corrupt(COMMENTS_PATH, e)
-            return {}
+    return _json_load(COMMENTS_PATH, _comments_lock, dict)
 
 
 def save_comments(data: dict) -> None:
-    with _comments_lock:
-        try:
-            _atomic_write_json(COMMENTS_PATH, data, indent=2)
-        except Exception as e:
-            log.warning("comments.json konnte nicht gespeichert werden: %s", e)
+    _json_save(COMMENTS_PATH, _comments_lock, data, indent=2)
 
 
 def _post_thread(data: dict, pid: str) -> dict:
@@ -2423,24 +2416,11 @@ POLL_VOTES_MAX = 20000  # Schutz vor Cookie-Spam anonymer Besucher
 
 
 def load_poll_votes() -> dict:
-    with _polls_lock:
-        try:
-            with open(POLLS_PATH, encoding='utf-8') as f:
-                d = json.load(f)
-                return d if isinstance(d, dict) else {}
-        except FileNotFoundError:
-            return {}
-        except Exception as e:
-            _quarantine_corrupt(POLLS_PATH, e)
-            return {}
+    return _json_load(POLLS_PATH, _polls_lock, dict)
 
 
 def save_poll_votes(data: dict) -> None:
-    with _polls_lock:
-        try:
-            _atomic_write_json(POLLS_PATH, data)
-        except Exception as e:
-            log.warning("polls.json konnte nicht gespeichert werden: %s", e)
+    _json_save(POLLS_PATH, _polls_lock, data)
 
 
 def _active_poll(site: dict) -> dict | None:
@@ -2608,24 +2588,11 @@ def _dm_decrypt(token: str) -> str:
 
 
 def load_dm() -> list:
-    with _dm_lock:
-        try:
-            with open(DM_PATH, encoding='utf-8') as f:
-                d = json.load(f)
-                return d if isinstance(d, list) else []
-        except FileNotFoundError:
-            return []
-        except Exception as e:
-            _quarantine_corrupt(DM_PATH, e)
-            return []
+    return _json_load(DM_PATH, _dm_lock, list)
 
 
 def save_dm(data: list) -> None:
-    with _dm_lock:
-        try:
-            _atomic_write_json(DM_PATH, data, indent=2)
-        except Exception as e:
-            log.warning("dm.json konnte nicht gespeichert werden: %s", e)
+    _json_save(DM_PATH, _dm_lock, data, indent=2)
 
 
 def _dm_user_active(u: dict) -> bool:
@@ -2964,24 +2931,11 @@ _newsletter_times: dict[str, list[float]] = defaultdict(list)
 
 
 def load_subscribers() -> list:
-    with _subs_lock:
-        try:
-            with open(SUBSCRIBERS_PATH, encoding='utf-8') as f:
-                d = json.load(f)
-                return d if isinstance(d, list) else []
-        except FileNotFoundError:
-            return []
-        except Exception as e:
-            _quarantine_corrupt(SUBSCRIBERS_PATH, e)
-            return []
+    return _json_load(SUBSCRIBERS_PATH, _subs_lock, list)
 
 
 def save_subscribers(data: list) -> None:
-    with _subs_lock:
-        try:
-            _atomic_write_json(SUBSCRIBERS_PATH, data, indent=2)
-        except Exception as e:
-            log.warning("subscribers.json konnte nicht gespeichert werden: %s", e)
+    _json_save(SUBSCRIBERS_PATH, _subs_lock, data, indent=2)
 
 
 def newsletter_open() -> bool:
@@ -3181,10 +3135,17 @@ def invalidate_admin_sessions(keep: str | None = None) -> int:
     return len(tokens)
 
 
+_sessions_file_lock = threading.Lock()
+
+
 def save_sessions() -> None:
+    # list(): Kopie in einem Schritt — andere Threads legen währenddessen
+    # Sitzungen an oder löschen sie, das Durchlaufen des Dicts selbst bräche ab.
     try:
         now = time.time()
-        _atomic_write_json(SESSIONS_PATH, {k: v for k, v in sessions.items() if v > now})
+        with _sessions_file_lock:
+            _atomic_write_json(SESSIONS_PATH,
+                               {k: v for k, v in list(sessions.items()) if v > now})
     except Exception as e:
         log.warning("Sessions konnten nicht gespeichert werden: %s", e)
 
@@ -3388,25 +3349,12 @@ TRUSTED_DEVICE_DAYS = 30   # "dieses Gerät merken" — überspringt den 2FA-Sch
 
 
 def load_2fa() -> dict:
-    with _2fa_lock:
-        try:
-            with open(TWOFA_PATH, encoding='utf-8') as f:
-                d = json.load(f)
-                return d if isinstance(d, dict) else {}
-        except FileNotFoundError:
-            return {}
-        except Exception as e:
-            # Sicherheitsrelevant: ohne lesbare Datei gilt 2FA als deaktiviert
-            _quarantine_corrupt(TWOFA_PATH, e)
-            return {}
+    # Sicherheitsrelevant: ohne lesbare Datei gilt 2FA als deaktiviert
+    return _json_load(TWOFA_PATH, _2fa_lock, dict)
 
 
 def save_2fa(data: dict) -> None:
-    with _2fa_lock:
-        try:
-            _atomic_write_json(TWOFA_PATH, data, indent=2, mode=0o600)
-        except Exception as e:
-            log.warning("admin_2fa.json konnte nicht gespeichert werden: %s", e)
+    _json_save(TWOFA_PATH, _2fa_lock, data, indent=2, mode=0o600)
 
 
 def twofa_enabled() -> bool:
@@ -4198,6 +4146,10 @@ def _geoip_worker() -> None:
 TRAFFIC_FLUSH_SECONDS = 60
 _traffic_lock = threading.Lock()
 _traffic_pending: dict = {}          # Tag → {'out': n, 'in': n, 'out_bot': n, 'in_bot': n}
+# Seitenaufrufe seit dem letzten Schreiben. Vorher schrieb jeder Aufruf die
+# ganze stats.json samt Besucher-Log neu (mit fsync) — bei einer Scanner-Welle
+# hunderte Male in wenigen Sekunden. Geschützt durch _traffic_lock.
+_visits_pending: dict = {'log': [], 'days': {}, 'total': 0, 'new_uniques': 0}
 
 
 def human_size(n: int) -> str:
@@ -4292,12 +4244,14 @@ class TrafficMeter:
 
 @_holding(_stats_lock)
 def _traffic_flush() -> None:
-    """Gesammelte Bytes in die Tagesstatistik übernehmen."""
+    """Gesammelte Bytes und Seitenaufrufe in die Statistik übernehmen."""
     with _traffic_lock:
-        if not _traffic_pending:
+        visits = _visits_pending.copy()
+        if not _traffic_pending and not visits['log'] and not visits['days']:
             return
         pending = dict(_traffic_pending)
         _traffic_pending.clear()
+        _visits_pending.update(log=[], days={}, total=0, new_uniques=0)
     stats = load_stats()
     days = stats.setdefault('days', {})
     for day, fields in pending.items():
@@ -4305,6 +4259,21 @@ def _traffic_flush() -> None:
         for name, value in fields.items():
             entry['traffic_' + name] = entry.get('traffic_' + name, 0) + value
             stats['traffic_' + name] = stats.get('traffic_' + name, 0) + value
+    if visits['log']:
+        visit_log = stats.setdefault('log', [])
+        visit_log.extend(visits['log'])
+        del visit_log[:-visit_log_max()]
+    if visits['days']:
+        base_uniques = total_uniques(stats)
+        for day, c in visits['days'].items():
+            entry = days.setdefault(day, {'views': 0, 'uniques': 0})
+            entry['views'] = entry.get('views', 0) + c['views']
+            entry['uniques'] = entry.get('uniques', 0) + c['uniques']
+        stats['total'] = stats.get('total', 0) + visits['total']
+        stats['total_uniques'] = base_uniques + visits['new_uniques']
+    if len(days) > STATS_KEEP_DAYS:
+        for k in sorted(days)[:-STATS_KEEP_DAYS]:
+            del days[k]
     save_stats(stats)
 
 
@@ -4346,7 +4315,6 @@ def bump_post_view(pid: str, req) -> int:
     return posts[pid]
 
 
-@_holding(_stats_lock)
 def count_visit(req) -> None:
     global _seen_today, _seen_day
     if req.headers.get('X-MyPage-Export'):
@@ -4361,17 +4329,17 @@ def count_visit(req) -> None:
     is_bot = ((not ua) or any(b in ua.lower() for b in _BOT_UA)
               or vx.is_datacenter_ip(ip))
     today = date.today().isoformat()
-    if today != _seen_day:
-        _seen_day = today
-        _seen_today = set()
-
     is_new = False
-    if not is_bot:
-        visitor = hashlib.sha256((ip + today + _visit_salt).encode()).hexdigest()[:16]
-        is_new = visitor not in _seen_today
-        _seen_today.add(visitor)
+    visitor = (hashlib.sha256((ip + today + _visit_salt).encode()).hexdigest()[:16]
+               if not is_bot else '')
+    with _traffic_lock:
+        if today != _seen_day:
+            _seen_day = today
+            _seen_today = set()
+        if visitor:
+            is_new = visitor not in _seen_today
+            _seen_today.add(visitor)
 
-    stats = load_stats()
     # Besucher-Log (letzte Aufrufe inkl. Bots, für die Admin-Ansicht).
     # Nur öffentliche IPs: eigene Aufrufe aus dem Heimnetz und die internen
     # Zugriffe von Home Assistant selbst sagen nichts über Besucher aus. Kommt
@@ -4395,25 +4363,21 @@ def count_visit(req) -> None:
             'bot':  is_bot,
             'new':  is_new,
         }
-        visit_log = stats.setdefault('log', [])
-        visit_log.append(entry)
-        del visit_log[:-visit_log_max()]
+        with _traffic_lock:
+            _visits_pending['log'].append(entry)
+            del _visits_pending['log'][:-visit_log_max()]
         # Dauerhaftes Archiv (optional) — der Ringpuffer oben vergisst alte Aufrufe
         append_visit_file(entry)
 
     if not is_bot:
-        base_uniques = total_uniques(stats)
-        day = stats['days'].setdefault(today, {'views': 0, 'uniques': 0})
-        day['views'] += 1
-        if is_new:
-            day['uniques'] += 1
-        stats['total'] = stats.get('total', 0) + 1
-        stats['total_uniques'] = base_uniques + (1 if is_new else 0)
-    # Alte Tage aufräumen
-    if len(stats['days']) > STATS_KEEP_DAYS:
-        for k in sorted(stats['days'])[:-STATS_KEEP_DAYS]:
-            del stats['days'][k]
-    save_stats(stats)
+        with _traffic_lock:
+            day = _visits_pending['days'].setdefault(today, {'views': 0, 'uniques': 0})
+            day['views'] += 1
+            _visits_pending['total'] += 1
+            if is_new:
+                day['uniques'] += 1
+                _visits_pending['new_uniques'] += 1
+    # Geschrieben wird gesammelt in _traffic_flush (alle TRAFFIC_FLUSH_SECONDS).
 
 
 NOTFOUND_MAX_PATHS = 200      # so viele verschiedene Pfade werden gemerkt
@@ -4757,23 +4721,11 @@ def _visit_path_labels(site: dict, paths) -> dict:
 # ── Mitglieder (geheimer Bereich) ─────────────────────────────────────────────
 
 def load_users() -> list:
-    with _users_lock:
-        try:
-            with open(USERS_PATH, encoding='utf-8') as f:
-                return json.load(f)
-        except FileNotFoundError:
-            return []
-        except Exception as e:
-            _quarantine_corrupt(USERS_PATH, e)
-            return []
+    return _json_load(USERS_PATH, _users_lock, list)
 
 
 def save_users(users: list) -> None:
-    with _users_lock:
-        try:
-            _atomic_write_json(USERS_PATH, users, indent=2)
-        except Exception as e:
-            log.warning("users.json konnte nicht gespeichert werden: %s", e)
+    _json_save(USERS_PATH, _users_lock, users, indent=2)
 
 
 def storage_available() -> bool:
@@ -5060,11 +5012,15 @@ def invalidate_user_sessions(uid: str, keep: str | None = None) -> int:
     return len(tokens)
 
 
+_user_sessions_file_lock = threading.Lock()
+
+
 def save_user_sessions() -> None:
     try:
         now = time.time()
-        _atomic_write_json(USESSIONS_PATH,
-                           {k: v for k, v in user_sessions.items() if v[1] > now})
+        with _user_sessions_file_lock:
+            _atomic_write_json(USESSIONS_PATH,
+                               {k: v for k, v in list(user_sessions.items()) if v[1] > now})
     except Exception as e:
         log.warning("User-Sessions konnten nicht gespeichert werden: %s", e)
 
@@ -11444,15 +11400,7 @@ def api_ai_prompt_delete(pid):
 # am Text darf nicht verlorengehen, nur weil später eine Ausgabe nachgetragen wird.
 
 def load_travel() -> dict:
-    with _travel_lock:
-        try:
-            with open(TRAVEL_PATH, encoding='utf-8') as f:
-                data = json.load(f)
-        except FileNotFoundError:
-            return {'trips': []}
-        except Exception as e:
-            _quarantine_corrupt(TRAVEL_PATH, e)
-            return {'trips': []}
+    data = _json_load(TRAVEL_PATH, _travel_lock, lambda: {'trips': []})
     if not isinstance(data.get('trips'), list):
         data['trips'] = []
     return data
@@ -11465,13 +11413,7 @@ def save_travel(data: dict) -> bool:
     meldete „Gespeichert", der Dialog schloss sich, und der eingetippte Tag war
     weg. Der Rückgabewert zwingt die Routen, das Scheitern zu melden.
     """
-    with _travel_lock:
-        try:
-            _atomic_write_json(TRAVEL_PATH, data, indent=2)
-            return True
-        except Exception as e:
-            log.error("travel.json konnte nicht gespeichert werden: %s", e)
-            return False
+    return _json_save(TRAVEL_PATH, _travel_lock, data, indent=2)
 
 
 def _saved(ok: bool, payload: dict | None = None):
@@ -14671,6 +14613,7 @@ def api_stats():
     err = _api_auth()
     if err:
         return err
+    _traffic_flush()   # gepufferte Aufrufe zuerst übernehmen
     stats = load_stats()
     today = date.today().isoformat()
     days = sorted(stats['days'].keys(), reverse=True)[:30]
@@ -20375,6 +20318,11 @@ def _handle_sigterm(signum, frame) -> None:
     # Spins seit dem letzten Schreiben nicht verlieren. Ohne Lock: der
     # Handler kann den Thread unterbrechen, der ihn gerade haelt.
     _slot_flush(force=True)
+    # Gepufferte Seitenaufrufe und Datenvolumen der letzten Minute sichern.
+    try:
+        _traffic_flush()
+    except Exception:      # noqa: BLE001 — beim Beenden nur nichts verlieren
+        pass
     os._exit(0)
 
 

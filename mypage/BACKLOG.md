@@ -849,31 +849,21 @@ Kleinkram — **erledigt mit v0.21.4:**
 
 ## Aus dem Audit vom 04.12.2026 (offen)
 
-Punkte 1 (Ingress nur noch 172.30.32.2) und 2 (Laden → Ändern → Speichern
-unter einer Sperre, `@_holding`) sind mit v0.30.1 erledigt. Offen:
+Erledigt: Ingress nur noch 172.30.32.2 und `@_holding` (v0.30.1); Sitzungen
+mit Sperre und eindeutiger Temp-Datei, Seitenaufrufe gepuffert,
+Ingress-Grenztest, `_json_load`/`_json_save` (v0.30.2). Offen:
 
-- **Test für die Ingress-Grenze** (`test_routes.py`, bei den Ingress-Checks um
-  Zeile 527): `X-Ingress-Path` von `172.30.32.1` und `172.30.33.5` muss `401`
-  liefern. Bisher prüft der Test nur `.32.2` (ja) und `.34.9` (nein).
-- **Sitzungsdateien ohne Sperre** (`save_sessions`, `save_user_sessions`):
-  beide iterieren das Dict, während andere Threads es ändern, und alle
-  Schreiber teilen sich `<datei>.tmp`. Lösung: `with _sess_lock:` und in
-  `_atomic_write_json` ein eindeutiger Temp-Name per
-  `tempfile.mkstemp(dir=os.path.dirname(path))`.
-- **stats.json bei jedem Seitenaufruf komplett neu geschrieben**
-  (`count_visit`): samt Besucher-Log (500–10 000 Einträge) und `fsync`.
-  Aufrufe im Speicher sammeln wie `_traffic_pending` und im vorhandenen
-  `_traffic_flush` mitschreiben.
 - **Abgelaufene unbestätigte Newsletter-Anmeldungen** werden nie gelöscht
   (`newsletter_subscribe`). Beim Anmelden vorher filtern:
   `confirmed or confirm.exp > now`.
-- **Fünfzehn fast gleiche load_*/save_*-Paare** zu einem Helfer
-  `_json_load(path, lock, default)` / `_json_save(path, lock, data)`
-  zusammenlegen (rund −120 Zeilen).
 - **2FA-Code im Zeitfenster mehrfach verwendbar** (`totp_verify`): zuletzt
   angenommenen Zeitschritt in `2fa.json` merken, gleiche/ältere ablehnen.
 - **Leere Einträge in Sperrlisten** (`is_rate_limited` legt
   `_failed_attempts[ip]` an, `_contact_times` ebenso): leere Listen per `pop`
   entfernen.
-- **bump_post_view lädt stats.json zweimal**: einmal laden, Bot-Prüfung davor.
-
+- **bump_post_view lädt stats.json zweimal** und schreibt bei jedem
+  Beitragsaufruf: einmal laden, Bot-Prüfung davor; ggf. wie die Seitenaufrufe
+  über `_visits_pending` puffern.
+- **record_notfound schreibt stats.json bei jedem 404** — bei Scanner-Wellen
+  der größere Teil der Schreiblast, seit die Seitenaufrufe gepuffert sind.
+  Puffern ist hier aufwendiger (Zusammenführen je Pfad samt IP-Liste).

@@ -526,6 +526,13 @@ def main():
     check(anon.get('/api/site', headers=ing,
                    environ_base={'REMOTE_ADDR': '172.30.34.9'}).status_code == 401,
           'Adresse neben dem Supervisor-Netz gilt nicht als Ingress')
+    # Im selben Docker-Netz, aber nicht der Supervisor: das Gateway (Reverse
+    # Proxy im Host-Netz, HA Core) und andere Add-ons. Bis 0.30.0 kamen beide
+    # mit der Kopfzeile ohne Anmeldung durch.
+    for addr, wer in (('172.30.32.1', 'Docker-Gateway'), ('172.30.33.5', 'anderes Add-on')):
+        check(anon.get('/api/site', headers=ing,
+                       environ_base={'REMOTE_ADDR': addr}).status_code == 401,
+              f'{wer} ({addr}) gilt nicht als Ingress')
     check(anon.get('/api/site', headers=ing,
                    environ_base={'REMOTE_ADDR': '172.30.32.2'}).status_code == 200,
           'echter Ingress (Absender im Supervisor-Netz) kommt weiterhin durch')
