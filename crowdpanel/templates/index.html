@@ -293,19 +293,25 @@
     /* Ein Block je Quelle, Bouncer oder Engine. Feste Mindestbreite statt
        Spaltenzahl: die Zahl der Bloecke steht erst zur Laufzeit fest. */
     .mgrid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
-    .mblock { border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+    .mblock { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 8px; padding: 12px;
               background: var(--surf2); min-width: 0; }
     .mblock-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px;
                    flex-wrap: wrap; }
-    .mblock-head .name { font-weight: 500; font-size: 13px; overflow-wrap: anywhere;
+    /* Name allein in der ersten Zeile, Typ und Prozent direkt ueber dem Balken:
+       so steht der Balken in jeder Kachel einer Reihe auf gleicher Hoehe,
+       egal wie oft ein langer Quellname umbricht. */
+    .mblock-head:has(+ .segbar) { flex: 1; align-content: space-between; }
+    .mblock-head:has(+ .segbar) .name { flex-basis: 100%; }
+    .mblock-head .name { font-weight: 400; font-size: 12px; overflow-wrap: anywhere;
                          min-width: 0; }
     .mblock-head .tag { white-space: nowrap; flex: none; }
     .mblock-head .right { margin-left: auto; font-variant-numeric: tabular-nums;
                           font-size: 13px; flex: none; }
     .mblock-head .right.ok { color: var(--green-h); }
     .mblock-head .right.warn { color: var(--amber); }
-    .mblock-head .right.big { font-size: 16px; font-weight: 500; color: var(--text); }
     .mblock .kv { font-size: 12px; padding: 4px 0; }
+    .lat-val { font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.2; margin-bottom: 8px; }
+    .lat-name { font-size: 12px; overflow-wrap: anywhere; margin-bottom: 4px; flex: 1; }
     .mblock .kv b.method { color: var(--text2); font-family: var(--mono); font-weight: 500; margin-right: 4px; }
 
     /* Balken aus mehreren Stuecken. Ohne Werte bleibt ein flacher Streifen
@@ -2446,10 +2452,9 @@
       const grid = el('div', 'mgrid');
       (tbl.rows || []).forEach(r => {
         const block = el('div', 'mblock');
-        const head = el('div', 'mblock-head');
-        head.appendChild(el('span', 'mono name', r.label || T.none));
-        head.appendChild(el('span', 'right big', num(r.avg_ms) + ' ms'));
-        block.appendChild(head);
+        // Zahl zuerst: so steht sie in jeder Kachel an derselben Stelle.
+        block.appendChild(el('div', 'lat-val', num(r.avg_ms) + ' ms'));
+        block.appendChild(el('div', 'mono lat-name', r.label || T.none));
         block.appendChild(el('div', 'muted small', (r.metric || '').replace(/^cs_/, '')
           + ' · ' + (C.count || 'count') + ': ' + num(r.count)));
         grid.appendChild(block);

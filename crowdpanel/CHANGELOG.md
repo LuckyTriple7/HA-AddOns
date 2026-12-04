@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.8.1] - 2026-12-04
+
+- Metriken: Balken der Datenquellen, Bouncer und AppSec stehen in einer Reihe auf gleicher Höhe, auch wenn ein langer Quellname umbricht. Bei den Laufzeiten steht die Zahl immer oben, darunter Pfad und Messgröße
+
 ## [0.8.0] - 2026-12-04
 
 - Oberfläche entschlackt: ruhige Graphit-Palette statt GitHub-Farben, Kennzahl-Kacheln nur noch mit Zahl (keine bunten Symbolkreise), Tabellenköpfe ohne Großbuchstaben, einheitliche Abstände (4-px-Raster) und Ecken, Akzentblau statt Grün für die Hauptaktion. Farbe tragen jetzt nur Karte, Verlauf und die Verbindungslampe im Kopf
