@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.6.0] - 2026-12-04
+
+- Optik überarbeitet: eigene ruhige Graphit-Palette statt GitHub-Farben, ein Akzent, Farbe nur noch als Signal (fehlgeschlagene CI, Sicherheitswarnungen). Hell- und Dunkelmodus angepasst, auch die Login-Seite
+- Alle Emojis in der Oberfläche durch einheitliche Liniensymbole ersetzt, das GitHub-Logo im Kopf durch ein eigenes Puls-Zeichen
+- Repo-Übersicht als Kartenraster: offene PRs und Issues als große Zahlen, die letzten 10 CI-Läufe als Signallampen-Reihe, Stars/Forks/Watcher/Lizenz in einer Fußzeile
+- Stat-Leiste ruhiger: Zahlen neutral, rot/gelb nur bei Handlungsbedarf, ein pulsierender Punkt nur wenn gerade ein Workflow läuft
+- Dauerblinken von Tabs und Kacheln entfernt; neue Issues, Kommentare, PRs und Alerts werden jetzt mit Punkt bzw. Unterstrich markiert
+- Abstände auf ein 4-px-Raster, Schriftgrößen auf eine Skala, Schriftgewichte reduziert, keine Großbuchstaben-Überschriften mehr
+- Texte ohne Ausrufezeichen; „Keine eigenen Repos konfiguriert" ist jetzt übersetzt (DE/EN)
+- Fehlermeldungen in Test-/Autofix-Dialogen werden escaped ausgegeben
+
 ## [0.5.10] - 2026-11-20
 
 - Neu: Chip **Alle** im Repo-Wechsler von Pull Requests, Issues und Security zeigt die Einträge aller Repos in einer Liste (mit Repo-Kennzeichnung je Zeile, sortiert nach letzter Änderung). Die Auswahl wird gespeichert

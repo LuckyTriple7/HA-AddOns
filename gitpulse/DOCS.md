@@ -110,10 +110,10 @@ GitPulse benötigt einen GitHub **Fine-Grained Personal Access Token (PAT)** mit
 
 - Liste aller offenen Issues über alle eigenen Repos
 - **Repo-Wechsler** oben im Tab (synchron mit PRs, CI und Security); **Alle** zeigt die Issues aller Repos in einer Liste, jede Zeile mit Repo-Kennzeichnung
-- **Neu-Indikator**: Issues-Tab und Kachel „Offene Issues" blinken
+- **Neu-Indikator**: Issues-Tab (Unterstrich) und Kachel „Offene Issues" (Punkt) werden markiert
   - **gelb** — neues Issue seit deinem letzten Blick in den Tab
   - **blau** — ungelesene Kommentare an einem Issue
-  - **abwechselnd gelb/blau** — beides
+  - **gelb und blau** — beides
   Neue Issues stehen oben mit gelber **NEU**-Marke; die Repo-Chips zeigen Anzahl offener Issues sowie gelben (neu) und blauen Punkt (Kommentar). Ein Issue gilt als gesehen, sobald es im Issues-Tab angezeigt wurde und du den Tab verlässt. Der Stand wird pro Browser gespeichert; eigene Issues und Repos, die neu hinzukommen, lösen nichts aus. Kommentare gelten wie bisher als gelesen, sobald du die Kommentarvorschau öffnest
 - **▼ Beschreibung**: Issue-Body aufklappbar — Markdown wird gerendert
 - **💬 Kommentarvorschau**: letzte 3 Kommentare on-demand ladbar
@@ -134,7 +134,7 @@ GitPulse benötigt einen GitHub **Fine-Grained Personal Access Token (PAT)** mit
 ### Releases
 
 - Neue Releases aller eigenen Repos und Watch-Repos, aufgeteilt nach Kategorie
-- **Grüner pulsierender Punkt** bei ungesehenen Releases
+- **Punkt** bei ungesehenen Releases
 - „Als gelesen markieren" — Releases werden persistent als gesehen gespeichert
 - HA Beta/RC-Releases optional einblenden (`include_ha_betas`)
 - Benachrichtigungen bei neuen Releases (Telegram, E-Mail, Browser)
@@ -176,7 +176,7 @@ Alle offenen Security-Alerts aller eigenen Repos auf einen Blick:
 
 Schweregrad-Icons: 🔴 CRITICAL · 🟠 HIGH · 🟡 MEDIUM · 🟢 LOW
 
-Die Kachel in der Stat-Leiste ist **rot** bei HIGH/CRITICAL oder Secret Scanning, **gelb** bei MEDIUM/LOW, **grün** bei 0 Alerts. Der Badge am Tab-Button blinkt bei neuen Alerts.
+Die Zahl in der Stat-Leiste ist **rot** bei HIGH/CRITICAL oder Secret Scanning, **gelb** bei MEDIUM/LOW und neutral bei 0 Alerts. Neue Alerts markiert ein Punkt an der Kachel.
 
 > Repos ohne Dependabot oder ohne Security-Features zeigen keinen Warn-Banner — GitPulse unterscheidet automatisch zwischen „Token fehlt Berechtigung" (🔒-Hinweis) und „Dependabot auf diesem Repo nicht aktiviert" (kein Hinweis).
 
