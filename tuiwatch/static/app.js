@@ -6474,7 +6474,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       // Kategorien ohne Zugangsdaten bekommen einen unsichtbaren Platzhalter statt
       // gar nichts: sonst ruecken ihre Beschriftungen gegenueber den anderen ein.
       if(!secrets.length) return '<span class="set-dot" style="visibility:hidden"></span>';
-      const alle = secrets.every(f => f.set);
+      // KI-Anbieter sind Alternativen: ein hinterlegter Zugang reicht.
+      const alle = g.group === 'ai' ? secrets.some(f => f.set) : secrets.every(f => f.set);
       return `<span class="set-dot ${alle ? 'on' : 'off'}" title="${alle
         ? 'Zugangsdaten hinterlegt' : 'Zugangsdaten fehlen'}"></span>`;
     }

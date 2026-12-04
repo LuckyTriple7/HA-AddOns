@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.121.9] - 2026-12-05
+
+- Einstellungen: Punkt bei „KI" wird grün, sobald mindestens ein KI-Anbieter (z. B. LiteLLM) eingerichtet ist, statt alle vier Keys zu verlangen
+
 ## [0.121.8] - 2026-12-04
 
 - Flug-Dialoge: Zeitraum-Felder (Monat) jetzt ebenfalls im dunklen bzw. hellen Design statt weißer Browser-Standardfelder
