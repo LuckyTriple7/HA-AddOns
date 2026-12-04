@@ -656,6 +656,8 @@
       #tab-design .fold .opt:not(:has(> .hint)) > label { grid-row: 1 / -1; }
       #tab-design .fold .opt:has(> textarea) { display: block; }
       #tab-design .fold .opt:has(> textarea) > label { display: block; margin-bottom: 6px; }
+      #tab-design .fold .opt.opt-wide { display: block; }
+      #tab-design .fold .opt.opt-wide > label { display: block; margin-bottom: 6px; }
     }
     .save-bar { position: sticky; bottom: 0; z-index: 14; display: flex; flex-wrap: wrap;
       gap: 8px; align-items: center; padding: 6px 0; margin-top: 6px;
@@ -735,6 +737,18 @@
     .preset-card { flex: 0 0 152px; border: 2px solid var(--border); border-radius: 10px; overflow: hidden; cursor: pointer; background: var(--surf); padding: 0; text-align: left; font: inherit; color: var(--text); transition: border-color .15s, transform .1s; }
     .preset-card:hover { transform: translateY(-2px); }
     .preset-card.active { border-color: var(--accent); }
+    /* Schriftvorschau: jede Schrift zeigt sich selbst, darunter ein Mustertext */
+    {% for _k, (_fam, _fb, _files) in WEB_FONTS.items() %}{% for _w, _fn in _files %}@font-face { font-family: 'MPV {{ _fam }}'; font-weight: {{ _w }}; font-display: swap; src: url('fonts/{{ _fn }}') format('woff2'); }
+    {% endfor %}{% endfor %}
+    .font-gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 4px; }
+    .font-sw { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border: 2px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); cursor: pointer; text-align: left; transition: border-color .15s; }
+    .font-sw:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+    .font-sw.active { border-color: var(--accent); }
+    .font-sw-aa { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+    .font-sw-name { font-size: .78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .font-sample { margin-top: 10px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+    .font-sample-h { font-size: 1.35rem; font-weight: 700; margin-bottom: 6px; }
+    .font-sample p { color: var(--muted); font-size: .95rem; line-height: 1.55; }
     .preset-swatch { height: 58px; padding: 9px 10px; display: flex; flex-direction: column; justify-content: center; gap: 5px; position: relative; }
     .preset-line { height: 6px; border-radius: 3px; opacity: .85; }
     .preset-dot { position: absolute; right: 9px; bottom: 8px; width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255,255,255,.35); }
@@ -2146,6 +2160,24 @@
               <span class="hint" id="d-font-current" style="margin:0"></span>
             </div>
             <input type="file" id="font-input" accept=".woff2,.woff,.ttf,.otf" style="display:none">
+          </div>
+        </div>
+        <div class="row">
+          <div class="opt opt-wide" style="grid-column:1/-1">
+            <label>{{ t.font_preview }}</label>
+            <div class="font-gal" id="font-gal">
+              {% for _k in ['system', 'classic', 'rounded', 'serif', 'mono'] %}
+              <button type="button" class="font-sw" data-font="{{ _k }}" style="font-family: {{ SYSTEM_FONTS[_k] }}"><span class="font-sw-aa">Aa</span><span class="font-sw-name">{{ t['font_' + _k] }}</span></button>
+              {% endfor %}
+              {% for _k, (_fam, _fb, _files) in WEB_FONTS.items() %}
+              <button type="button" class="font-sw" data-font="{{ _k }}" style="font-family: 'MPV {{ _fam }}', {{ _fb }}"><span class="font-sw-aa">Aa</span><span class="font-sw-name">{{ _fam }}</span></button>
+              {% endfor %}
+              <button type="button" class="font-sw" data-font="custom" id="font-sw-custom" hidden style="font-family: 'MPV Custom', sans-serif"><span class="font-sw-aa">Aa</span><span class="font-sw-name"></span></button>
+            </div>
+            <div class="font-sample" id="font-sample">
+              <div class="font-sample-h">{{ t.font_preview_heading }}</div>
+              <p>{{ t.font_preview_text }}</p>
+            </div>
           </div>
         </div>
         <div class="row">
@@ -9398,6 +9430,8 @@
         el('d-font-current').textContent = '';
       }
       el('d-font').value = d.font || 'system';
+      fontCustomSet(d.custom_font || '', d.custom_font_name || '');
+      fontPreviewSync();
       el('d-custom_css').value = d.custom_css || '';
       el('d-easter_eggs').value = d.easter_eggs ? '1' : '0';
       el('d-mini_games').value = d.mini_games ? '1' : '0';
@@ -9512,6 +9546,7 @@
       el('d-mode').value = p.mode;
       el('d-accent').value = p.accent.toLowerCase();
       el('d-font').value = p.font;
+      fontPreviewSync();
       el('d-layout').value = p.layout;
       // aktive Kachel markieren (Felder gesetzt, Speichern wendet an)
       document.querySelectorAll('#preset-gallery .preset-card').forEach(c => c.classList.remove('active'));
@@ -10316,6 +10351,35 @@
       e.target.value = '';
     });
 
+    // ── Schriftvorschau ──
+    function fontPreviewSync() {
+      const v = el('d-font').value;
+      let fam = '';
+      document.querySelectorAll('#font-gal .font-sw').forEach(b => {
+        const on = b.dataset.font === v;
+        b.classList.toggle('active', on);
+        if (on) fam = b.style.fontFamily;
+      });
+      el('font-sample').style.fontFamily = fam;
+    }
+    let fontCustomUrl = '';
+    function fontCustomSet(url, name) {
+      const sw = el('font-sw-custom');
+      sw.hidden = !url;
+      sw.querySelector('.font-sw-name').textContent = name || T.font_custom_generic;
+      if (!url || url === fontCustomUrl || !window.FontFace) return;
+      fontCustomUrl = url;
+      // Hochgeladene Schrift unter eigenem Namen laden; relativ, damit es auch hinter dem Ingress klappt
+      new FontFace('MPV Custom', 'url(' + JSON.stringify(url.replace(/^\//, '')) + ')').load()
+        .then(f => { document.fonts.add(f); }).catch(() => {});
+    }
+    el('font-gal').addEventListener('click', e => {
+      const b = e.target.closest('.font-sw');
+      if (!b) return;
+      el('d-font').value = b.dataset.font;
+      el('d-font').dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    el('d-font').addEventListener('change', fontPreviewSync);
     el('font-input').addEventListener('change', async e => {
       const f = e.target.files[0];
       if (!f) return;

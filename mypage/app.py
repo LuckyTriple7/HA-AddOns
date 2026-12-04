@@ -1886,6 +1886,9 @@ def breadcrumb_ld(*crumbs) -> Markup:
 public_app.jinja_env.globals['home_jsonld'] = home_jsonld
 public_app.jinja_env.globals['breadcrumb_ld'] = breadcrumb_ld
 admin_app.jinja_env.globals['home_jsonld'] = home_jsonld
+# Schriftvorschau im Design-Reiter: dieselben Tabellen wie font_css()
+admin_app.jinja_env.globals['WEB_FONTS'] = WEB_FONTS
+admin_app.jinja_env.globals['SYSTEM_FONTS'] = SYSTEM_FONTS
 admin_app.jinja_env.globals['breadcrumb_ld'] = breadcrumb_ld
 
 public_app.jinja_env.globals['parse_video'] = parse_video

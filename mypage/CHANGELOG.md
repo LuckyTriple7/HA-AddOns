@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.28.0] - 2026-12-04
+- Neu: **Schriftvorschau** im Design-Reiter. Unter der Schriftauswahl zeigt jede Schrift „Aa“ und ihren Namen in sich selbst, ein Klick wählt sie aus; ein Mustertext (Überschrift, Fließtext, Umlaute, Ziffern, €) zeigt die gewählte Schrift. Eine hochgeladene eigene Schrift erscheint mit
+- Die Schriftdateien lädt der Browser erst, wenn der Design-Reiter offen ist
+
 ## [0.27.0] - 2026-12-04
 - Neu: **Symbole aus Lucide** statt nur Emojis: 2.502 schlichte Strich-Symbole in einheitlicher Farbe (freie ISC-Lizenz) für Angebote, Zahlen & Fakten, Team und die Stärken in „Über uns“. Klick aufs Symbolfeld öffnet die Auswahl mit Suche (englisch und gängige deutsche Wörter); Emojis gehen weiterhin
 - Neu: **Team-Symbol**: Personen ohne Foto zeigen ein Symbol im Kreis statt einer leeren Fläche
