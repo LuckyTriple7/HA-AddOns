@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.30.0] - 2026-12-04
+- Admin optisch beruhigt: Gruppen der Seitenleiste in normaler Schreibweise statt Großbuchstaben, aktiver Reiter als ruhige Fläche, Abstände auf ein 4-px-Raster
+- Akzentblau nur noch im Verlauf „Letzte 30 Tage“; Ranglisten, Statistik-Zahlen und Aufklapp-Pfeile neutral. Daten und Zähler in Monospace mit gleich breiten Ziffern
+- Löschknöpfe (✕) in den Zeilen sind grau und werden erst beim Zeigen rot
+- Speichern-Knopf pulsiert nicht mehr, sondern zeigt ungespeicherte Änderungen mit einem festen Ring
+- Emoji und ✔-Zeichen im Admin durch Strich-Symbole ersetzt (Markdown-Bearbeiten, Dateiauswahl, Reisen)
+
 ## [0.29.0] - 2026-12-04
 - Neu: **„↶ Verwerfen“** in der Speichern-Leiste von Profil, Inhalte, Design und Rechtliches. Erscheint nur bei ungespeicherten Änderungen und stellt nach einer Rückfrage den gespeicherten Stand dieses Reiters wieder her; andere Reiter bleiben unberührt
 

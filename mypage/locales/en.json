@@ -273,7 +273,7 @@
   "user_smtp_off": "Welcome email: no mail server configured",
   "no_users": "No users yet.",
   "user_gen_pw": "Generate",
-  "user_no_url_warn": "User created, but: the public URL is missing in the Design tab — the email therefore contains no login link!",
+  "user_no_url_warn": "User created, but: the public URL is missing in the Design tab — the email therefore contains no login link.",
   "user_resend_title": "Resend credentials",
   "user_lang": "Email language",
   "user_lang_title": "Email language (click to toggle DE/EN)",
