@@ -18,7 +18,11 @@
        lagen elf Werte zwischen 1px und 20px nebeneinander. */
     :root { --bg:#0e1215; --surf:#171d21; --surf2:#1f272b; --border:#263035; --text:#e4eaec; --muted:#8a9aa1; --accent:#3b9cd9; --blue:#2e8fd6; --blue-h:#4aa6e4; --green:#46b47c; --red:#e4685f; --amber:#d2a03a; }
     [data-theme="light"] { --bg:#f1f4f6; --surf:#ffffff; --surf2:#e9eef1; --border:#d5dde1; --text:#161c1f; --muted:#5e6c72; --accent:#12689b; --blue:#12689b; --blue-h:#0f7bb8; --green:#1c7a52; --red:#c0392f; --amber:#8a6414; }
-    :root { --r-card:14px; --r-ui:10px; --r-pill:999px; }
+    :root { --r-card:14px; --r-ui:10px; --r-pill:999px;
+            --mono:ui-monospace,'Cascadia Mono','SF Mono',Menlo,Consolas,monospace; }
+    /* Signatur: Uhrzeiten, Flughafen-Codes und Buchungscodes wie auf der Abflugtafel */
+    .mono, .codes b { font-family:var(--mono); font-size:.94em; font-variant-numeric:tabular-nums; }
+    b, strong { font-weight:600; }
     /* Schriftskala: aus 33 frei gewählten Größen werden sieben Stufen. Sieben statt
        der geplanten sechs, weil die Oberfläche dichte Kleinstbeschriftungen braucht
        (Kalenderzellen, „PRO PERSON") — die auf 12px zu heben hätte die Karten
@@ -28,11 +32,11 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; transition:background .2s,color .2s; }
     .wrap { max-width: 1000px; margin: 0 auto; padding: 16px; }
-    header { display:grid; grid-template-columns:minmax(0,auto) minmax(0,1fr) minmax(0,auto); align-items:center; gap:10px; margin-bottom:18px; }
+    header { display:grid; grid-template-columns:minmax(0,auto) minmax(0,1fr) minmax(0,auto); align-items:center; gap:12px; margin-bottom:20px; }
     /* Logo und Warnzeichen sitzen als eine Einheit in der ersten Rasterspalte —
        das Ausrufezeichen soll direkt am Namen kleben, nicht an den Kopfknöpfen. */
     .brand { display:flex; align-items:center; gap:10px; min-width:0; }
-    .logo { display:flex; align-items:center; gap:8px; font-size:var(--fs-xl); font-weight:700; color:var(--accent); transition:color .3s; }
+    .logo { display:flex; align-items:center; gap:8px; font-size:var(--fs-xl); font-weight:600; color:var(--accent); transition:color .3s; }
     .logo svg { width:26px; height:26px; fill:var(--accent); transition:fill .3s; }
     /* Hintergrund-Signal: setBusy() (app.js) schaltet .busy, solange laufende
        Aufgaben gemeldet sind (/api/offers → busy). Puls nur auf dem Flieger. */
@@ -45,8 +49,8 @@
        ein Fenster aufspringt — anklicken bleibt freiwillig. */
     .issue-badge { display:inline-flex; align-items:center; gap:5px; cursor:pointer;
                    border:1px solid var(--amber); background:transparent; color:var(--amber);
-                   border-radius:var(--r-pill); padding:3px 10px; font:inherit;
-                   font-size:var(--fs-xs); font-weight:700; line-height:1; }
+                   border-radius:var(--r-pill); padding:4px 10px; font:inherit;
+                   font-size:var(--fs-xs); font-weight:600; line-height:1; }
     .issue-badge:hover { background:color-mix(in srgb, var(--amber) 16%, transparent); }
     /* Bei nur einer Störung bleibt die Zahl leer — der leere span würde den 5px-Gap
        als Luft rechts stehen lassen und das Dreieck aus der Mitte schieben. */
@@ -63,13 +67,13 @@
        dafuer nicht aufspringen. */
     .ai-badge { display:inline-flex; align-items:center; gap:5px; cursor:pointer;
                 border:1px solid var(--accent); background:transparent; color:var(--accent);
-                border-radius:var(--r-pill); padding:3px 10px; font:inherit;
-                font-size:var(--fs-xs); font-weight:700; line-height:1; }
+                border-radius:var(--r-pill); padding:4px 10px; font:inherit;
+                font-size:var(--fs-xs); font-weight:600; line-height:1; }
     .ai-badge:hover { background:color-mix(in srgb, var(--accent) 16%, transparent); }
     .ai-badge > span:empty { display:none; }
     .ai-badge.running svg { animation:ai-spin 1.6s linear infinite; }
     .ai-badge.done { border-color:var(--green); color:var(--green);
-                     animation:ai-blink 1s ease-in-out infinite; }
+                     animation:ai-blink 1s ease-in-out 3; }
     .ai-badge.done:hover { background:color-mix(in srgb, var(--green) 16%, transparent); }
     @keyframes ai-spin { to { transform:rotate(360deg); } }
     @keyframes ai-blink { 0%,100%{opacity:1} 50%{opacity:.3} }
@@ -90,13 +94,13 @@
        hinaus und schiebt sich über Logo bzw. Kopfleisten-Knöpfe. */
     .trip-countdown { justify-self:center; display:none; align-items:center; gap:7px; font-size:var(--fs-sm);
       color:var(--muted); background:var(--surf); border:1px solid var(--border); border-radius:var(--r-pill);
-      padding:6px 14px; cursor:pointer; white-space:nowrap; min-width:0; max-width:100%;
+      padding:6px 12px; cursor:pointer; white-space:nowrap; min-width:0; max-width:100%;
       overflow:hidden; text-overflow:ellipsis; }
     .trip-countdown > * { overflow:hidden; text-overflow:ellipsis; }
     .trip-countdown:hover { border-color:var(--accent); color:var(--text); }
-    .trip-countdown b { color:var(--text); font-weight:700; }
+    .trip-countdown b { color:var(--text); font-weight:600; }
     @media(max-width:700px){ .trip-countdown span.tc-dest{ display:none; } }
-    .btn { background:var(--blue); border:1px solid var(--blue-h); color:#fff; padding:8px 14px; border-radius:var(--r-ui); font-size:var(--fs-sm); font-weight:600; cursor:pointer; transition:background .15s; text-decoration:none; }
+    .btn { background:var(--blue); border:1px solid var(--blue-h); color:#fff; padding:8px 16px; border-radius:var(--r-ui); font-size:var(--fs-sm); font-weight:500; cursor:pointer; transition:background .15s; text-decoration:none; }
     a.btn { display:inline-block; }
     .btn:hover { background:var(--blue-h); }
     .btn:disabled { opacity:.45; cursor:not-allowed; }
@@ -107,9 +111,9 @@
     .icon-btn .i { width:15px; height:15px; }
     .icon-moon{display:block}.icon-sun{display:none}
     [data-theme="light"] .icon-moon{display:none}[data-theme="light"] .icon-sun{display:block}
-    .add-card { background:var(--surf); border:1px solid var(--border); border-radius:var(--r-card); padding:18px; margin-bottom:16px; }
+    .add-card { background:var(--surf); border:1px solid var(--border); border-radius:var(--r-card); padding:20px; margin-bottom:16px; }
     .add-row { display:flex; gap:8px; flex-wrap:wrap; }
-    .add-row input { flex:1 1 240px; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:9px 12px; border-radius:var(--r-ui); font-size:var(--fs-sm); }
+    .add-row input { flex:1 1 240px; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:8px 12px; border-radius:var(--r-ui); font-size:var(--fs-sm); }
     .add-row input:focus { outline:none; border-color:var(--accent); }
     /* Chrome faerbt automatisch ausgefuellte Felder hellblau — im dunklen Thema
        unlesbar. Der Inset-Schatten uebermalt die Fuellung, Farbe wird gesetzt. */
@@ -123,8 +127,8 @@
     .hint { font-size:var(--fs-xs); color:var(--muted); margin-top:8px; }
     /* Umbruch statt Ellipse: passt die Leiste nicht in eine Zeile (schmales
        Fenster, Tablet), sind zwei Zeilen lesbarer als „Aktionscod…". */
-    .toolbar { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
-    .toolbar .btn { flex:0 1 auto; min-width:0; padding:7px 12px; font-size:var(--fs-sm);
+    .toolbar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+    .toolbar .btn { flex:0 1 auto; min-width:0; padding:8px 12px; font-size:var(--fs-sm);
                     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     /* ── „Mehr"-Menü ──────────────────────────────────────────────────────────
        Auf- und Zuklappen übernimmt <details> selbst, deshalb funktioniert das
@@ -142,11 +146,11 @@
                  background:var(--surf2); border:1px solid var(--border); border-radius:var(--r-card);
                  padding:8px; box-shadow:0 12px 32px rgba(0,0,0,.35); text-align:left; }
     .mm-group + .mm-group { margin-top:6px; padding-top:6px; border-top:1px solid var(--border); }
-    .mm-head { font-size:var(--fs-2xs); letter-spacing:.09em; text-transform:uppercase;
-               color:var(--muted); padding:5px 9px 3px; }
-    .mm-item { display:flex; align-items:center; gap:9px; width:100%; text-align:left;
+    .mm-head { font-size:var(--fs-2xs); 
+               color:var(--muted); padding:8px 8px 4px; }
+    .mm-item { display:flex; align-items:center; gap:8px; width:100%; text-align:left;
                background:none; border:none; color:var(--text); font:inherit; font-size:var(--fs-sm);
-               padding:7px 9px; border-radius:var(--r-ui); cursor:pointer; }
+               padding:8px; border-radius:var(--r-ui); cursor:pointer; }
     .mm-item:hover, .mm-item:focus-visible { background:var(--surf); outline:none; }
     .mm-item .i { color:var(--muted); }
     .mm-item:hover .i { color:var(--accent); }
@@ -173,8 +177,8 @@
     .bulk-check { width:16px; height:16px; vertical-align:middle; cursor:pointer; accent-color:var(--accent); }
     .overview { background:var(--surf); border:1px solid var(--border); border-radius:var(--r-card); padding:10px 14px; margin-bottom:16px; font-size:var(--fs-sm); color:var(--muted); }
     .overview b { color:var(--text); }
-    .search-row { margin-bottom:14px; display:flex; gap:8px; flex-wrap:wrap; }
-    .search-row input { flex:1 1 240px; background:var(--surf); border:1px solid var(--border); color:var(--text); padding:9px 12px; border-radius:var(--r-ui); font-size:var(--fs-sm); }
+    .search-row { margin-bottom:16px; display:flex; gap:8px; flex-wrap:wrap; }
+    .search-row input { flex:1 1 240px; background:var(--surf); border:1px solid var(--border); color:var(--text); padding:8px 12px; border-radius:var(--r-ui); font-size:var(--fs-sm); }
     .search-row input:focus { outline:none; border-color:var(--accent); }
     /* type=search bringt in Chrome ein eigenes Loeschkreuz mit; die Oberflaeche
        setzt ueber attachClearX schon eins, sonst stuenden dort zwei. */
@@ -186,23 +190,23 @@
     .clearx { position:absolute; right:9px; top:50%; transform:translateY(-50%); cursor:pointer;
               color:var(--muted); font-size:var(--fs-sm); line-height:1; padding:3px; user-select:none; }
     .clearx:hover { color:var(--text); }
-    .search-row select { background:var(--surf); border:1px solid var(--border); color:var(--text); padding:9px 10px; border-radius:var(--r-ui); font-size:var(--fs-sm); cursor:pointer; }
+    .search-row select { background:var(--surf); border:1px solid var(--border); color:var(--text); padding:8px 12px; border-radius:var(--r-ui); font-size:var(--fs-sm); cursor:pointer; }
     .rename-btn { background:none; border:none; color:var(--muted); cursor:pointer; font-size:var(--fs-sm); padding:0 4px; line-height:1; }
     .rename-btn:hover { color:var(--accent); }
-    .offer { background:var(--surf); border:1px solid var(--border); border-radius:var(--r-card); padding:18px; margin-bottom:16px; }
+    .offer { background:var(--surf); border:1px solid var(--border); border-radius:var(--r-card); padding:20px; margin-bottom:16px; }
     .offer.paused { opacity:.65; }
     .offer.archived { opacity:.78; border-style:dashed; }
     /* „Für andere": eigener Block am Listenende, standardmäßig eingeklappt. Der
        Akzentstreifen macht die Gruppe auch beim Scrollen ohne Überschrift kenntlich. */
     .offer.foreign { border-left:3px solid var(--muted); }
-    .offer.collapsed { padding:12px 18px; margin-bottom:12px; }
+    .offer.collapsed { padding:12px 20px; margin-bottom:12px; }
     .offer.collapsed .offer-top { align-items:center; }
     .offer.collapsed .price-now { font-size:var(--fs-xl); }
     .foreign-toggle { font-size:var(--fs-md); }
     .icon-btn.foreign-on { color:var(--accent); }
-    .paused-badge { color:var(--amber); font-weight:700; }
-    .archived-badge { color:var(--muted); font-weight:700; }
-    .arch-head { font-size:var(--fs-md); font-weight:700; color:var(--muted); margin:22px 0 10px; padding-top:6px; border-top:1px solid var(--border); }
+    .paused-badge { color:var(--amber); font-weight:600; }
+    .archived-badge { color:var(--muted); font-weight:600; }
+    .arch-head { font-size:var(--fs-md); font-weight:600; color:var(--muted); margin:24px 0 12px; padding-top:8px; border-top:1px solid var(--border); }
     /* Listenauswahl „Für andere" */
     .fl-list { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
     .fl-pick.active { border-color:var(--accent); color:var(--accent); }
@@ -218,7 +222,7 @@
     .fl-emoji:hover { border-color:var(--accent); }
     .fl-emoji.active { border-color:var(--accent); background:var(--surf2); }
     @media (max-width:600px){ .fl-emoji-grid { grid-template-columns:repeat(6,minmax(0,1fr)); } }
-    .arch-toggle { display:inline-flex; align-items:center; gap:6px; font-size:var(--fs-sm); color:var(--muted); cursor:pointer; user-select:none; padding:9px 4px; white-space:nowrap; }
+    .arch-toggle { display:inline-flex; align-items:center; gap:6px; font-size:var(--fs-sm); color:var(--muted); cursor:pointer; user-select:none; padding:8px 4px; white-space:nowrap; }
     .arch-toggle input { accent-color:var(--accent); cursor:pointer; }
     /* Zwei Spalten als Raster: der Preisblock steht rechts und reicht über beide
        Zeilen, links stehen oben die Angebotsdaten und darunter Kennzahlen und
@@ -230,7 +234,7 @@
                  align-items:start; gap:2px 16px; }
     .offer-main { grid-area:main; min-width:0; }
     .offer-extra { grid-area:extra; min-width:0; }
-    .offer-label { font-weight:700; font-size:var(--fs-lg); margin-bottom:2px; }
+    .offer-label { font-weight:600; font-size:var(--fs-lg); margin-bottom:2px; }
     .offer-loc { display:inline-block; font-size:var(--fs-sm); color:var(--text); margin:1px 0 3px; text-decoration:none; }
     .offer-loc:hover { color:var(--accent); text-decoration:underline; }
     .offer-details { font-size:var(--fs-sm); color:var(--muted); line-height:1.45; }
@@ -285,11 +289,11 @@
     .avail.no { color:var(--red); }
     .avail.warn { color:var(--amber); }
     .sr-new { font-size:.8em; }
-    .sr-drop { color:var(--green); font-size:.8em; font-weight:700; white-space:nowrap; }
+    .sr-drop { color:var(--green); font-size:.8em; font-weight:600; white-space:nowrap; }
     /* Tracking-Statistik */
     .stats-wk { display:flex; flex-direction:column; gap:4px; margin:8px 0; }
     .stats-wk-row { display:flex; align-items:center; gap:8px; font-size:var(--fs-sm); }
-    .stats-wk-row .wkd { width:24px; color:var(--muted); font-weight:700; }
+    .stats-wk-row .wkd { width:24px; color:var(--muted); font-weight:600; }
     .stats-wk-row .wkbar { flex:0 0 140px; height:10px; background:var(--surf); border:1px solid var(--border); border-radius:var(--r-pill); overflow:hidden; }
     .stats-wk-row .wkbar i { display:block; height:100%; background:var(--muted); }
     .stats-wk-row .wkbar i.down { background:var(--green); }
@@ -300,7 +304,7 @@
     .split-table { width:100%; border-collapse:collapse; margin:10px 0; }
     .split-table td { padding:6px 4px; border-bottom:1px solid var(--border); }
     .split-table td:last-child { text-align:right; font-weight:600; }
-    .split-table tr.sum td { border-bottom:none; font-weight:700; }
+    .split-table tr.sum td { border-bottom:none; font-weight:600; }
     .split-note { margin:8px 0; font-size:.92em; font-weight:600; }
     .split-note.ok { color:var(--green); }
     .split-note.warn { color:var(--amber); }
@@ -314,7 +318,7 @@
     .split-errata p { margin:8px 0; color:var(--muted); white-space:normal; }
     .stats { font-size:var(--fs-xs); color:var(--muted); margin-top:8px;
              font-variant-numeric:tabular-nums; }
-    .stats .best { color:var(--green); font-weight:700; }
+    .stats .best { color:var(--green); font-weight:600; }
     .stats .vs30.down { color:var(--green); font-weight:600; }
     .stats .vs30.up { color:var(--red); font-weight:600; }
     .codes { font-size:var(--fs-xs); color:var(--muted); margin:6px 0 2px; user-select:text; }
@@ -327,7 +331,7 @@
     .target-row input { width:120px; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:5px 8px; border-radius:var(--r-ui); font-size:var(--fs-sm); }
     .target-row input:focus { outline:none; border-color:var(--accent); }
     .target-set { color:var(--accent); font-weight:600; }
-    .booked-set { color:#a371f7; font-weight:600; }
+    .booked-set { color:var(--text); font-weight:600; }
     .booked-since { font-size:var(--fs-sm); font-weight:600; margin-top:6px; }
     .booked-since.down { color:var(--green); }
     .booked-since.up { color:var(--muted); }
@@ -343,7 +347,7 @@
     .room-code { color:var(--muted); font-weight:400; font-size:var(--fs-sm); }
     .room-badge { color:var(--accent); font-weight:600; font-size:var(--fs-xs); border:1px solid var(--accent); border-radius:var(--r-pill); padding:1px 6px; margin-left:4px; }
     .room-actions { display:flex; align-items:center; gap:10px; }
-    .room-price { font-weight:700; white-space:nowrap; }
+    .room-price { font-weight:600; white-space:nowrap; }
     .room-price .pp { font-weight:400; font-size:var(--fs-xs); color:var(--muted); }
     .price-box { grid-area:price; text-align:right; }
     .notify-bell { padding:2px 7px; font-size:var(--fs-sm); line-height:1; margin-bottom:4px; }
@@ -351,17 +355,17 @@
                  letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
     .price-now.check24-trigger { cursor:pointer; }
     .price-now.check24-trigger:hover { opacity:.7; }
-    .price-pp { font-size:var(--fs-2xs); color:var(--muted); margin-top:2px; text-transform:uppercase; letter-spacing:.04em; }
+    .price-pp { font-size:var(--fs-2xs); color:var(--muted); margin-top:2px; }
     .price-sub { font-size:var(--fs-xs); color:var(--muted); margin-top:4px;
                  font-variant-numeric:tabular-nums; }
     .price-total { font-size:var(--fs-xs); color:var(--text); font-weight:600; margin-top:3px;
                    white-space:nowrap; font-variant-numeric:tabular-nums; }
     .old { text-decoration:line-through; color:var(--muted); }
-    .hist-diff { display:inline-block; font-size:var(--fs-sm); font-weight:700; margin-left:6px; padding:2px 7px; border-radius:var(--r-pill); }
+    .hist-diff { display:inline-block; font-size:var(--fs-sm); font-weight:600; margin-left:6px; padding:2px 7px; border-radius:var(--r-pill); }
     .hist-diff.up { color:var(--red); background:rgba(228,104,95,.13); }
     .hist-diff.down { color:var(--green); background:rgba(70,180,124,.14); }
     .disc { color:var(--green); font-weight:600; margin-left:4px; }
-    .delta { font-size:var(--fs-sm); font-weight:700; margin-top:6px;
+    .delta { font-size:var(--fs-sm); font-weight:600; margin-top:6px;
              font-variant-numeric:tabular-nums; }
     .delta.up { color:var(--red); }
     .delta.down { color:var(--green); }
@@ -408,7 +412,7 @@
     .offer-foot { display:flex; flex-direction:column; gap:6px; margin-top:12px; }
     .offer-foot .when { font-size:var(--fs-xs); color:var(--muted); }
     .offer-actions { display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0; }
-    .offer-actions .btn { flex:0 1 auto; min-width:0; padding:5px 9px; font-size:var(--fs-xs); font-weight:500;
+    .offer-actions .btn { flex:0 1 auto; min-width:0; padding:4px 8px; font-size:var(--fs-xs); font-weight:500;
                         overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .offer-actions .icon-btn { flex:0 0 auto; }
     /* Zeilenmenü der Angebotskarte: gleiche Bauart wie „Mehr" in der
@@ -439,7 +443,7 @@
     .gl-nav { position:absolute; top:50%; transform:translateY(-50%); width:46px; height:70px; border:1px solid rgba(255,255,255,.25); border-radius:var(--r-ui); background:rgba(255,255,255,.14); color:#fff; font-size:2.1rem; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; }
     .gl-nav:hover { background:rgba(255,255,255,.3); }
     .gl-count { position:absolute; bottom:16px; left:50%; transform:translateX(-50%); background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.25); color:#fff; font-size:var(--fs-xs); padding:3px 10px; border-radius:var(--r-pill); pointer-events:none; }
-    .modal { background:var(--surf); border:1px solid var(--border); border-radius:var(--r-card); width:100%; max-width:680px; max-height:88vh; overflow:auto; overscroll-behavior:contain; padding:18px; }
+    .modal { background:var(--surf); border:1px solid var(--border); border-radius:var(--r-card); width:100%; max-width:680px; max-height:88vh; overflow:auto; overscroll-behavior:contain; padding:20px; }
     /* Der Preiskalender ist das einzige Fenster mit einem 7-Spalten-Raster: bei
        680 px blieben je Zelle nur ~85 px, in denen Betrag und Plakette konkurrieren. */
     #cal-bg .modal { max-width:860px; }
@@ -457,7 +461,7 @@
     .set-row.set-bool label.set-lbl { display:flex; align-items:center; gap:8px; font-weight:500; }
     .set-secret-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
     .set-state { font-size:var(--fs-xs); color:var(--muted); font-weight:400; }
-    .set-warn { color:var(--bad, #ef4444); }
+    .set-warn { color:var(--red); }
     /* ── Einstellungen: Navigation links, Inhalt rechts ──────────────────────
        67 Optionen in 13 Gruppen ergaben untereinander 7.400 px Scrollstrecke —
        ueber acht Bildschirmhoehen ohne Sprungziel. Die Kategorienliste zeigt
@@ -490,8 +494,7 @@
       background:var(--surf); border-top:1px solid var(--border);
       display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
     .set-bar .hint.dirty { color:var(--accent); font-weight:600; }
-    .set-hit-cat { font-size:var(--fs-2xs); color:var(--muted); text-transform:uppercase;
-      letter-spacing:.04em; margin:14px 0 4px; }
+    .set-hit-cat { font-size:var(--fs-2xs); color:var(--muted);  margin:14px 0 4px; }
     .set-empty { color:var(--muted); padding:18px 2px; }
     @media (max-width:760px){
       /* Schmal: die Kategorien wandern als waagerechte Leiste ueber den Inhalt. */
@@ -582,7 +585,7 @@
     .shr-link input { flex:1; min-width:0; }
     .shr-list { width:100%; border-collapse:collapse; font-size:var(--fs-sm); margin-top:8px; }
     .shr-list th, .shr-list td { padding:6px 8px; border-bottom:1px solid var(--border); text-align:left; }
-    .shr-list th { color:var(--muted); font-weight:600; font-size:var(--fs-xs); text-transform:uppercase;
+    .shr-list th { color:var(--muted); font-weight:600; font-size:var(--fs-xs); 
       white-space:nowrap; }
     /* Aktionsspalte in einer Zeile halten — umbrechende Knöpfe sahen aus wie zwei
        getrennte Reihen. Auf schmalen Displays scrollt stattdessen die Tabelle. */
@@ -610,7 +613,7 @@
        Grid je Zeile, sonst richtet sich jede Zeile nach ihrem eigenen Inhalt aus. */
     .shr-pick { display:flex; align-items:center; gap:10px; padding:4px 0; font-size:var(--fs-md); cursor:pointer; }
     .shr-pick-head { position:sticky; top:-6px; z-index:1; background:var(--surf); color:var(--muted);
-      font-size:var(--fs-xs); letter-spacing:.04em; text-transform:uppercase; cursor:default;
+      font-size:var(--fs-xs);  cursor:default;
       padding:6px 0 4px; border-bottom:1px solid var(--border); }
     .shr-pick-head > :first-child { flex:0 0 13px; }   /* Platzhalter für die Checkbox */
     .shr-pick-head > * { font-size:var(--fs-xs); color:var(--muted); }  /* Spaltenköpfe einheitlich */
@@ -627,11 +630,11 @@
     .twprog.indet > i { width:40%; animation:twindet 1.1s ease-in-out infinite; }
     @keyframes twindet { 0%{margin-left:-42%} 100%{margin-left:104%} }
     .score-head { display:flex; align-items:center; gap:14px; }
-    .score-num { font-size:2.4rem; font-weight:700; line-height:1; }
-    .score-empf { font-size:var(--fs-lg); font-weight:700; }
+    .score-num { font-size:2.4rem; font-weight:600; line-height:1; }
+    .score-empf { font-size:var(--fs-lg); font-weight:600; }
     .cmp-base { color:var(--accent); font-size:var(--fs-xs); font-weight:600; }
     .cmp-best td { background:rgba(70,180,124,.10); }
-    .cmp-best .best { color:var(--green); font-weight:700; }
+    .cmp-best .best { color:var(--green); font-weight:600; }
     .cmp-up { color:var(--red); font-weight:600; }
     .cmp-down { color:var(--green); font-weight:600; }
     .cmp-foot { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; }
@@ -639,7 +642,7 @@
     .nig-ctrl { display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:var(--fs-sm); color:var(--muted); margin-bottom:4px; }
     .stepper { display:inline-flex; align-items:center; gap:8px; }
     .stepper button { min-width:34px; padding:4px 10px; font-size:var(--fs-lg); line-height:1; }
-    .stepper #nig-span { min-width:18px; text-align:center; font-weight:700; color:var(--text); font-size:var(--fs-lg); }
+    .stepper #nig-span { min-width:18px; text-align:center; font-weight:600; color:var(--text); font-size:var(--fs-lg); }
     .srch-filters { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:12px; font-size:var(--fs-sm); color:var(--muted); }
     .srch-filters label { display:inline-flex; align-items:center; gap:5px; }
     .srch-boards label { margin-left:8px; }
@@ -654,12 +657,12 @@
     .sr-item { display:flex; gap:12px; padding:10px 2px; border-bottom:1px solid var(--border); align-items:center; }
     .sr-img { width:86px; height:62px; object-fit:cover; border-radius:var(--r-ui); flex:0 0 auto; background:var(--bg); }
     .sr-main { flex:1; min-width:0; }
-    .sr-name { font-weight:700; font-size:var(--fs-md); }
+    .sr-name { font-weight:600; font-size:var(--fs-md); }
     .sr-name .tracked { color:var(--green); font-size:var(--fs-xs); font-weight:600; margin-left:6px; }
     .sr-meta { font-size:var(--fs-sm); color:var(--muted); line-height:1.5; }
     .sr-meta .stars { color:var(--amber); }
     .sr-pricecol { text-align:right; white-space:nowrap; }
-    .sr-price { font-weight:700; font-size:var(--fs-md); }
+    .sr-price { font-weight:600; font-size:var(--fs-md); }
     .sr-old { color:var(--muted); text-decoration:line-through; font-size:var(--fs-xs); }
     .sr-disc { color:var(--green); font-size:var(--fs-xs); font-weight:600; margin-left:4px; }
     .sr-coupon { font-size:var(--fs-xs); font-weight:600; color:var(--red); margin-top:2px; }
@@ -714,7 +717,7 @@
     .dest-row .chev { color:var(--muted); }
     /* Preiskalender */
     .cal-nav { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
-    .cal-title { font-weight:700; font-size:var(--fs-lg); }
+    .cal-title { font-weight:600; font-size:var(--fs-lg); }
     .cal-sum { font-size:var(--fs-sm); color:var(--muted); margin-bottom:10px; }
     .cal-sum b { color:var(--text); }
     .cal-jump { color:inherit; text-decoration:none; border-bottom:1px dotted var(--border); cursor:pointer; }
@@ -731,7 +734,7 @@
        Zelleninhalt bei laengeren Betraegen ("+70,00 €") um und das Waehrungszeichen
        stand allein darunter. Gilt fuer den Preis wie fuer die Differenz-Plaketten
        der Trend- und Vorjahr-Ansicht. */
-    .cal-cell .cal-p { font-size:var(--fs-sm); font-weight:700; text-align:right; white-space:nowrap; }
+    .cal-cell .cal-p { font-size:var(--fs-sm); font-weight:600; text-align:right; white-space:nowrap; }
     .cal-cell .hist-diff { white-space:nowrap; margin-left:0; align-self:flex-end; }
     .cal-cell .cal-p.na { color:var(--muted); font-weight:400; }
     .cal-cell.out { opacity:.4; }
@@ -755,14 +758,12 @@
     .cal-cell { position:relative; }
     .cal-cell .cal-d, .cal-cell .cal-p { position:relative; z-index:1; }   /* Text über dem Sparschwein */
     .cal-cell .cal-pig { position:absolute; left:50%; top:38%; transform:translate(-50%,-50%); width:28px; height:28px; margin:0; opacity:.7; z-index:0; pointer-events:none; }  /* leicht oberhalb der Mitte, damit der Preis unten frei bleibt */
-    .btn.aktion-active, .mm-item.aktion-active { animation: aktionPulse 1.6s ease-in-out infinite; }
+    .btn.aktion-active { border-color:var(--green); }
     .mm-item.aktion-active { color:var(--green); }
-    @keyframes aktionPulse { 0%,100% { box-shadow:0 0 0 0 rgba(70,180,124,.55); } 50% { box-shadow:0 0 0 7px rgba(70,180,124,0); } }
-    .btn.cal-alert { animation: calAlertPulse 1.6s ease-in-out infinite; border-color:var(--amber); color:var(--amber); }
+    .btn.cal-alert { border-color:var(--amber); color:var(--amber); }
     /* Pausierter Kalender: gedimmt statt pulsierend — es ist kein Alarm, sondern ein
        Ruhezustand, den der Nutzer nur bemerken soll, wenn er hinsieht. */
     .btn.cal-paused { opacity:.55; }
-    @keyframes calAlertPulse { 0%,100% { box-shadow:0 0 0 0 rgba(210,160,58,.55); } 50% { box-shadow:0 0 0 7px rgba(210,160,58,0); } }
     .btn.trend-active-up { border-color:var(--red); }
     .btn.trend-active-down { border-color:var(--green); }
     .trend-global { margin-bottom:14px; }
@@ -867,9 +868,9 @@
     a.hc-foot:hover { color:var(--accent); text-decoration:underline; }
     #hc-dot { font-weight:600; }
     #hc-dot::before { content:'●'; margin-right:3px; }
-    #hc-dot.ok { color:#22c55e; }
-    #hc-dot.warn { color:#f59e0b; }
-    #hc-dot.bad { color:#ef4444; }
+    #hc-dot.ok { color:var(--green); }
+    #hc-dot.warn { color:var(--amber); }
+    #hc-dot.bad { color:var(--red); }
     #hc-dot.wait { color:var(--muted); }
     .sched-note { color:var(--muted); font-size:var(--fs-xs); margin-top:2px; }
     .sched-at { color:var(--muted); font-size:var(--fs-xs); }
@@ -878,10 +879,10 @@
     .hc-row { display:flex; justify-content:space-between; gap:10px; padding:7px 2px; border-bottom:1px solid var(--border); font-size:var(--fs-md); }
     .hc-row:last-child { border-bottom:none; }
     .hc-row .hc-name::before { content:'●'; margin-right:7px; }
-    .hc-row.ok .hc-name::before { color:#22c55e; }
-    .hc-row.bad .hc-name::before { color:#ef4444; }
+    .hc-row.ok .hc-name::before { color:var(--green); }
+    .hc-row.bad .hc-name::before { color:var(--red); }
     .hc-row .hc-detail { color:var(--muted); }
-    .hc-row.bad .hc-detail { color:#ef4444; }
+    .hc-row.bad .hc-detail { color:var(--red); }
     .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:var(--surf); border:1px solid var(--border); color:var(--text); padding:10px 16px; border-radius:var(--r-card); font-size:var(--fs-sm); opacity:0; transition:opacity .2s; z-index:60; pointer-events:none; }
     .toast.show { opacity:1; }
     /* Konsole */
@@ -910,20 +911,20 @@
     .trips-stats .tstat.sm { flex:0 1 88px; }   /* kompakte Kacheln (Reisen/Nächte) */
     .aktion-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; }
     .aktion-card { background:var(--surf); border:1px solid var(--border); border-left:3px solid var(--green); border-radius:var(--r-card); padding:10px 12px; }
-    .aktion-val { font-weight:700; font-size:var(--fs-lg); color:var(--green); }
+    .aktion-val { font-weight:600; font-size:var(--fs-lg); color:var(--green); }
     .aktion-code { font-family:monospace; font-size:var(--fs-md); color:var(--text); margin-top:2px; }
     .aktion-kind { font-size:var(--fs-xs); color:var(--muted); margin-top:2px; }
     .aktion-ctx { font-size:var(--fs-sm); color:var(--muted); margin-bottom:10px; }
-    .aktion-hist-h { font-size:var(--fs-sm); font-weight:700; color:var(--text); margin:16px 0 6px; }
+    .aktion-hist-h { font-size:var(--fs-sm); font-weight:600; color:var(--text); margin:16px 0 6px; }
     .aktion-hist { display:flex; flex-direction:column; gap:4px; }
     .aktion-hrow { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;
       padding:6px 10px; border:1px solid var(--border); border-radius:var(--r-card);
       background:var(--surf); font-size:var(--fs-sm); }
     .aktion-hrow.is-running { border-left:3px solid var(--green); }
-    .aktion-hval { font-weight:700; color:var(--text); min-width:64px; }
+    .aktion-hval { font-weight:600; color:var(--text); min-width:64px; }
     .aktion-hcode { font-family:monospace; color:var(--muted); }
     .aktion-hspan { color:var(--muted); margin-left:auto; white-space:nowrap; }
-    .trips-stats .tstat .v { font-size:var(--fs-lg); font-weight:700; color:var(--text); }
+    .trips-stats .tstat .v { font-size:var(--fs-lg); font-weight:600; color:var(--text); }
     .trips-stats .tstat .l { font-size:var(--fs-xs); color:var(--muted); }
     .trips-import { display:flex; align-items:center; gap:12px; flex-wrap:wrap; border:1px dashed var(--border); border-radius:var(--r-card); padding:12px; margin-bottom:14px; background:var(--bg); transition:border-color .15s,background .15s; }
     .trips-import.drag { border-color:var(--accent); background:rgba(59,156,217,.08); }
@@ -937,7 +938,7 @@
     .trip-row .ti { flex:1; min-width:0; }
     .trip-row .ti .t { font-weight:600; color:var(--text); }
     .trip-row .ti .m { font-size:var(--fs-sm); color:var(--muted); }
-    .trip-row .tp { font-weight:700; white-space:nowrap; }
+    .trip-row .tp { font-weight:600; white-space:nowrap; }
     .trip-row .ta { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
     .trips-sort { display:flex; align-items:center; gap:8px; margin:0 0 8px; font-size:var(--fs-sm); color:var(--muted); }
     .trips-empty { color:var(--muted); font-size:var(--fs-sm); padding:10px 2px; }
@@ -1186,7 +1187,7 @@
         <svg class="i"><use href="#i-plane"/></svg> <span class="tc-dest" id="tc-dest"></span> <b id="tc-time"></b>
       </div>
       <div class="header-actions">
-        <button class="btn" id="check-all" title="Alle Angebote jetzt prüfen"><svg class="i"><use href="#i-refresh"/></svg> <span class="btn-lbl">Alle prüfen</span></button>
+        <button class="btn sec" id="check-all" title="Alle Angebote jetzt prüfen"><svg class="i"><use href="#i-refresh"/></svg> <span class="btn-lbl">Alle prüfen</span></button>
         <button class="icon-btn" onclick="openSettings()" title="Einstellungen">
           <svg class="i"><use href="#i-gear"/></svg>
         </button>
@@ -1205,11 +1206,11 @@
     <div class="add-card">
       <div class="add-row">
         <input type="url" id="new-url" name="tui-offer-url" autocomplete="off" inputmode="url"
-               placeholder="TUI-Angebots-URL einfügen (von tui.com)…">
+               placeholder="Angebots-URL von tui.com">
         <input type="text" id="new-label" name="tui-offer-label" autocomplete="off" placeholder="Eigener Name (optional)" style="flex:0 1 200px">
         <button class="btn" id="add-btn">Hinzufügen</button>
       </div>
-      <div class="hint">Tipp: Auf tui.com die gewünschte Reise mit Datum, Personen &amp; Abflughafen suchen und die Adresszeile (URL) hier einfügen. Getrackt wird genau dieses Angebot.</div>
+      <div class="hint">Reise auf tui.com mit Datum, Personen und Abflughafen suchen, dann die Adresszeile hier einfügen – beobachtet wird genau dieses Angebot</div>
     </div>
 
     <!-- Werkzeugleiste: vorne die vier täglich gebrauchten Werkzeuge, alles
@@ -1217,7 +1218,7 @@
          selbst; das JavaScript unten schließt das Menü nur nach einer Auswahl,
          bei Klick daneben und bei Escape. -->
     <div class="toolbar">
-      <button class="btn" onclick="openSearch()" title="Hotels einer Region suchen (TUI-Such-URL einfügen)"><svg class="i"><use href="#i-search"/></svg> Suche</button>
+      <button class="btn sec" onclick="openSearch()" title="Hotels einer Region suchen (TUI-Such-URL einfügen)"><svg class="i"><use href="#i-search"/></svg> Suche</button>
       <button class="btn sec" onclick="openTrips()" title="Gebuchte Reisen verwalten (TUI-PDF importieren)"><svg class="i"><use href="#i-luggage"/></svg> Meine Reisen</button>
       <button class="btn sec ai-feature" onclick="openAdvisor()" oncontextmenu="return openTpEdit()" title="TripPilot: passende Ziele nach Vorlieben finden · Rechtsklick: Fragebogen bearbeiten"><svg class="i"><use href="#i-map"/></svg> TripPilot</button>
       <button class="btn sec" id="trend-btn" onclick="openMarketTrend()" title="Marktweiter Preistrend über alle geprüften Angebote, optional nach Destination"><svg class="i"><use href="#i-trend"/></svg> Markttrend</button>
@@ -1260,7 +1261,7 @@
 
     <div class="search-row">
       <input type="search" id="search" name="offer-filter" autocomplete="off"
-             placeholder="Suchen… (Hotel, Ziel, Reise-Details)">
+             placeholder="Hotel, Ziel oder Reisedetails suchen">
       <select id="sort" title="Sortierung">
         <option value="added">Reihenfolge: Hinzugefügt</option>
         <option value="start">Reisebeginn</option>
@@ -1892,7 +1893,7 @@
       </div>
 
       <div class="set-group" id="set-aiusage-group" data-cat="ai" hidden>
-        <h3>💶 KI-Kosten</h3>
+        <h3>KI-Kosten</h3>
         <div class="set-row">
           <div class="hint">Setzt die Zähler für heute, diesen Monat und gesamt auf null — die Anzeige
             in der Fußzeile beginnt dann wieder bei 0,00 $. Der KI-Verlauf und die bei jedem Ergebnis
@@ -1905,7 +1906,7 @@
         </div>
       </div>
       <div class="set-group" id="set-hatest-group" data-cat="notify" hidden>
-        <h3>🏠 Home-Assistant-Verbindung</h3>
+        <h3>Home-Assistant-Verbindung</h3>
         <div class="set-row">
           <div class="hint">Prüft die gespeicherte Verbindung zu Home Assistant — als Add-on über den
             Supervisor, sonst über Adresse und Token oben. Geänderte Werte vorher speichern.</div>
@@ -1916,7 +1917,7 @@
         </div>
       </div>
       <div class="set-group" id="set-mcp-group" data-cat="mcp" hidden>
-        <h3>🔌 Verbindung für KI-Clients</h3>
+        <h3>Verbindung für KI-Clients</h3>
         <div class="set-row">
           <div class="hint">Adresse des MCP-Servers: <code id="set-mcp-url" style="user-select:all"></code><br>
             Werkzeuge: Angebote, Preisverlauf, „Meine Reisen“ (Liste und Details), nächste Reise, Status —
@@ -1935,7 +1936,7 @@
         </div>
       </div>
       <div class="set-group" id="set-conn-group" data-cat="security" hidden>
-        <h3>🌐 Diese Verbindung</h3>
+        <h3>Diese Verbindung</h3>
         <div class="set-row">
           <div class="hint">Hilfe für „Eigene Reverse-Proxys“: So sieht TUIWatch deinen Aufruf gerade.
             Aussagekräftig ist das nur, wenn du TUIWatch über dieselbe Adresse geöffnet hast wie
@@ -1947,7 +1948,7 @@
         </div>
       </div>
       <div class="set-group" id="set-2fa-group" data-cat="security" hidden>
-        <h3>🔐 Zwei-Faktor-Anmeldung</h3>
+        <h3>Zwei-Faktor-Anmeldung</h3>
         <div class="set-row">
           <div class="hint">Fragt beim direkten Login über den Port nach Passwort zusätzlich einen Code aus
             einer Authenticator-App (Google Authenticator, Aegis, 2FAS, 1Password …). Über Home Assistant
@@ -1982,7 +1983,7 @@
         </div>
       </div>
       <div class="set-group" id="set-key-group" data-cat="backup" hidden>
-        <h3>🔑 Schlüssel &amp; Komplettsicherung</h3>
+        <h3>Schlüssel &amp; Komplettsicherung</h3>
         <div class="set-row">
           <div class="hint">Der Schlüssel entschlüsselt alle gespeicherten Zugangsdaten und liegt bewusst
             <b>nicht</b> im Backup. Damit ein Restore auf einer frischen Installation trotzdem gelingt,

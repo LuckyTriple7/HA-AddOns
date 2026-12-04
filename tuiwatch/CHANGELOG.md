@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.121.6] - 2026-12-04
+
+- Oberfläche entschlackt: Schriftgewichte höchstens halbfett, keine gesperrten Großbuchstaben mehr („pro Person“, Menü-Überschriften, Tabellenköpfe), Abstände auf ein 4-px-Raster
+- Nur noch ein gefüllter Hauptknopf (Hinzufügen); „Alle prüfen“ und „Suche“ sind jetzt Umrissknöpfe
+- Kalender- und Aktionscode-Hinweis leuchten nicht mehr pulsierend, sondern mit ruhigem Farbrand; das „KI fertig“-Zeichen blinkt dreimal statt endlos
+- Uhrzeiten, Flughafen-Codes und Buchungscodes in Festbreitenschrift wie auf einer Abflugtafel
+- Emojis aus Status-Texten und Einstellungs-Überschriften entfernt; Diagramm nutzt die Oberflächenschrift und Palettenfarben statt Violett/Pink, Prognose mit „≈“ statt 🔮
+- Kürzere Hinweis- und Platzhaltertexte im Eingabefeld und in der Suche
+
 ## [0.121.5] - 2026-12-02
 
 - Neu: Suchabo ohne Schwellenpreis = Verfügbarkeits-Alarm — meldet einmal „Jetzt buchbar: N Hotels ab X €“, sobald eine bisher leere Suche Treffer liefert (z. B. wenn TUI einen Zeitraum freischaltet), danach nur neu hinzugekommene Hotels
