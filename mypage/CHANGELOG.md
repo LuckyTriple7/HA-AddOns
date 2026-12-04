@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.30.4] - 2026-12-04
+- Ins Leere laufende Aufrufe (404) werden gesammelt und einmal pro Minute in die Statistik geschrieben, statt bei jedem Aufruf die ganze `stats.json` neu zu schreiben. Eine Scanner-Welle mit 1000 Abrufen kostet damit einen Schreibvorgang statt tausend. Die Liste „Nicht gefunden“ im Admin und das Leeren übernehmen den Puffer vorher
+
 ## [0.30.3] - 2026-12-04
 - Sicherheit: Ein 2FA-Code gilt nur noch einmal. Bisher ließ sich derselbe Code im Prüffenster (gut 90 Sekunden) erneut verwenden. Folge: Nach dem Einrichten oder einer Anmeldung braucht die nächste Abfrage einen neuen Code
 - Unbestätigte Newsletter-Anmeldungen mit abgelaufenem Link werden bei der nächsten Anmeldung entfernt, statt die Liste dauerhaft zu füllen

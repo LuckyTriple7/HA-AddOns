@@ -4182,7 +4182,8 @@ _traffic_pending: dict = {}          # Tag → {'out': n, 'in': n, 'out_bot': n,
 # Seitenaufrufe seit dem letzten Schreiben. Vorher schrieb jeder Aufruf die
 # ganze stats.json samt Besucher-Log neu (mit fsync) — bei einer Scanner-Welle
 # hunderte Male in wenigen Sekunden. Geschützt durch _traffic_lock.
-_visits_pending: dict = {'log': [], 'days': {}, 'total': 0, 'new_uniques': 0, 'posts': {}}
+_visits_pending: dict = {'log': [], 'days': {}, 'total': 0, 'new_uniques': 0, 'posts': {},
+                         'notfound': {}}
 
 
 def human_size(n: int) -> str:
@@ -4280,11 +4281,12 @@ def _traffic_flush() -> None:
     """Gesammelte Bytes und Seitenaufrufe in die Statistik übernehmen."""
     with _traffic_lock:
         visits = _visits_pending.copy()
-        if not (_traffic_pending or visits['log'] or visits['days'] or visits['posts']):
+        if not (_traffic_pending or visits['log'] or visits['days'] or visits['posts']
+                or visits['notfound']):
             return
         pending = dict(_traffic_pending)
         _traffic_pending.clear()
-        _visits_pending.update(log=[], days={}, total=0, new_uniques=0, posts={})
+        _visits_pending.update(log=[], days={}, total=0, new_uniques=0, posts={}, notfound={})
     stats = load_stats()
     days = stats.setdefault('days', {})
     for day, fields in pending.items():
@@ -4308,6 +4310,11 @@ def _traffic_flush() -> None:
         posts = stats.setdefault('posts', {})
         for pid, n in visits['posts'].items():
             posts[pid] = posts.get(pid, 0) + n
+    if visits['notfound']:
+        nf = stats.setdefault('notfound', {})
+        for path, pend in visits['notfound'].items():
+            nf[path] = _nf_combine(nf.get(path), pend)
+        _nf_trim(nf)
     if len(days) > STATS_KEEP_DAYS:
         for k in sorted(days)[:-STATS_KEEP_DAYS]:
             del days[k]
@@ -4494,7 +4501,6 @@ def _is_probe(path: str) -> bool:
     return p.endswith(_PROBE_SUFFIXES) or any(part in p for part in _PROBE_PARTS)
 
 
-@_holding(_stats_lock)
 def record_notfound(req) -> None:
     """Einen ins Leere laufenden Aufruf festhalten — nach Pfad gebündelt.
 
@@ -4507,17 +4513,27 @@ def record_notfound(req) -> None:
     Anders als `count_visit()` wird **unabhängig von der Adresse** aufgezeichnet:
     Ein kaputter Verweis, der aus dem eigenen Heimnetz angeklickt wird, ist
     derselbe kaputte Verweis. Hier zählt der Pfad, nicht der Besucher.
+
+    Gesammelt wird im Puffer (`_visits_pending['notfound']`), geschrieben in
+    `_traffic_flush`. Vorher schrieb jeder 404 die ganze stats.json neu — bei
+    einer Scanner-Welle hunderte Male in wenigen Sekunden.
     """
     if req.headers.get('X-MyPage-Export'):
         return
     path = (req.path or '/')[:120]
     ua = req.headers.get('User-Agent') or ''
     ref = (req.headers.get('Referer') or '')[:300]
-    stats = load_stats()
-    nf = stats.setdefault('notfound', {})
-    e = nf.get(path) or {'n': 0, 'first': int(time.time())}
-    e['n'] = e.get('n', 0) + 1
-    e['last'] = int(time.time())
+    obs = _nf_observe(req, path, ua, ref)   # außerhalb der Sperre: liest ggf. site.json
+    with _traffic_lock:
+        nf = _visits_pending['notfound']
+        nf[path] = _nf_combine(nf.get(path), obs)
+        _nf_trim(nf)
+
+
+def _nf_observe(req, path: str, ua: str, ref: str) -> dict:
+    """Ein 404-Aufruf als Eintrag mit Zähler 1 — zusammengeführt per `_nf_combine`."""
+    now = int(time.time())
+    e = {'n': 1, 'first': now, 'last': now}
     ip = get_client_ip(req)
     # Wie beim Besucherzähler zählt eine Rechenzentrums-Adresse als Bot, egal was
     # in der Browserkennung steht: Ein Scanner gibt sich als „Safari · iOS" aus,
@@ -4533,8 +4549,7 @@ def record_notfound(req) -> None:
     # zuerst; nur öffentliche. Das eigene Heimnetz und die internen Aufrufe von
     # Home Assistant sagen nichts, füllen aber die Liste.
     if _is_public_ip(ip):
-        ips = [a for a in (e.get('ips') or []) if a != ip]
-        e['ips'] = [ip] + ips[:NOTFOUND_IPS_MAX - 1]
+        e['ips'] = [ip]
         e['cc'] = _guess_country(req)
     if ref:
         e['ref'] = ref
@@ -4554,13 +4569,34 @@ def record_notfound(req) -> None:
         # als Verweisgeber eintrug — jede Zeile trug die Marke „eigener Link".
         e['internal'] = (_same_site_ref(ref) and not probe
                          and not _ref_is_self(ref, req))
-    nf[path] = e
-    # Begrenzen: die am längsten nicht mehr gesehenen Pfade fliegen zuerst raus.
+    return e
+
+
+def _nf_trim(nf: dict) -> None:
+    """Begrenzen: die am längsten nicht mehr gesehenen Pfade fliegen zuerst raus."""
     if len(nf) > NOTFOUND_MAX_PATHS:
         for k in sorted(nf, key=lambda k: nf[k].get('last', 0))[:len(nf) - NOTFOUND_MAX_PATHS]:
             del nf[k]
-    stats['notfound'] = nf
-    save_stats(stats)
+
+
+def _nf_combine(old: dict | None, new: dict) -> dict:
+    """Gespeicherten Eintrag mit dem gepufferten desselben Pfads zusammenführen.
+
+    Zähler addieren, der früheste Zeitpunkt bleibt. Alles, was den letzten
+    Aufruf beschreibt (Bot, Land, Verweis), kommt aus dem Puffer — er ist neuer.
+    Adressen: die aus dem Puffer zuerst, dann die alten, höchstens
+    NOTFOUND_IPS_MAX verschiedene.
+    """
+    if not old:
+        return new
+    e = {**old, **new}
+    e['n'] = old.get('n', 0) + new.get('n', 0)
+    e['first'] = min(old.get('first', new['first']), new['first'])
+    fresh = new.get('ips') or []
+    e['ips'] = (fresh + [a for a in (old.get('ips') or []) if a not in fresh])[:NOTFOUND_IPS_MAX]
+    if not e['ips']:
+        del e['ips']
+    return e
 
 
 def _ref_is_self(ref: str, req) -> bool:
@@ -14248,6 +14284,7 @@ def api_stats_notfound():
     err = _api_auth()
     if err:
         return err
+    _traffic_flush()   # gepufferte 404 zuerst übernehmen
     nf = load_stats().get('notfound') or {}
     # `probe` wird beim Ausliefern aus dem Pfad bestimmt, nicht aus dem
     # gespeicherten Eintrag: So sind auch die Zeilen eingestuft, die vor dieser
@@ -14277,6 +14314,9 @@ def api_stats_notfound_clear():
     if err:
         return err
     path = _clean_str((request.get_json(silent=True) or {}).get('path'), 120)
+    # Erst den Puffer schreiben: sonst käme ein gerade geleerter Pfad beim
+    # nächsten Schreiben aus dem Puffer zurück.
+    _traffic_flush()
     stats = load_stats()
     nf = stats.get('notfound') or {}
     if path:

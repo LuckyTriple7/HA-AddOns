@@ -847,12 +847,8 @@ Kleinkram — **erledigt mit v0.21.4:**
 
 ---
 
-## Aus dem Audit vom 04.12.2026
+## Aus dem Audit vom 04.12.2026 — erledigt
 
-Alle zehn Punkte erledigt (v0.30.1 bis v0.30.3). Offen geblieben ist nur
-eine Beobachtung dabei:
-
-- **record_notfound schreibt stats.json bei jedem 404** — bei Scanner-Wellen
-  jetzt der größte Teil der Schreiblast, da Seiten- und Beitragsaufrufe
-  gepuffert sind. Puffern ist hier aufwendiger (Zusammenführen je Pfad samt
-  IP-Liste und Verweis-Merkmalen).
+Alle zehn Punkte und die Nachbeobachtung zu `record_notfound` sind mit
+v0.30.1 bis v0.30.4 umgesetzt. Seiten-, Beitrags- und 404-Aufrufe laufen über
+`_visits_pending` und werden in `_traffic_flush` einmal pro Minute geschrieben.
