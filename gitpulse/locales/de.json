@@ -7,6 +7,7 @@
   "password": "Passwort",
   "error_credentials": "Ungültige Anmeldedaten.",
   "error_locked": "Zu viele Fehlversuche. Bitte 15 Minuten warten.",
+  "error_default_password": "Direkt-Login gesperrt: Bitte in den Add-on-Optionen ein eigenes Passwort setzen (nicht „secret“). Über Home Assistant (Ingress) geht es weiter.",
 
   "tab_repos_overview": "Repos",
   "tab_repos": "Pull Requests",

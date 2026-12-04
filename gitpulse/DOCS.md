@@ -49,7 +49,7 @@ GitPulse benötigt einen GitHub **Fine-Grained Personal Access Token (PAT)** mit
 | Option | Standard | Beschreibung |
 |---|---|---|
 | `username` | `admin` | Login-Benutzername (nur relevant bei direktem Zugang auf Port 17792) |
-| `password` | `secret` | Login-Passwort (nur relevant bei direktem Zugang auf Port 17792) |
+| `password` | `secret` | Login-Passwort für den direkten Zugang auf Port 17792. Solange es `secret` oder leer ist, ist der Direkt-Login gesperrt |
 | `session_hours` | `24` | Sitzungsdauer in Stunden vor erneuter Anmeldung |
 | `github_token` | — | Fine-Grained PAT (siehe oben) |
 | `my_repos` | — | Eigene Repos als `owner/repo` — vollständiges Monitoring (PRs, Issues, CI, Releases, Security) |
@@ -72,6 +72,8 @@ GitPulse benötigt einen GitHub **Fine-Grained Personal Access Token (PAT)** mit
 | `smtp_tls` | `true` | STARTTLS aktivieren |
 
 ### Hinweise
+
+**Anmeldung** — Über Home Assistant (Ingress) ist keine eigene Anmeldung nötig. Als Ingress gilt seit 0.6.2 nur eine Anfrage aus dem Supervisor-Netz `172.30.32.0/23`; die Kopfzeile `X-Ingress-Path` allein reicht nicht mehr. Für Port 17792 ein eigenes Passwort setzen. Nach 5 Fehlversuchen in 10 Minuten wird die Absender-IP für 15 Minuten gesperrt. Weitergeleitete Adressen (`X-Forwarded-For`, `CF-Connecting-IP`) zählen dabei nicht — hinter einem Reverse-Proxy teilen sich alle Zugriffe dessen Adresse.
 
 **`my_repos`** — Repos können alternativ direkt im Dashboard über den ⚙-Button verwaltet werden. Die Dashboard-Konfiguration wird in `/data/gitpulse_repos.json` gespeichert und überlebt Add-on-Updates dauerhaft. Sobald diese Datei existiert, wird `my_repos` aus den HA-Optionen ignoriert.
 

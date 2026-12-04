@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.6.2] - 2026-12-04
+
+- **Sicherheitsfix: Die Anmeldung ließ sich mit einer selbstgesetzten Kopfzeile umgehen.** GitPulse erkannte HA-Ingress allein an `X-Ingress-Path` und übersprang dann den Login. Den Header kann jeder mitschicken, der Port 17792 erreicht – damit waren alle Aktionen mit dem GitHub-Token offen (Mergen, Branches löschen, Commits). Als Ingress gilt jetzt nur noch eine Anfrage aus dem Supervisor-Netz `172.30.32.0/23`
+- Sicherheit: Mit dem ausgelieferten Passwort `secret` (oder leerem Passwort) ist der Direkt-Login gesperrt, die Login-Seite sagt das. Über Ingress geht es weiter
+- Sicherheit: Die Sperre nach 5 Fehlversuchen ließ sich mit wechselnden `X-Forwarded-For`/`CF-Connecting-IP`-Werten umgehen. Gezählt wird jetzt die echte Absender-IP. Name und Passwort werden in konstanter Zeit verglichen
+- Fix: Einstellungsdateien (Repo-Liste, Benachrichtigungen, Sessions, Favoriten …) werden atomar geschrieben. Vorher konnte ein Abbruch mitten im Schreiben die Repo-Liste unbemerkt auf die Optionen zurückfallen lassen
+- Fix: Abmelden über Ingress landete auf der HA-Seite statt auf dem GitPulse-Login
+- Tests für Ingress-Prüfung, Login-Sperre, Standardpasswort und atomares Schreiben (`gitpulse/tests`)
+
 ## [0.6.1] - 2026-12-04
 
 - Fix: Rahmen der Label-Chips und der aktive Workflow-Schalter hatten seit 0.6.0 ungültige Farbwerte und wurden ohne Rahmen gezeigt
