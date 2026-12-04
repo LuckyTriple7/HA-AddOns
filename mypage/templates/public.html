@@ -402,6 +402,11 @@
     .svc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
     .svc-card { background: var(--surf); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
     .svc-icon { font-size: 1.8rem; line-height: 1; margin-bottom: 8px; }
+    /* Lucide-Symbole (Inline-SVG): Strich in Schriftfarbe, Größe = Schriftgröße des Containers */
+    .lu { width: 1em; height: 1em; display: inline-block; vertical-align: -0.125em; fill: none; stroke: currentColor;
+          stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .svc-icon .lu, .fact-icon .lu, .about-hl-icon .lu, .team-ph-icon .lu { stroke-width: 1.75; }
+    {% if site.design.icon_accent is not sameas false %}.lu { color: var(--accent); }{% endif %}
     .svc-title { font-weight: 700; margin-bottom: 6px; }
     .svc-desc { color: var(--muted); font-size: 0.9rem; }
     .svc-price { margin-top: 10px; font-weight: 700; color: var(--accent); }
@@ -572,6 +577,7 @@
     .team-card { text-align: center; }
     .team-photo { width: 110px; height: 110px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); }
     .team-ph { background: var(--surf); display: inline-block; }
+    .team-ph-icon { display: inline-flex; align-items: center; justify-content: center; font-size: 2.6rem; line-height: 1; }
     .team-name { font-weight: 700; margin-top: 10px; }
     .team-role { color: var(--accent); font-size: 0.85rem; }
     .team-bio { color: var(--muted); font-size: 0.85rem; margin-top: 6px; }
@@ -908,7 +914,7 @@
     <div class="about-hl">
       {% for h in ab.highlights %}
       <div class="about-hl-card">
-        {% if h.icon %}<div class="about-hl-icon" aria-hidden="true">{{ h.icon }}</div>{% endif %}
+        {% if h.icon %}<div class="about-hl-icon" aria-hidden="true">{{ icon_html(h.icon) }}</div>{% endif %}
         <div class="about-hl-title">{{ loc(h, 'title') }}</div>
         {% if loc(h, 'text') %}<div class="about-hl-text">{{ loc(h, 'text') }}</div>{% endif %}
       </div>
@@ -1095,7 +1101,7 @@
     <div class="svc-list">
       {% for s in sections.services %}
       <div class="svc-item">
-        {% if s.icon %}<span class="svc-item-icon">{{ s.icon }}</span>{% endif %}
+        {% if s.icon %}<span class="svc-item-icon">{{ icon_html(s.icon) }}</span>{% endif %}
         <div class="svc-item-body">
           <div class="svc-item-head"><span class="svc-title">{{ loc(s, 'title') }}</span>{% if s.price %}<span class="svc-item-price">{{ s.price }}</span>{% endif %}</div>
           {% if loc(s, 'desc') %}<p class="svc-desc">{{ loc(s, 'desc') }}</p>{% endif %}
@@ -1108,11 +1114,11 @@
       {% for s in sections.services %}
       {% if loc(s, 'desc') %}
       <details class="svc-acc">
-        <summary>{% if s.icon %}<span class="svc-item-icon">{{ s.icon }}</span>{% endif %}<span class="svc-acc-title">{{ loc(s, 'title') }}</span>{% if s.price %}<span class="svc-item-price">{{ s.price }}</span>{% endif %}</summary>
+        <summary>{% if s.icon %}<span class="svc-item-icon">{{ icon_html(s.icon) }}</span>{% endif %}<span class="svc-acc-title">{{ loc(s, 'title') }}</span>{% if s.price %}<span class="svc-item-price">{{ s.price }}</span>{% endif %}</summary>
         <p class="svc-desc">{{ loc(s, 'desc') }}</p>
       </details>
       {% else %}
-      <div class="svc-acc svc-acc-plain"><div class="svc-acc-sum">{% if s.icon %}<span class="svc-item-icon">{{ s.icon }}</span>{% endif %}<span class="svc-acc-title">{{ loc(s, 'title') }}</span>{% if s.price %}<span class="svc-item-price">{{ s.price }}</span>{% endif %}</div></div>
+      <div class="svc-acc svc-acc-plain"><div class="svc-acc-sum">{% if s.icon %}<span class="svc-item-icon">{{ icon_html(s.icon) }}</span>{% endif %}<span class="svc-acc-title">{{ loc(s, 'title') }}</span>{% if s.price %}<span class="svc-item-price">{{ s.price }}</span>{% endif %}</div></div>
       {% endif %}
       {% endfor %}
     </div>
@@ -1120,7 +1126,7 @@
     <div class="svc-grid">
       {% for s in sections.services %}
       <div class="svc-card">
-        {% if s.icon %}<div class="svc-icon">{{ s.icon }}</div>{% endif %}
+        {% if s.icon %}<div class="svc-icon">{{ icon_html(s.icon) }}</div>{% endif %}
         <div class="svc-title">{{ loc(s, 'title') }}</div>
         {% if loc(s, 'desc') %}<p class="svc-desc">{{ loc(s, 'desc') }}</p>{% endif %}
         {% if s.price %}<div class="svc-price">{{ s.price }}</div>{% endif %}
@@ -1317,7 +1323,7 @@
     <div class="facts-grid">
       {% for f in sections.facts %}
       <div class="fact-card">
-        {% if f.icon %}<div class="fact-icon" aria-hidden="true">{{ f.icon }}</div>{% endif %}
+        {% if f.icon %}<div class="fact-icon" aria-hidden="true">{{ icon_html(f.icon) }}</div>{% endif %}
         <div class="fact-value">{{ f.value }}</div>
         {% if loc(f, 'label') %}<div class="fact-label">{{ loc(f, 'label') }}</div>{% endif %}
       </div>
@@ -1347,7 +1353,7 @@
     <div class="team-grid">
       {% for m in sections.team %}
       <div class="team-card">
-        {% if m.photo %}<img class="team-photo" src="{{ m.photo }}"{{ img_srcset(m.photo, SIZES_THUMB) }} alt="{{ m.name }}" loading="lazy">{% else %}<div class="team-photo team-ph"></div>{% endif %}
+        {% if m.photo %}<img class="team-photo" src="{{ m.photo }}"{{ img_srcset(m.photo, SIZES_THUMB) }} alt="{{ m.name }}" loading="lazy">{% elif m.icon %}<div class="team-photo team-ph team-ph-icon" aria-hidden="true">{{ icon_html(m.icon) }}</div>{% else %}<div class="team-photo team-ph"></div>{% endif %}
         <div class="team-name">{{ m.name }}</div>
         {% if loc(m, 'role') %}<div class="team-role">{{ loc(m, 'role') }}</div>{% endif %}
         {% if loc(m, 'bio') %}<p class="team-bio">{{ loc(m, 'bio') }}</p>{% endif %}

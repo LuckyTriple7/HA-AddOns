@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.27.0] - 2026-12-04
+- Neu: **Symbole aus Lucide** statt nur Emojis: 2.502 schlichte Strich-Symbole in einheitlicher Farbe (freie ISC-Lizenz) für Angebote, Zahlen & Fakten, Team und die Stärken in „Über uns“. Klick aufs Symbolfeld öffnet die Auswahl mit Suche (englisch und gängige deutsche Wörter); Emojis gehen weiterhin
+- Neu: **Team-Symbol**: Personen ohne Foto zeigen ein Symbol im Kreis statt einer leeren Fläche
+- Neu: *Design → Symbole in Akzentfarbe* (Standard an)
+- Die KI-Hilfe bei Angeboten und „Über uns“ schlägt Lucide-Symbole statt Emojis vor
+- Die Seite bettet nur benutzte Symbole ein (je ~300 Byte); die Sammlung (~540 KB) lädt nur der Admin beim Öffnen der Auswahl
+
 ## [0.26.0] - 2026-12-04
 - Neu: **Darstellung der Angebote wählbar.** Neben den Kacheln gibt es eine *Kompakte Liste* (zwei Spalten, Trennlinien statt Kästen, etwa halb so hoch) und *Aufklappbar* (nur die Titel, die Beschreibung erscheint per Klick). Einstellung im Admin unter *Inhalt → Angebote*
 

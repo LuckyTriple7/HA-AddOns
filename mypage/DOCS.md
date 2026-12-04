@@ -172,7 +172,8 @@ Elemente, Blöcke oder Abschnitte der Homepage verschieben, umsortieren, nach ob
     - **Leitplanken**: Preise erfindet die KI nicht. Ein Preis wird nur übernommen, wenn seine Zahlen in den Stichpunkten stehen; ein schon eingetragener Preis und ein vorhandenes Symbol bleiben unverändert. Auch Zertifikate, Jahres- oder Kundenzahlen dichtet sie nicht dazu. Die Beschreibung bleibt unter 600 Zeichen und wird notfalls am Satzende gekürzt. Es gelten die Anrede (du/Sie) und die Dauervorgaben aus dem Reiter KI.
     - Ein Klick ist ein KI-Aufruf, auch bei 20 Angeboten. Er zählt ins Stundenkontingent der Texte und steht im Verbrauch.
 - **Referenzen**: Kundenstimmen mit Zitat (DE/EN), Name, Funktion und optionalem Foto
-- **Team**: Personen mit Foto, Funktion (DE/EN) und Kurzbeschreibung
+- **Team**: Personen mit Foto, Funktion (DE/EN) und Kurzbeschreibung. Ohne Foto erscheint statt des leeren Kreises das Symbol der Person (z. B. `user` oder `briefcase`)
+- **Symbole** (Angebote, Zahlen & Fakten, Team, Stärken in „Über uns“): Ein Klick auf das Symbolfeld öffnet die Auswahl mit den **2.502 Strich-Symbolen von [Lucide](https://lucide.dev)**, alle im selben schlichten Stil und in einer Farbe. Die Suche versteht englische Begriffe (`mail`, `server`, `shield`) und gängige deutsche Wörter (Haus, Telefon, Werkzeug, Sicherheit …). Ein Emoji lässt sich im selben Fenster weiterhin eintragen, **Kein Symbol** leert das Feld. Die Seite bettet nur die tatsächlich benutzten Symbole ein (je rund 300 Byte); die ganze Sammlung (gut 500 KB) lädt nur der Admin, wenn die Auswahl geöffnet wird. Farbe: *Design → Symbole in Akzentfarbe* (Standard *Ja*, *Nein* = Schriftfarbe). Die KI-Hilfe bei Angeboten und „Über uns“ schlägt ebenfalls Lucide-Symbole vor
 - **Meldungen** (bis 0.21 „Aktuelles“): kurze News-Einträge mit Datum und optionalem Link. Ohne eigene Überschrift heißt der Abschnitt auf der Seite „Meldungen“; „Aktuelles“ lässt sich als Überschrift eintragen
 - **Zeitleiste** (Werdegang): Timeline mit Zeitraum, Titel und Text (jeweils DE/EN). Im Admin heißt das Modul „Zeitleiste“, auf der Seite steht ohne eigene Überschrift weiterhin „Werdegang“ — passend wären auch „Vereinsgeschichte“ oder „Meilensteine“
 - **Veranstaltungen**: kommende Termine mit Datum, Titel (DE/EN), Ort und optionalem Link
@@ -816,5 +817,6 @@ Das Spiel „Jeopardy" kann eine Hintergrundmelodie abspielen. Aus urheberrechtl
 
 ## Credits / Lizenzhinweise
 
+- **Symbole:** [Lucide](https://lucide.dev) (lucide-static 1.87.0), **ISC-Lizenz**; die von Feather übernommenen Symbole zusätzlich **MIT** (© Cole Bemis). Der vollständige Lizenztext liegt im Add-on unter `static/lucide/LICENSE`. Aktualisieren beim Entwickeln: `npm pack lucide-static`, entpacken, `python3 lucide_update.py package/`.
 - **Jeopardy-Quizfragen:** Der Fragen-Pool des Mitglieder-Spiels „Jeopardy" basiert teilweise auf der [Open Trivia Database](https://opentdb.com) und steht unter **CC BY-SA 4.0**. Die Fragen wurden ins Deutsche übersetzt, kuratiert und gefiltert.
 - **Hintergrundmusik:** nicht enthalten; nutzerseitig bereitgestellt (siehe oben). Bitte nur Material verwenden, für das du die Rechte hast.

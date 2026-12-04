@@ -689,6 +689,7 @@ DEFAULT_SITE = {
         'easter_eggs': False, 'egg_message': '', 'egg_tagline': '',
         'mini_games': False,
         'reveal_effect': 'off', 'reveal_stagger': True,
+        'icon_accent': True,                # Lucide-Symbole in Akzentfarbe
         'card_deck': 'knoll',
         'meta_description_de': '', 'meta_description_en': '',
         'ai_address': 'sie',
@@ -815,7 +816,7 @@ def clean_about(a: dict) -> dict:
     for h in (a.get('highlights') if isinstance(a.get('highlights'), list) else [])[:ABOUT_HL_MAX]:
         if not isinstance(h, dict):
             continue
-        e = {'icon':     _clean_str(h.get('icon'), 8),
+        e = {'icon':     clean_icon_field(h.get('icon')),
              'title_de': _clean_str(h.get('title_de'), 80),
              'title_en': _clean_str(h.get('title_en'), 80),
              'text_de':  _clean_str(h.get('text_de'), ABOUT_HL_TEXT_MAX),
@@ -1505,6 +1506,61 @@ for _k, _v in (('SIZES_CONTENT', SIZES_CONTENT), ('SIZES_WIDE', SIZES_WIDE),
                ('SIZES_CARD', SIZES_CARD), ('SIZES_THUMB', SIZES_THUMB)):
     public_app.jinja_env.globals[_k] = _v
     admin_app.jinja_env.globals[_k] = _v
+
+# ── Symbole: Emoji oder Lucide ──
+# Symbolfelder (Angebote, Fakten, Team, Highlights) nehmen ein Emoji oder ein
+# Lucide-Symbol als „lu:<name>“. Die Seite bettet nur die benutzten Symbole
+# inline ein (je ~300 Byte); das ganze Sprite (static/lucide/, ~540 KB) lädt
+# nur der Admin für die Auswahl. Aktualisieren: lucide_update.py.
+LUCIDE_DIR = Path(_BASE) / 'static' / 'lucide'
+
+
+def _load_lucide() -> dict[str, str]:
+    try:
+        txt = (LUCIDE_DIR / 'sprite.svg').read_text(encoding='utf-8')
+    except OSError as e:
+        log.warning("Lucide-Symbole nicht gefunden: %s", e)
+        return {}
+    return dict(re.findall(r'<symbol id="lu-([a-z0-9-]+)" viewBox="0 0 24 24">(.*?)</symbol>', txt))
+
+
+LUCIDE = _load_lucide()
+ICON_MAX = 48                        # „lu:“ + längster Lucide-Name, Emoji brauchen weniger
+
+
+def clean_icon_field(v) -> str:
+    """Symbolfeld aus dem Admin: bekanntes Lucide-Symbol oder kurzer Text (Emoji)."""
+    v = _clean_str(v, ICON_MAX)
+    if v.startswith('lu:'):
+        return v if v[3:] in LUCIDE else ''
+    return v[:8]
+
+
+def icon_html(v: str, cls: str = '') -> Markup:
+    """Symbol für die Seite: Lucide als Inline-SVG (Farbe = currentColor), sonst der Text."""
+    v = (v or '').strip()
+    if v.startswith('lu:'):
+        body = LUCIDE.get(v[3:])
+        if not body:
+            return Markup('')
+        return Markup('<svg class="lu%s" viewBox="0 0 24 24" aria-hidden="true">%s</svg>'
+                      % ((' ' + escape(cls)) if cls else '', body))
+    return escape(v)
+
+
+public_app.jinja_env.globals['icon_html'] = icon_html
+admin_app.jinja_env.globals['icon_html'] = icon_html
+
+
+@admin_app.route('/lucide/<name>')
+def admin_lucide(name: str):
+    """Sprite und Suchindex für die Symbolauswahl im Admin."""
+    if name not in ('sprite.svg', 'index.json'):
+        abort(404)
+    err = _api_auth()
+    if err:
+        return err
+    return send_from_directory(LUCIDE_DIR, name, max_age=2592000)   # 30 Tage
 
 # ── schema.org: Startseite als @graph, Brotkrumen ──
 # Die Startseite meldete bis 0.13.3 nur Person/Organisation/Betrieb — FAQ,
@@ -7117,7 +7173,7 @@ def api_design():
                  'dm_ha_notify', 'directory_enabled', 'search_enabled', 'weekly_review',
                  'travel_enabled', 'forms_enabled', 'feed_projects', 'feed_library',
                  'blog_enabled', 'library_enabled', 'projects_enabled',
-                 'visit_archive'):
+                 'visit_archive', 'icon_accent'):
         if flag in raw:
             d[flag] = bool(raw[flag])
     if 'default_lang' in raw:
@@ -7251,7 +7307,7 @@ def api_sections():
         site['tips_stats'] = {k: v for k, v in (site.get('tips_stats') or {}).items() if k in valid}
     if isinstance(raw.get('services'), list):
         sec['services'] = [{
-            'icon':     _clean_str(e.get('icon'), 8),
+            'icon':     clean_icon_field(e.get('icon')),
             'title_de': _clean_str(e.get('title_de'), 120),
             'title_en': _clean_str(e.get('title_en'), 120),
             'desc_de':  _clean_str(e.get('desc_de'), 600),
@@ -7275,6 +7331,7 @@ def api_sections():
             'role_de': _clean_str(e.get('role_de'), 120),
             'role_en': _clean_str(e.get('role_en'), 120),
             'photo':   _clean_str(e.get('photo'), 500),
+            'icon':    clean_icon_field(e.get('icon')),
             'bio_de':  _clean_str(e.get('bio_de'), 600),
             'bio_en':  _clean_str(e.get('bio_en'), 600),
         } for e in raw['team'][:40]
@@ -7295,7 +7352,7 @@ def api_sections():
             'value':    _clean_str(e.get('value'), 20),
             'label_de': _clean_str(e.get('label_de'), 60),
             'label_en': _clean_str(e.get('label_en'), 60),
-            'icon':     _clean_str(e.get('icon'), 8),
+            'icon':     clean_icon_field(e.get('icon')),
         } for e in raw['facts'][:12]
             if isinstance(e, dict) and _clean_str(e.get('value'), 20)]
     if isinstance(raw.get('partners'), list):
@@ -10242,11 +10299,22 @@ def _price_from_notes(price: str, notes: str) -> str:
 
 
 def _clean_icon(icon: str) -> str:
-    """Nur ein Symbol (Emoji), kein Wort — ein „Web" im Symbolfeld sähe kaputt aus."""
-    icon = _clean_str(icon, 8)
+    """Symbol aus einer KI-Antwort: ein bekannter Lucide-Name wird zu „lu:<name>“,
+    sonst nur ein Emoji, kein Wort — ein „Web" im Symbolfeld sähe kaputt aus."""
+    raw = _clean_str(icon, ICON_MAX)
+    name = raw.lower().removeprefix('lu:').removeprefix('lucide:').strip().replace(' ', '-')
+    if name in LUCIDE:
+        return 'lu:' + name
+    icon = raw[:8]
     if not icon or re.search(r'[A-Za-z0-9]', icon):
         return ''
     return icon
+
+
+# Für KI-Prompts: welche Art Symbol erwartet wird
+_AI_ICON_HINT = ("Name eines passenden Symbols aus der Icon-Bibliothek Lucide (englisch, "
+                 "kleingeschrieben mit Bindestrichen, z. B. monitor, cloud, mail, wrench, "
+                 "server, globe, users, shield-check, lightbulb, heart-handshake)")
 
 
 def _ai_services(items: list[dict], *, tone: str, length: str, model: str
@@ -10267,7 +10335,7 @@ def _ai_services(items: list[dict], *, tone: str, length: str, model: str
         "Platzhalter, keine Rückfragen. Feldbedeutung: 'title_de'/'title_en' = "
         "knappe, geglättete Überschrift (2 bis 5 Wörter, Sinn des Titels "
         "beibehalten, nicht werblich aufblasen); 'desc_de'/'desc_en' = "
-        "Beschreibung als Fließtext; 'icon' = genau ein passendes Emoji; "
+        "Beschreibung als Fließtext; 'icon' = " + _AI_ICON_HINT + "; "
         "'price' = nur ein Preis, der wörtlich in den Stichpunkten steht, sonst "
         "leer. Antworte mit genau so vielen Einträgen in 'services' wie "
         "Leistungen vorgegeben sind, in derselben Reihenfolge."
@@ -10340,7 +10408,7 @@ def api_ai_services():
         it = {'title': _clean_str(e.get('title'), 120),
               'notes': _clean_str(e.get('notes'), AI_SERVICES_NOTES_MAX),
               'price': _clean_str(e.get('price'), 60),
-              'icon':  _clean_str(e.get('icon'), 8)}
+              'icon':  clean_icon_field(e.get('icon'))}
         if len(it['title'] + it['notes']) >= 3:
             items.append(it)
     if not items:
@@ -10418,7 +10486,7 @@ def _ai_about(*, mode: str, notes: str = '', source: dict | None = None,
     if mode != 'rewrite':
         sys += (
             " Weitere Felder: 'highlights' = drei oder vier Stärken, die aus den "
-            "Vorgaben hervorgehen, je 'icon' (genau ein passendes Emoji), "
+            "Vorgaben hervorgehen, je 'icon' (" + _AI_ICON_HINT + "), "
             "'title_de'/'title_en' (ein bis drei Wörter) und 'text_de'/'text_en' "
             "(ein Satz, höchstens 120 Zeichen); 'audience_de'/'audience_en' = die "
             "genannten Zielgruppen als kommagetrennte Liste kurzer Begriffe "

@@ -22,6 +22,21 @@
     .ic { width: 1.05em; height: 1.05em; vertical-align: -0.17em; margin-right: .4em; fill: none; stroke: currentColor;
       stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
     .ic.solo { margin-right: 0; }
+    /* Symbolfelder (Emoji oder Lucide „lu:<name>“) und die Auswahl dazu */
+    .lu { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+    .icf { display: flex; }
+    .icf-btn { width: 100%; min-width: 46px; height: 38px; display: inline-flex; align-items: center; justify-content: center; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 1.15rem; cursor: pointer; }
+    .icf-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .icf-btn .icf-empty { color: var(--muted); font-size: .8rem; }
+    .icp-head { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+    .icp-head input[type=search] { flex: 1 1 240px; }
+    .icp-head .icp-emoji { width: 110px; flex: none; }
+    .icp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 4px; max-height: 56vh; overflow-y: auto; padding: 2px; }
+    .icp-i { height: 46px; display: flex; align-items: center; justify-content: center; background: none; border: 1px solid transparent; border-radius: 6px; color: var(--text); cursor: pointer; font-size: 1.2rem; }
+    .icp-i:hover, .icp-i:focus-visible { border-color: var(--accent); color: var(--accent); background: var(--bg); }
+    .icp-i.sel { border-color: var(--accent); color: var(--accent); }
+    .icp-name { min-height: 1.2em; color: var(--muted); font-size: .8rem; margin-top: 8px; }
+    .icp-foot { color: var(--muted); font-size: .75rem; margin-top: 6px; }
     input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--accent-fill); }
     h3 > .ic, h4 > .ic, summary > .ic { color: var(--muted); }
     b, strong { font-weight: 600; }
@@ -2063,6 +2078,14 @@
             </select>
             <p class="hint">{{ t.entity_type_hint }}</p>
           </div>
+          <div class="opt">
+            <label>{{ t.field_icon_accent }}</label>
+            <select id="d-icon_accent">
+              <option value="1">{{ t.yes }}</option>
+              <option value="0">{{ t.no }}</option>
+            </select>
+            <p class="hint">{{ t.icon_accent_hint }}</p>
+          </div>
         </div>
         <div class="row">
           <div class="opt">
@@ -3411,6 +3434,21 @@
 
   <!-- PDF-Import: Vorschau vor dem Übernehmen -->
   <input type="file" id="legal-pdf-file" accept="application/pdf,.pdf" style="display:none" onchange="uploadLegalPdf(this)">
+  <div class="modal-bg" id="icon-modal" onclick="if (event.target === this) iconPickClose()">
+    <div class="modal wide">
+      <h3>{{ t.icon_pick_title }}</h3>
+      <p class="hint">{{ t.icon_pick_hint }}</p>
+      <div class="icp-head">
+        <input type="search" id="icp-q" placeholder="{{ t.icon_pick_search }}" autocomplete="off">
+        <input type="text" id="icp-emoji" class="icp-emoji" maxlength="8" placeholder="{{ t.icon_pick_emoji }}">
+        <button type="button" class="btn secondary small" onclick="iconPickSet('')">{{ t.icon_pick_none }}</button>
+      </div>
+      <div class="icp-grid" id="icp-grid"></div>
+      <div class="icp-name" id="icp-name"></div>
+      <div class="icp-foot" id="icp-foot"></div>
+      <div class="modal-actions"><button type="button" class="btn secondary" onclick="iconPickClose()">{{ t.aria_close }}</button></div>
+    </div>
+  </div>
   <div class="modal-bg" id="pdfimp-modal">
     <div class="modal wide">
       <h3>{{ t.pdf_import_title }}</h3>
@@ -6965,7 +7003,7 @@
       const div = document.createElement('div');
       div.className = 'entry-row';
       div.innerHTML = `<div class="entry-grid" style="grid-template-columns:60px 1fr 1fr auto">
-        <input type="text" class="ah-icon" placeholder="🤝" maxlength="4">
+        ${iconField('ah-icon')}
         <input type="text" class="ah-title_de" maxlength="80" placeholder="${T.field_title} (DE)">
         <input type="text" class="ah-title_en" maxlength="80" placeholder="${T.field_title} (EN)">
         <span style="display:flex;gap:4px">
@@ -6979,6 +7017,7 @@
         <input type="text" class="ah-text_en" maxlength="200" placeholder="${T.about_hl_text} (EN)">
       </div>`;
       ['icon', 'title_de', 'title_en', 'text_de', 'text_en'].forEach(f => { div.querySelector('.ah-' + f).value = h[f] || ''; });
+      icfSync(div);
       el('about-hl-list').appendChild(div);
     }
     function abCollect() {
@@ -7100,12 +7139,137 @@
       abApply(res);
       busyDone(T.ab_ai_done);
     }
+    // ── Symbolfelder: Emoji oder Lucide-Symbol („lu:<name>“) ──
+    // Das Feld bleibt ein (verstecktes) Input mit derselben Klasse wie früher; der
+    // Knopf davor zeigt das Symbol und öffnet die Auswahl. Das Sprite (~540 KB) und der
+    // Suchindex werden erst geladen, wenn sie gebraucht werden.
+    const iconField = cls => `<span class="icf"><button type="button" class="icf-btn" title="${T.icon_pick_title}" onclick="iconPickOpen(this)"></button><input type="hidden" class="${cls}"></span>`;
+    let luSpriteP = null, luIndexP = null, icpTarget = null;
+    function luSprite() {
+      if (!luSpriteP) luSpriteP = fetch('lucide/sprite.svg').then(r => r.ok ? r.text() : '').then(txt => {
+        const doc = new DOMParser().parseFromString(txt, 'image/svg+xml');
+        const svg = doc.documentElement;
+        if (!svg || svg.nodeName !== 'svg') return;
+        const node = document.importNode(svg, true);
+        node.setAttribute('aria-hidden', 'true');
+        node.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+        document.body.appendChild(node);
+      }).catch(() => {});
+      return luSpriteP;
+    }
+    function luIndex() {
+      if (!luIndexP) luIndexP = fetch('lucide/index.json').then(r => r.ok ? r.json() : { icons: {} }).catch(() => ({ icons: {} }));
+      return luIndexP;
+    }
+    const luSvg = n => '<svg class="lu" aria-hidden="true"><use href="#lu-' + n + '"/></svg>';
+    function iconRender(v) {
+      v = (v || '').trim();
+      if (/^lu:[a-z0-9-]+$/.test(v)) { luSprite(); return luSvg(v.slice(3)); }
+      return v ? escHtml(v) : '<span class="icf-empty">+</span>';
+    }
+    function icfSync(root) {
+      (root || document).querySelectorAll('.icf').forEach(w => {
+        w.querySelector('.icf-btn').innerHTML = iconRender(w.querySelector('input').value);
+      });
+    }
+    document.addEventListener('input', e => { const w = e.target.closest && e.target.closest('.icf'); if (w) icfSync(w); });
+    // Deutsche Suchwörter → Lucide-Begriffe (Lucide ist englisch verschlagwortet)
+    const ICP_DE = {
+      haus: 'home house', wohnung: 'home', telefon: 'phone', handy: 'smartphone', mail: 'mail', email: 'mail', brief: 'mail letter',
+      computer: 'computer monitor laptop', rechner: 'computer calculator', bildschirm: 'monitor screen', laptop: 'laptop', drucker: 'printer',
+      netzwerk: 'network', wolke: 'cloud', daten: 'database', datenbank: 'database', festplatte: 'hard-drive', sicherung: 'archive save',
+      sicherheit: 'shield lock', schutz: 'shield', schloss: 'lock', schlüssel: 'key', passwort: 'key lock', werkzeug: 'wrench hammer toolbox drill screwdriver',
+      reparatur: 'wrench', schraube: 'screwdriver', auto: 'car', fahrrad: 'bike', lkw: 'truck', transport: 'truck', lieferung: 'truck package',
+      flugzeug: 'plane', zug: 'train', bus: 'bus', geld: 'money euro wallet coins', euro: 'euro', bezahlen: 'credit-card wallet',
+      rechnung: 'receipt', steuer: 'receipt calculator', taschenrechner: 'calculator', kalender: 'calendar', termin: 'calendar',
+      uhr: 'clock', zeit: 'clock timer', person: 'user', mensch: 'user', kunde: 'user', team: 'users', gruppe: 'users',
+      herz: 'heart', stern: 'star', idee: 'lightbulb', glühbirne: 'lightbulb', licht: 'lightbulb lamp', buch: 'book', bildung: 'graduation',
+      schule: 'school', lernen: 'graduation book', kamera: 'camera', foto: 'camera image', bild: 'image', musik: 'music', video: 'video',
+      essen: 'utensils', kaffee: 'coffee', trinken: 'cup wine beer', einkauf: 'shopping', warenkorb: 'cart', laden: 'store',
+      geschäft: 'store briefcase', büro: 'briefcase building', firma: 'building', gebäude: 'building', arzt: 'stethoscope',
+      gesundheit: 'heart-pulse stethoscope', medizin: 'pill', pflege: 'hand-heart', hand: 'hand', handschlag: 'handshake',
+      vertrag: 'signature file', dokument: 'file', datei: 'file', ordner: 'folder', suche: 'search', einstellung: 'settings',
+      zahnrad: 'cog', garten: 'flower leaf sprout', pflanze: 'leaf sprout', baum: 'tree', wasser: 'droplet', strom: 'zap plug',
+      energie: 'zap', sonne: 'sun', solar: 'solar sun', schnee: 'snowflake', feuer: 'flame', reinigung: 'spray brush', putzen: 'brush',
+      farbe: 'paintbrush palette', malen: 'paintbrush', bau: 'hammer hard-hat construction', handwerk: 'hammer', schere: 'scissors',
+      friseur: 'scissors', sport: 'dumbbell', hund: 'dog', katze: 'cat', tier: 'paw', kind: 'baby', reise: 'plane luggage', karte: 'map',
+      ort: 'map-pin', standort: 'map-pin', welt: 'globe', sprache: 'languages', nachricht: 'message', chat: 'message', mikrofon: 'mic',
+      versicherung: 'shield umbrella', recht: 'scale gavel', gesetz: 'scale', diagramm: 'chart', statistik: 'chart', wachstum: 'trending-up',
+      ziel: 'target', preis: 'tag', rabatt: 'percent', geschenk: 'gift', paket: 'package', beratung: 'message lightbulb handshake',
+      hilfe: 'life-buoy help', support: 'headset life-buoy', kopfhörer: 'headphones headset', programmierung: 'code', webseite: 'globe layout',
+      internet: 'globe wifi', wlan: 'wifi', auszeichnung: 'award', pokal: 'trophy', qualität: 'badge-check award', häkchen: 'check',
+      verwaltung: 'settings folder', wartung: 'wrench refresh', aktualisierung: 'refresh', digital: 'monitor smartphone cpu',
+    };
+    function icpTerms(tok) {
+      const out = [tok];
+      Object.keys(ICP_DE).forEach(k => { if (tok.length >= 3 && (k.startsWith(tok) || tok.startsWith(k))) out.push(...ICP_DE[k].split(' ')); });
+      return out;
+    }
+    async function icpRender() {
+      const grid = el('icp-grid');
+      const idx = (await luIndex()).icons || {};
+      const names = Object.keys(idx);
+      const toks = el('icp-q').value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      let hits = names;
+      if (toks.length) {
+        const scored = [];
+        names.forEach(n => {
+          let score = 0;
+          for (const tok of toks) {
+            let best = 0;
+            for (const t of icpTerms(tok)) {
+              if (n === t) best = Math.max(best, 4);
+              else if (n.startsWith(t)) best = Math.max(best, 3);
+              else if (n.includes(t)) best = Math.max(best, 2);
+              else if ((' ' + idx[n]).includes(' ' + t)) best = Math.max(best, 1);
+            }
+            if (!best) return;
+            score += best;
+          }
+          scored.push([score, n]);
+        });
+        scored.sort((a, b) => b[0] - a[0] || a[1].localeCompare(b[1]));
+        hits = scored.map(x => x[1]);
+      }
+      const LIMIT = 400;
+      const cur = icpTarget ? icpTarget.value : '';
+      grid.innerHTML = hits.slice(0, LIMIT).map(n =>
+        `<button type="button" class="icp-i${cur === 'lu:' + n ? ' sel' : ''}" data-n="${n}" title="${n}">${luSvg(n)}</button>`).join('');
+      el('icp-foot').textContent = (hits.length > LIMIT ? T.icon_pick_more.replace('{n}', hits.length - LIMIT) + ' · ' : '')
+        + (hits.length ? '' : T.icon_pick_nohit + ' · ') + T.icon_pick_credit.replace('{n}', names.length);
+    }
+    let icpTimer = null;
+    el('icp-q').addEventListener('input', () => { clearTimeout(icpTimer); icpTimer = setTimeout(icpRender, 120); });
+    el('icp-grid').addEventListener('click', e => { const b = e.target.closest('.icp-i'); if (b) iconPickSet('lu:' + b.dataset.n); });
+    el('icp-grid').addEventListener('mouseover', e => { const b = e.target.closest('.icp-i'); el('icp-name').textContent = b ? b.dataset.n : ''; });
+    el('icp-emoji').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); iconPickSet(el('icp-emoji').value.trim()); } });
+    el('icp-emoji').addEventListener('change', () => { const v = el('icp-emoji').value.trim(); if (v) iconPickSet(v); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && el('icon-modal').classList.contains('open')) iconPickClose(); });
+    function iconPickOpen(btn) {
+      icpTarget = btn.parentNode.querySelector('input');
+      const v = icpTarget.value || '';
+      el('icp-q').value = '';
+      el('icp-emoji').value = v.startsWith('lu:') ? '' : v;
+      el('icp-name').textContent = v.startsWith('lu:') ? v.slice(3) : '';
+      el('icon-modal').classList.add('open');
+      luSprite();
+      icpRender();
+      setTimeout(() => el('icp-q').focus(), 30);
+    }
+    function iconPickSet(v) {
+      if (icpTarget) {
+        icpTarget.value = v;
+        icpTarget.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      iconPickClose();
+    }
+    function iconPickClose() { el('icon-modal').classList.remove('open'); icpTarget = null; }
     function addServiceRow(s) {
       s = s || {};
       const div = document.createElement('div');
       div.className = 'entry-row';
       div.innerHTML = `<div class="entry-grid" style="grid-template-columns:60px 1fr 1fr 120px auto">
-        <input type="text" class="sv-icon" placeholder="🛠" maxlength="4">
+        ${iconField('sv-icon')}
         <input type="text" class="sv-title_de" placeholder="${T.field_title} (DE)">
         <input type="text" class="sv-title_en" placeholder="${T.field_title} (EN)">
         <input type="text" class="sv-price" placeholder="${T.field_price}">
@@ -7122,6 +7286,7 @@
         <textarea class="sv-desc_en" placeholder="${T.field_desc} (EN)"></textarea>
       </div>`;
       div.querySelector('.sv-icon').value = s.icon || '';
+      icfSync(div);
       div.querySelector('.sv-title_de').value = s.title_de || '';
       div.querySelector('.sv-title_en').value = s.title_en || '';
       div.querySelector('.sv-price').value = s.price || '';
@@ -7320,7 +7485,7 @@
       const div = document.createElement('div');
       div.className = 'entry-row';
       div.innerHTML = `<div class="entry-grid" style="grid-template-columns:80px 1fr 1fr 1fr auto">
-        <input type="text" class="fa-icon" placeholder="${T.facts_icon}" maxlength="8">
+        ${iconField('fa-icon')}
         <input type="text" class="fa-value" placeholder="${T.facts_value}" maxlength="20">
         <input type="text" class="fa-label_de" placeholder="${T.facts_label} (DE)" maxlength="60">
         <input type="text" class="fa-label_en" placeholder="${T.facts_label} (EN)" maxlength="60">
@@ -7331,6 +7496,7 @@
         </span>
       </div>`;
       div.querySelector('.fa-icon').value = f.icon || '';
+      icfSync(div);
       div.querySelector('.fa-value').value = f.value || '';
       div.querySelector('.fa-label_de').value = f.label_de || '';
       div.querySelector('.fa-label_en').value = f.label_en || '';
@@ -7365,7 +7531,8 @@
       m = m || {};
       const div = document.createElement('div');
       div.className = 'entry-row';
-      div.innerHTML = `<div class="entry-grid" style="grid-template-columns:1fr 1fr 1fr auto">
+      div.innerHTML = `<div class="entry-grid" style="grid-template-columns:60px 1fr 1fr 1fr auto">
+        ${iconField('tg-icon')}
         <input type="text" class="tg-name" placeholder="${T.field_name}">
         <input type="text" class="tg-role_de" placeholder="${T.team_role} (DE)">
         <input type="text" class="tg-role_en" placeholder="${T.team_role} (EN)">
@@ -7390,6 +7557,8 @@
       div.querySelector('.tg-role_de').value = m.role_de || '';
       div.querySelector('.tg-role_en').value = m.role_en || '';
       div.querySelector('.tg-photo').value = m.photo || '';
+      div.querySelector('.tg-icon').value = m.icon || '';
+      icfSync(div);
       div.querySelector('.tg-bio_de').value = m.bio_de || '';
       div.querySelector('.tg-bio_en').value = m.bio_en || '';
       el('team-list').appendChild(div);
@@ -7519,6 +7688,7 @@
         role_de: row.querySelector('.tg-role_de').value,
         role_en: row.querySelector('.tg-role_en').value,
         photo:   row.querySelector('.tg-photo').value,
+        icon:    row.querySelector('.tg-icon').value,
         bio_de:  row.querySelector('.tg-bio_de').value,
         bio_en:  row.querySelector('.tg-bio_en').value,
       })).filter(x => x.name);
@@ -9199,6 +9369,7 @@
       el('d-favicon').value = d.favicon || '';
       el('d-layout').value = d.layout || 'cards';
       el('d-entity_type').value = d.entity_type || 'person';
+      el('d-icon_accent').value = d.icon_accent === false ? '0' : '1';
       el('d-hero_layout').value = d.hero_layout || 'side';
       el('d-avatar_shape').value = d.avatar_shape || 'circle';
       el('d-hero_image').value = d.hero_image || '';
@@ -9356,6 +9527,7 @@
         mode:            el('d-mode').value,
         layout:          el('d-layout').value,
         entity_type:     el('d-entity_type').value,
+        icon_accent:     el('d-icon_accent').value === '1',
         hero_layout:     el('d-hero_layout').value,
         avatar_shape:    el('d-avatar_shape').value,
         hero_image:      el('d-hero_image').value,

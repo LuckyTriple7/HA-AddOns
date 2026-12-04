@@ -329,6 +329,27 @@ def main():
     check('<details class="svc-acc">' in h and 'svc-acc-plain' in h,
           'Aufklappbar: ohne Beschreibung kein Aufklapp-Element')
     adm.post('/api/sections', json={'services_layout': 'quatsch'}, **_ing)
+    # Symbole: Lucide als Inline-SVG, Emoji bleibt Text, Unbekanntes fällt weg
+    check(len(app.LUCIDE) > 1000, f'Lucide-Symbole geladen ({len(app.LUCIDE)})')
+    check(app.clean_icon_field('lu:cloud') == 'lu:cloud' and app.clean_icon_field('lu:gibtsnicht') == ''
+          and app.clean_icon_field('🛠') == '🛠', 'Symbolfeld: Lucide geprüft, Emoji bleibt')
+    check(app._clean_icon('Shield-Check') == 'lu:shield-check' and app._clean_icon('Web') == ''
+          and app._clean_icon('☁️') == '☁️', 'KI-Symbol: Lucide-Name erkannt, Wörter verworfen')
+    check('<svg class="lu"' in str(app.icon_html('lu:cloud')) and str(app.icon_html('<b>')) == '&lt;b&gt;',
+          'icon_html: SVG bzw. escapter Text')
+    r = adm.post('/api/sections', json={
+        'services': [{'icon': 'lu:monitor', 'title_de': 'Webdesign'}, {'icon': 'lu:<script>', 'title_de': 'X'}],
+        'facts': [{'value': '24/7', 'label_de': 'Support', 'icon': 'lu:headset'}],
+        'team': [{'name': 'Kim', 'icon': 'lu:user'}]}, **_ing)
+    st = app.load_site()['sections']
+    check(r.status_code == 200 and st['services'][0]['icon'] == 'lu:monitor' and st['services'][1]['icon'] == ''
+          and st['facts'][0]['icon'] == 'lu:headset' and st['team'][0]['icon'] == 'lu:user',
+          'Symbole werden gespeichert, ungültige verworfen')
+    h = pub.get('/').get_data(as_text=True)
+    check(h.count('<svg class="lu"') >= 2 and 'team-ph-icon' in h and '.lu { color: var(--accent); }' in h,
+          'Seite: Lucide inline, Team-Symbol ohne Foto, Akzentfarbe an')
+    check(adm.get('/lucide/sprite.svg').status_code == 401 and adm.get('/lucide/sprite.svg', **_ing).status_code == 200
+          and adm.get('/lucide/LICENSE', **_ing).status_code == 404, 'Sprite nur angemeldet, nur die zwei Dateien')
     check(app.load_site().get('services_layout') == 'accordion', 'unbekannte Darstellung wird ignoriert')
     site = app.load_site()
     ld = _lds(home)
