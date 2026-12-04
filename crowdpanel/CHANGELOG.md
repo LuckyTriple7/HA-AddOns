@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.7.6] - 2026-12-04
+## [0.8.0] - 2026-12-04
 
 - Oberfläche entschlackt: ruhige Graphit-Palette statt GitHub-Farben, Kennzahl-Kacheln nur noch mit Zahl (keine bunten Symbolkreise), Tabellenköpfe ohne Großbuchstaben, einheitliche Abstände (4-px-Raster) und Ecken, Akzentblau statt Grün für die Hauptaktion. Farbe tragen jetzt nur Karte, Verlauf und die Verbindungslampe im Kopf
 - Anmeldeseite und App-Manifest im selben Farbschema
