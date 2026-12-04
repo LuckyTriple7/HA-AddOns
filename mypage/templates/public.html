@@ -405,6 +405,26 @@
     .svc-title { font-weight: 700; margin-bottom: 6px; }
     .svc-desc { color: var(--muted); font-size: 0.9rem; }
     .svc-price { margin-top: 10px; font-weight: 700; color: var(--accent); }
+    /* Angebote als kompakte Liste: zwei Spalten, Trennlinien statt Kästen */
+    .svc-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); column-gap: 32px; }
+    .svc-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .svc-item-icon { font-size: 1.3rem; line-height: 1.4; flex: none; }
+    .svc-item-body { min-width: 0; flex: 1; }
+    .svc-item-head { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; }
+    .svc-item-head .svc-title { margin-bottom: 0; }
+    .svc-item-price { font-weight: 700; color: var(--accent); white-space: nowrap; font-size: 0.9rem; }
+    .svc-item .svc-desc { margin: 4px 0 0; font-size: 0.88rem; }
+    /* Angebote aufklappbar: nur Titel, Beschreibung per Klick */
+    .svc-acc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; align-items: start; }
+    .svc-acc { background: var(--surf); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .svc-acc summary, .svc-acc-sum { display: flex; gap: 10px; align-items: center; padding: 12px 16px; font-weight: 600; list-style: none; }
+    .svc-acc summary { cursor: pointer; padding-right: 40px; position: relative; }
+    .svc-acc summary::-webkit-details-marker { display: none; }
+    .svc-acc summary::after { content: '+'; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 1.3rem; color: var(--accent); line-height: 1; }
+    .svc-acc[open] summary::after { content: '−'; }
+    .svc-acc summary:hover { color: var(--accent); }
+    .svc-acc-title { flex: 1; min-width: 0; }
+    .svc-acc .svc-desc { margin: 0; padding: 0 16px 14px; }
     /* Bibliothek — horizontales Karussell wie die Fotoalben, damit viele Einträge
        die Startseite nicht in die Länge ziehen */
     .lib-rail-wrap { position: relative; padding-bottom: 8px; }
@@ -1070,6 +1090,33 @@
     {% elif _sec == 'services' %}
     {% if sections.services %}
     <h2 class="section-title" id="services">{{ sec_titles.get('services') or t.services_heading }}</h2>
+    {% set _svl = site.services_layout or 'cards' %}
+    {% if _svl == 'list' %}
+    <div class="svc-list">
+      {% for s in sections.services %}
+      <div class="svc-item">
+        {% if s.icon %}<span class="svc-item-icon">{{ s.icon }}</span>{% endif %}
+        <div class="svc-item-body">
+          <div class="svc-item-head"><span class="svc-title">{{ loc(s, 'title') }}</span>{% if s.price %}<span class="svc-item-price">{{ s.price }}</span>{% endif %}</div>
+          {% if loc(s, 'desc') %}<p class="svc-desc">{{ loc(s, 'desc') }}</p>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% elif _svl == 'accordion' %}
+    <div class="svc-acc-grid">
+      {% for s in sections.services %}
+      {% if loc(s, 'desc') %}
+      <details class="svc-acc">
+        <summary>{% if s.icon %}<span class="svc-item-icon">{{ s.icon }}</span>{% endif %}<span class="svc-acc-title">{{ loc(s, 'title') }}</span>{% if s.price %}<span class="svc-item-price">{{ s.price }}</span>{% endif %}</summary>
+        <p class="svc-desc">{{ loc(s, 'desc') }}</p>
+      </details>
+      {% else %}
+      <div class="svc-acc svc-acc-plain"><div class="svc-acc-sum">{% if s.icon %}<span class="svc-item-icon">{{ s.icon }}</span>{% endif %}<span class="svc-acc-title">{{ loc(s, 'title') }}</span>{% if s.price %}<span class="svc-item-price">{{ s.price }}</span>{% endif %}</div></div>
+      {% endif %}
+      {% endfor %}
+    </div>
+    {% else %}
     <div class="svc-grid">
       {% for s in sections.services %}
       <div class="svc-card">
@@ -1080,6 +1127,7 @@
       </div>
       {% endfor %}
     </div>
+    {% endif %}
     {% endif %}
 
     {% elif _sec == 'projects' %}
@@ -2473,7 +2521,7 @@
         var root = document.documentElement;
         if (!root.classList.contains('rv-armed')) return;   // aus / reduzierte Bewegung / kein JS
         var stagger = root.hasAttribute('data-reveal-stagger');
-        var CARD = '.svc-card,.min-item,.row-item,.card,.tm-card,.album-card,.team-card,.tl-item,.ev-item,.news-item,.faq-item,.link-item';
+        var CARD = '.svc-card,.svc-item,.svc-acc,.min-item,.row-item,.card,.tm-card,.album-card,.team-card,.tl-item,.ev-item,.news-item,.faq-item,.link-item';
         var blocks = [].slice.call(document.querySelectorAll('main > *'));
         if (stagger) {
           blocks.forEach(function (blk) {

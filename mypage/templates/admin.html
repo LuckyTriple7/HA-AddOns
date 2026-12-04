@@ -1218,6 +1218,17 @@
         <div class="acc-head" onclick="toggleAcc(event, this)"><span class="drag-handle" title="{{ t.drag_section }}">⠿</span><button type="button" class="sec-eye" title="{{ t.toggle_visible }}" onclick="toggleSectionVisible(this, event)">{{ ic('eye', true) }}</button>{{ t.services_heading }}</div>
         {{ sect_title('services', t.services_heading) }}
         <p class="hint">{{ t.services_hint }}</p>
+        <div class="row">
+          <div>
+            <label for="sv-layout">{{ t.services_layout }}</label>
+            <select id="sv-layout">
+              <option value="cards">{{ t.services_layout_cards }}</option>
+              <option value="list">{{ t.services_layout_list }}</option>
+              <option value="accordion">{{ t.services_layout_accordion }}</option>
+            </select>
+          </div>
+          <div><p class="hint">{{ t.services_layout_hint }}</p></div>
+        </div>
         <div id="sv-ai-bar">
           <div class="row">
             <div>
@@ -6555,6 +6566,7 @@
       el('faq-list').innerHTML = '';
       (s.faq || []).forEach(f => addFaqRow(f));
       el('tips-rotation').value = SITE.tips_rotation === 'weekly' ? 'weekly' : 'daily';
+      el('sv-layout').value = ['list', 'accordion'].includes(SITE.services_layout) ? SITE.services_layout : 'cards';
       el('tips-random').value = SITE.tips_random ? '1' : '0';
       el('tips-list').innerHTML = '';
       (s.tips || []).forEach(x => addTipRow(x));
@@ -7586,7 +7598,8 @@
       const r = await apiJson('api/sections', 'POST',
         { about, skills, news, timeline, links, faq, tips, services, testimonials, facts, partners, videos, downloads, team, events, location, countdown, freetext, poll,
           section_titles: collectSectionTitles(),
-          tips_rotation: el('tips-rotation').value, tips_random: el('tips-random').value === '1' });
+          tips_rotation: el('tips-rotation').value, tips_random: el('tips-random').value === '1',
+          services_layout: el('sv-layout').value });
       toast(r.ok ? T.saved : T.error_save, !r.ok);
       if (r.ok) clearDirty('content');
       if (r.ok && !(opts && opts.noReload)) loadSite();

@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.26.0] - 2026-12-04
+- Neu: **Darstellung der Angebote wählbar.** Neben den Kacheln gibt es eine *Kompakte Liste* (zwei Spalten, Trennlinien statt Kästen, etwa halb so hoch) und *Aufklappbar* (nur die Titel, die Beschreibung erscheint per Klick). Einstellung im Admin unter *Inhalt → Angebote*
+
 ## [0.25.0] - 2026-12-04
 - Neu: **Einsatzgebiet** im Bereich *Standort* (DE/EN), für Dienstleister, die zum Kunden kommen. Steht auf der Seite unter den Öffnungszeiten und geht als `areaServed` an Suchmaschinen: am Betrieb bzw. an der Organisation und an jedem Angebot. Der Standort-Bereich erscheint auch, wenn nur das Einsatzgebiet ausgefüllt ist
 - Hinweis beim Seitentyp nennt, welcher Typ für Dienstleister passt

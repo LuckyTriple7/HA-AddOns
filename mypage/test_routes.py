@@ -319,6 +319,18 @@ def main():
     app.save_site(site)
     home = pub.get('/').get_data(as_text=True)
     check('Musterstadt und 30 km Umkreis</div>' in home, 'Einsatzgebiet steht im Standort-Kasten')
+    check('class="svc-grid"' in home, 'Angebote: Kacheln als Standard')
+    _ing = dict(headers={'X-Ingress-Path': '/x'}, environ_base={'REMOTE_ADDR': '172.30.32.2'})
+    for lay, marker in (('list', 'class="svc-list"'), ('accordion', 'class="svc-acc-grid"')):
+        r = adm.post('/api/sections', json={'services_layout': lay}, **_ing)
+        h = pub.get('/').get_data(as_text=True)
+        check(r.status_code == 200 and marker in h and 'class="svc-grid"' not in h, f'Angebote als {lay}')
+    h = pub.get('/').get_data(as_text=True)
+    check('<details class="svc-acc">' in h and 'svc-acc-plain' in h,
+          'Aufklappbar: ohne Beschreibung kein Aufklapp-Element')
+    adm.post('/api/sections', json={'services_layout': 'quatsch'}, **_ing)
+    check(app.load_site().get('services_layout') == 'accordion', 'unbekannte Darstellung wird ignoriert')
+    site = app.load_site()
     ld = _lds(home)
     g = ld[0].get('@graph') if ld else None
     check(bool(g), 'Startseite: JSON-LD als @graph')

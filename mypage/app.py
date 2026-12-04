@@ -754,6 +754,7 @@ DEFAULT_SITE = {
     'redirects': [],
     'tips_rotation': 'daily',
     'tips_random': False,
+    'services_layout': 'cards',         # Angebote: cards | list | accordion
     'tips_stats': {},
     'indexnow_key': '',
     'slot_jackpot': 500,
@@ -7385,6 +7386,8 @@ def api_sections():
         site['members_sections'] = [k for k in raw['members_sections'] if isinstance(k, str) and k in SECTION_KEYS]
     if raw.get('tips_rotation') in ('daily', 'weekly'):
         site['tips_rotation'] = raw['tips_rotation']
+    if raw.get('services_layout') in ('cards', 'list', 'accordion'):
+        site['services_layout'] = raw['services_layout']
     if 'tips_random' in raw:
         site['tips_random'] = bool(raw['tips_random'])
     if 'album_protect' in raw:
