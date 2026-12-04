@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.8.76] - 2026-12-04
+- Oberfläche überarbeitet: Emoji-Symbole durch einheitliche Linien-Icons ersetzt (Suche, Senden, Schließen, Archiv, Offline-Hinweis, Lesebestätigungen, gelöschte Nachrichten, Gruppen-Avatare, Standort, Dokumente)
+- Ein einheitlicher Grünton (#00a884, hell #008069) statt fünf verschiedener; Knöpfe in Topbar und Chat-Kopf haben jetzt einen gemeinsamen, randlosen Stil mit sichtbarem Tastatur-Fokus
+- Dauer-Animationen entfernt (pulsierender Status-Ring, blinkendes Offline-Symbol); Abstände, Eckenradien, Schriftgrößen und Schatten vereinheitlicht
+- Standort-Dialog folgt jetzt auch dem hellen Design; Titel in der hellen Topbar wieder weiß
+
 ## [1.8.75.3] - 2026-12-02
 - Abhängigkeit aktualisiert: ws 8.21.1 → 8.23.1
 
