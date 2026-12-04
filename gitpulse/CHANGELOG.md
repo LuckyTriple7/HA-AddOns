@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.3] - 2026-12-04
+
+- Fix: Aktionsknöpfe in Add-on-Versionen, Branch-Manager und Dialogen („Add-ons laden", „Branches laden", „Alle auswählen" …) hatten seit 0.6.0 keinen Rahmen und sahen aus wie Text
+- Knöpfe, Eingabefelder und Auswahllisten übernehmen jetzt die Schrift der Oberfläche statt der Browser-Standardschrift
+- Branch-Manager: „Löschen" je Branch ist ruhig und wird erst beim Überfahren rot; die Warnung bei offenem PR trägt das Badge daneben
+- Browser-Benachrichtigungen ohne Emojis und übersetzt (DE/EN), auch der Ausgang beendeter Workflows
+- Einstellungs-Reiter im Stil der Haupt-Tabs; häufige Inline-Styles in Klassen zusammengefasst (Suchfeld, Meta-Text, Ladehinweis, Reiter)
+
 ## [0.6.2] - 2026-12-04
 
 - **Sicherheitsfix: Die Anmeldung ließ sich mit einer selbstgesetzten Kopfzeile umgehen.** GitPulse erkannte HA-Ingress allein an `X-Ingress-Path` und übersprang dann den Login. Den Header kann jeder mitschicken, der Port 17792 erreicht – damit waren alle Aktionen mit dem GitHub-Token offen (Mergen, Branches löschen, Commits). Als Ingress gilt jetzt nur noch eine Anfrage aus dem Supervisor-Netz `172.30.32.0/23`

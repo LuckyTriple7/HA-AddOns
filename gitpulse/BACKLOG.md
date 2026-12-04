@@ -21,8 +21,6 @@ Bei GitPulse in 0.6.2 behoben. Gefunden im Repo-Audit vom 04.12.2026, Fix-Muster
 - **Wackelige Workflows erkennen** — grün/rot ohne Codeänderung, dazu Laufzeit-Verlauf
 - **`/api/data` nur für das betroffene Repo** aktualisieren statt Voll-Reload
 
-## Oberfläche (Rest aus dem Unslop, 0.6.0–0.6.1)
+## Oberfläche
 
-- Tabs Add-on-Versionen, Branch-Manager, Meine Aktivität und Konsole sind nach dem Umbau nicht visuell geprüft
-- Browser-Benachrichtigungen (`_fireBN`) haben Emojis und feste deutsche Texte („Neuer PR“, „Star erhalten“) — auf Übersetzungen umstellen
-- Rund 500 Inline-Styles in `templates/index.html`; wiederkehrende Muster in Klassen ziehen, wenn ohnehin an der Stelle gearbeitet wird
+- Rund 400 Inline-Styles bleiben in `templates/index.html` (meist Einzelfälle). Nur nebenbei in Klassen ziehen, wenn ohnehin an der Stelle gearbeitet wird; die häufigsten Muster sind seit 0.6.3 Klassen (`.meta`, `.row`, `.search-*`, `.subtab`)

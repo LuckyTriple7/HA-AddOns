@@ -36,6 +36,7 @@
       color-scheme:light;
     }
     *,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+    button, input, select, textarea { font:inherit; }
     button, a, input, select, .tab, .stat-chip, .repo-tab, .ci-filter-btn {
       transition:background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease), opacity .15s var(--ease);
     }
@@ -54,6 +55,8 @@
     .hdr-spacer { flex:1; }
     .hdr-btn { background:none; border:1px solid transparent; color:var(--text2); min-width:32px; height:32px; padding:0 8px; border-radius:var(--r); font-size:12px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:4px; text-decoration:none; }
     .hdr-btn:hover { background:var(--surf2); color:var(--text); }
+    .hdr-btn { border-color:var(--border2); }
+    header .hdr-btn { border-color:transparent; }
     .hdr-btn svg { width:16px; height:16px; fill:currentColor; }
     .lang-btn { background:none; border:0; color:var(--muted); padding:4px 8px; border-radius:var(--r-sm); font-size:12px; font-weight:500; cursor:pointer; text-decoration:none; }
     .lang-btn:hover { color:var(--text); }
@@ -330,6 +333,22 @@
     .sev-critical { background:var(--red); } .sev-high { background:var(--orange); }
     .sev-medium { background:var(--yellow); } .sev-low { background:var(--green); }
 
+    /* ── Wiederkehrende Muster (vorher Inline-Styles) ───────── */
+    .meta { font-size:12px; color:var(--muted); }
+    .muted { color:var(--muted); }
+    .nw { white-space:nowrap; }
+    .fs13 { font-size:13px; }
+    .mb8 { margin-bottom:8px; } .mb12 { margin-bottom:12px; }
+    .row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .row.mb8 { flex-wrap:nowrap; }
+    .loading { color:var(--muted); font-size:14px; padding:16px 0; }
+    .btn-xs { padding:1px 8px; font-size:11px; }
+    .subtab { background:none; border:none; border-bottom:2px solid transparent; padding:8px 12px; font-size:13px; font-weight:500; color:var(--muted); cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .search-wrap { position:relative; flex:1; }
+    .search-ic { position:absolute; left:8px; top:50%; transform:translateY(-50%); fill:var(--muted); pointer-events:none; }
+    .search-in { width:100%; background:var(--bg); border:1px solid var(--border2); color:var(--text); padding:8px 12px 8px 32px; border-radius:var(--r); font-size:13px; }
+    .search-in:focus { outline:none; border-color:var(--accent); }
+
     /* ── Scrollbar ──────────────────────────────────────────── */
     ::-webkit-scrollbar { width:8px; height:8px; }
     ::-webkit-scrollbar-track { background:transparent; }
@@ -541,17 +560,17 @@
       <!-- Tab-Bar -->
       <div style="display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:16px;overflow-x:auto">
         <button id="stab-repos" onclick="_sTab('repos')"
-          style="background:none;border:none;border-bottom:2px solid var(--accent);padding:8px 12px;font-size:13px;font-weight:500;color:var(--accent);cursor:pointer;white-space:nowrap;flex-shrink:0">{{ t.settings_tab_repos }}</button>
+          class="subtab" style="border-bottom-color:var(--accent);color:var(--text)">{{ t.settings_tab_repos }}</button>
         <button id="stab-tg" onclick="_sTab('tg')"
-          style="background:none;border:none;border-bottom:2px solid transparent;padding:8px 12px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0">{{ t.settings_tab_tg }}</button>
+          class="subtab">{{ t.settings_tab_tg }}</button>
         <button id="stab-email" onclick="_sTab('email')"
-          style="background:none;border:none;border-bottom:2px solid transparent;padding:8px 12px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0">{{ t.settings_tab_email }}</button>
+          class="subtab">{{ t.settings_tab_email }}</button>
         <button id="stab-browser" onclick="_sTab('browser')"
-          style="background:none;border:none;border-bottom:2px solid transparent;padding:8px 12px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0">{{ t.settings_tab_browser }}</button>
+          class="subtab">{{ t.settings_tab_browser }}</button>
         <button id="stab-advanced" onclick="_sTab('advanced')"
-          style="background:none;border:none;border-bottom:2px solid transparent;padding:8px 12px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0">{{ t.settings_tab_advanced }}</button>
+          class="subtab">{{ t.settings_tab_advanced }}</button>
         <button id="stab-webhooks" onclick="_sTab('webhooks')"
-          style="background:none;border:none;border-bottom:2px solid transparent;padding:8px 12px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0">{{ t.settings_tab_webhooks }}</button>
+          class="subtab">{{ t.settings_tab_webhooks }}</button>
       </div>
       <!-- Tab: Repos -->
       <div id="stab-panel-repos">
@@ -576,12 +595,12 @@
       </div>
       <!-- Tab: Telegram -->
       <div id="stab-panel-tg" style="display:none">
-        <div id="settings-tg-hint" style="font-size:12px;color:var(--muted);margin-bottom:12px">{{ t.settings_tg_hint }}</div>
+        <div id="settings-tg-hint" class="meta mb12">{{ t.settings_tg_hint }}</div>
         <div id="settings-tg-toggles" style="display:grid;grid-template-columns:1fr 1fr;gap:8px 16px"></div>
       </div>
       <!-- Tab: Browser -->
       <div id="stab-panel-browser" style="display:none">
-        <div id="settings-br-hint" style="font-size:12px;color:var(--muted);margin-bottom:12px">{{ t.settings_br_hint }}</div>
+        <div id="settings-br-hint" class="meta mb12">{{ t.settings_br_hint }}</div>
         <div id="settings-br-toggles" style="display:grid;grid-template-columns:1fr 1fr;gap:8px 16px"></div>
       </div>
       <!-- Tab: Erweitert -->
@@ -613,7 +632,7 @@
       </div>
       <!-- Tab: E-Mail -->
       <div id="stab-panel-email" style="display:none">
-        <div id="settings-em-hint" style="font-size:12px;color:var(--muted);margin-bottom:12px">{{ t.settings_em_hint }}</div>
+        <div id="settings-em-hint" class="meta mb12">{{ t.settings_em_hint }}</div>
         <div id="settings-em-toggles" style="display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin-bottom:12px"></div>
         <button id="btn-test-email" onclick="sendTestEmail(this)"
           style="font-size:13px;padding:4px 16px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:var(--r-sm);cursor:pointer">
@@ -623,7 +642,7 @@
       </div>
       <!-- Tab: Webhooks -->
       <div id="stab-panel-webhooks" style="display:none">
-        <div style="font-size:12px;color:var(--muted);margin-bottom:12px">{{ t.wh_hint }}</div>
+        <div class="meta mb12">{{ t.wh_hint }}</div>
         <div id="wh-secret-hint" style="font-size:12px;color:var(--yellow);margin-bottom:12px;display:none">{{ ic('alert') }} {{ t.wh_no_secret }}</div>
         <div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:8px">
           <div style="flex:1">
@@ -637,7 +656,7 @@
           </button>
         </div>
         <div style="margin-bottom:16px"><span id="wh-url-save-result" style="font-size:12px"></span></div>
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <div class="row mb8">
           <button class="con-btn" id="wh-setup-all-btn" onclick="setupAllWebhooks(this)">{{ ic('zap') }} {{ t.wh_setup_all }}</button>
           <button class="con-btn" onclick="loadWebhookStatus()">{{ ic('refresh') }} {{ t.wh_refresh }}</button>
           <span id="wh-list-count" style="font-size:12px;color:var(--muted);margin-left:auto"></span>
@@ -686,11 +705,11 @@
         <div id="rel-manifest-box" style="display:none;margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg)">
           <label style="margin-top:0;display:flex;align-items:center;gap:8px;color:var(--text);font-size:13px">
             <input type="checkbox" id="rel-bump" checked style="width:auto">
-            <span>{{ t.rel_bump_manifest }} <code id="rel-manifest-path" style="font-size:12px;color:var(--muted)"></code></span>
+            <span>{{ t.rel_bump_manifest }} <code id="rel-manifest-path" class="meta"></code></span>
           </label>
           <div style="display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap">
-            <span style="font-size:13px;color:var(--muted)" id="rel-cur-version"></span>
-            <span style="color:var(--muted)">→</span>
+            <span class="muted fs13" id="rel-cur-version"></span>
+            <span class="muted">→</span>
             <input id="rel-version" style="width:auto;flex:1;min-width:110px;font-family:monospace" oninput="relSyncTag()">
             <button class="hdr-btn" style="font-size:12px;padding:4px 8px;color:var(--muted)" onclick="relBump('major')">{{ t.am_btn_major }}</button>
             <button class="hdr-btn" style="font-size:12px;padding:4px 8px;color:var(--muted)" onclick="relBump('minor')">{{ t.am_btn_minor }}</button>
@@ -763,18 +782,18 @@
     <div id="tab-prs" style="display:none">
       <div id="token-alert"></div>
       <div id="repo-selector" class="repo-tabs"></div>
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+      <div class="row mb8">
         <button id="pr-btn-open"   class="ci-filter-btn active" onclick="setPRState('open')">{{ t.filter_open }}</button>
         <button id="pr-btn-closed" class="ci-filter-btn"        onclick="setPRState('closed')">{{ t.filter_closed }}</button>
       </div>
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
-        <div style="position:relative;flex:1">
-          <svg style="position:absolute;left:9px;top:50%;transform:translateY(-50%);fill:var(--muted);pointer-events:none" width="13" height="13" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <div class="search-wrap">
+          <svg class="search-ic" width="13" height="13" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
           <input id="pr-filter" type="search" placeholder="{{ t.filter_placeholder }}"
-            style="width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 12px 8px 32px;border-radius:var(--r-sm);font-size:13px;"
+            class="search-in"
             oninput="applyPRFilter()">
         </div>
-        <span id="pr-filter-count" style="font-size:12px;color:var(--muted);white-space:nowrap"></span>
+        <span id="pr-filter-count" class="meta nw"></span>
       </div>
       <div id="pr-list"></div>
     </div>
@@ -782,18 +801,18 @@
     <!-- ── Tab: Issues ──────────────────────────────────────── -->
     <div id="tab-issues" style="display:none">
       <div id="issue-repo-selector" class="repo-tabs"></div>
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+      <div class="row mb8">
         <button id="iss-btn-open"   class="ci-filter-btn active" onclick="setIssState('open')">{{ t.filter_open }}</button>
         <button id="iss-btn-closed" class="ci-filter-btn"        onclick="setIssState('closed')">{{ t.filter_closed }}</button>
       </div>
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
-        <div style="position:relative;flex:1">
-          <svg style="position:absolute;left:9px;top:50%;transform:translateY(-50%);fill:var(--muted);pointer-events:none" width="13" height="13" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <div class="search-wrap">
+          <svg class="search-ic" width="13" height="13" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
           <input id="issue-filter" type="search" placeholder="{{ t.filter_placeholder }}"
-            style="width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 12px 8px 32px;border-radius:var(--r-sm);font-size:13px;"
+            class="search-in"
             oninput="applyIssueFilter()">
         </div>
-        <span id="issue-filter-count" style="font-size:12px;color:var(--muted);white-space:nowrap"></span>
+        <span id="issue-filter-count" class="meta nw"></span>
       </div>
       <div id="issue-list"></div>
     </div>
@@ -802,13 +821,13 @@
     <div id="tab-ci" style="display:none">
       <div id="ci-repo-selector" class="repo-tabs"></div>
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
-        <div style="position:relative;flex:1">
-          <svg style="position:absolute;left:9px;top:50%;transform:translateY(-50%);fill:var(--muted);pointer-events:none" width="13" height="13" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <div class="search-wrap">
+          <svg class="search-ic" width="13" height="13" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
           <input id="ci-filter" type="search" placeholder="{{ t.filter_placeholder }}"
-            style="width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 12px 8px 32px;border-radius:var(--r-sm);font-size:13px;"
+            class="search-in"
             oninput="applyCIFilter()">
         </div>
-        <span id="ci-filter-count" style="font-size:12px;color:var(--muted);white-space:nowrap"></span>
+        <span id="ci-filter-count" class="meta nw"></span>
       </div>
       <div id="ci-list"></div>
     </div>
@@ -816,7 +835,7 @@
     <!-- ── Tab: Releases ────────────────────────────────────── -->
     <div id="tab-releases" style="display:none">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-        <div style="font-size:12px;color:var(--muted);">{{ t.releases_hint }}</div>
+        <div class="meta">{{ t.releases_hint }}</div>
         <button class="hdr-btn" onclick="resetSeen()" style="font-size:12px;">{{ t.btn_reset_seen }}</button>
       </div>
       <div id="release-list"></div>
@@ -825,14 +844,14 @@
     <!-- ── Tab: Security ──────────────────────────────────── -->
     <div id="tab-security" style="display:none">
       <div id="security-repo-selector" class="repo-tabs"></div>
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
-        <div style="position:relative;flex:1">
-          <svg style="position:absolute;left:9px;top:50%;transform:translateY(-50%);fill:var(--muted);pointer-events:none" width="13" height="13" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      <div class="row mb8">
+        <div class="search-wrap">
+          <svg class="search-ic" width="13" height="13" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
           <input id="sec-filter" type="search" placeholder="{{ t.filter_placeholder }}"
-            style="width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 12px 8px 32px;border-radius:var(--r-sm);font-size:13px;"
+            class="search-in"
             oninput="applySecFilter()">
         </div>
-        <span id="sec-filter-count" style="font-size:12px;color:var(--muted);white-space:nowrap"></span>
+        <span id="sec-filter-count" class="meta nw"></span>
       </div>
       <div id="security-filter-bar" style="display:flex;flex-wrap:wrap;gap:8px;padding:8px 0 8px;border-bottom:1px solid var(--border)"></div>
       <div id="security-list"></div>
@@ -1141,8 +1160,7 @@
       if (panel) panel.style.display = active ? '' : 'none';
       if (btn) {
         btn.style.borderBottomColor = active ? 'var(--accent)' : 'transparent';
-        btn.style.color             = active ? 'var(--accent)' : 'var(--muted)';
-        btn.style.fontWeight        = active ? '600' : '400';
+        btn.style.color             = active ? 'var(--text)' : 'var(--muted)';
       }
     });
     if (name === 'webhooks' && !_whLoaded) { _whLoaded = true; loadWebhookStatus(); }
@@ -1396,7 +1414,7 @@
       ? repos.map((r, i) =>
           `<span class="repo-chip">${escHtml(r)}<button onclick="settingsRemove('${type}',${i})" title="Entfernen">×</button></span>`
         ).join('')
-      : `<span style="font-size:12px;color:var(--muted)">—</span>`;
+      : `<span class="meta">—</span>`;
   }
 
   function settingsAdd(type) {
@@ -2071,6 +2089,28 @@
     sec_af_generating:   '{{ t.sec_af_generating }}',
     sec_af_no_fix:       '{{ t.sec_af_no_fix }}',
     sec_af_timeout:      '{{ t.sec_af_timeout }}',
+    bn: {
+      bn_new_pr: {{ t.bn_new_pr|tojson }},
+      bn_new_issue: {{ t.bn_new_issue|tojson }},
+      bn_run_started: {{ t.bn_run_started|tojson }},
+      bn_run_done: {{ t.bn_run_done|tojson }},
+      bn_star_gained: {{ t.bn_star_gained|tojson }},
+      bn_star_lost: {{ t.bn_star_lost|tojson }},
+      bn_stars_now: {{ t.bn_stars_now|tojson }},
+      bn_new_fork: {{ t.bn_new_fork|tojson }},
+      bn_forks_now: {{ t.bn_forks_now|tojson }},
+      bn_security: {{ t.bn_security|tojson }},
+      bn_security_new: {{ t.bn_security_new|tojson }},
+      bn_release: {{ t.bn_release|tojson }},
+      bn_prerelease: {{ t.bn_prerelease|tojson }},
+      bn_own_pr: {{ t.bn_own_pr|tojson }},
+      bn_own_issue: {{ t.bn_own_issue|tojson }},
+      bn_success: {{ t.bn_success|tojson }},
+      bn_failure: {{ t.bn_failure|tojson }},
+      bn_cancelled: {{ t.bn_cancelled|tojson }},
+      bn_timed_out: {{ t.bn_timed_out|tojson }},
+      bn_skipped: {{ t.bn_skipped|tojson }},
+    },
     sec_af_network:             '{{ t.sec_af_network }}',
     sec_af_branch_ahead:        {{ t.sec_af_branch_ahead | tojson }},
     sec_af_branch_ahead_confirm: {{ t.sec_af_branch_ahead_confirm | tojson }},
@@ -2182,7 +2222,7 @@
       html += `
         <div style="border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:var(--r-sm);padding:8px 12px;margin-bottom:8px">
           <div style="font-weight:500">{{ ic('wrench') }} ${escHtml(m.name)}</div>
-          <div style="font-size:12px;color:var(--muted)">${escHtml(incLabel[m.status] || m.status)}${m.scheduled ? ' · ' + new Date(m.scheduled).toLocaleString() : ''}</div>
+          <div class="meta">${escHtml(incLabel[m.status] || m.status)}${m.scheduled ? ' · ' + new Date(m.scheduled).toLocaleString() : ''}</div>
           ${m.url ? `<a href="${escHtml(m.url)}" target="_blank" rel="noopener noreferrer" style="font-size:12px;color:var(--accent)">${T.link_view}</a>` : ''}
         </div>`;
     }
@@ -2637,7 +2677,7 @@
               ${isNew ? `<span class="iss-new-tag" title="${escHtml(T.iss_new_hint)}">${escHtml(T.iss_new)}</span>` : ''}
               ${all ? `<span class="repo-chip-src">${escHtml(repo.name)}</span>` : ''}
               ${closed
-                ? `<span style="color:var(--muted)">{{ ic('check') }} ${T.filter_closed}</span>`
+                ? `<span class="muted">{{ ic('check') }} ${T.filter_closed}</span>`
                 : `<span class="pr-state-open">● ${T.iss_open}</span>`}
               <span>@${escHtml(iss.user)}</span>
               <span>${relTime(closed && iss.closed_at ? iss.closed_at : iss.updated)}</span>
@@ -2782,7 +2822,7 @@
     const pagedRuns = filteredRuns.slice((_ciPage - 1) * CI_PAGE_SIZE, _ciPage * CI_PAGE_SIZE);
     const paginationBar = filteredRuns.length > CI_PAGE_SIZE ? `<div style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px;flex-wrap:wrap">
       <button class="ci-filter-btn${_ciPage===1?' active':''}" onclick="_ciGotoPage(${_ciPage-1})" ${_ciPage===1?'disabled':''}>‹</button>
-      <span style="font-size:12px;color:var(--muted)">Seite ${_ciPage} / ${_ciTotalPages} &middot; ${filteredRuns.length} Runs</span>
+      <span class="meta">Seite ${_ciPage} / ${_ciTotalPages} &middot; ${filteredRuns.length} Runs</span>
       <button class="ci-filter-btn${_ciPage===_ciTotalPages?' active':''}" onclick="_ciGotoPage(${_ciPage+1})" ${_ciPage===_ciTotalPages?'disabled':''}>›</button>
     </div>` : '';
     const filterBar = `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px">
@@ -2815,14 +2855,14 @@
           <span style="font-size:12px;color:${stateColor};background:${stateBg};border:1px solid ${stateBorder};border-radius:var(--r-sm);padding:1px 8px;white-space:nowrap;flex-shrink:0">${stateLabel}</span>
           ${!isFork ? `<button id="wftoggle-${wf.id}" class="act-btn ${isActive ? 'act-btn-cancel' : 'act-btn-dispatch'}" style="font-size:12px;padding:2px 8px;flex-shrink:0" onclick="toggleWorkflowState(${safeJsArg(repo.repo)},${wf.id},${!isActive},'wftoggle-${wf.id}')">
             ${isActive ? T.ci_wf_disable : T.ci_wf_enable}
-          </button>` : `<span style="font-size:12px;color:var(--muted)">fork</span>`}
+          </button>` : `<span class="meta">fork</span>`}
         </div>`;
       }).join('');
       return `<div class="card" style="margin-bottom:8px">
         <div class="card-header" style="cursor:pointer;gap:8px;user-select:none" onclick="_ciWfExpanded=!_ciWfExpanded;renderCI(ghData)">
           <span>{{ ic('workflow') }}</span>
           <span>${T.ci_wf_section}</span>
-          <span style="font-size:12px;color:var(--muted)">${summary}</span>
+          <span class="meta">${summary}</span>
           <span style="margin-left:auto">${_ciWfExpanded ? '▴' : '▾'}</span>
         </div>
         ${_ciWfExpanded ? `<div class="card-body">${wfRows}</div>` : ''}
@@ -2918,7 +2958,7 @@
           <div style="width:8px"></div>
           <span class="release-tag" style="color:var(--muted);background:none;border-color:var(--border)">—</span>
           <span class="release-repo">${escHtml(r.repo)}</span>
-          <span style="font-size:12px;color:var(--muted)">${T.rel_none_yet}</span>
+          <span class="meta">${T.rel_none_yet}</span>
           ${btn}
         </div>`;
       return `
@@ -3413,7 +3453,7 @@
               <span>${_sevIcon[sev]||'<span class="sev-dot"></span>'}</span>
               <span style="font-size:11px;font-weight:500;color:${_secSevColor[sev]||'var(--muted)'};min-width:54px">${_sevLabel[sev]||sev.toUpperCase()}</span>
               <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(a.summary)}">
-                <b>${escHtml(a.package)}</b>${a.ecosystem?' <span style="color:var(--muted)">('+escHtml(a.ecosystem)+')</span>':''} — ${escHtml(a.summary)}
+                <b>${escHtml(a.package)}</b>${a.ecosystem?' <span class="muted">('+escHtml(a.ecosystem)+')</span>':''} — ${escHtml(a.summary)}
               </span>
               ${a.fixed_in ? `<span style="font-size:12px;color:var(--green);white-space:nowrap">→ ${escHtml(a.fixed_in)}</span>` : ''}
               ${a.url ? `<a class="act-btn act-btn-open" href="${escHtml(a.url)}" target="_blank" style="padding:2px 8px;font-size:12px">#${a.number}</a>` : ''}
@@ -3436,7 +3476,7 @@
               <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(a.description)}">
                 <b>${escHtml(a.tool)}</b> — ${escHtml(a.description)}
               </span>
-              ${a.path ? `<span style="font-size:12px;color:var(--muted);white-space:nowrap">${escHtml(a.path)}${a.line?':'+a.line:''}</span>` : ''}
+              ${a.path ? `<span class="meta nw">${escHtml(a.path)}${a.line?':'+a.line:''}</span>` : ''}
               ${a.branch ? `<span class="run-branch">${escHtml(a.branch)}</span>` : ''}
               ${a.url ? `<a class="act-btn act-btn-open" href="${escHtml(a.url)}" target="_blank" style="padding:2px 8px;font-size:12px">#${a.number}</a>` : ''}
               ${a.number ? `<button class="act-btn" style="font-size:12px;padding:1px 8px;flex-shrink:0;color:var(--accent)"
@@ -3707,7 +3747,7 @@
       btn.style.color  = 'var(--muted)';
       btn.style.opacity = '0.5';
       icon.innerHTML   = '<path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zM3.01 4.4 1.6 5.82 8 12.22V13l-2 2v1h12l.01-.01 2.6 2.6 1.41-1.41L3.01 4.4z"/>';
-      if (statusEl)   statusEl.innerHTML = '<span style="color:var(--muted)">{{ ic('ban') }} {{ t.notif_off }}</span>';
+      if (statusEl)   statusEl.innerHTML = '<span class="muted">{{ ic('ban') }} {{ t.notif_off }}</span>';
       if (snoozeSection) snoozeSection.style.display = 'none';
       if (enableSection) enableSection.style.display = '';
     } else if (_isSnoozed()) {
@@ -3792,6 +3832,12 @@
     _updateBellUI();
   }
 
+  // Übersetzter Benachrichtigungstext mit {platzhalter}
+  function _bn(key, vals = {}) {
+    const txt = T.bn[key] || '';
+    return txt.replace(/\{(\w+)\}/g, (m, k) => (k in vals ? vals[k] : m));
+  }
+
   function _fireBN(title, body, url, tag) {
     if (!notifEnabled || !('Notification' in window) || Notification.permission !== 'granted') return;
     if (_isSnoozed()) return;
@@ -3801,8 +3847,6 @@
 
   function _fireBrowserNotifs(data) {
     const bn = _bnNotif();
-    const _con_labels = {success:'Erfolgreich',failure:'Fehlgeschlagen',cancelled:'Abgebrochen',timed_out:'Timeout',skipped:'Übersprungen'};
-    const _con_icons  = {success:'✅',failure:'❌',cancelled:'⏹',timed_out:'⏱',skipped:'⏭'};
 
     for (const repo of (data.my_repos || [])) {
       const rname = repo.repo;
@@ -3813,7 +3857,7 @@
         if (!_bn_prs[rname]) _bn_prs[rname] = new Set();
         for (const pr of (repo.pulls || [])) {
           if (!_bn_first && !_bn_prs[rname].has(pr.number))
-            _fireBN(`🔀 Neuer PR: ${rshort}`, `#${pr.number} ${pr.title}`, pr.url, `pr-${rname}-${pr.number}`);
+            _fireBN(_bn('bn_new_pr', {repo: rshort}), `#${pr.number} ${pr.title}`, pr.url, `pr-${rname}-${pr.number}`);
           _bn_prs[rname].add(pr.number);
         }
       }
@@ -3823,7 +3867,7 @@
         if (!_bn_issues[rname]) _bn_issues[rname] = new Set();
         for (const iss of (repo.issues || [])) {
           if (!_bn_first && !_bn_issues[rname].has(iss.number))
-            _fireBN(`🐛 Neues Issue: ${rshort}`, `#${iss.number} ${iss.title}`, iss.url, `iss-${rname}-${iss.number}`);
+            _fireBN(_bn('bn_new_issue', {repo: rshort}), `#${iss.number} ${iss.title}`, iss.url, `iss-${rname}-${iss.number}`);
           _bn_issues[rname].add(iss.number);
         }
       }
@@ -3833,11 +3877,10 @@
         const prevCon = _bn_runs[run.id];
         if (!_bn_first) {
           if (prevCon === undefined && run.conclusion == null && bn.workflow_started !== false)
-            _fireBN(`▶️ Workflow gestartet: ${rshort}`, run.name, run.url, `run-start-${run.id}`);
+            _fireBN(_bn('bn_run_started', {repo: rshort}), run.name, run.url, `run-start-${run.id}`);
           if (prevCon === null && run.conclusion != null && bn.workflow_completed !== false) {
-            const icon = _con_icons[run.conclusion] || '⚠️';
-            const label = _con_labels[run.conclusion] || run.conclusion;
-            _fireBN(`${icon} Workflow beendet: ${rshort}`, `${run.name} — ${label}`, run.url, `run-done-${run.id}`);
+            const label = _bn('bn_' + run.conclusion) || run.conclusion;
+            _fireBN(_bn('bn_run_done', {repo: rshort}), `${run.name} — ${label}`, run.url, `run-done-${run.id}`);
           }
         }
         _bn_runs[run.id] = run.conclusion ?? null;
@@ -3847,11 +3890,11 @@
       if (bn.star_fork !== false && !_bn_first) {
         if (_bn_stars[rname] != null && repo.stars !== _bn_stars[rname]) {
           const diff = repo.stars - _bn_stars[rname];
-          _fireBN(diff > 0 ? `⭐ Star erhalten: ${rshort}` : `💔 Star verloren: ${rshort}`,
-            `Jetzt ${repo.stars} Stars`, null, `star-${rname}`);
+          _fireBN(_bn(diff > 0 ? 'bn_star_gained' : 'bn_star_lost', {repo: rshort}),
+            _bn('bn_stars_now', {n: repo.stars}), null, `star-${rname}`);
         }
         if (_bn_forks[rname] != null && repo.forks !== _bn_forks[rname]) {
-          _fireBN(`🍴 Neuer Fork: ${rshort}`, `Jetzt ${repo.forks} Forks`, null, `fork-${rname}`);
+          _fireBN(_bn('bn_new_fork', {repo: rshort}), _bn('bn_forks_now', {n: repo.forks}), null, `fork-${rname}`);
         }
       }
       _bn_stars[rname] = repo.stars;
@@ -3862,7 +3905,7 @@
         const sec = repo.security || {};
         const cnt = (sec.dependabot||[]).length + (sec.code_scanning||[]).length + (sec.secret_scanning||[]).length;
         if (_bn_sec[rname] != null && cnt > _bn_sec[rname])
-          _fireBN(`🔴 Security Alert: ${rshort}`, `${cnt - _bn_sec[rname]} neue Alert(s)`, null, `sec-${rname}`);
+          _fireBN(_bn('bn_security', {repo: rshort}), _bn('bn_security_new', {n: cnt - _bn_sec[rname]}), null, `sec-${rname}`);
         _bn_sec[rname] = cnt;
       }
     }
@@ -3870,8 +3913,7 @@
     // Neue Releases
     if (bn.releases !== false) {
       for (const rel of (data.new_releases || [])) {
-        const label = rel.prerelease ? '🔵 Pre-Release' : '🟢 Release';
-        _fireBN(`${label}: ${rel.repo}`, rel.tag, rel.url, `rel-${rel.repo}-${rel.tag}`);
+        _fireBN(_bn(rel.prerelease ? 'bn_prerelease' : 'bn_release', {repo: rel.repo}), rel.tag, rel.url, `rel-${rel.repo}-${rel.tag}`);
       }
     }
 
@@ -3881,13 +3923,13 @@
       for (const pr of (act.prs || [])) {
         const k = `${pr.repo}#${pr.number}`;
         if (!_bn_first && !_bn_act_prs.has(k))
-          _fireBN(`🔀 Eigener PR offen: ${pr.repo.split('/')[1]}`, `#${pr.number} ${pr.title}`, pr.url, `act-pr-${k}`);
+          _fireBN(_bn('bn_own_pr', {repo: pr.repo.split('/')[1]}), `#${pr.number} ${pr.title}`, pr.url, `act-pr-${k}`);
         _bn_act_prs.add(k);
       }
       for (const iss of (act.issues || [])) {
         const k = `${iss.repo}#${iss.number}`;
         if (!_bn_first && !_bn_act_iss.has(k))
-          _fireBN(`🐛 Eigenes Issue offen: ${iss.repo.split('/')[1]}`, `#${iss.number} ${iss.title}`, iss.url, `act-iss-${k}`);
+          _fireBN(_bn('bn_own_issue', {repo: iss.repo.split('/')[1]}), `#${iss.number} ${iss.title}`, iss.url, `act-iss-${k}`);
         _bn_act_iss.add(k);
       }
     }
@@ -3898,7 +3940,7 @@
         const label = c.is_pr ? 'PR' : 'Issue';
         const head  = (c.mine ? T.notif_comment_mine : T.notif_comment_other).replace('{type}', label);
         const cnt   = c.count > 1 ? ` · ${c.count} ${T.notif_comment_count}` : '';
-        _fireBN(`💬 ${head}: ${c.repo.split('/')[1]}`,
+        _fireBN(`${head}: ${c.repo.split('/')[1]}`,
           `#${c.number} ${c.title} · @${c.author}${cnt}`,
           c.url, `comment-${c.repo}-${c.number}-${c.count}`);
       }
@@ -3996,7 +4038,7 @@
     if (!repo) return;
     btn.disabled = true;
     btn.textContent = '{{ t.am_loading }}';
-    list.innerHTML = '<div style="color:var(--muted);font-size:14px;padding:16px 0">{{ t.am_loading }}</div>';
+    list.innerHTML = '<div class="loading">{{ t.am_loading }}</div>';
     try {
       const r = await fetch(u(`/api/addon-manager/addons?repo=${encodeURIComponent(repo)}&branch=${encodeURIComponent(branch)}`));
       let d = {};
@@ -4006,12 +4048,12 @@
         if (d.error === 'branch_not_found' || r.status === 404) msg = {{ t.am_error_branch|tojson }}.replace('{branch}', branch);
         else if (d.error === 'no_token') msg = {{ t.am_error_no_token|tojson }};
         else msg = `${ {{ t.am_error_load|tojson }} } (HTTP ${d.status || r.status})`;
-        list.innerHTML = `<div style="color:#f85149">${escHtml(msg)}</div>`;
+        list.innerHTML = `<div style="color:var(--red)">${escHtml(msg)}</div>`;
         document.getElementById('am-count-chip').style.display = 'none';
         return;
       }
       if (!d.addons || d.addons.length === 0) {
-        list.innerHTML = '<div style="color:var(--muted);font-size:14px;padding:16px 0">{{ t.am_no_addons }}</div>';
+        list.innerHTML = '<div class="loading">{{ t.am_no_addons }}</div>';
         document.getElementById('am-count-chip').style.display = 'none';
         return;
       }
@@ -4021,7 +4063,7 @@
       d.addons.forEach(a => { if (a.image) amCheckImage(a.image, a.version, `am-${a.dir}-imgbadge`); });
       amVersionCheck(repo, branch);
     } catch(e) {
-      list.innerHTML = `<div style="color:#f85149">{{ t.am_error_load }}</div>`;
+      list.innerHTML = `<div style="color:var(--red)">{{ t.am_error_load }}</div>`;
     } finally {
       btn.disabled = false;
       btn.textContent = '{{ t.am_load }}';
@@ -4037,11 +4079,11 @@
         const el = document.getElementById(`am-${a.dir}-vcheck`);
         if (!el) continue;
         const mainInfo = a.main_version && a.main_version !== a.dev_version
-          ? ` <span style="color:var(--muted)">(${escHtml(d.main)}: ${escHtml(a.main_version)})</span>` : '';
+          ? ` <span class="muted">(${escHtml(d.main)}: ${escHtml(a.main_version)})</span>` : '';
         if (a.issues.length) {
           el.innerHTML = `<span style="color:var(--red)">{{ ic('alert') }} ${a.issues.map(c => escHtml(vcIssueText(a, c))).join(' · ')}</span>${mainInfo}`;
         } else if (a.changed) {
-          el.innerHTML = `<span style="color:var(--green)">{{ ic('check') }} ${escHtml(T.vc_ok)}</span> <span style="color:var(--muted)">· ${escHtml(T.vc_changed)}</span>${mainInfo}`;
+          el.innerHTML = `<span style="color:var(--green)">{{ ic('check') }} ${escHtml(T.vc_ok)}</span> <span class="muted">· ${escHtml(T.vc_changed)}</span>${mainInfo}`;
         } else {
           el.innerHTML = mainInfo;
         }
@@ -4078,13 +4120,13 @@
     return `<div style="background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:16px 16px;margin-bottom:12px">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap">
         <span style="font-weight:500;font-size:16px">${escHtml(a.name)}</span>
-        <span style="font-size:13px;color:var(--muted)">${escHtml(a.dir)}</span>
+        <span class="muted fs13">${escHtml(a.dir)}</span>
         <span style="font-size:13px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:2px 8px">{{ t.am_current_ver }}: <b>${escHtml(a.version)}</b></span>
-        ${a.image ? `<span id="${id}-imgbadge" title="${escHtml(a.image)}:${escHtml(a.version)}" style="font-size:12px;color:var(--muted);white-space:nowrap"><span class="spin">{{ ic('loader') }}</span> {{ t.am_img_checking }}</span>` : ''}
+        ${a.image ? `<span id="${id}-imgbadge" title="${escHtml(a.image)}:${escHtml(a.version)}" class="meta nw"><span class="spin">{{ ic('loader') }}</span> {{ t.am_img_checking }}</span>` : ''}
         <span id="${id}-vcheck" style="font-size:12px"></span>
       </div>
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap">
-        <label style="font-size:13px;color:var(--muted)">{{ t.am_next_ver }}:</label>
+        <label class="muted fs13">{{ t.am_next_ver }}:</label>
         <input id="${id}-ver" type="text" value="${escHtml(a.next_version)}" style="width:120px;padding:4px 8px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px">
         <button class="hdr-btn" title="{{ t.am_btn_major_title }}" onclick="amBumpMajor('${id}-ver')" style="font-size:12px;padding:4px 8px;color:var(--muted)">{{ t.am_btn_major }}</button>
         <button class="hdr-btn" title="{{ t.am_btn_minor_title }}" onclick="amBumpMinor('${id}-ver')" style="font-size:12px;padding:4px 8px;color:var(--muted)">{{ t.am_btn_minor }}</button>
@@ -4095,7 +4137,7 @@
         <label style="font-size:13px;color:var(--muted);display:block;margin-bottom:4px">{{ t.am_changelog_label }}:</label>
         <textarea id="${id}-cl" rows="4" placeholder="{{ t.am_changelog_placeholder }}" style="width:100%;box-sizing:border-box;padding:8px 12px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;font-family:monospace;resize:vertical"></textarea>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <div class="row">
         <button class="hdr-btn" style="background:var(--text);color:var(--bg);border-color:var(--text)"
           onclick="amAskConfirm(${safeJsArg(a.dir)},${safeJsArg(a.name)},${safeJsArg(repo)},${safeJsArg(branch)})">
           {{ t.am_commit_btn }}
@@ -4161,7 +4203,7 @@
     const pending = { repo, branch, addon_dir: dir, new_version: ver, changelog_entry: cl, name };
     document.getElementById('am-confirm-title').textContent = '{{ t.am_confirm_title }}';
     document.getElementById('am-confirm-msg').innerHTML =
-      `<b>${escHtml(name)}</b> → <b>v${escHtml(ver)}</b><br><span style="font-size:13px;color:var(--muted)">Branch: ${escHtml(branch)} · Repo: ${escHtml(repo)}</span>`;
+      `<b>${escHtml(name)}</b> → <b>v${escHtml(ver)}</b><br><span class="muted fs13">Branch: ${escHtml(branch)} · Repo: ${escHtml(repo)}</span>`;
     _amConfirmCallback = async () => {
       const statusEl = document.getElementById(`am-${dir}-status`);
       if (statusEl) statusEl.textContent = '{{ t.am_loading }}';
@@ -4171,13 +4213,13 @@
         });
         const d = await r.json();
         if (!r.ok || d.error) {
-          if (statusEl) statusEl.innerHTML = `<span style="color:#f85149">{{ t.am_commit_err }}: ${escHtml(d.error||'')}</span>`;
+          if (statusEl) statusEl.innerHTML = `<span style="color:var(--red)">{{ t.am_commit_err }}: ${escHtml(d.error||'')}</span>`;
         } else {
           if (statusEl) statusEl.innerHTML = `<span style="color:var(--green)">{{ ic('check') }} {{ t.am_commit_ok }} <a href="${escHtml(d.commit_url)}" target="_blank" rel="noopener noreferrer">${escHtml(d.commit_sha)}</a></span>`;
           setTimeout(() => amLoad(), 1500);
         }
       } catch(e) {
-        if (statusEl) statusEl.innerHTML = `<span style="color:#f85149">{{ t.am_commit_err }}</span>`;
+        if (statusEl) statusEl.innerHTML = `<span style="color:var(--red)">{{ t.am_commit_err }}</span>`;
       }
     };
     document.getElementById('am-confirm-overlay').style.display = 'flex';
@@ -4198,30 +4240,30 @@
     const ov   = document.getElementById('am-history-overlay');
     const list = document.getElementById('am-history-list');
     document.getElementById('am-history-title').textContent = `{{ t.am_revert_title }} — ${addonName}`;
-    list.innerHTML = `<div style="color:var(--muted);font-size:14px;padding:16px 0">{{ t.am_revert_loading }}</div>`;
+    list.innerHTML = `<div class="loading">{{ t.am_revert_loading }}</div>`;
     ov.style.display = 'flex';
     try {
       const r = await fetch(u(`/api/addon-manager/history?repo=${encodeURIComponent(repo)}&branch=${encodeURIComponent(branch)}&addon_dir=${encodeURIComponent(addonDir)}`));
       const d = await r.json();
       if (!r.ok || d.error || !d.history?.length) {
-        list.innerHTML = `<div style="color:var(--muted);font-size:14px;padding:16px 0">{{ t.am_revert_no_history }}</div>`;
+        list.innerHTML = `<div class="loading">{{ t.am_revert_no_history }}</div>`;
         return;
       }
       list.innerHTML = d.history.map((h, i) => {
         const isCurrent = i === 0;
         return `<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);flex-wrap:wrap">
           <span style="background:${isCurrent ? 'var(--surf2)' : 'var(--bg)'};color:var(--text);border:1px solid ${isCurrent ? 'var(--green)' : 'var(--border)'};border-radius:var(--r-sm);padding:2px 8px;font-size:13px;font-weight:500;white-space:nowrap;min-width:70px;text-align:center">v${escHtml(h.version)}</span>
-          <span style="font-size:12px;color:var(--muted);white-space:nowrap">${escHtml(h.date)}</span>
+          <span class="meta nw">${escHtml(h.date)}</span>
           <span style="flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(h.message)}">${escHtml(h.message)}</span>
           <a href="https://github.com/${escHtml(repo)}/commit/${escHtml(h.sha)}" target="_blank" rel="noopener noreferrer" style="font-size:12px;color:var(--muted);font-family:monospace;text-decoration:none">${escHtml(h.short_sha)}</a>
           ${isCurrent
-            ? `<span style="font-size:12px;color:var(--muted);white-space:nowrap">{{ t.am_revert_current }}</span>`
+            ? `<span class="meta nw">{{ t.am_revert_current }}</span>`
             : `<button class="hdr-btn" style="font-size:12px;padding:4px 8px" onclick="amAskRevert(${safeJsArg(addonDir)},${safeJsArg(addonName)},${safeJsArg(repo)},${safeJsArg(branch)},${safeJsArg(h.sha)},${safeJsArg(h.version)})">{{ t.am_revert_restore }}</button>`
           }
         </div>`;
       }).join('');
     } catch(e) {
-      list.innerHTML = `<div style="color:#f85149;font-size:14px;padding:16px 0">{{ t.am_revert_error }}</div>`;
+      list.innerHTML = `<div style="color:var(--red);font-size:14px;padding:16px 0">{{ t.am_revert_error }}</div>`;
     }
   }
 
@@ -4239,7 +4281,7 @@
     const ov   = document.getElementById('am-pr-overlay');
     const list = document.getElementById('am-pr-list');
     document.getElementById('am-pr-title').textContent = `{{ t.am_pick_pr_title }} — ${addonName}`;
-    list.innerHTML = `<div style="color:var(--muted);font-size:14px;padding:16px 0">{{ t.am_revert_loading }}</div>`;
+    list.innerHTML = `<div class="loading">{{ t.am_revert_loading }}</div>`;
     ov.style.display = 'flex';
     try {
       const r = await fetch(u(`/api/pr/recent-closed?repo=${encodeURIComponent(repo)}&addon_dir=${encodeURIComponent(addonDir)}`));
@@ -4250,12 +4292,12 @@
       const show = matches.length >= 2 ? matches : prs;
       const filtered = matches.length >= 2;
       if (show.length === 0) {
-        list.innerHTML = `<div style="color:var(--muted);font-size:14px;padding:16px 0">{{ t.am_pick_pr_none }}</div>`;
+        list.innerHTML = `<div class="loading">{{ t.am_pick_pr_none }}</div>`;
         return;
       }
       // Store PR data by index — avoids putting strings directly in onclick attributes
       _amPrItems = show.map(pr => ({title: pr.title || '', body: pr.body || ''}));
-      list.innerHTML = (filtered ? `<div style="font-size:12px;color:var(--muted);margin-bottom:12px">{{ t.am_pick_pr_filtered }}</div>` : '')
+      list.innerHTML = (filtered ? `<div class="meta mb12">{{ t.am_pick_pr_filtered }}</div>` : '')
         + show.map((pr, i) => {
           const date = pr.merged_at || pr.closed_at || '';
           const dateStr = date ? new Date(date).toLocaleDateString() : '';
@@ -4263,7 +4305,7 @@
           return `<div style="border:1px solid var(--border);border-radius:var(--r-sm);padding:12px 12px;margin-bottom:8px;background:var(--bg)">
             <div style="display:flex;gap:8px;align-items:baseline;margin-bottom:8px;flex-wrap:wrap">
               <span style="font-weight:500;font-size:14px">#${pr.number} ${escHtml(pr.title)}</span>
-              <span style="font-size:12px;color:var(--muted)">${escHtml(pr.branch)}</span>
+              <span class="meta">${escHtml(pr.branch)}</span>
               <span style="font-size:12px;color:var(--muted);margin-left:auto">${dateStr}</span>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -4273,7 +4315,7 @@
           </div>`;
         }).join('');
     } catch(e) {
-      list.innerHTML = `<div style="color:#f85149;font-size:14px;padding:16px 0">{{ t.am_revert_error }}</div>`;
+      list.innerHTML = `<div style="color:var(--red);font-size:14px;padding:16px 0">{{ t.am_revert_error }}</div>`;
     }
   }
 
@@ -4300,7 +4342,7 @@
     amCloseHistory();
     document.getElementById('am-confirm-title').textContent = '{{ t.am_revert_title }}';
     document.getElementById('am-confirm-msg').innerHTML =
-      `<b>${escHtml(addonName)}</b> → <b>v${escHtml(version)}</b><br><span style="font-size:13px;color:var(--muted)">SHA: ${escHtml(sha.slice(0,7))} · Branch: ${escHtml(branch)}</span>`;
+      `<b>${escHtml(addonName)}</b> → <b>v${escHtml(version)}</b><br><span class="muted fs13">SHA: ${escHtml(sha.slice(0,7))} · Branch: ${escHtml(branch)}</span>`;
     _amConfirmCallback = async () => {
       const statusEl = document.getElementById(`am-${addonDir}-status`);
       if (statusEl) statusEl.textContent = '{{ t.am_loading }}';
@@ -4311,13 +4353,13 @@
         });
         const d = await r.json();
         if (!r.ok || d.error) {
-          if (statusEl) statusEl.innerHTML = `<span style="color:#f85149">{{ t.am_revert_err }}: ${escHtml(d.error||'')}</span>`;
+          if (statusEl) statusEl.innerHTML = `<span style="color:var(--red)">{{ t.am_revert_err }}: ${escHtml(d.error||'')}</span>`;
         } else {
           if (statusEl) statusEl.innerHTML = `<span style="color:var(--green)">{{ ic('check') }} {{ t.am_revert_ok }} v${escHtml(d.target_version)} <a href="${escHtml(d.commit_url)}" target="_blank" rel="noopener noreferrer">${escHtml(d.commit_sha)}</a></span>`;
           setTimeout(() => amLoad(), 1500);
         }
       } catch(e) {
-        if (statusEl) statusEl.innerHTML = `<span style="color:#f85149">{{ t.am_revert_err }}</span>`;
+        if (statusEl) statusEl.innerHTML = `<span style="color:var(--red)">{{ t.am_revert_err }}</span>`;
       }
     };
     document.getElementById('am-confirm-overlay').style.display = 'flex';
@@ -4407,7 +4449,7 @@
           <label style="display:flex;align-items:flex-start;gap:12px;padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--border);${isMerge ? 'opacity:.55' : ''}" class="cp-row">
             <input type="checkbox" class="cp-cb" value="${escHtml(c.sha)}" ${isMerge ? '' : 'checked'} style="margin-top:2px;flex-shrink:0;accent-color:var(--accent)">
             <div style="min-width:0;flex:1">
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <div class="row">
                 <code style="font-size:12px;color:var(--accent);flex-shrink:0;background:color-mix(in srgb,var(--accent) 10%,transparent);padding:1px 4px;border-radius:var(--r-sm)">${escHtml(c.short)}</code>
                 <span style="font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:480px">${escHtml(c.message)}</span>
                 ${isMerge ? '<span style="font-size:11px;color:var(--muted);border:1px solid var(--border);border-radius:var(--r-sm);padding:0 4px;flex-shrink:0">merge</span>' : ''}
@@ -4421,7 +4463,7 @@
         list.innerHTML = `
           <div style="font-size:12px;color:var(--muted);margin-bottom:8px">${commits.length} ${T.cp_ahead_by}</div>
           <div style="border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:12px">${rows}</div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="row">
             <button class="hdr-btn" onclick="cpSelectAll(true)">${T.cp_select_all}</button>
             <button class="hdr-btn" onclick="cpSelectAll(false)">${T.cp_deselect_all}</button>
             <button class="act-btn act-btn-dispatch" style="margin-left:auto" id="cp-exec-btn"
@@ -4532,9 +4574,8 @@
           } else if (ahead_by > 0) {
             badge = `<span style="font-size:12px;color:var(--orange);border:1px solid color-mix(in srgb,var(--orange) 30%,transparent);border-radius:var(--r-sm);padding:0 4px;flex-shrink:0;white-space:nowrap">${T.bm_unmerged.replace('{n}', ahead_by)}</span>`;
           }
-          // Delete button (orange if open PR, red otherwise)
-          const btnColor = open_pr ? 'var(--orange)' : 'var(--red)';
-          const delBtn   = prot ? '' : `<button class="act-btn" style="font-size:12px;color:${btnColor};flex-shrink:0"
+          // Löschen bleibt ruhig; die Warnung trägt das PR-Badge daneben, Rot erst beim Hover
+          const delBtn   = prot ? '' : `<button class="act-btn act-btn-cancel" style="flex-shrink:0"
                     onclick="bmDeleteOne(${safeJsArg(repo)},${safeJsArg(name)})">{{ ic('trash') }} ${T.bm_delete}</button>`;
           return `
             <div class="row-item" style="gap:8px;padding:8px 12px;font-size:13px${prot ? ';opacity:.55' : ''}" data-bm-branch="${escHtml(name)}">
@@ -4548,7 +4589,7 @@
         }).join('');
         list.innerHTML = `
           <div style="border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:12px">${rows}</div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="row">
             <button class="hdr-btn" onclick="bmSelectAll(true)">${T.cp_select_all}</button>
             <button class="hdr-btn" onclick="bmSelectAll(false)">${T.cp_deselect_all}</button>
             <button class="act-btn" id="bm-bulk-btn" style="margin-left:auto;color:var(--red)"
