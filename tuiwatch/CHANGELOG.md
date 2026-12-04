@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.121.7] - 2026-12-04
+
+- Dialoge: alle Eingabefelder, Auswahllisten und Textfelder einheitlich im dunklen bzw. hellen Design (vorher teils weiße Browser-Standardfelder, z. B. in Einstellungen und Meine Reisen)
+- Hotelsuche: „Tracken“ als Umrissknopf statt blau in jeder Zeile, kleinere Zeilenknöpfe, gestaltete Sortierung, Aktionen rechts gebündelt; „Zurücksetzen“, „Weiterempfehlung“, „E-Mail“ ausgeschrieben, kürzerer Untertitel, Aktionscode-Hinweis grün statt rot
+- Einstellungen: Linien-Symbole statt Emojis in der Kategorienliste
+- Preisverlauf: Preisänderungen als farbige Zahl ohne Pillenfläche
+- Meine Reisen: „Zusammenfassung“ und „Als Kalender“ klein nebeneinander
+
 ## [0.121.6] - 2026-12-04
 
 - Oberfläche entschlackt: Schriftgewichte höchstens halbfett, keine gesperrten Großbuchstaben mehr („pro Person“, Menü-Überschriften, Tabellenköpfe), Abstände auf ein 4-px-Raster

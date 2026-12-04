@@ -5069,11 +5069,11 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         </label>
         ${img}
         <div class="sr-main">
-          <div class="sr-name">${stars}${esc(r.name)}${r.tracked?'<span class="tracked">✓ getrackt</span>':''}${r.is_new?' <span class="sr-new" title="Seit dem letzten Suchabo-Lauf neu unter der Schwelle">NEU</span>':''}${r.prev!=null?` <span class="sr-drop" title="Seit dem letzten Suchabo-Lauf gefallen: vorher ${eur(r.prev)}"><svg class="i"><use href="#i-trend-down"/></svg> −${eur(r.prev-r.price)}</span>`:''}</div>
+          <div class="sr-name">${stars}${esc(r.name)}${r.tracked?'<span class="tracked">✓ getrackt</span>':''}${r.is_new?' <span class="sr-new" title="Seit dem letzten Suchabo-Lauf neu unter der Schwelle">neu</span>':''}${r.prev!=null?` <span class="sr-drop" title="Seit dem letzten Suchabo-Lauf gefallen: vorher ${eur(r.prev)}"><svg class="i"><use href="#i-trend-down"/></svg> −${eur(r.prev-r.price)}</span>`:''}</div>
           <div class="sr-meta"><svg class="i"><use href="#i-pin"/></svg> ${esc(r.location)}${r.country?(' · '+esc(r.country)):''}${rec}</div>
           <div class="sr-meta">${esc(r.board)} · ${r.nights} Nächte · ab ${fmtD(r.date)}</div>
           ${(r.locations&&r.locations.length)?'<div class="sr-locs">'+r.locations.map(l=>'<span class="tag-pill">'+esc(l)+'</span>').join('')+'</div>':''}
-          ${r.coupon?'<div class="sr-coupon" title="TUI zeigt für dieses Hotel aktuell einen Aktionscode/Coupon an (Wert je nach Reisepreis, siehe tui.com)">% Aktionscode möglich</div>':''}
+          ${r.coupon?'<div class="sr-coupon" title="TUI zeigt für dieses Hotel aktuell einen Aktionscode/Coupon an (Wert je nach Reisepreis, siehe tui.com)">Aktionscode möglich</div>':''}
         </div>
         <div class="sr-pricecol">
           <div class="sr-price">${eur(r.price)}</div>
@@ -5082,7 +5082,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           <div class="sr-acts">
             <a class="btn sec" href="${esc(r.offer_url)}" target="_blank" rel="noopener">Öffnen</a>
             <button class="btn sec ai-feature" onclick="openAiSummary(${i})" title="Ausführliche KI-Einschätzung: Lage, Zimmer, Restaurants, Pool, Ausstattung"><svg class="i"><use href="#i-ai"/></svg> KI-Fazit</button>
-            <button class="btn" id="srt-${i}" onclick="trackResult(${i})" title="${r.tracked?'Bereits getrackt – mit den aktuellen Suchparametern (z. B. anderer Zeitraum) erneut hinzufügen':'Hotel ins Tracking übernehmen'}">${r.tracked?'+ Tracken':'Tracken'}</button>
+            <button class="btn sec" id="srt-${i}" onclick="trackResult(${i})" title="${r.tracked?'Bereits getrackt – mit den aktuellen Suchparametern (z. B. anderer Zeitraum) erneut hinzufügen':'Hotel ins Tracking übernehmen'}">${r.tracked?'+ Tracken':'Tracken'}</button>
           </div>
         </div>
       </div>`;
@@ -5098,7 +5098,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     }
     function renderSearch(){
       if(!srchResults.length){ $('#srch-body').innerHTML = '<div class="cmp-load">Keine Treffer für die gewählten Filter.</div>'; return; }
-      const sortSel = `<select onchange="changeSrchSort(this.value)" title="Sortierung">
+      const sortSel = `<select class="srch-listfilter" style="min-width:0" onchange="changeSrchSort(this.value)" title="Sortierung">
           <option value="price"${srchSort==='price'?' selected':''}>Preis aufsteigend</option>
           <option value="pernight"${srchSort==='pernight'?' selected':''}>Preis/Nacht</option>
           <option value="rec"${srchSort==='rec'?' selected':''}>Weiterempfehlung</option>
@@ -5107,10 +5107,10 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         </select>`;
       const head = `<div class="srch-head"><span><b id="srch-count">${srchResults.length}</b> Treffer${(srchTotal>srchFetched)?(' · '+srchFetched+' von '+srchTotal+' Angeboten durchsucht'):((srchTotal>srchResults.length)?(' (von '+srchTotal+' durchsuchten)'):'')}</span>
          <input type="text" id="srch-filter" class="srch-listfilter" placeholder="In Treffern suchen…" autocomplete="off" oninput="filterSearch(this.value)" value="${esc(srchFilter)}">
-         <span style="flex:1"></span>Sortieren: ${sortSel}
+         ${sortSel}<span class="srch-acts">
          <button class="btn sec" onclick="track3()" title="Günstigstes, mittleres und teuerstes Hotel aus den Treffern automatisch für den Preisverlauf tracken (keine Benachrichtigungen)"><svg class="i"><use href="#i-chart"/></svg> 3 tracken</button>
          <button class="btn sec" onclick="trackAll()">Alle tracken</button>
-         <button class="btn sec" onclick="openSearchEmailModal()" title="Trefferliste per E-Mail versenden — nur markierte Auswahl, sonst die komplette Liste"><svg class="i"><use href="#i-mail"/></svg> Email</button></div>
+         <button class="btn sec" onclick="openSearchEmailModal()" title="Trefferliste per E-Mail versenden — nur markierte Auswahl, sonst die komplette Liste"><svg class="i"><use href="#i-mail"/></svg> E-Mail</button></span></div>
         <div id="cmp-bar" class="cmp-foot ai-feature" style="display:none">
           <span class="hint" style="flex:1;min-width:180px"><b id="cmp-count">0</b> Hotel(s) für KI-Vergleich ausgewählt (max. 5)</span>
           <button class="btn sec" onclick="clearCmp()">Auswahl leeren</button>
@@ -6478,10 +6478,12 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       return `<span class="set-dot ${alle ? 'on' : 'off'}" title="${alle
         ? 'Zugangsdaten hinterlegt' : 'Zugangsdaten fehlen'}"></span>`;
     }
+    const SET_ICON = {poll:'refresh', market:'trend', notify:'bell', digest:'chart', aktion:'ticket', telegram:'send',
+      mail:'mail', nextcloud:'list', ai:'ai', modules:'zap', share:'link', backup:'save', security:'eye', mcp:'terminal', misc:'gear'};
     function setBuildNav(){
       $('#set-nav').innerHTML = SET_GROUPS.map(g =>
         `<button type="button" data-cat="${esc(g.group)}" onclick="setSelectCat('${jsArg(g.group)}')">`
-        + `${setCatDot(g)}<span class="set-navname">${esc(g.title)}</span>`
+        + `${setCatDot(g)}<svg class="i"><use href="#i-${SET_ICON[g.group] || 'gear'}"/></svg><span class="set-navname">${esc(g.title)}</span>`
         + `<span class="set-count">${(g.items || []).length}</span></button>`).join('');
     }
     function setSelectCat(cat){

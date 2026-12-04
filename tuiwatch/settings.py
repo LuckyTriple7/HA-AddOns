@@ -47,21 +47,21 @@ LOCKED_KEYS = ('username', 'password', 'session_hours')
 
 # Reihenfolge und Überschriften der Gruppen im Einstellungen-Dialog
 GROUPS: tuple = (
-    ('poll',      '🔄 Prüfen & Zeitplan'),
-    ('market',    '📊 Preisbarometer & Trend'),
-    ('notify',    '🔔 Benachrichtigungen'),
-    ('digest',    '📰 Wochenbericht'),
-    ('aktion',    '🏷️ Aktionscodes'),
-    ('telegram',  '✈️ Telegram'),
-    ('mail',      '📧 E-Mail (SMTP)'),
-    ('nextcloud', '📇 Nextcloud-Adressbuch'),
-    ('ai',        '✦ KI'),
-    ('modules',   '🧩 Zusatzmodule'),
-    ('share',     '🌍 Öffentliche Angebots-Links'),
-    ('backup',    '💾 Backup'),
-    ('security',  '🔐 Anmeldung'),
-    ('mcp',       '🤖 MCP-Server'),
-    ('misc',      '⚙️ Sonstiges'),
+    ('poll',      'Prüfen & Zeitplan'),
+    ('market',    'Preisbarometer & Trend'),
+    ('notify',    'Benachrichtigungen'),
+    ('digest',    'Wochenbericht'),
+    ('aktion',    'Aktionscodes'),
+    ('telegram',  'Telegram'),
+    ('mail',      'E-Mail (SMTP)'),
+    ('nextcloud', 'Nextcloud-Adressbuch'),
+    ('ai',        'KI'),
+    ('modules',   'Zusatzmodule'),
+    ('share',     'Öffentliche Angebots-Links'),
+    ('backup',    'Backup'),
+    ('security',  'Anmeldung'),
+    ('mcp',       'MCP-Server'),
+    ('misc',      'Sonstiges'),
 )
 
 FIELDS: dict = {
