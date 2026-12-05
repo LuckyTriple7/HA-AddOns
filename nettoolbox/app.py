@@ -117,8 +117,10 @@ app.config['MAX_CONTENT_LENGTH'] = 256 * 1024
 SUPERVISOR_IP = '172.30.32.2'
 
 
-def trusted_proxies(raw) -> list:
-    """Netze aus der Option trusted_proxies. Ungültiges und /0 fallen weg."""
+@functools.lru_cache(maxsize=8)
+def trusted_proxies(raw: str) -> tuple:
+    """Netze aus der Option trusted_proxies. Ungültiges und /0 fallen weg.
+    Gecacht je Optionswert, damit eine Fehlermeldung nicht jede Anfrage loggt."""
     nets = []
     for part in re.split(r'[\s,;]+', str(raw or '')):
         if not part:
@@ -126,13 +128,14 @@ def trusted_proxies(raw) -> list:
         try:
             net = ipaddress.ip_network(part, strict=False)
         except ValueError:
-            log.warning("trusted_proxies: %r is not an IP or CIDR, ignored", part[:60])
+            # Den Wert selbst nicht loggen: er stammt aus den Optionen.
+            log.warning("trusted_proxies: an entry is not an IP or CIDR, ignored")
             continue
         if net.prefixlen == 0:
-            log.warning("trusted_proxies: %s would trust everyone, ignored", net)
+            log.warning("trusted_proxies: a /0 entry would trust everyone, ignored")
             continue
         nets.append(net)
-    return nets
+    return tuple(nets)
 
 
 def _peer_trusted(peer: str) -> bool:
@@ -142,7 +145,7 @@ def _peer_trusted(peer: str) -> bool:
         addr = ipaddress.ip_address(peer)
     except ValueError:
         return False
-    return any(addr in net for net in trusted_proxies(load_config().get('trusted_proxies')))
+    return any(addr in net for net in trusted_proxies(str(load_config().get('trusted_proxies') or '')))
 
 
 class _IngressMiddleware:

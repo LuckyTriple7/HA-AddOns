@@ -15,7 +15,7 @@ os.environ['NETTOOLBOX_DATA'] = _DATA
 os.environ['NETTOOLBOX_OPTIONS'] = _DATA
 
 import app  # noqa: E402
-from flask import request  # noqa: E402
+from flask import jsonify, request  # noqa: E402
 
 LAN = '192.168.1.50'
 
@@ -30,7 +30,7 @@ def _options(**extra):
 def client():
     _options()
     if '_ip' not in app.app.view_functions:
-        app.app.add_url_rule('/_ip', '_ip', lambda: request.remote_addr)
+        app.app.add_url_rule('/_ip', '_ip', lambda: jsonify(ip=request.remote_addr))
     return app.app.test_client()
 
 
@@ -49,13 +49,13 @@ def test_ingress_header_from_supervisor_counts_as_ingress(client):
 def test_forwarded_for_ignored_from_untrusted_peer(client):
     r = client.get('/_ip', headers={'X-Forwarded-For': '1.2.3.4'},
                    environ_base={'REMOTE_ADDR': LAN})
-    assert r.get_data(as_text=True) == LAN
+    assert r.get_json()['ip'] == LAN
 
 
 def test_forwarded_for_used_from_trusted_proxy(client):
     _options(trusted_proxies='192.168.1.0/24, kaputt, 0.0.0.0/0')
     r = client.get('/_ip', headers={'X-Forwarded-For': '1.2.3.4'},
                    environ_base={'REMOTE_ADDR': LAN})
-    assert r.get_data(as_text=True) == '1.2.3.4'
+    assert r.get_json()['ip'] == '1.2.3.4'
     # /0 und Unsinn werden verworfen, nicht jeder wird zum Proxy.
     assert [str(n) for n in app.trusted_proxies('kaputt 0.0.0.0/0 10.0.0.1')] == ['10.0.0.1/32']

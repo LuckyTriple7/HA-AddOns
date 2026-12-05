@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.10.6] - 2026-12-05
+
+- Ungültige Einträge in `trusted_proxies` werden nur noch einmal gemeldet statt bei jeder Anfrage, und ohne den Wert ins Protokoll zu schreiben (CodeQL py/clear-text-logging-sensitive-data)
+- Test-Hilfsroute antwortet mit JSON (CodeQL py/reflective-xss)
+
 ## [0.10.5] - 2026-12-05
 
 - **Sicherheit:** Am LAN-Port 17798 reichte die Kopfzeile `X-Ingress-Path`, um ohne Anmeldung als Verwalter zu arbeiten. Sie zählt jetzt nur noch, wenn die Anfrage vom Supervisor (172.30.32.2) kommt
