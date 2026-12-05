@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.4.15] - 2026-12-05
+
+### Fixed
+- Image-Build: openssl-Pin auf 3.5.10-r0 (Alpine hat 3.5.9 ersetzt)
+
 ## [1.4.14] - 2026-12-05
 
 ### Changed
