@@ -95,7 +95,7 @@
       Instala as habilidades opcionais "Caveman" para Claude Code (respostas
       concisas e tecnicamente precisas, sem enrolação): /caveman mais
       /caveman-commit, /caveman-review, /caveman-compress, /caveman-help,
-      /caveman-stats e /cavecrew junto com os três subagentes cavecrew. Podem
+      /caveman-stats, /ultracave, /megacave e /cavecrew junto com os três subagentes cavecrew. Podem
       ser ativadas ou desativadas a qualquer momento; ressincronizadas a cada
       inicialização. Padrão: desativado.
   protect_internal_config:

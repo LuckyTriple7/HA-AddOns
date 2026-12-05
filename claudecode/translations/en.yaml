@@ -109,7 +109,7 @@
     description: >-
       Installs the optional "Caveman" skills for Claude Code (terse, technically
       precise responses without filler): /caveman plus /caveman-commit,
-      /caveman-review, /caveman-compress, /caveman-help, /caveman-stats and
+      /caveman-review, /caveman-compress, /caveman-help, /caveman-stats, /ultracave, /megacave and
       /cavecrew together with the three cavecrew subagents. Can be toggled at any
       time; re-synced on every startup. Default: disabled.
   protect_internal_config:

@@ -114,7 +114,7 @@ configuration:
     description: >-
       Installiert die optionalen "Caveman"-Skills für Claude Code (knappe,
       technisch präzise Antworten ohne Füllwörter): /caveman plus /caveman-commit,
-      /caveman-review, /caveman-compress, /caveman-help, /caveman-stats und
+      /caveman-review, /caveman-compress, /caveman-help, /caveman-stats, /ultracave, /megacave und
       /cavecrew samt der drei cavecrew-Subagenten. Aktivierbar/deaktivierbar
       jederzeit, wird bei jedem Start neu synchronisiert. Standard: deaktiviert.
   protect_internal_config:

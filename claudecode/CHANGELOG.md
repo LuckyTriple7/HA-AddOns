@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.14] - 2026-12-05
+
+### Changed
+- Caveman-Skills und cavecrew-Agenten auf Upstream v5.1.0 aktualisiert
+- Neu dabei: `/ultracave` und `/megacave` (Ziele von `/caveman ultra` und `/caveman wenyan`)
+- Upstream-Lizenz jetzt Apache-2.0; `NOTICE` und `LICENSE-MIT` liegen in `skills/`
+
+
 ## [1.4.13] - 2026-11-30
 
 ### Changed
