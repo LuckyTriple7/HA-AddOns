@@ -301,7 +301,8 @@ def main():
                            'site_title': 'Pruefbetrieb'})
     site['sections']['location'] = {'name': 'Laden', 'address': 'Musterstraße 1, 12345 Musterstadt',
                                     'hours_de': 'Mo–Fr 9–17 Uhr\nSa 10–14 Uhr\nSo geschlossen',
-                                    'hours_en': '', 'lat': '52.520000', 'lng': '13.405000',
+                                    'hours_en': '', 'area_de': 'Musterstadt und 30 km Umkreis',
+                                    'area_en': '', 'lat': '52.520000', 'lng': '13.405000',
                                     'show_map': False}
     site['sections']['services'] = [
         {'icon': '', 'title_de': 'Webseiten', 'title_en': 'Websites', 'desc_de': 'Mit WordPress.',
@@ -316,7 +317,42 @@ def main():
         {'date': 'irgendwann', 'title_de': 'Unklar', 'title_en': '', 'location': 'X', 'url': ''}]
     site['sections']['faq'] = [{'q_de': 'Parken?', 'q_en': '', 'a_de': 'Ja, **hinter** dem Haus.', 'a_en': ''}]
     app.save_site(site)
-    ld = _lds(pub.get('/').get_data(as_text=True))
+    home = pub.get('/').get_data(as_text=True)
+    check('Musterstadt und 30 km Umkreis</div>' in home, 'Einsatzgebiet steht im Standort-Kasten')
+    check('class="svc-grid"' in home, 'Angebote: Kacheln als Standard')
+    _ing = dict(headers={'X-Ingress-Path': '/x'}, environ_base={'REMOTE_ADDR': '172.30.32.2'})
+    for lay, marker in (('list', 'class="svc-list"'), ('accordion', 'class="svc-acc-grid"')):
+        r = adm.post('/api/sections', json={'services_layout': lay}, **_ing)
+        h = pub.get('/').get_data(as_text=True)
+        check(r.status_code == 200 and marker in h and 'class="svc-grid"' not in h, f'Angebote als {lay}')
+    h = pub.get('/').get_data(as_text=True)
+    check('<details class="svc-acc">' in h and 'svc-acc-plain' in h,
+          'Aufklappbar: ohne Beschreibung kein Aufklapp-Element')
+    adm.post('/api/sections', json={'services_layout': 'quatsch'}, **_ing)
+    # Symbole: Lucide als Inline-SVG, Emoji bleibt Text, Unbekanntes fällt weg
+    check(len(app.LUCIDE) > 1000, f'Lucide-Symbole geladen ({len(app.LUCIDE)})')
+    check(app.clean_icon_field('lu:cloud') == 'lu:cloud' and app.clean_icon_field('lu:gibtsnicht') == ''
+          and app.clean_icon_field('🛠') == '🛠', 'Symbolfeld: Lucide geprüft, Emoji bleibt')
+    check(app._clean_icon('Shield-Check') == 'lu:shield-check' and app._clean_icon('Web') == ''
+          and app._clean_icon('☁️') == '☁️', 'KI-Symbol: Lucide-Name erkannt, Wörter verworfen')
+    check('<svg class="lu"' in str(app.icon_html('lu:cloud')) and str(app.icon_html('<b>')) == '&lt;b&gt;',
+          'icon_html: SVG bzw. escapter Text')
+    r = adm.post('/api/sections', json={
+        'services': [{'icon': 'lu:monitor', 'title_de': 'Webdesign'}, {'icon': 'lu:<script>', 'title_de': 'X'}],
+        'facts': [{'value': '24/7', 'label_de': 'Support', 'icon': 'lu:headset'}],
+        'team': [{'name': 'Kim', 'icon': 'lu:user'}]}, **_ing)
+    st = app.load_site()['sections']
+    check(r.status_code == 200 and st['services'][0]['icon'] == 'lu:monitor' and st['services'][1]['icon'] == ''
+          and st['facts'][0]['icon'] == 'lu:headset' and st['team'][0]['icon'] == 'lu:user',
+          'Symbole werden gespeichert, ungültige verworfen')
+    h = pub.get('/').get_data(as_text=True)
+    check(h.count('<svg class="lu"') >= 2 and 'team-ph-icon' in h and '.lu { color: var(--accent); }' in h,
+          'Seite: Lucide inline, Team-Symbol ohne Foto, Akzentfarbe an')
+    check(adm.get('/lucide/sprite.svg').status_code == 401 and adm.get('/lucide/sprite.svg', **_ing).status_code == 200
+          and adm.get('/lucide/LICENSE', **_ing).status_code == 404, 'Sprite nur angemeldet, nur die zwei Dateien')
+    check(app.load_site().get('services_layout') == 'accordion', 'unbekannte Darstellung wird ignoriert')
+    site = app.load_site()
+    ld = _lds(home)
     g = ld[0].get('@graph') if ld else None
     check(bool(g), 'Startseite: JSON-LD als @graph')
     if g:
@@ -332,6 +368,9 @@ def main():
         check(len(offers) == 2 and offers[0]['priceSpecification'] ==
               {'@type': 'PriceSpecification', 'minPrice': '990', 'priceCurrency': 'EUR'}
               and 'priceSpecification' not in offers[1], 'Leistungen: Preis nur, wenn eindeutig')
+        check(main.get('areaServed') == 'Musterstadt und 30 km Umkreis'
+              and all(o['itemOffered'].get('areaServed') == main.get('areaServed') for o in offers),
+              'Einsatzgebiet am Betrieb und an jedem Angebot')
         evs = [x for x in g if x['@type'] == 'Event']
         check([e['name'] for e in evs] == ['Tag der offenen Tür', 'Stadtfest'],
               f'nur kommende, lesbare Termine ({[e["name"] for e in evs]})')
@@ -487,6 +526,13 @@ def main():
     check(anon.get('/api/site', headers=ing,
                    environ_base={'REMOTE_ADDR': '172.30.34.9'}).status_code == 401,
           'Adresse neben dem Supervisor-Netz gilt nicht als Ingress')
+    # Im selben Docker-Netz, aber nicht der Supervisor: das Gateway (Reverse
+    # Proxy im Host-Netz, HA Core) und andere Add-ons. Bis 0.30.0 kamen beide
+    # mit der Kopfzeile ohne Anmeldung durch.
+    for addr, wer in (('172.30.32.1', 'Docker-Gateway'), ('172.30.33.5', 'anderes Add-on')):
+        check(anon.get('/api/site', headers=ing,
+                       environ_base={'REMOTE_ADDR': addr}).status_code == 401,
+              f'{wer} ({addr}) gilt nicht als Ingress')
     check(anon.get('/api/site', headers=ing,
                    environ_base={'REMOTE_ADDR': '172.30.32.2'}).status_code == 200,
           'echter Ingress (Absender im Supervisor-Netz) kommt weiterhin durch')
@@ -521,6 +567,8 @@ def main():
     check(0 < blocked_at <= app.RATE_LIMIT_PEER_MAX + 1,
           f'wechselnde Adressen laufen in die Verbindungssperre (Versuch {blocked_at})')
 
+    check_shared_state()
+
     # Die Abdeckung offen ausweisen. Ein Rauchtest, der verschweigt, was er
     # nicht anfasst, wiegt in falscher Sicherheit.
     skipped = pub_skip + adm_skip
@@ -531,6 +579,104 @@ def main():
         print(f'  uebersprungen: {line}')
     print(f'\n{len(FAILS)} Fehler')
     return 1 if FAILS else 0
+
+
+def check_shared_state():
+    """Puffer, Sperren und Einmal-Codes — Logik ohne eigene Route.
+
+    Seit 0.30.2 schreiben Seiten-, Beitrags- und 404-Aufrufe erst gesammelt in
+    `_traffic_flush`; ein Fehler beim Zusammenfuehren zaehlt still falsch.
+    """
+    import threading
+    import time
+    from collections import defaultdict
+    print('\nGemeinsamer Zustand:')
+
+    class Req:
+        def __init__(self, path, ip):
+            self.path = path
+            self.headers = {'User-Agent': 'Mozilla/5.0 Firefox'}
+            self.environ = {'REMOTE_ADDR': ip}
+            self.remote_addr = ip
+            self.access_route = [ip]
+            self.cookies = {}
+            self.args = {}
+
+    app._traffic_flush()
+    before = app.load_stats()
+    total0 = before.get('total', 0)
+    post0 = before.get('posts', {}).get('puffer-test', 0)
+    for i in range(3):
+        app.record_notfound(Req('/puffer-test-404', f'8.8.4.{i}'))
+    for i in range(2):
+        app.count_visit(Req('/', f'8.8.8.{i}'))
+    shown = [app.bump_post_view('puffer-test', Req('/blog/x', '8.8.8.8')) for _ in range(2)]
+    check(shown == [post0 + 1, post0 + 2], f'Beitragsaufrufe sofort sichtbar ({shown})')
+    app._traffic_flush()
+    after = app.load_stats()
+    e = after.get('notfound', {}).get('/puffer-test-404', {})
+    check(e.get('n') == 3, f'404 gepuffert und zusammengefuehrt (n={e.get("n")})')
+    check(after.get('total', 0) - total0 == 2,
+          f'Seitenaufrufe gepuffert ({after.get("total", 0) - total0} statt 2)')
+    check(after.get('posts', {}).get('puffer-test') == post0 + 2, 'Beitragsaufrufe geschrieben')
+    app.record_notfound(Req('/puffer-test-404', '8.8.4.9'))
+    app._traffic_flush()
+    e = app.load_stats()['notfound']['/puffer-test-404']
+    check(e.get('n') == 4 and e.get('ips', [None])[0] == '8.8.4.9',
+          'zweiter Durchgang addiert, neueste Adresse vorne')
+
+    sec = app._new_totp_secret()
+    code = app._totp_at(sec, time.time())
+    check(app.totp_verify(sec, code) and not app.totp_verify(sec, code),
+          '2FA-Code gilt nur einmal')
+
+    d = defaultdict(list)
+    for i in range(app._HITS_SWEEP_AT + 200):
+        app._hits(d, f'1.2.{i}', 3600)
+    check(len(d) == 0, f'Sperrliste behaelt keine leeren Eintraege ({len(d)})')
+
+    # Benutzer: parallele Journal-Eintraege duerfen sich nicht ueberschreiben
+    saved = app.load_users()
+    ids = [f'sperrtest{i:02d}' for i in range(12)]
+    app.save_users(saved + [{'id': u, 'email': f'{u}@example.org', 'journal': []} for u in ids])
+
+    def journal(uid):
+        for _ in range(10):
+            app.log_user_event(uid, 'test')
+    ts = [threading.Thread(target=journal, args=(u,)) for u in ids]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    lens = [len(u.get('journal', [])) for u in app.load_users() if u['id'] in ids]
+    check(lens == [10] * len(ids), f'parallele Journal-Eintraege vollstaendig ({lens})')
+    app.save_users(saved)
+
+    # Upload: kein lesbares Bild -> abgelehnt statt Original (mit EXIF) abzulegen
+    import io as _io2
+    ing3 = dict(headers={'X-Ingress-Path': '/x'}, environ_base={'REMOTE_ADDR': '172.30.32.2'})
+    vorher = set(os.listdir(app.UPLOADS_DIR))
+    r = app.admin_app.test_client().post(
+        '/api/upload', data={'file': (_io2.BytesIO(b'kein bild'), 'x.jpg')},
+        content_type='multipart/form-data', **ing3)
+    check(r.status_code == 400 and set(os.listdir(app.UPLOADS_DIR)) == vorher,
+          f'kaputtes Bild abgelehnt, nichts gespeichert ({r.status_code})')
+
+    # Jeopardy-Final: Einsatz 0 bis eigener Stand (wie Anzeige und KI)
+    import game_jeopardy as gj
+    check([gj._clean_final_wager(1000, s) for s in (300, 0, -400)] == [300, 0, 0]
+          and gj._clean_wager(1000, 300) == 1000, 'Jeopardy: Final bis Stand, Daily Double bis 1000')
+
+    # 20ab: naechste Runde / neues Spiel nicht mitten im Spiel per Zug
+    import game_20ab as g20
+    st = g20.new_game('easy', seed=1)
+    for t in ('next_round', 'new_game'):
+        try:
+            g20.apply_action(st, 'p', {'type': t})
+            check(False, f'20ab: {t} mitten im Spiel abgelehnt')
+        except g20.IllegalMove:
+            check(True, f'20ab: {t} mitten im Spiel abgelehnt')
+    st['status'] = 'round_over'
+    g20.apply_action(st, 'p', {'type': 'next_round'})
+    check(st['status'] != 'round_over', '20ab: next_round nach Rundenende geht')
 
 
 if __name__ == '__main__':

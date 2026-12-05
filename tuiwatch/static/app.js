@@ -488,7 +488,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     // (siehe _startup_sequence in app.py). Die Leiste zeigt alle Jobs mit Stand,
     // der laufende hervorgehoben; danach kurz „abgeschlossen“ und weg.
     let startupTimer = null;
-    const SB_ICON = {wait: '⏳', run: '▶', done: '✓', error: '✕'};
+    const SB_ICON = {wait: '○', run: '▶', done: '✓', error: '✕'};
     async function startupTick(){
       let d;
       try { d = await fetch(api('/api/startup')).then(r=>r.json()); } catch(e){ return; }
@@ -752,7 +752,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         const plane = '<svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5A1.5 1.5 0 0 0 11.5 2 1.5 1.5 0 0 0 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>';
         let flights = '';
         if(o.flight_out || o.flight_ret){
-          const fl = (label, v) => v?`<div class="flight">${plane}<span><span class="fdir">${label}:</span> ${esc(v)}</span></div>`:'';
+          const fl = (label, v) => v?`<div class="flight">${plane}<span><span class="fdir">${label}:</span> ${esc(v).replace(/\b(\d{1,2}:\d{2}|[A-Z]{3}→[A-Z]{3})\b/g,'<span class="mono">$1</span>')}</span></div>`:'';
           flights = `<div class="flights">${fl('Hin',o.flight_out)}${fl('Rück',o.flight_ret)}</div>`;
         }
         // Flugvarianten: TUI liefert für denselben Zeitraum oft mehrere Angebote, die
@@ -976,7 +976,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       ctx.clearRect(0,0,w,h);
       const muted = cssvar('--muted'), accent = cssvar('--accent'), border = cssvar('--border');
       const green = cssvar('--green'), amber = cssvar('--amber');
-      if(pts.length===0){ ctx.fillStyle=muted; ctx.font='12px sans-serif'; ctx.fillText('Noch keine Messpunkte',8,h/2); return; }
+      const ff = getComputedStyle(document.body).fontFamily;
+      if(pts.length===0){ ctx.fillStyle=muted; ctx.font='12px '+ff; ctx.fillText('Noch keine Messpunkte',8,h/2); return; }
       const padL = full?52:6, padR=6, padT=full?14:8, padB=full?22:8;
       // Prognosepunkte (gestrichelt) erweitern den Wertebereich mit
       const fc = (full && opts.forecast && opts.forecast.length) ? opts.forecast : [];
@@ -995,7 +996,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const X = t => padL + (maxX===minX?0.5:(t-minX)/(maxX-minX))*(w-padL-padR);
       const Y = v => padT + (1-(v-minY)/(maxY-minY))*(h-padT-padB);
       if(full){
-        ctx.strokeStyle=border; ctx.fillStyle=muted; ctx.font='11px sans-serif'; ctx.lineWidth=1;
+        ctx.strokeStyle=border; ctx.fillStyle=muted; ctx.font='11px '+ff; ctx.lineWidth=1;
         for(let i=0;i<=3;i++){ const v=minY+(maxY-minY)*i/3; const y=Y(v); ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(w-padR,y); ctx.stroke(); ctx.fillText(Math.round(v).toLocaleString('de-DE')+' €',4,y-2); }
       }
       // Preis-Linie
@@ -1016,8 +1017,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         ctx.fillStyle=amber;
         fc.forEach(f=>{ ctx.beginPath(); ctx.arc(X(f.ts),Y(f.price),3,0,7); ctx.fill(); });
         const fl = fc[fc.length-1];
-        ctx.font='10px sans-serif';
-        ctx.fillText('🔮 '+Math.round(fl.price).toLocaleString('de-DE')+' €',
+        ctx.font='10px '+ff;
+        ctx.fillText('≈ '+Math.round(fl.price).toLocaleString('de-DE')+' €',
                      Math.min(X(fl.ts)+4, w-64), Y(fl.price)-5);
       }
       // Wunschpreis-Linie
@@ -1030,13 +1031,13 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           ctx.save(); ctx.strokeStyle=amber; ctx.fillStyle=amber; ctx.lineWidth=1.2;
           ctx.beginPath(); ctx.arc(padL+7, ty-7, 4, 0, 7); ctx.stroke();
           ctx.beginPath(); ctx.arc(padL+7, ty-7, 1.4, 0, 7); ctx.fill(); ctx.restore();
-          ctx.fillStyle=amber; ctx.font='10px sans-serif';
+          ctx.fillStyle=amber; ctx.font='10px '+ff;
           ctx.fillText(Math.round(opts.target).toLocaleString('de-DE')+' €', padL+14, ty-3);
         }
       }
       // Gebuchter-Preis-Linie (gezahlter Preis seit Buchung)
       if(opts.booked){
-        const by=Y(opts.booked); const violet='#a371f7';
+        const by=Y(opts.booked); const violet=cssvar('--text');
         ctx.save(); ctx.strokeStyle=violet; ctx.setLineDash([2,3]); ctx.lineWidth=1.4;
         ctx.beginPath(); ctx.moveTo(padL,by); ctx.lineTo(w-padR,by); ctx.stroke(); ctx.restore();
         if(full){
@@ -1045,14 +1046,14 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           ctx.save(); ctx.fillStyle=violet; ctx.beginPath();
           ctx.moveTo(gx,gy); ctx.lineTo(gx+7,gy); ctx.lineTo(gx+7,gy+8);
           ctx.lineTo(gx+3.5,gy+5.5); ctx.lineTo(gx,gy+8); ctx.closePath(); ctx.fill(); ctx.restore();
-          ctx.fillStyle=violet; ctx.font='10px sans-serif';
+          ctx.fillStyle=violet; ctx.font='10px '+ff;
           ctx.fillText(Math.round(opts.booked).toLocaleString('de-DE')+' €', padL+14, by+11);
         }
       }
       // Änderungs-Marker (Events): senkrechte Linie + Fähnchen; Trefferflächen für Tooltip
       cv._events = [];
       if(full && opts.events && opts.events.length){
-        const evcol = '#f778ba';
+        const evcol = muted;
         opts.events.forEach(ev=>{
           let x = X(ev.ts); x = Math.max(padL, Math.min(w-padR, x));
           ctx.save(); ctx.strokeStyle=evcol; ctx.globalAlpha=.75; ctx.setLineDash([3,3]); ctx.lineWidth=1;
@@ -3208,9 +3209,9 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const src = 'Flugplan '+(c.airport||'')+when;
       const cell = (txt, tip, color)=>`<span title="${esc(tip)}"${color?` style="color:${color}"`:''}>${esc(txt)}</span>`;
       switch(c.status){
-        case 'ok': return cell('✅ '+(c.plan_time||'')+' '+(c.airport||''), 'Steht wie gebucht im '+src);
-        case 'changed': return cell('⚠️ jetzt '+(c.plan_time||'?'), 'Uhrzeit laut '+src+' geändert — bei TUI prüfen', '#c0392b');
-        case 'missing': return cell('⚠️ nicht im Plan', 'Flugnummer an diesem Tag nicht (mehr) im '+src+(c.note?'. Am selben Tag auf der Strecke: '+c.note:''), '#c0392b');
+        case 'ok': return cell('✓ '+(c.plan_time||'')+' '+(c.airport||''), 'Steht wie gebucht im '+src);
+        case 'changed': return cell('jetzt '+(c.plan_time||'?'), 'Uhrzeit laut '+src+' geändert — bei TUI prüfen', 'var(--red)');
+        case 'missing': return cell('nicht im Plan', 'Flugnummer an diesem Tag nicht (mehr) im '+src+(c.note?'. Am selben Tag auf der Strecke: '+c.note:''), 'var(--red)');
         case 'pending': return cell('– noch nicht veröffentlicht', 'Der '+src+' reicht noch nicht bis zu diesem Datum');
         case 'error': return cell('? Abruf fehlgeschlagen', src);
         default: return cell('–', 'Kein unterstützter Heimatflughafen (STR, FRA, MUC, FKB) oder Flugnummer nicht erkannt');
@@ -4154,7 +4155,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const xlab = ms.map((m,i)=>{
         const on = selMonths.has(m.monat);
         return `<text class="cc-axis" x="${cx(i).toFixed(1)}" y="${H-4}" text-anchor="middle"`
-          + (on ? ' style="fill:var(--text);font-weight:700"' : '') + `>`
+          + (on ? ' style="fill:var(--text);font-weight:600"' : '') + `>`
           + `${CLIM_MON_KURZ[(m.monat||1)-1]}</text>`;
       }).join('');
 
@@ -5068,11 +5069,11 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         </label>
         ${img}
         <div class="sr-main">
-          <div class="sr-name">${stars}${esc(r.name)}${r.tracked?'<span class="tracked">✓ getrackt</span>':''}${r.is_new?' <span class="sr-new" title="Seit dem letzten Suchabo-Lauf neu unter der Schwelle">NEU</span>':''}${r.prev!=null?` <span class="sr-drop" title="Seit dem letzten Suchabo-Lauf gefallen: vorher ${eur(r.prev)}"><svg class="i"><use href="#i-trend-down"/></svg> −${eur(r.prev-r.price)}</span>`:''}</div>
+          <div class="sr-name">${stars}${esc(r.name)}${r.tracked?'<span class="tracked">✓ getrackt</span>':''}${r.is_new?' <span class="sr-new" title="Seit dem letzten Suchabo-Lauf neu unter der Schwelle">neu</span>':''}${r.prev!=null?` <span class="sr-drop" title="Seit dem letzten Suchabo-Lauf gefallen: vorher ${eur(r.prev)}"><svg class="i"><use href="#i-trend-down"/></svg> −${eur(r.prev-r.price)}</span>`:''}</div>
           <div class="sr-meta"><svg class="i"><use href="#i-pin"/></svg> ${esc(r.location)}${r.country?(' · '+esc(r.country)):''}${rec}</div>
           <div class="sr-meta">${esc(r.board)} · ${r.nights} Nächte · ab ${fmtD(r.date)}</div>
           ${(r.locations&&r.locations.length)?'<div class="sr-locs">'+r.locations.map(l=>'<span class="tag-pill">'+esc(l)+'</span>').join('')+'</div>':''}
-          ${r.coupon?'<div class="sr-coupon" title="TUI zeigt für dieses Hotel aktuell einen Aktionscode/Coupon an (Wert je nach Reisepreis, siehe tui.com)">% Aktionscode möglich</div>':''}
+          ${r.coupon?'<div class="sr-coupon" title="TUI zeigt für dieses Hotel aktuell einen Aktionscode/Coupon an (Wert je nach Reisepreis, siehe tui.com)">Aktionscode möglich</div>':''}
         </div>
         <div class="sr-pricecol">
           <div class="sr-price">${eur(r.price)}</div>
@@ -5081,7 +5082,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           <div class="sr-acts">
             <a class="btn sec" href="${esc(r.offer_url)}" target="_blank" rel="noopener">Öffnen</a>
             <button class="btn sec ai-feature" onclick="openAiSummary(${i})" title="Ausführliche KI-Einschätzung: Lage, Zimmer, Restaurants, Pool, Ausstattung"><svg class="i"><use href="#i-ai"/></svg> KI-Fazit</button>
-            <button class="btn" id="srt-${i}" onclick="trackResult(${i})" title="${r.tracked?'Bereits getrackt – mit den aktuellen Suchparametern (z. B. anderer Zeitraum) erneut hinzufügen':'Hotel ins Tracking übernehmen'}">${r.tracked?'+ Tracken':'Tracken'}</button>
+            <button class="btn sec" id="srt-${i}" onclick="trackResult(${i})" title="${r.tracked?'Bereits getrackt – mit den aktuellen Suchparametern (z. B. anderer Zeitraum) erneut hinzufügen':'Hotel ins Tracking übernehmen'}">${r.tracked?'+ Tracken':'Tracken'}</button>
           </div>
         </div>
       </div>`;
@@ -5097,7 +5098,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     }
     function renderSearch(){
       if(!srchResults.length){ $('#srch-body').innerHTML = '<div class="cmp-load">Keine Treffer für die gewählten Filter.</div>'; return; }
-      const sortSel = `<select onchange="changeSrchSort(this.value)" title="Sortierung">
+      const sortSel = `<select class="srch-listfilter" style="min-width:0" onchange="changeSrchSort(this.value)" title="Sortierung">
           <option value="price"${srchSort==='price'?' selected':''}>Preis aufsteigend</option>
           <option value="pernight"${srchSort==='pernight'?' selected':''}>Preis/Nacht</option>
           <option value="rec"${srchSort==='rec'?' selected':''}>Weiterempfehlung</option>
@@ -5106,10 +5107,10 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         </select>`;
       const head = `<div class="srch-head"><span><b id="srch-count">${srchResults.length}</b> Treffer${(srchTotal>srchFetched)?(' · '+srchFetched+' von '+srchTotal+' Angeboten durchsucht'):((srchTotal>srchResults.length)?(' (von '+srchTotal+' durchsuchten)'):'')}</span>
          <input type="text" id="srch-filter" class="srch-listfilter" placeholder="In Treffern suchen…" autocomplete="off" oninput="filterSearch(this.value)" value="${esc(srchFilter)}">
-         <span style="flex:1"></span>Sortieren: ${sortSel}
+         ${sortSel}<span class="srch-acts">
          <button class="btn sec" onclick="track3()" title="Günstigstes, mittleres und teuerstes Hotel aus den Treffern automatisch für den Preisverlauf tracken (keine Benachrichtigungen)"><svg class="i"><use href="#i-chart"/></svg> 3 tracken</button>
          <button class="btn sec" onclick="trackAll()">Alle tracken</button>
-         <button class="btn sec" onclick="openSearchEmailModal()" title="Trefferliste per E-Mail versenden — nur markierte Auswahl, sonst die komplette Liste"><svg class="i"><use href="#i-mail"/></svg> Email</button></div>
+         <button class="btn sec" onclick="openSearchEmailModal()" title="Trefferliste per E-Mail versenden — nur markierte Auswahl, sonst die komplette Liste"><svg class="i"><use href="#i-mail"/></svg> E-Mail</button></span></div>
         <div id="cmp-bar" class="cmp-foot ai-feature" style="display:none">
           <span class="hint" style="flex:1;min-width:180px"><b id="cmp-count">0</b> Hotel(s) für KI-Vergleich ausgewählt (max. 5)</span>
           <button class="btn sec" onclick="clearCmp()">Auswahl leeren</button>
@@ -6473,14 +6474,17 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       // Kategorien ohne Zugangsdaten bekommen einen unsichtbaren Platzhalter statt
       // gar nichts: sonst ruecken ihre Beschriftungen gegenueber den anderen ein.
       if(!secrets.length) return '<span class="set-dot" style="visibility:hidden"></span>';
-      const alle = secrets.every(f => f.set);
+      // KI-Anbieter sind Alternativen: ein hinterlegter Zugang reicht.
+      const alle = g.group === 'ai' ? secrets.some(f => f.set) : secrets.every(f => f.set);
       return `<span class="set-dot ${alle ? 'on' : 'off'}" title="${alle
         ? 'Zugangsdaten hinterlegt' : 'Zugangsdaten fehlen'}"></span>`;
     }
+    const SET_ICON = {poll:'refresh', market:'trend', notify:'bell', digest:'chart', aktion:'ticket', telegram:'send',
+      mail:'mail', nextcloud:'list', ai:'ai', modules:'zap', share:'link', backup:'save', security:'eye', mcp:'terminal', misc:'gear'};
     function setBuildNav(){
       $('#set-nav').innerHTML = SET_GROUPS.map(g =>
         `<button type="button" data-cat="${esc(g.group)}" onclick="setSelectCat('${jsArg(g.group)}')">`
-        + `${setCatDot(g)}<span class="set-navname">${esc(g.title)}</span>`
+        + `${setCatDot(g)}<svg class="i"><use href="#i-${SET_ICON[g.group] || 'gear'}"/></svg><span class="set-navname">${esc(g.title)}</span>`
         + `<span class="set-count">${(g.items || []).length}</span></button>`).join('');
     }
     function setSelectCat(cat){
@@ -6634,7 +6638,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const el = $('#set-mcp-state'); if(!el) return;
       try {
         const d = await fetch(api('/api/mcp/status')).then(r=>r.json());
-        el.textContent = (d.enabled ? '✅ MCP-Server an' : '⏸ MCP-Server aus')
+        el.textContent = (d.enabled ? 'MCP-Server an' : 'MCP-Server aus')
           + (d.token_set ? ' · Token gesetzt' : ' · noch kein Token')
           + (d.actions ? ' · Aktionen erlaubt' : ' · nur lesen');
       } catch(e){ el.textContent = ''; }
@@ -6688,8 +6692,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       if((d.forwarded || []).length){
         lines.push('Der Absender meldet als Besucher: ' + d.forwarded.join(', '));
         lines.push(d.trusted
-          ? '✅ Absender ist als eigener Proxy eingetragen — erkannte Besucher-Adresse: ' + d.detected
-          : '⚠️ Absender ist (noch) nicht als eigener Proxy eingetragen — TUIWatch rechnet mit ' + d.detected
+          ? 'Absender ist als eigener Proxy eingetragen — erkannte Besucher-Adresse: ' + d.detected
+          : 'Absender ist (noch) nicht als eigener Proxy eingetragen — TUIWatch rechnet mit ' + d.detected
             + (CONN_SUGGESTION ? '.\nVorschlag zum Eintragen: ' + CONN_SUGGESTION : ''));
       } else {
         lines.push('Kein Proxy erkannt (keine Weiterleitungs-Angabe) — für diesen Weg muss nichts eingetragen werden.');
@@ -6717,11 +6721,11 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       $('#set-2fa-off').hidden = !!d.enabled;
       $('#set-2fa-setup').hidden = true;
       if(d.enabled){
-        st.textContent = `✅ Aktiv — ${d.backup_remaining} Backup-Code${d.backup_remaining === 1 ? '' : 's'} übrig`
+        st.textContent = `Aktiv — ${d.backup_remaining} Backup-Code${d.backup_remaining === 1 ? '' : 's'} übrig`
           + (d.remember_days ? `, ${d.trusted_devices} gemerkte${d.trusted_devices === 1 ? 's Gerät' : ' Geräte'}` : '')
-          + (d.backup_remaining < 3 ? ' — ⚠️ bald neu einrichten, um frische Backup-Codes zu bekommen' : '')
-          + (d.corrupt ? ' — ⚠️ twofa.json ist unlesbar: Login über den Port geht nur mit dem Notzugang. Abschalten und neu einrichten (kein Code nötig).' : '')
-          + (d.bypassed ? ' — ⚠️ Notzugang „Zwei-Faktor-Abfrage überspringen" ist an, der Login fragt gerade KEINEN Code ab' : '');
+          + (d.backup_remaining < 3 ? ' — bald neu einrichten, um frische Backup-Codes zu bekommen' : '')
+          + (d.corrupt ? ' — twofa.json ist unlesbar: Login über den Port geht nur mit dem Notzugang. Abschalten und neu einrichten (kein Code nötig).' : '')
+          + (d.bypassed ? ' — Notzugang „Zwei-Faktor-Abfrage überspringen" ist an, der Login fragt gerade KEINEN Code ab' : '');
       } else {
         st.textContent = 'Nicht eingerichtet.';
       }
@@ -6800,7 +6804,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     };
     async function testHaConnection(btn){
       const el = $('#set-hatest-state');
-      if(setDirtyCount() > 0){ el.textContent = '⚠️ Erst speichern, dann testen.'; return; }
+      if(setDirtyCount() > 0){ el.textContent = 'Erst speichern, dann testen.'; return; }
       btn.disabled = true;
       el.textContent = 'prüfe…';
       try {
@@ -6808,15 +6812,15 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         const d = await r.json();
         const weg = d.mode === 'supervisor' ? 'über den Supervisor' : 'über Adresse und Token';
         if(d.ok){
-          el.textContent = `✅ Verbunden ${weg}` + (d.version ? ` — Home Assistant ${d.version}` : '')
+          el.textContent = `Verbunden ${weg}` + (d.version ? ` — Home Assistant ${d.version}` : '')
             + (d.location ? ` („${d.location}“)` : '')
             + (d.notified ? ' — Test-Benachrichtigung in HA gesendet.'
-                          : ' — ⚠️ Test-Benachrichtigung konnte nicht gesendet werden (Rechte des Tokens prüfen).');
+                          : ' — Test-Benachrichtigung konnte nicht gesendet werden (Rechte des Tokens prüfen).');
         } else {
-          el.textContent = '❌ ' + (HA_TEST_ERR[d.error] || 'Test fehlgeschlagen')
+          el.textContent = '' + (HA_TEST_ERR[d.error] || 'Test fehlgeschlagen')
             + (d.error === 'bad_response' && d.status ? ` (HTTP ${d.status})` : '');
         }
-      } catch(e){ el.textContent = '❌ Test fehlgeschlagen'; }
+      } catch(e){ el.textContent = 'Test fehlgeschlagen'; }
       finally { btn.disabled = false; }
     }
 
@@ -8658,8 +8662,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       if(!list || !tog) return;
       const total = ncContacts.length, shown = ncShown.length;
       tog.textContent = !total
-        ? '📇 Adressbuch — keine Kontakte geladen (↻ erneut versuchen)'
-        : (ncOpen ? '▾ ' : '▸ ') + '📇 Adressbuch — '
+        ? 'Adressbuch — keine Kontakte geladen (↻ erneut versuchen)'
+        : (ncOpen ? '▾ ' : '▸ ') + 'Adressbuch — '
           + (shown === total ? total + ' Kontakte' : shown + ' von ' + total + ' passen');
       if(!total){ list.hidden = true; return; }
       list.hidden = !ncOpen;

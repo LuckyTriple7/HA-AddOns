@@ -204,10 +204,15 @@ def apply_action(state: dict, player: str, action: dict) -> list:
     if t == 'collect':
         return _apply_collect(state)
     if t == 'next_round':
+        if state.get('status') != 'round_over':
+            raise IllegalMove('Runde läuft noch')
         state['starter'] = next_p(state['starter'])
         deal_round(state)
         return []
     if t == 'new_game':
+        # mitten im Spiel nur über /api/20ab/new (eigene Route), nicht als Zug
+        if state.get('status') != 'game_over':
+            raise IllegalMove('Spiel läuft noch')
         ns = new_game(action.get('level', state.get('level', 'medium')))
         state.clear()
         state.update(ns)

@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.121.9] - 2026-12-05
+
+- Einstellungen: Punkt bei „KI" wird grün, sobald mindestens ein KI-Anbieter (z. B. LiteLLM) eingerichtet ist, statt alle vier Keys zu verlangen
+
+## [0.121.8] - 2026-12-04
+
+- Flug-Dialoge: Zeitraum-Felder (Monat) jetzt ebenfalls im dunklen bzw. hellen Design statt weißer Browser-Standardfelder
+
+## [0.121.7] - 2026-12-04
+
+- Dialoge: alle Eingabefelder, Auswahllisten und Textfelder einheitlich im dunklen bzw. hellen Design (vorher teils weiße Browser-Standardfelder, z. B. in Einstellungen und Meine Reisen)
+- Hotelsuche: „Tracken“ als Umrissknopf statt blau in jeder Zeile, kleinere Zeilenknöpfe, gestaltete Sortierung, Aktionen rechts gebündelt; „Zurücksetzen“, „Weiterempfehlung“, „E-Mail“ ausgeschrieben, kürzerer Untertitel, Aktionscode-Hinweis grün statt rot
+- Einstellungen: Linien-Symbole statt Emojis in der Kategorienliste
+- Preisverlauf: Preisänderungen als farbige Zahl ohne Pillenfläche
+- Meine Reisen: „Zusammenfassung“ und „Als Kalender“ klein nebeneinander
+
+## [0.121.6] - 2026-12-04
+
+- Oberfläche entschlackt: Schriftgewichte höchstens halbfett, keine gesperrten Großbuchstaben mehr („pro Person“, Menü-Überschriften, Tabellenköpfe), Abstände auf ein 4-px-Raster
+- Nur noch ein gefüllter Hauptknopf (Hinzufügen); „Alle prüfen“ und „Suche“ sind jetzt Umrissknöpfe
+- Kalender- und Aktionscode-Hinweis leuchten nicht mehr pulsierend, sondern mit ruhigem Farbrand; das „KI fertig“-Zeichen blinkt dreimal statt endlos
+- Uhrzeiten, Flughafen-Codes und Buchungscodes in Festbreitenschrift wie auf einer Abflugtafel
+- Emojis aus Status-Texten und Einstellungs-Überschriften entfernt; Diagramm nutzt die Oberflächenschrift und Palettenfarben statt Violett/Pink, Prognose mit „≈“ statt 🔮
+- Kürzere Hinweis- und Platzhaltertexte im Eingabefeld und in der Suche
+
 ## [0.121.5] - 2026-12-02
 
 - Neu: Suchabo ohne Schwellenpreis = Verfügbarkeits-Alarm — meldet einmal „Jetzt buchbar: N Hotels ab X €“, sobald eine bisher leere Suche Treffer liefert (z. B. wenn TUI einen Zeitraum freischaltet), danach nur neu hinzugekommene Hotels

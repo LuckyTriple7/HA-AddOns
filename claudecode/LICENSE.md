@@ -37,7 +37,7 @@ Das Web-Terminal [ttyd](https://github.com/tsl0922/ttyd) steht unter der **MIT-L
 
 | Bestandteil | Lizenz | Quelltext |
 |---|---|---|
-| **Caveman-Skills und -Agents** (`skills/`, `agents/`) | MIT | <https://github.com/JuliusBrussee/caveman> — Fassung und Vorgehen in [skills/UPSTREAM.md](skills/UPSTREAM.md), Lizenztext in [skills/LICENSE](skills/LICENSE) |
+| **Caveman-Skills und -Agents** (`skills/`, `agents/`) | Apache-2.0 (ältere Beiträge MIT) | <https://github.com/JuliusBrussee/caveman> — Fassung und Vorgehen in [skills/UPSTREAM.md](skills/UPSTREAM.md), Lizenztexte in [skills/LICENSE](skills/LICENSE), [skills/LICENSE-MIT](skills/LICENSE-MIT) und [skills/NOTICE](skills/NOTICE) |
 | **Hass-MCP** | MIT | <https://github.com/voska/hass-mcp> |
 | **pymodbus**, **pyserial** | BSD-3-Clause | <https://github.com/pymodbus-dev/pymodbus>, <https://github.com/pyserial/pyserial> |
 | **@playwright/mcp** (nur im npx-Cache) | Apache-2.0 | <https://github.com/microsoft/playwright-mcp> |

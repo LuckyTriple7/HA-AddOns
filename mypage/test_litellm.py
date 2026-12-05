@@ -81,7 +81,7 @@ NEXT: list[FakeResp] = []
 PNG = b'\x89PNG\r\n\x1a\n' + b'0' * 32
 
 
-def fake_get(url, headers=None, timeout=None, stream=False):
+def fake_get(url, headers=None, timeout=None, stream=False, allow_redirects=True):
     CALLS.append({'method': 'GET', 'url': url, 'headers': headers})
     if url.endswith('/v1/model/info'):
         return FakeResp(200, MODEL_INFO)
@@ -110,6 +110,10 @@ def chat_resp(content, cost='0.0123', finish='stop'):
 
 lc.requests.get = fake_get
 lc.requests.post = fake_post
+# kein echtes DNS im Test: cdn.example gilt als öffentlich, intern.example als LAN
+DNS = {'cdn.example': ['93.184.216.34'], 'intern.example': ['192.168.1.10'],
+       'mix.example': ['93.184.216.34', '127.0.0.1']}
+lc._resolve = lambda host: DNS.get(host, [host])   # IP-Literale lösen auf sich selbst auf
 CFG = {'litellm_url': 'http://litellm:4000/v1/', 'litellm_api_key': 'sk-test'}
 
 
@@ -261,6 +265,17 @@ check(data == PNG and 'size' not in CALLS[-1]['json'], 'abgelehnte Größe: einm
 NEXT[:] = [img_resp(url='https://cdn.example/bild.png')]
 data, _m, code, _d = app._gemini_generate_image('x', model='litellm/gpt-image', ratio='1:1')
 check(data == PNG, 'Bild als URL wird nachgeladen')
+for bad in ('https://intern.example/x.png', 'https://mix.example/x.png',
+            'https://169.254.169.254/x.png', 'https://[::1]/x.png'):
+    n = len(CALLS)
+    check(lc._image_from_response(img_resp(url=bad)) == (None, 'interne Adresse')
+          and len(CALLS) == n, f'interne Bild-URL wird nicht abgerufen: {bad}')
+check(lc._image_from_response(FakeResp(200, {'data': [{'url': 'https://cdn.example/r'}]}))[0] == PNG,
+      'öffentliche Bild-URL bleibt erlaubt')
+_orig_max = lc._IMAGE_MAX_BYTES
+lc._IMAGE_MAX_BYTES = 30
+check(lc._image_from_response(img_resp()) == (None, 'zu groß'), 'zu großes b64-Bild abgelehnt')
+lc._IMAGE_MAX_BYTES = _orig_max
 
 print('Modelle neu laden')
 MODEL_INFO['data'].append({'model_name': 'neu-freigegeben', 'model_info': {'mode': 'chat'}})
@@ -393,9 +408,31 @@ app._ai_text_times.clear()
 secs = app.help_search('Wie lege ich eine Weiterleitung an?')
 check(any('System' in c['title'] for c in secs), f'Stichwortsuche findet System ({[c["title"] for c in secs][:3]})')
 check(sum(len(c['text']) for c in secs) <= app.HELP_BUDGET + app.HELP_CHUNK_MAX * 2, 'Doku-Auszug bleibt im Budget')
-check(not any('Suche (Strg+K)' in c['title'] for c in app._help_chunks()), 'Abschnitt mit Beispielwörtern ausgelassen')
+check(not any('Was die Suche durchsucht' in c['title'] for c in app._help_chunks()), 'Abschnitt mit Beispielwörtern ausgelassen')
+check(any('Inhalte' in c['title'] for c in app.help_search('Elemente auf der Homepage verschieben')[:1]),
+      'Alltagswörter finden den Abschnitt über Synonyme')
 check(app.help_search('How do I add a redirect?', lang='en'), 'englische Frage findet deutsche Doku')
-NEXT[:] = [chat_resp(json.dumps({'found': 'ja', 'answer': 'Im Reiter System unter Weiterleitungen.',
+# Auswahl durch die KI: Inhaltsverzeichnis rein, Nummern raus
+toc = app._help_toc()
+check(len(toc) > 20 and all(t and len(g) <= app.HELP_TOC_GIST for t, g in toc),
+      f'Inhaltsverzeichnis mit Textanfang ({len(toc)} Einträge)')
+check(not any('hilfe:aus' in g for _t, g in toc), 'Inhaltsverzeichnis ohne Steuerkommentare')
+n_move = next(i for i, (t, _g) in enumerate(toc, 1) if 'verschieben' in t)
+n_sys = next(i for i, (t, _g) in enumerate(toc, 1) if 'System' in t)
+PICK_SYS = chat_resp(json.dumps({'sections': [str(n_sys)]}))
+NEXT[:] = [chat_resp(json.dumps({'sections': [n_move, '0', '9999', 'x', str(n_move)]})),
+           chat_resp(json.dumps({'found': 'ja', 'answer': 'Am Griff ziehen.', 'steps': [], 'targets': []}))]
+d = client.post('/api/help/ask', json={'q': 'Kacheln umstellen'}, **ING).get_json() or {}
+check(d.get('found') and 'verschieben' in (d.get('sections') or [{}])[0].get('title', ''),
+      f'KI-Auswahl steht vorn, ungültige Nummern verworfen ({[s["title"] for s in d.get("sections", [])][:2]})')
+pick_prompt = '\n'.join(str(m.get('content')) for m in CALLS[-2]['json'].get('messages'))
+check(f'{n_move}: ' in pick_prompt and 'Kacheln umstellen' in pick_prompt, 'Prompt Auswahl: Verzeichnis und Frage')
+NEXT[:] = [FakeResp(500, 'kaputt'),
+           chat_resp(json.dumps({'found': 'ja', 'answer': 'Im Reiter System.', 'steps': [], 'targets': []}))]
+d = client.post('/api/help/ask', json={'q': 'Wie lege ich eine Weiterleitung an?'}, **ING).get_json() or {}
+check(d.get('found') and any('System' in s['title'] for s in d.get('sections', [])),
+      'Auswahl gescheitert → Stichworttreffer reichen')
+NEXT[:] = [PICK_SYS, chat_resp(json.dumps({'found': 'ja', 'answer': 'Im Reiter System unter Weiterleitungen.',
                                  'steps': ['Reiter System öffnen', 'Weiterleitung anlegen'],
                                  'targets': ['7', '99', '7']}))]
 rr = client.post('/api/help/ask', json={'q': 'Wie lege ich eine Weiterleitung an?', 'lang': 'de',
@@ -408,7 +445,7 @@ check(len(d.get('steps', [])) == 2 and d.get('sections'), 'Schritte und Quellen 
 prompt = '\n'.join(str(m.get('content')) for m in CALLS[-1]['json'].get('messages'))
 check('7: System › Weiterleitungen' in prompt and 'ZIELUNGUELTIG' not in prompt and 'Weiterleitung' in prompt,
       'Prompt: Doku-Auszug und nur gültige Sprungziele')
-NEXT[:] = [chat_resp(json.dumps({'found': 'nein', 'answer': 'Dazu steht nichts in der Doku.', 'steps': ['x'], 'targets': ['7']}))]
+NEXT[:] = [PICK_SYS, chat_resp(json.dumps({'found': 'nein', 'answer': 'Dazu steht nichts in der Doku.', 'steps': ['x'], 'targets': ['7']}))]
 d = client.post('/api/help/ask', json={'q': 'Wie lege ich eine Weiterleitung an?',
                                        'targets': [{'id': '7', 'label': 'A'}]}, **ING).get_json() or {}
 check(d.get('found') is False and not d.get('steps') and not d.get('targets'), 'nicht gefunden: keine Schritte, keine Ziele')
@@ -417,9 +454,10 @@ check(client.post('/api/help/ask', json={'q': 'Weiterleitung'}).status_code == 4
 # eigenes Modell für die Hilfe
 r = client.post('/api/ai/settings', json={'help_model': 'litellm/claude-haiku'}, **ING)
 check(r.status_code == 200 and app._ai_help_model() == 'litellm/claude-haiku', 'Hilfe-Modell gespeichert')
-NEXT[:] = [chat_resp(json.dumps({'found': 'ja', 'answer': 'Ok.', 'steps': [], 'targets': []}))]
+NEXT[:] = [PICK_SYS, chat_resp(json.dumps({'found': 'ja', 'answer': 'Ok.', 'steps': [], 'targets': []}))]
 client.post('/api/help/ask', json={'q': 'Weiterleitung anlegen'}, **ING)
-check(CALLS[-1]['json'].get('model') == 'claude-haiku', f'Hilfe nutzt eigenes Modell ({CALLS[-1]["json"].get("model")})')
+check(CALLS[-1]['json'].get('model') == 'claude-haiku' and CALLS[-2]['json'].get('model') == 'claude-haiku',
+      f'Hilfe nutzt eigenes Modell für Auswahl und Antwort ({CALLS[-1]["json"].get("model")})')
 client.post('/api/ai/settings', json={'help_model': ''}, **ING)
 check(app._ai_help_model() == app._ai_text_model(), 'leer = Textmodell')
 

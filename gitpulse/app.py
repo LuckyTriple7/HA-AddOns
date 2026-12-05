@@ -3,6 +3,7 @@ import base64
 import gzip
 import hashlib
 import hmac
+import ipaddress
 import html as htmllib
 import json
 import logging
@@ -10,6 +11,7 @@ import os
 import queue
 import re
 import secrets
+import tempfile
 import signal
 import smtplib
 import time
@@ -63,6 +65,17 @@ _DATA = os.environ.get('GITPULSE_DATA', '/data')
 app = Flask(__name__, template_folder=_BASE + '/templates', static_folder=_BASE + '/static')
 
 
+# Netz des HA-Supervisors — nur von dort kommen echte Ingress-Anfragen.
+INGRESS_NET = ipaddress.ip_network('172.30.32.0/23')
+
+
+def _from_supervisor(addr: str) -> bool:
+    try:
+        return ipaddress.ip_address(addr) in INGRESS_NET
+    except ValueError:
+        return False
+
+
 class _IngressMiddleware:
     """Reads HA Supervisor X-Ingress-Path and sets WSGI SCRIPT_NAME so that
     Flask's url_for() generates correct URLs behind the Ingress proxy."""
@@ -70,7 +83,10 @@ class _IngressMiddleware:
         self._app = wsgi_app
 
     def __call__(self, environ, start_response):
-        prefix = environ.get('HTTP_X_INGRESS_PATH', '').rstrip('/')
+        # Der Header kommt vom Client; geglaubt wird er nur aus dem Supervisor-Netz.
+        # REMOTE_ADDR ist hier noch roh (ProxyFix läuft erst danach).
+        prefix = (environ.get('HTTP_X_INGRESS_PATH', '').rstrip('/')
+                  if _from_supervisor(environ.get('REMOTE_ADDR', '')) else '')
         if prefix:
             environ['SCRIPT_NAME'] = prefix
             path = environ.get('PATH_INFO', '')
@@ -79,7 +95,9 @@ class _IngressMiddleware:
         return self._app(environ, start_response)
 
 
-app.wsgi_app = _IngressMiddleware(ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1))
+# Nur das Protokoll übernehmen (Secure-Cookie). X-Forwarded-For/-Host setzt der Client
+# selbst — als Absender-IP würde die Login-Sperre sonst mit jedem Versuch umgangen.
+app.wsgi_app = _IngressMiddleware(ProxyFix(app.wsgi_app, x_for=0, x_proto=1, x_host=0))
 
 CONFIG_PATH    = _DATA + '/options.json'
 SESSIONS_PATH  = _DATA + '/sessions.json'
@@ -260,6 +278,24 @@ RATE_LIMIT_BLOCK  = 15 * 60
 
 # ── Config & Sessions ─────────────────────────────────────────────────────────
 
+def _write_json(path: str, data, **kw) -> None:
+    """Erst in eine Temp-Datei im selben Ordner, dann per os.replace einhängen —
+    ein Abbruch mitten im Schreiben hinterlässt nie eine halbe Datei."""
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path) or '.', suffix='.tmp')
+    try:
+        with os.fdopen(fd, 'w') as f:
+            json.dump(data, f, **kw)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
 def load_user_repos() -> dict | None:
     """Gibt user-verwaltete Repos zurück oder None wenn nicht vorhanden (→ options.json nutzen)."""
     try:
@@ -274,8 +310,7 @@ def load_user_repos() -> dict | None:
 
 def save_user_repos(data: dict) -> None:
     try:
-        with open(REPOS_PATH, 'w') as f:
-            json.dump(data, f, indent=2)
+        _write_json(REPOS_PATH, data, indent=2)
     except Exception as e:
         log.warning("gitpulse_repos.json konnte nicht gespeichert werden: %s", e)
 
@@ -306,8 +341,7 @@ def load_gitpulse_settings() -> dict:
 
 def save_gitpulse_settings(data: dict) -> None:
     try:
-        with open(GP_SETTINGS_PATH, 'w') as f:
-            json.dump(data, f, indent=2)
+        _write_json(GP_SETTINGS_PATH, data, indent=2)
     except Exception as e:
         log.warning("gitpulse_settings.json konnte nicht gespeichert werden: %s", e)
 
@@ -328,8 +362,7 @@ def load_config() -> dict:
 def save_sessions() -> None:
     try:
         now = time.time()
-        with open(SESSIONS_PATH, 'w') as f:
-            json.dump({k: v for k, v in sessions.items() if v > now}, f)
+        _write_json(SESSIONS_PATH, {k: v for k, v in dict(sessions).items() if v > now})
     except Exception as e:
         log.warning("Sessions konnten nicht gespeichert werden: %s", e)
 
@@ -367,9 +400,6 @@ def is_valid_session(token: str | None) -> bool:
 
 
 def get_client_ip(req) -> str:
-    cf = req.headers.get('CF-Connecting-IP', '').strip()
-    if cf:
-        return cf
     return req.remote_addr or 'unknown'
 
 
@@ -442,8 +472,7 @@ def load_seen_releases() -> None:
 
 def save_seen_releases() -> None:
     try:
-        with open(_SEEN_PATH, 'w') as f:
-            json.dump(list(_seen_releases), f)
+        _write_json(_SEEN_PATH, list(_seen_releases))
     except Exception as e:
         log.warning("seen_releases konnte nicht gespeichert werden: %s", e)
 
@@ -462,8 +491,7 @@ def load_seen_activity() -> None:
 
 def save_seen_activity() -> None:
     try:
-        with open(_SEEN_ACTIVITY_PATH, 'w') as f:
-            json.dump(list(_seen_activity), f)
+        _write_json(_SEEN_ACTIVITY_PATH, list(_seen_activity))
     except Exception as e:
         log.warning("seen_activity konnte nicht gespeichert werden: %s", e)
 
@@ -489,8 +517,7 @@ def save_comment_state() -> None:
     with _comment_state_lock:
         snapshot = {k: dict(v) for k, v in _comment_state.items()}
     try:
-        with open(_COMMENT_STATE_PATH, 'w') as f:
-            json.dump(snapshot, f)
+        _write_json(_COMMENT_STATE_PATH, snapshot)
     except Exception as e:
         log.warning("comment_state konnte nicht gespeichert werden: %s", e)
 
@@ -517,8 +544,8 @@ def save_seen_comments() -> None:
         snapshot = dict(_seen_comment_totals)
         _seen_comments_dirty = False
     try:
-        with _seen_comments_file_lock, open(_SEEN_COMMENTS_PATH, 'w') as f:
-            json.dump(snapshot, f)
+        with _seen_comments_file_lock:
+            _write_json(_SEEN_COMMENTS_PATH, snapshot)
     except Exception as e:
         log.warning("seen_comments konnte nicht gespeichert werden: %s", e)
 
@@ -579,8 +606,7 @@ def load_favorites() -> list:
 
 def save_favorites(favs: list) -> None:
     try:
-        with open(FAVORITES_PATH, 'w') as f:
-            json.dump(favs, f, indent=2)
+        _write_json(FAVORITES_PATH, favs, indent=2)
     except Exception as e:
         log.warning("workflow_favorites.json konnte nicht gespeichert werden: %s", e)
 
@@ -740,8 +766,7 @@ def _warn_token_expiry(cfg: dict, expires: str, tg_token: str, tg_chat: str,
     if state.get('expires') == expires and int(state.get('level', 99)) <= level:
         return
     try:
-        with open(_TOKEN_WARN_PATH, 'w') as f:
-            json.dump({'expires': expires, 'level': level}, f)
+        _write_json(_TOKEN_WARN_PATH, {'expires': expires, 'level': level})
     except Exception as e:
         log.warning("token_warn konnte nicht gespeichert werden: %s", e)
     when = (f"in {int(days)} Tag{'en' if int(days) != 1 else ''}"
@@ -2341,8 +2366,8 @@ def manifest():
         'scope': base + '/',
         'display': 'standalone',
         'orientation': 'portrait-primary',
-        'background_color': '#0d1117',
-        'theme_color': '#161b22',
+        'background_color': '#141415',
+        'theme_color': '#141415',
         'icons': [
             {'src': url_for('static', filename='icon-192.png'), 'sizes': '192x192',
              'type': 'image/png', 'purpose': 'any maskable'},
@@ -2380,6 +2405,11 @@ def set_lang(lang: str):
     return resp
 
 
+def _default_password(cfg: dict) -> bool:
+    """Leeres oder ausgeliefertes Passwort: Direkt-Login gesperrt, Ingress geht weiter."""
+    return str(cfg.get('password', '')).strip() in ('', 'secret')
+
+
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     lang = detect_language(request)
@@ -2389,7 +2419,7 @@ def login():
     if _is_ingress() or is_valid_session(request.cookies.get('session')):
         return redirect(url_for('index'))
 
-    error = None
+    error = t.get('error_default_password', 'Standardpasswort aktiv') if _default_password(cfg) else None
     if request.method == 'POST':
         ip = get_client_ip(request)
         if is_rate_limited(ip):
@@ -2397,8 +2427,10 @@ def login():
         else:
             uname = request.form.get('username', '')
             pwd   = request.form.get('password', '')
-            if (uname == cfg.get('username', 'admin') and
-                    pwd == cfg.get('password', 'secret')):
+            if _default_password(cfg):
+                error = t.get('error_default_password', 'Standardpasswort aktiv')
+            elif (hmac.compare_digest(uname.encode(), str(cfg.get('username', 'admin')).encode()) and
+                    hmac.compare_digest(pwd.encode(), str(cfg.get('password', '')).encode())):
                 clear_failed_attempts(ip)
                 token, _ = create_session(int(cfg.get('session_hours', 24)))
                 resp = make_response(redirect(url_for('index')))
@@ -2420,7 +2452,7 @@ def logout():
     if token and token in sessions:
         del sessions[token]
         save_sessions()
-    resp = make_response(redirect('/login'))
+    resp = make_response(redirect(url_for('login')))
     resp.delete_cookie('session')
     return resp
 

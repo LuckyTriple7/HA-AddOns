@@ -77,6 +77,7 @@
   "col_message": "Message",
   "col_count": "Count",
   "act_unban": "Unban",
+  "act_failed": "failed",
   "act_unban_confirm": "Really lift the decision for {v}?",
   "act_unban_all": "Lift all filtered",
   "act_unban_all_confirm": "Really lift all {n} listed decisions?",

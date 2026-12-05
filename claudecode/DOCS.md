@@ -36,7 +36,7 @@ claude --continue   # letzte Unterhaltung fortsetzen
 | `context7_api_key` | — | Optionaler Context7-API-Schlüssel (hebt das Abfragelimit an) |
 | `export_memory` | `false` | Claude-Speicher in `/config/memory/` exportieren |
 | `export_memory_interval` | `60` | Export-Intervall in Minuten |
-| `enable_caveman_skill` | `false` | Optionale "Caveman"-Skills (knappe Antworten) installieren — 7 Skills + 3 Subagenten |
+| `enable_caveman_skill` | `false` | Optionale "Caveman"-Skills (knappe Antworten) installieren — 9 Skills + 3 Subagenten |
 | `enable_direct_access` | `false` | Terminal zusätzlich auf Port 7683 anbieten, am Ingress vorbei ([Details](#direkter-browser-zugriff-port-7683)) |
 | `direct_username` | `admin` | Benutzername für Port 7683 |
 | `direct_password` | — | Passwort für Port 7683 — leer heißt: Port startet nicht |

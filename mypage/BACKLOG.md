@@ -9,7 +9,7 @@ Meta-Voraussetzungen, Rezept über den RSS-Feed).
 
 ---
 
-## Admin-Suche (Strg+K) — gebaut mit v0.13.6, Volltext offen
+## Admin-Suche (Strg+K) — gebaut mit v0.13.6, Volltext mit v0.22.0
 
 Steht: Suchpalette über die Einstellungen (Lupe, Strg+K, `/`). Der Index wird
 beim ersten Öffnen aus dem DOM gebaut (`spBuild()` in `admin.html`: Reiter,
@@ -28,8 +28,24 @@ nur Beispielwörter auf). Englische Fragen laufen über `_help_en_to_de()`
 Funktionen ohne DOCS-Eintrag kennt die Hilfe nicht. `DOCS.md` muss im
 Dockerfile bleiben.
 
-**Offen: Volltextsuche über Inhalte** (Beiträge, Seiten, Projekte,
-Bibliothek, Reisen, Nachrichten) als zweite Trefferquelle. Ansatz:
+**Volltextsuche über Inhalte — erledigt mit v0.22.0.** `GET /api/admin/search`
+→ `admin_content_search()` in `app.py`; im Admin `spContentFetch()`,
+`spContentHtml()` und `spOpenContent()` neben `spSearch()`.
+
+Fallstricke für spätere Arbeit:
+- Die Faltung `_admin_fold()` muss zu `spNorm()` passen (ß→ss, Akzente weg,
+  ae/oe/ue). Weichen sie ab, findet „Strasse“ in den Einstellungen etwas
+  anderes als in den Inhalten.
+- Neue Inhaltsart: Zweig in `admin_content_search()`, Eintrag in
+  `SP_KIND_ICON`/`SP_KIND_TAB`, Fall in `spOpenContent()`, Locale-Schlüssel
+  `sp_kind_<art>` in beiden Sprachen.
+- `spOpenContent()` prüft vor dem Öffnen, ob der Eintrag im geladenen `SITE`
+  bzw. `TRAVEL` noch steht. Ohne diese Prüfung öffnete ein gerade gelöschter
+  Treffer den Dialog leer — und Speichern legte ihn neu an.
+- Nachrichten werden über `data-mid` am `.msg-item` angesprungen; wer
+  `loadMessages()` umbaut, muss das Attribut behalten.
+
+Ursprünglicher Ansatz:
 - Server: `GET /api/admin/search?q=` sucht in den JSON-Daten (die
   öffentliche Volltextsuche gibt es schon, siehe DOCS „Volltextsuche“; für
   den Admin zusätzlich Entwürfe, geplante und Mitglieder-Beiträge).
@@ -428,10 +444,11 @@ weiterhin alle Beiträge — nachgemessen. Seite jenseits des Bestandes: 404.
 Kanonische Adresse trägt `?seite=`, aber nur ohne aktiven Filter; gefilterte
 Ansichten kanonisieren wie bisher auf `/blog`.
 
-### 3. Strukturierte Daten auf der Startseite
+### ~~3. Strukturierte Daten auf der Startseite~~ — erledigt mit v0.13.4
 
-Eigener Abschnitt weiter oben in dieser Datei („SEO: strukturierte Daten und
-Snippet-Vorschau"), Reihenfolge `LocalBusiness` → `Event` → `BreadcrumbList` →
+Umgesetzt über `home_jsonld()` in `app.py`, Einzelheiten im Abschnitt „SEO:
+strukturierte Daten und Snippet-Vorschau" weiter oben. Ursprünglicher Text:
+Reihenfolge `LocalBusiness` → `Event` → `BreadcrumbList` →
 `Service`. Für die Zielgruppe Verein, Handwerk, Dienstleistung die größte
 Sichtbarkeitslücke überhaupt. `FAQPage` stand hier früher an zweiter Stelle und
 ist seit dem 7. Mai 2026 wirkungslos — Einzelheiten in der Richtigstellung im
@@ -580,8 +597,8 @@ nicht ungeprüft übernommen. Aufwand ~2 Tage.
 ### Empfohlene Reihenfolge
 
 7 (Cache) und 2 (Blättern) sind mit v0.11.16 erledigt, 1 (`srcset`) mit
-v0.13.1. Weiter mit 3 (schema.org). Erst das technische Fundament, dann die
-Sichtbarkeit, dann die großen Bauten 4 und 8.
+v0.13.1, 3 (schema.org) mit v0.13.4. Offen sind 5 (Revisionen) und 6
+(Archivseiten) als mittlere Bauten, danach die großen Bauten 4 und 8.
 
 **Bewusst nicht vorgesehen:** ein Erweiterungssystem nach Art der WordPress-Plugins,
 ein Shop und Mehrsprachigkeit über DE/EN hinaus. Alle drei ziehen mehr Wartung
@@ -616,7 +633,13 @@ beim Speichern mitgezogen.
 - Die Navigationsleiste zieht denselben Wert (`sec_titles` in der Startseiten-Route), sonst
   stünde in der Leiste ein anderer Name als über dem Abschnitt.
 
-### 2. Umbenennungen (reine Locale-Arbeit)
+### ~~2. Umbenennungen (reine Locale-Arbeit)~~ — erledigt mit v0.21.4
+
+Umgesetzt wie unten beschrieben, mit einer Abweichung bei der Zeitleiste: Das Admin-Label
+kommt aus dem neuen Schlüssel `timeline_label`, `timeline_heading` bleibt „Werdegang“ und
+ist weiter die öffentliche Standard-Überschrift. Die KI-Texte an den Angeboten (`sv_ai_*`)
+sind mit umbenannt. Die alten Wörter stehen als Suchwörter in `SP_KW`, damit Strg+K sie
+weiter findet. Ursprünglicher Plan:
 
 Die internen Keys sind bereits generisch (`news`, `services`, `timeline`), betroffen sind
 also nur die sichtbaren Bezeichnungen in `de.json`/`en.json`:
@@ -630,7 +653,25 @@ also nur die sichtbaren Bezeichnungen in `de.json`/`en.json`:
 
 Keine Migration nötig, da keine Schlüssel wandern.
 
-### 3. Inhaltsverzeichnis aus den Markdown-Überschriften
+### ~~3. Inhaltsverzeichnis aus den Markdown-Überschriften~~ — erledigt mit v0.23.0
+
+Umgesetzt mit `TocExtension` in `_md_extensions()`: IDs an **allen** Überschriften,
+mit Präfix `h-` (eigene `_md_slug()`), ohne `[TOC]`-Marker. Das Verzeichnis baut
+`md_toc()` **getrennt** vom Text, die Vorlagen setzen es davor — vorangestellt im
+`render_md()`-Ergebnis stünde es in Meta-Beschreibung, Mitglieder-Anriss und
+Lesezeit. Häkchen `toc` an Seite, Bibliothek-Eintrag und `sections.freetext`.
+
+**Fallstricke für später:**
+- `render_md()` und `md_toc()` müssen dieselben Erweiterungen benutzen (beide über
+  `_md_extensions()`), sonst zeigen die Links auf IDs, die es nicht gibt.
+- IDs sind nur **innerhalb eines Textes** eindeutig. Stehen zwei Markdown-Texte auf
+  einer Seite (Startseite: Freitext, Über uns, FAQ …) mit gleicher Überschrift,
+  gibt es die ID doppelt; der Sprung geht dann zur ersten. Bisher hingenommen.
+- Bei gesperrten Mitglieder-Inhalten kein Verzeichnis (`not locked` an den Routen).
+- `legal()` erkennt eine eigene Hauptüberschrift an `startswith('<h1')` — das
+  greift auch mit ID-Attribut noch.
+
+Ursprünglicher Plan:
 
 `render_md()` läuft mit `nl2br, sane_lists, tables, fenced_code` — **ohne** `toc`. Deshalb
 bekommen Überschriften keine `id`, es gibt also keine Sprungziele. Die Extension nachrüsten
@@ -681,11 +722,19 @@ eigener Überschrift aus Punkt 1.
 
 Layout-Bausteine dagegen weiterhin **nicht** als Module:
 
-- **Hero** ist faktisch das Profil (Name, Tagline, Bio, Avatar). Statt eines neuen Moduls
-  dort Hintergrundbild und zwei Buttons ergänzen.
-- **Call-to-Action** und **Teaser/Karten** lassen sich als **Blockvorlagen** im
-  Freitext-Abschnitt lösen (Markdown mit Bildern kann er bereits). Das spart je ein Modul,
-  einen Schema-Zweig und eine Übersetzungsrunde.
+- ~~**Hero** ist faktisch das Profil (Name, Tagline, Bio, Avatar). Statt eines neuen Moduls
+  dort Hintergrundbild und zwei Buttons ergänzen.~~ — **erledigt:** Hintergrundbild über
+  das Hero-Layout `banner` (`design.hero_layout` + `design.hero_image`), Buttons über
+  `profile.cta` (erster primär, weitere als Rahmen-Knopf), dazu der abschaltbare
+  E-Mail-Knopf (v0.21.0).
+- ~~**Call-to-Action** und **Teaser/Karten** lassen sich als **Blockvorlagen** im
+  Freitext-Abschnitt lösen.~~ — **erledigt mit v0.23.0.** Knöpfe unter den
+  Freitext-Feldern (`ftInsertBlock()`), Markdown in `<div class="md-cta|md-cards|md-card"
+  markdown="1">` über die Erweiterung `md_in_html`. Platzhaltertexte `blk_t_*` kommen in
+  beiden Sprachen als `blk` aus der Admin-Route. CSS steht in `public.html`, `page.html`
+  und `library_entry.html` — **nicht** in `post.html`, ein in einen Beitrag kopierter
+  Block bleibt dort ungestaltet. Die Admin-Vorschau (`mdToHtml()`) lässt genau diese
+  drei `<div>`-Zeilen und `</div>` als HTML durch, alles andere bleibt maskiert.
 - **Galerie** und **Banner/Hinweis** sind bereits vorhanden (Fotoalben mit Diashow;
   `design.banner_*` samt `_banner.html`, wegklickbar über localStorage).
 
@@ -702,9 +751,8 @@ dazu, gehört der Dialog zu den globalen Funktionen, nicht in die Modulliste.
 
 ### Empfohlene Reihenfolge
 
-1 (freie Überschriften, erledigt) und 4 (vier neue Module, erledigt) sind durch. Offen:
-2 (Umbenennungen) → 3 (Inhaltsverzeichnis) → Hero-Erweiterung → CTA/Teaser als
-Freitext-Vorlagen.
+Alles erledigt: 1 (v0.11.36), 2 (v0.21.4), 3 und die CTA/Teaser-Vorlagen (v0.23.0),
+4 (v0.11.37) samt Hero-Erweiterung.
 
 ---
 
@@ -781,14 +829,26 @@ Offen, nach Gewicht:
    auf *Durchsetzen* am meisten Arbeit abnimmt — auch für alle, die MyPage sonst noch
    einsetzen.
 
-Kleinkram, mitzunehmen wenn ohnehin am Kopfzeilen-Block gearbeitet wird:
+Kleinkram — **erledigt mit v0.21.4:**
 
-- `Cross-Origin-Opener-Policy` und `Cross-Origin-Resource-Policy` fehlen. Billig, aber von
-  geringem Nutzen bei einer Seite ohne Popups und ohne fremde Einbindung.
-- `img-src http:` könnte für die öffentliche Seite auf `https:` eingedampft werden — der
-  `http:`-Eintrag ist für den LAN-Betrieb drin, öffentlich läuft ohnehin nur TLS. Dann aber
-  als Fallunterscheidung wie bei `_cookie_secure()`, nicht hart.
-- Das `pollvid`-Cookie geht ohne `Secure` raus (`app.py`, Abstimmungs-Kennung, kein Token).
-  Einzeiler, gleiche Herleitung wie `_cookie_secure()`.
-- `frame-src` mit YouTube und Vimeo ist bisher **ungeprüft**: Auf der Seite steckt kein
-  einziges `<iframe>`. Beim ersten eingebetteten Video dort zuerst nachsehen.
+- ~~`Cross-Origin-Opener-Policy` und `Cross-Origin-Resource-Policy` fehlen.~~ COOP
+  `same-origin` an jeder Antwort, CORP `same-origin` **nur an HTML** — Bilder, Feeds und
+  Downloads müssen fremd einbindbar bleiben (Newsletter im Webmailer, RSS-Leser, die
+  Design-Vorschau im Admin lädt vom Nachbarport).
+- ~~`img-src http:` auf `https:` eindampfen.~~ `_csp_common()` lässt `http:` nur bei einer
+  http-Anfrage drin (gleiche Herleitung wie `_cookie_secure()`), gilt für Seite und Admin.
+  Kein Bruch zu erwarten: Gemischte Bilder hebt der Browser vor der CSP-Prüfung auf https an.
+- ~~Das `pollvid`-Cookie geht ohne `Secure` raus.~~ Jetzt `secure=_cookie_secure()`.
+- ~~`frame-src` mit YouTube und Vimeo ungeprüft.~~ Abgeglichen mit `parse_video()`: beide
+  Hosts stimmen. Dabei gefunden: Die **OpenStreetMap-Karte** (`loadMap()` in `public.html`)
+  lädt ein iframe von `www.openstreetmap.org`, das fehlte — bei `csp_mode = on` blieb die
+  Karte nach dem Klick leer. Der Playwright-Lauf hatte das nicht gesehen, weil Karte und
+  Video erst auf Klick laden. Nachgetragen in `_CSP_PUBLIC_TAIL`.
+
+---
+
+## Aus dem Audit vom 04.12.2026 — erledigt
+
+Alle zehn Punkte und die Nachbeobachtung zu `record_notfound` sind mit
+v0.30.1 bis v0.30.4 umgesetzt. Seiten-, Beitrags- und 404-Aufrufe laufen über
+`_visits_pending` und werden in `_traffic_flush` einmal pro Minute geschrieben.

@@ -25,11 +25,14 @@ nichts zu kürzen. Fremde LiteLLM-Installationen ignorieren unbekannte Header.
 from __future__ import annotations
 
 import base64
+import ipaddress
 import json
 import logging
 import re
+import socket
 import threading
 import time
+from urllib.parse import urlsplit
 
 import requests
 
@@ -410,6 +413,33 @@ def _sniff_mime(data: bytes) -> str:
     return ''
 
 
+def _resolve(host: str) -> list[str]:
+    """Alle IP-Adressen eines Hostnamens (eigene Funktion, damit Tests sie ersetzen können)."""
+    return [ai[4][0] for ai in socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP)]
+
+
+def _url_is_public(url: str) -> bool:
+    """True nur, wenn der Host ausschließlich auf öffentliche Adressen zeigt.
+
+    Schützt davor, dass ein manipulierter Proxy den Server Adressen im LAN,
+    localhost oder den HA-Supervisor abrufen lässt (SSRF).
+    shortcut: zwischen Prüfung und Abruf wird neu aufgelöst (DNS-Rebinding bleibt
+    theoretisch möglich); bei Bedarf auf die geprüfte IP pinnen.
+    """
+    host = urlsplit(url).hostname
+    if not host:
+        return False
+    try:
+        ips = _resolve(host)
+    except (OSError, UnicodeError):
+        return False
+    try:
+        return bool(ips) and all(ipaddress.ip_address(ip.split('%')[0]).is_global
+                                 for ip in ips)
+    except ValueError:
+        return False
+
+
 def _image_from_response(resp) -> tuple[bytes | None, str]:
     """Erstes Bild aus `data[]` — als `b64_json` oder, bei manchen Anbietern, als
     `url`. Eine URL wird nur über https geholt und nur bis zur Größengrenze;
@@ -422,6 +452,9 @@ def _image_from_response(resp) -> tuple[bytes | None, str]:
     first = rows[0] if isinstance(rows, list) and rows and isinstance(rows[0], dict) else {}
     b64 = first.get('b64_json')
     if isinstance(b64, str) and b64:
+        # vor dem Dekodieren prüfen: 4 Zeichen base64 = 3 Byte
+        if len(b64) > (_IMAGE_MAX_BYTES // 3 + 1) * 4:
+            return None, 'zu groß'
         try:
             data = base64.b64decode(b64, validate=False)
         except (ValueError, TypeError):
@@ -429,9 +462,15 @@ def _image_from_response(resp) -> tuple[bytes | None, str]:
         return (data, '') if data else (None, 'leer')
     url = first.get('url')
     if isinstance(url, str) and url.startswith('https://'):
+        if not _url_is_public(url):
+            return None, 'interne Adresse'
         try:
-            r = requests.get(url, timeout=_HTTP_TIMEOUT_LIST, stream=True)
+            # ohne Weiterleitungen: ein Redirect könnte auf eine interne Adresse zeigen
+            r = requests.get(url, timeout=_HTTP_TIMEOUT_LIST, stream=True,
+                             allow_redirects=False)
             r.raise_for_status()
+            if r.status_code != 200:
+                return None, f'HTTP {r.status_code}'
             data = r.raw.read(_IMAGE_MAX_BYTES + 1, decode_content=True)
         except (requests.RequestException, OSError) as e:
             return None, type(e).__name__

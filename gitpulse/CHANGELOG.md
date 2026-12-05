@@ -1,5 +1,46 @@
 # Changelog
 
+## [0.6.4] - 2026-12-04
+
+- Fix: Der Inhalt nutzt wieder die volle Bildschirmbreite. Seit 0.6.0 endete er bei 1600 px, Kopf und Tabs liefen weiter
+
+## [0.6.3] - 2026-12-04
+
+- Fix: Aktionsknöpfe in Add-on-Versionen, Branch-Manager und Dialogen („Add-ons laden", „Branches laden", „Alle auswählen" …) hatten seit 0.6.0 keinen Rahmen und sahen aus wie Text
+- Knöpfe, Eingabefelder und Auswahllisten übernehmen jetzt die Schrift der Oberfläche statt der Browser-Standardschrift
+- Branch-Manager: „Löschen" je Branch ist ruhig und wird erst beim Überfahren rot; die Warnung bei offenem PR trägt das Badge daneben
+- Browser-Benachrichtigungen ohne Emojis und übersetzt (DE/EN), auch der Ausgang beendeter Workflows
+- Einstellungs-Reiter im Stil der Haupt-Tabs; häufige Inline-Styles in Klassen zusammengefasst (Suchfeld, Meta-Text, Ladehinweis, Reiter)
+
+## [0.6.2] - 2026-12-04
+
+- **Sicherheitsfix: Die Anmeldung ließ sich mit einer selbstgesetzten Kopfzeile umgehen.** GitPulse erkannte HA-Ingress allein an `X-Ingress-Path` und übersprang dann den Login. Den Header kann jeder mitschicken, der Port 17792 erreicht – damit waren alle Aktionen mit dem GitHub-Token offen (Mergen, Branches löschen, Commits). Als Ingress gilt jetzt nur noch eine Anfrage aus dem Supervisor-Netz `172.30.32.0/23`
+- Sicherheit: Mit dem ausgelieferten Passwort `secret` (oder leerem Passwort) ist der Direkt-Login gesperrt, die Login-Seite sagt das. Über Ingress geht es weiter
+- Sicherheit: Die Sperre nach 5 Fehlversuchen ließ sich mit wechselnden `X-Forwarded-For`/`CF-Connecting-IP`-Werten umgehen. Gezählt wird jetzt die echte Absender-IP. Name und Passwort werden in konstanter Zeit verglichen
+- Fix: Einstellungsdateien (Repo-Liste, Benachrichtigungen, Sessions, Favoriten …) werden atomar geschrieben. Vorher konnte ein Abbruch mitten im Schreiben die Repo-Liste unbemerkt auf die Optionen zurückfallen lassen
+- Fix: Abmelden über Ingress landete auf der HA-Seite statt auf dem GitPulse-Login
+- Tests für Ingress-Prüfung, Login-Sperre, Standardpasswort und atomares Schreiben (`gitpulse/tests`)
+
+## [0.6.1] - 2026-12-04
+
+- Fix: Rahmen der Label-Chips und der aktive Workflow-Schalter hatten seit 0.6.0 ungültige Farbwerte und wurden ohne Rahmen gezeigt
+- Label-Farben (bug, enhancement, documentation …) nutzen jetzt die Palette, Symbole in Kartenköpfen und Dialogtiteln sind gedämpft
+- Handy: PR- und Issue-Zeilen brechen sauber um (Aktionen unter dem Text), Rate-Limit und Countdown im Kopf ausgeblendet, Token-Status nur als Punkt
+- Schriftgewichte in Listen und Dialogen weiter reduziert
+- Restliche fest deutsche Texte („Netzwerkfehler", „PR auf GitHub öffnen") übersetzt
+- PWA-Manifest nutzt die neue Hintergrundfarbe
+
+## [0.6.0] - 2026-12-04
+
+- Optik überarbeitet: eigene ruhige Graphit-Palette statt GitHub-Farben, ein Akzent, Farbe nur noch als Signal (fehlgeschlagene CI, Sicherheitswarnungen). Hell- und Dunkelmodus angepasst, auch die Login-Seite
+- Alle Emojis in der Oberfläche durch einheitliche Liniensymbole ersetzt, das GitHub-Logo im Kopf durch ein eigenes Puls-Zeichen
+- Repo-Übersicht als Kartenraster: offene PRs und Issues als große Zahlen, die letzten 10 CI-Läufe als Signallampen-Reihe, Stars/Forks/Watcher/Lizenz in einer Fußzeile
+- Stat-Leiste ruhiger: Zahlen neutral, rot/gelb nur bei Handlungsbedarf, ein pulsierender Punkt nur wenn gerade ein Workflow läuft
+- Dauerblinken von Tabs und Kacheln entfernt; neue Issues, Kommentare, PRs und Alerts werden jetzt mit Punkt bzw. Unterstrich markiert
+- Abstände auf ein 4-px-Raster, Schriftgrößen auf eine Skala, Schriftgewichte reduziert, keine Großbuchstaben-Überschriften mehr
+- Texte ohne Ausrufezeichen; „Keine eigenen Repos konfiguriert" ist jetzt übersetzt (DE/EN)
+- Fehlermeldungen in Test-/Autofix-Dialogen werden escaped ausgegeben
+
 ## [0.5.10] - 2026-11-20
 
 - Neu: Chip **Alle** im Repo-Wechsler von Pull Requests, Issues und Security zeigt die Einträge aller Repos in einer Liste (mit Repo-Kennzeichnung je Zeile, sortiert nach letzter Änderung). Die Auswahl wird gespeichert

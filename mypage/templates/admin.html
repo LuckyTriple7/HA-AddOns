@@ -13,7 +13,8 @@
     @font-face { font-family: 'Inter'; src: url('fonts/InterVariable.woff2') format('woff2');
       font-weight: 100 900; font-style: normal; font-display: swap; }
     /* --accent = Schrift/Rahmen/Auswahl, --accent-fill = gefüllte Knöpfe (weiße Schrift lesbar). */
-    :root { --bg:#0f1115; --surf:#15181e; --surf2:#1b1f27; --border:#2c323d; --text:#e6e8eb; --muted:#9aa2ad; --accent:#6ea2ff; --accent-fill:#2e6be6; --green:#238636; --green-h:#2ea043; --red:#f0716b; --yellow:#e3b341; --sb-w:232px; }
+    :root { --bg:#0f1115; --surf:#15181e; --surf2:#1b1f27; --border:#2c323d; --text:#e6e8eb; --muted:#9aa2ad; --accent:#6ea2ff; --accent-fill:#2e6be6; --green:#238636; --green-h:#2ea043; --red:#f0716b; --yellow:#e3b341; --sb-w:232px;
+      --mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, 'Liberation Mono', monospace; }
     [data-theme="light"] { --bg:#f5f6f8; --surf:#ffffff; --surf2:#f1f3f6; --border:#d9dde3; --text:#16191d; --muted:#59626e; --accent:#0b5fd0; --accent-fill:#0969da; --green:#1a7f37; --green-h:#2da44e; --red:#cf222e; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; transition: background .2s, color .2s; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; padding-left: var(--sb-w); }
@@ -22,6 +23,21 @@
     .ic { width: 1.05em; height: 1.05em; vertical-align: -0.17em; margin-right: .4em; fill: none; stroke: currentColor;
       stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
     .ic.solo { margin-right: 0; }
+    /* Symbolfelder (Emoji oder Lucide „lu:<name>“) und die Auswahl dazu */
+    .lu { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+    .icf { display: flex; }
+    .icf-btn { width: 100%; min-width: 46px; height: 38px; display: inline-flex; align-items: center; justify-content: center; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 1.15rem; cursor: pointer; }
+    .icf-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .icf-btn .icf-empty { color: var(--muted); font-size: .8rem; }
+    .icp-head { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+    .icp-head input[type=search] { flex: 1 1 240px; }
+    .icp-head .icp-emoji { width: 110px; flex: none; }
+    .icp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 4px; max-height: 56vh; overflow-y: auto; padding: 2px; }
+    .icp-i { height: 46px; display: flex; align-items: center; justify-content: center; background: none; border: 1px solid transparent; border-radius: 6px; color: var(--text); cursor: pointer; font-size: 1.2rem; }
+    .icp-i:hover, .icp-i:focus-visible { border-color: var(--accent); color: var(--accent); background: var(--bg); }
+    .icp-i.sel { border-color: var(--accent); color: var(--accent); }
+    .icp-name { min-height: 1.2em; color: var(--muted); font-size: .8rem; margin-top: 8px; }
+    .icp-foot { color: var(--muted); font-size: .75rem; margin-top: 6px; }
     input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--accent-fill); }
     h3 > .ic, h4 > .ic, summary > .ic { color: var(--muted); }
     b, strong { font-weight: 600; }
@@ -36,10 +52,10 @@
        Einklappbar auf eine Icon-Spalte (body.sb-collapsed, je Browser gemerkt);
        unter 860 px wird sie zum Menü über dem Inhalt (body.sb-open). */
     .sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: var(--sb-w); z-index: 40; background: var(--surf);
-      border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 14px; padding: 14px 10px 12px;
+      border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 16px; padding: 16px 12px 12px;
       overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; transition: width .15s ease, transform .2s ease; }
     .sb-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px 0 8px; min-height: 30px; }
-    .logo { font-weight: 600; font-size: 0.95rem; color: var(--text); display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+    .logo { font-weight: 600; font-size: 0.95rem; color: var(--text); display: flex; align-items: center; gap: 8px; white-space: nowrap; }
     .logo svg { width: 18px; height: 18px; fill: var(--accent); flex: 0 0 auto; }
     .sb-ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
     .sb-iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 0; border-radius: 6px;
@@ -49,14 +65,15 @@
       border-radius: 6px; background: var(--bg); color: var(--muted); font: inherit; font-size: 0.82rem; cursor: pointer; }
     .sb-search:hover { border-color: var(--muted); color: var(--text); }
     .sb-search .sb-text { flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .sb-search kbd { flex: 0 0 auto; font: inherit; font-size: 0.66rem; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; line-height: 16px; }
-    .sb-nav { display: flex; flex-direction: column; gap: 14px; }
-    .sb-group { display: flex; flex-direction: column; gap: 1px; }
-    .sb-cap { font-size: 0.68rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 0 10px 5px; white-space: nowrap; }
+    .sb-search kbd { flex: 0 0 auto; font: inherit; font-family: var(--mono); font-size: 0.66rem; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; line-height: 16px; }
+    .sb-nav { display: flex; flex-direction: column; gap: 20px; }
+    .sb-group { display: flex; flex-direction: column; gap: 2px; }
+    .sb-cap { font-size: 0.75rem; font-weight: 500; color: var(--muted); padding: 0 10px 4px; white-space: nowrap; }
     .tab-btn { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: none; color: var(--muted);
-      padding: 7px 10px; border-radius: 6px; font: inherit; font-size: 0.85rem; text-align: left; cursor: pointer; white-space: nowrap; }
+      height: 32px; padding: 0 10px; border-radius: 6px; font: inherit; font-size: 0.85rem; text-align: left; cursor: pointer; white-space: nowrap; }
     .tab-btn:hover { color: var(--text); background: var(--surf2); }
-    .tab-btn.active { color: var(--accent); background: color-mix(in srgb, var(--accent-fill) 16%, transparent); font-weight: 500; }
+    .tab-btn.active { color: var(--text); background: var(--surf2); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent); font-weight: 500; }
+    .tab-btn.active .sb-ic { color: var(--accent); }
     .tab-btn .sb-label { flex: 1; overflow: hidden; text-overflow: ellipsis; }
     .sb-foot { margin-top: auto; border-top: 1px solid var(--border); padding: 12px 2px 0; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
     .sb-lang { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; margin-right: 4px; }
@@ -124,16 +141,17 @@
     .tab { display: none; }
     .tab.active { display: block; }
     h2 { font-size: 1.15rem; margin-bottom: 16px; }
-    .panel { background: var(--surf); border: 1px solid var(--border); border-radius: 8px; padding: 20px 22px; margin-bottom: 16px; }
+    .panel { background: var(--surf); border: 1px solid var(--border); border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; }
     .panel h3 { font-size: 0.98rem; margin-bottom: 14px; color: var(--text); }
     .acc-head { cursor: pointer; font-size: 0.95rem; font-weight: 500; color: var(--text); display: flex; align-items: center; gap: 8px; }
     /* Aufklapp-Pfeile in der Akzentfarbe: grau gingen sie neben der
        Überschrift unter, und zugeklappte Karten sahen leer aus. */
     /* Aufklapp-Pfeil: Chevron als Maske in Akzentfarbe (gut sichtbar, aber nicht verspielt). */
-    .acc-head::before { content: ''; display: inline-block; flex: 0 0 auto; width: 14px; height: 14px; background: var(--accent); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform .15s; }
+    .acc-head::before { content: ''; display: inline-block; flex: 0 0 auto; width: 14px; height: 14px; background: var(--muted); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform .15s; }
     .panel.acc.open > .acc-head::before { transform: rotate(90deg); }
     .panel.acc.open > .acc-head { margin-bottom: 14px; }
     .acc-head:hover { color: var(--accent); }
+    .acc-head:hover::before { background: currentColor; }
     .panel.acc:not(.open) > :not(.acc-head) { display: none; }
     .drag-handle { cursor: grab; color: var(--muted); font-size: 1.1rem; line-height: 1; padding: 0 2px; user-select: none; touch-action: none; }
     .drag-handle:hover { color: var(--accent); }
@@ -141,6 +159,8 @@
     .panel.acc.acc-hidden { opacity: .5; }
     /* Ausgeblendete Module einklappbar; .acc-keep = gerade ausgeblendet oder per Chip/Suche geholt */
     #section-acc.fold-hidden > .acc.acc-hidden:not(.acc-keep) { display: none; }
+    /* Beim Ausblenden im eingeklappten Zustand kurz verblassen, dann zu den Namensknöpfen wandern. */
+    #section-acc > .acc.acc-leaving { opacity: 0 !important; transform: scale(.985); transition: opacity .35s ease, transform .35s ease; }
     .acc-fold-bar { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 0 0 12px; }
     .acc-fold-bar .btn { margin: 0; }
     .acc-fold-chip { background: var(--surf2); border: 1px solid var(--border); color: var(--muted); border-radius: 999px;
@@ -185,8 +205,11 @@
     .btn.secondary:hover { background: var(--surf2); border-color: var(--muted); }
     .btn.danger { background: none; border-color: color-mix(in srgb, var(--red) 55%, transparent); color: var(--red); }
     .btn.danger:hover { background: color-mix(in srgb, var(--red) 10%, transparent); }
+    /* Kleine Löschknöpfe stehen in jeder Zeile: ruhig, rot erst beim Zeigen. */
+    .btn.danger.small { border-color: var(--border); color: var(--muted); }
+    .btn.danger.small:hover, .btn.danger.small:focus-visible { border-color: color-mix(in srgb, var(--red) 55%, transparent); color: var(--red); background: color-mix(in srgb, var(--red) 10%, transparent); }
     .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .btn.small { padding: 4px 10px; font-size: 0.78rem; margin-top: 0; }
+    .btn.small { padding: 4px 12px; font-size: 0.78rem; margin-top: 0; }
 
     .proj-list { display: flex; flex-direction: column; gap: 10px; }
     .proj-item { background: var(--surf); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
@@ -274,15 +297,18 @@
     .gh-search-row { display: flex; gap: 8px; align-items: flex-end; }
     .gh-search-row > div { flex: 1; }
 
-    .stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
-    .stat-card { background: var(--surf); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
-    .stat-card .num { font-size: 1.7rem; font-weight: 600; color: var(--accent); }
-    .stat-card .lbl { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
-    .bar-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 0.78rem; }
+    .stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .stat-card { background: var(--surf); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+    .stat-card .num { font-size: 1.7rem; font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums; }
+    .stat-card .lbl { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+    .bar-row { display: flex; align-items: center; gap: 12px; padding: 4px 0; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
     .bar-date { width: 84px; color: var(--muted); flex-shrink: 0; }
-    .bar-track { flex: 1; background: var(--surf2); border-radius: 4px; height: 18px; overflow: hidden; }
-    .bar-fill { height: 100%; background: var(--accent); border-radius: 4px; min-width: 2px; }
-    .bar-num { width: 90px; text-align: right; color: var(--muted); flex-shrink: 0; }
+    #s-bars .bar-date, #s-traffic-bars .bar-date { font-family: var(--mono); font-size: 0.75rem; }
+    .bar-track { flex: 1; background: var(--surf2); border-radius: 4px; height: 16px; overflow: hidden; }
+    /* Neutral für alle Ranglisten; das Akzentblau trägt nur der 30-Tage-Verlauf. */
+    .bar-fill { height: 100%; background: color-mix(in srgb, var(--text) 28%, transparent); border-radius: 4px; min-width: 2px; }
+    #s-bars .bar-fill { background: var(--accent); }
+    .bar-num { width: 90px; text-align: right; color: var(--muted); flex-shrink: 0; font-family: var(--mono); font-size: 0.75rem; }
 
     .collapsible { max-height: 340px; overflow: hidden; position: relative; transition: max-height .3s ease; }
     .collapsible.open { max-height: 4000px; }
@@ -555,7 +581,7 @@
     .media-sel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; padding: 8px 10px; border: 1px solid var(--accent); border-radius: 8px; }
     .media-sel select { width: auto; min-width: 160px; }
     .media-sel .btn { margin: 0; }
-    .uploads-tile .pick { position: absolute; right: 3px; top: 3px; width: 20px; height: 20px; line-height: 18px; text-align: center; border-radius: 5px; background: rgba(0,0,0,.55); color: #fff; font-size: 0.72rem; border: 1px solid rgba(255,255,255,.35); }
+    .uploads-tile .pick { position: absolute; right: 4px; top: 4px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; border-radius: 5px; background: rgba(0,0,0,.55); color: #fff; font-size: 0.72rem; border: 1px solid rgba(255,255,255,.35); }
     .uploads-tile.picked { outline: 2px solid var(--accent); outline-offset: -2px; }
     .media-detail { display: flex; gap: 16px; flex-wrap: wrap; }
     .media-detail img { width: 220px; max-width: 100%; border-radius: 8px; border: 1px solid var(--border); object-fit: contain; background: var(--bg); }
@@ -606,40 +632,64 @@
     .fold > summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap;
                       align-items: baseline; gap: 10px; }
     .fold > summary::-webkit-details-marker { display: none; }
-    .fold > summary::before { content: ''; display: inline-block; flex: 0 0 auto; width: 14px; height: 14px; background: var(--accent); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform .15s; }
+    .fold > summary::before { content: ''; display: inline-block; flex: 0 0 auto; width: 14px; height: 14px; background: var(--muted); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform .15s; }
     details:not(.fold) > summary::marker { color: var(--accent); }
     .fold[open] > summary::before { transform: rotate(90deg); }
     .fold > summary h3 { margin: 0; }
     .find-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 12px; }
     .find-bar input { flex: 1 1 320px; margin: 0; }
     .opt-hide { display: none !important; }
+    /* Schalter statt Ja/Nein-Auswahl (initSwitches: das <select> bleibt unsichtbar die Quelle). */
+    .mail-test { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .mail-test-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .mail-test-row input { flex: 1 1 220px; min-width: 0; }
+    .mail-test-row .btn { flex: 0 0 auto; margin: 0; }
+    #mail-test-result { margin: 6px 0 0; }
+    .switch { position: relative; display: inline-block; width: 36px; height: 20px; border-radius: 10px; border: 0; padding: 0;
+      background: color-mix(in srgb, var(--border) 60%, var(--muted)); cursor: pointer; flex: 0 0 auto; vertical-align: middle; transition: background .15s; }
+    .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
+    .switch[aria-checked="true"] { background: var(--accent-fill); }
+    .switch[aria-checked="true"]::after { left: 19px; }
+    .switch:disabled { opacity: .5; cursor: default; }
+    .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    select.sw-native { display: none; }
+    /* Einstellungsliste im Reiter Design: je Option eine Zeile, links Beschriftung + Hinweis, rechts das Feld. */
+    @media (min-width: 900px) {
+      #tab-design .fold > .row { display: block; margin: 0; }
+      #tab-design .fold .opt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 360px); grid-template-rows: auto auto auto;
+        column-gap: 32px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); }
+      #tab-design .fold .opt > label { grid-column: 1; margin: 0; color: var(--text); font-size: 0.86rem; font-weight: 500; }
+      #tab-design .fold .opt > .hint { grid-column: 1; margin: 3px 0 0; }
+      #tab-design .fold .opt > :not(label):not(.hint) { grid-column: 2; grid-row: 1 / -1; }
+      #tab-design .fold .opt > .switch { justify-self: end; }
+      #tab-design .fold .opt:not(:has(> .hint)) > label { grid-row: 1 / -1; }
+      #tab-design .fold .opt:has(> textarea) { display: block; }
+      #tab-design .fold .opt:has(> textarea) > label { display: block; margin-bottom: 6px; }
+      #tab-design .fold .opt.opt-wide { display: block; }
+      #tab-design .fold .opt.opt-wide > label { display: block; margin-bottom: 6px; }
+    }
     .save-bar { position: sticky; bottom: 0; z-index: 14; display: flex; flex-wrap: wrap;
       gap: 8px; align-items: center; padding: 6px 0; margin-top: 6px;
       background: var(--bg); border-top: 1px solid var(--border); }
     .save-bar .btn { margin: 0; padding: 4px 14px; font-size: 0.8rem; }
     .save-bar .hint { font-size: 0.76rem; }
-    /* Ungespeicherte Änderungen: Knopf pulsiert, daneben ein Hinweis. */
+    /* Ungespeicherte Änderungen: Knopf bekommt einen ruhigen Ring, daneben ein Hinweis. */
     .dirty-note { display: none; color: #d29922; font-size: 0.82rem; font-weight: 500; }
     .save-bar.is-dirty .dirty-note { display: inline; }
-    .save-bar .btn.dirty { animation: dirty-pulse 1.8s ease-out infinite; }
-    @keyframes dirty-pulse {
-      0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-fill) 75%, transparent); }
-      70%, 100% { box-shadow: 0 0 0 7px transparent; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .save-bar .btn.dirty { animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-fill) 55%, transparent); }
-    }
+    .save-bar .discard-btn { display: none; }
+    .save-bar.is-dirty .discard-btn { display: inline-flex; }
+    .save-bar .btn.dirty { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-fill) 40%, transparent); transition: box-shadow .15s ease; }
     .fold[open] > summary .fold-hint { display: none; }   /* offen erklaert sich der Bereich selbst */
     .fold > summary .count { color: var(--muted); font-size: 0.78rem; font-weight: 400; }
     /* Reiter System: sechs Gruppen statt sechzehn gleichrangiger Kaesten.
        Die Ueberschrift ordnet nur — anklickbar ist sie nicht, sonst haette
        der Reiter zwei Klappebenen und die Sprungleiste zwei Bedeutungen. */
-    .sys-head { font-size: 0.75rem; letter-spacing: .08em; text-transform: uppercase;
-                color: var(--muted); margin: 26px 0 8px; }
+    .sys-head { font-size: 0.82rem; font-weight: 500;
+                color: var(--muted); margin: 24px 0 8px; }
     .sys-group:first-of-type .sys-head { margin-top: 4px; }
     /* Zugeklappt braucht ein Bereich nur seine Zeile: bei sechzehn Kaesten
        macht die volle Kastenhoehe aus einer Uebersicht wieder eine Rollbahn. */
-    #tab-system .fold:not([open]) { padding-top: 13px; padding-bottom: 13px; }
+    #tab-system .fold:not([open]) { padding-top: 12px; padding-bottom: 12px; }
     /* inline-flex verschluckt den Leerraum zwischen Kaestchen und Text. */
     #tab-system label.checkbox { display: inline-flex; align-items: center; gap: 6px; }
     .seo-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
@@ -679,6 +729,10 @@
     .md-preview table { border-collapse: collapse; width: 100%; margin: 0.6em 0; }
     .md-preview th, .md-preview td { border: 1px solid var(--border); padding: 5px 9px; text-align: left; }
     .md-preview .md-empty { color: var(--muted); font-style: italic; }
+    .md-preview .md-cta { border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; margin: .6em 0; text-align: center;
+      background: color-mix(in srgb, var(--accent) 9%, transparent); }
+    .md-preview .md-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: .6em 0; }
+    .md-preview .md-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
     .preset-wrap { position: relative; }
     .preset-gallery { display: flex; gap: 12px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; -ms-overflow-style: none; padding-bottom: 2px; }
     .preset-gallery::-webkit-scrollbar { display: none; }
@@ -687,6 +741,18 @@
     .preset-card { flex: 0 0 152px; border: 2px solid var(--border); border-radius: 10px; overflow: hidden; cursor: pointer; background: var(--surf); padding: 0; text-align: left; font: inherit; color: var(--text); transition: border-color .15s, transform .1s; }
     .preset-card:hover { transform: translateY(-2px); }
     .preset-card.active { border-color: var(--accent); }
+    /* Schriftvorschau: jede Schrift zeigt sich selbst, darunter ein Mustertext */
+    {% for _k, (_fam, _fb, _files) in WEB_FONTS.items() %}{% for _w, _fn in _files %}@font-face { font-family: 'MPV {{ _fam }}'; font-weight: {{ _w }}; font-display: swap; src: url('fonts/{{ _fn }}') format('woff2'); }
+    {% endfor %}{% endfor %}
+    .font-gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 4px; }
+    .font-sw { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border: 2px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); cursor: pointer; text-align: left; transition: border-color .15s; }
+    .font-sw:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+    .font-sw.active { border-color: var(--accent); }
+    .font-sw-aa { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+    .font-sw-name { font-size: .78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .font-sample { margin-top: 10px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+    .font-sample-h { font-size: 1.35rem; font-weight: 700; margin-bottom: 6px; }
+    .font-sample p { color: var(--muted); font-size: .95rem; line-height: 1.55; }
     .preset-swatch { height: 58px; padding: 9px 10px; display: flex; flex-direction: column; justify-content: center; gap: 5px; position: relative; }
     .preset-line { height: 6px; border-radius: 3px; opacity: .85; }
     .preset-dot { position: absolute; right: 9px; bottom: 8px; width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255,255,255,.35); }
@@ -748,6 +814,7 @@
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sp-item mark { background: none; color: var(--accent); font-weight: 500; }
     .sp-ask { color: var(--accent); }
+    .sp-content > .ic { color: var(--muted); }
     .sp-answer { padding: 8px 14px 4px; font-size: 0.9rem; line-height: 1.5; }
     .sp-answer p { margin-bottom: 8px; }
     .sp-answer ol { margin: 4px 0 8px 22px; }
@@ -935,6 +1002,7 @@
         <div class="save-bar">
           <button class="btn" onclick="saveProfile()">{{ t.save }}</button>
           <span class="dirty-note">● {{ t.unsaved_changes }}</span>
+          <button class="btn secondary discard-btn" onclick="discardTab('profile')" title="{{ t.discard_title }}">↶ {{ t.discard }}</button>
           {% if lang != 'en' %}<button class="btn secondary" onclick="translateFields(this, [['p-tagline_de','p-tagline_en'],['p-bio_de','p-bio_en']])">{{ ic('globe') }}{{ t.tr_btn }}</button>{% endif %}
         </div>
       </div>
@@ -1149,6 +1217,14 @@
           <textarea data-md id="ft-content_en" rows="6" placeholder="{{ t.ph_markdown }}"></textarea>
           <button type="button" class="btn secondary small" onclick="ftInsertImage('ft-content_en')">{{ ic('image') }}{{ t.freetext_upload }}</button>
         </div>
+        <div class="ft-blocks" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px">
+          <span class="hint" style="margin:0">{{ t.blk_insert }}</span>
+          <button type="button" class="btn secondary small" onclick="ftInsertBlock('cta')">{{ ic('megaphone') }}{{ t.blk_cta }}</button>
+          <button type="button" class="btn secondary small" onclick="ftInsertBlock('cards')">{{ ic('layout') }}{{ t.blk_cards }}</button>
+        </div>
+        <p class="hint">{{ t.blk_hint }}</p>
+        <label class="checkbox" style="margin-top:10px"><input type="checkbox" id="ft-toc"> {{ ic('list') }}{{ t.toc_label }}</label>
+        <p class="hint">{{ t.toc_hint }}</p>
       </div>
       <div class="panel acc" data-key="poll">
         <div class="acc-head" onclick="toggleAcc(event, this)"><span class="drag-handle" title="{{ t.drag_section }}">⠿</span><button type="button" class="sec-eye" title="{{ t.toggle_visible }}" onclick="toggleSectionVisible(this, event)">{{ ic('eye', true) }}</button>{{ t.poll_section }}</div>
@@ -1176,6 +1252,17 @@
         <div class="acc-head" onclick="toggleAcc(event, this)"><span class="drag-handle" title="{{ t.drag_section }}">⠿</span><button type="button" class="sec-eye" title="{{ t.toggle_visible }}" onclick="toggleSectionVisible(this, event)">{{ ic('eye', true) }}</button>{{ t.services_heading }}</div>
         {{ sect_title('services', t.services_heading) }}
         <p class="hint">{{ t.services_hint }}</p>
+        <div class="row">
+          <div>
+            <label for="sv-layout">{{ t.services_layout }}</label>
+            <select id="sv-layout">
+              <option value="cards">{{ t.services_layout_cards }}</option>
+              <option value="list">{{ t.services_layout_list }}</option>
+              <option value="accordion">{{ t.services_layout_accordion }}</option>
+            </select>
+          </div>
+          <div><p class="hint">{{ t.services_layout_hint }}</p></div>
+        </div>
         <div id="sv-ai-bar">
           <div class="row">
             <div>
@@ -1303,7 +1390,7 @@
         <button class="btn secondary small" onclick="addTeamRow()">+ {{ t.add_entry }}</button>
       </div>
       <div class="panel acc" data-key="timeline">
-        <div class="acc-head" onclick="toggleAcc(event, this)"><span class="drag-handle" title="{{ t.drag_section }}">⠿</span><button type="button" class="sec-eye" title="{{ t.toggle_visible }}" onclick="toggleSectionVisible(this, event)">{{ ic('eye', true) }}</button>{{ t.timeline_heading }}</div>
+        <div class="acc-head" onclick="toggleAcc(event, this)"><span class="drag-handle" title="{{ t.drag_section }}">⠿</span><button type="button" class="sec-eye" title="{{ t.toggle_visible }}" onclick="toggleSectionVisible(this, event)">{{ ic('eye', true) }}</button>{{ t.timeline_label }}</div>
         {{ sect_title('timeline', t.timeline_heading) }}
         <p class="hint">{{ t.timeline_title_hint }}</p>
         <div id="timeline-list"></div>
@@ -1350,6 +1437,11 @@
           <div><label>{{ t.location_hours }} (EN)</label><textarea data-md id="loc-hours_en" placeholder="Mon–Fri 9–17"></textarea></div>
         </div>
         <div class="row">
+          <div><label>{{ t.location_area }} (DE)</label><input type="text" id="loc-area_de" maxlength="200" placeholder="{{ t.location_area_ph_de }}"></div>
+          <div><label>{{ t.location_area }} (EN)</label><input type="text" id="loc-area_en" maxlength="200" placeholder="{{ t.location_area_ph_en }}"></div>
+        </div>
+        <p class="hint">{{ t.location_area_hint }}</p>
+        <div class="row">
           <div>
             <label>{{ t.location_show_map }}</label>
             <select id="loc-show_map"><option value="0">{{ t.no }}</option><option value="1">{{ t.yes }}</option></select>
@@ -1365,6 +1457,7 @@
       <div class="save-bar">
         <button class="btn" onclick="saveSections()">{{ t.save }}</button>
         <span class="dirty-note">● {{ t.unsaved_changes }}</span>
+        <button class="btn secondary discard-btn" onclick="discardTab('content')" title="{{ t.discard_title }}">↶ {{ t.discard }}</button>
       </div>
     </section>
 
@@ -1556,19 +1649,22 @@
             <select id="ai-help-model"></select>
             <p class="hint">{{ t.ai_help_model_hint }}</p>
           </div>
-          <div></div>
-        </div>
-        <div class="row">
           <div id="ai-ratio-box">
             <label>{{ t.ai_ratio }}</label>
             <select id="ai-ratio" onchange="aiRatioChanged('ai-ratio')"></select>
           </div>
+        </div>
+        <div class="row">
           <div>
             <label>{{ t.ai_translate_provider }}</label>
-            <select id="ai-translate-provider">
+            <select id="ai-translate-provider" onchange="aiTranslateProviderChanged()">
               <option value="mymemory">{{ t.ai_provider_mymemory }}</option>
               <option value="gemini">{{ t.ai_provider_gemini }}</option>
             </select>
+          </div>
+          <div id="ai-translate-model-box">
+            <label>{{ t.ai_translate_model }}</label>
+            <select id="ai-translate-model"></select>
           </div>
         </div>
         <p class="hint">{{ t.ai_translate_hint }}</p>
@@ -1582,7 +1678,8 @@
 
       <div class="panel" data-jump-panel data-ai-panel="gemini">
         <h3>{{ ic('coins') }}{{ t.ai_usage_heading }}</h3>
-        <p class="hint">{{ t.ai_usage_hint }} <a href="https://console.cloud.google.com/billing" target="_blank" rel="noopener">{{ t.ai_usage_billing_link }}</a></p>
+        <p class="hint" id="ai-usage-hint-gemini">{{ t.ai_usage_hint }} <a href="https://console.cloud.google.com/billing" target="_blank" rel="noopener">{{ t.ai_usage_billing_link }}</a></p>
+        <p class="hint" id="ai-usage-hint-litellm" style="display:none">{{ t.ai_usage_hint_litellm }}</p>
         <div class="row">
           <div>
             <label>{{ t.ai_usage_month }}</label>
@@ -1591,6 +1688,7 @@
           <div></div>
         </div>
         <div id="ai-usage-table" style="margin-top:14px;overflow-x:auto"></div>
+        <div id="ai-prices-wrap">
         <button class="btn secondary small" style="margin-top:14px" onclick="toggleAiPrices()">{{ ic('coins') }}{{ t.ai_prices_toggle }}</button>
         <div id="ai-prices-box" style="display:none;margin-top:14px">
           <p class="hint">{{ t.ai_prices_hint }} <a href="https://ai.google.dev/pricing" target="_blank" rel="noopener">{{ t.ai_prices_link }}</a></p>
@@ -1602,6 +1700,7 @@
           </div>
           <p class="hint" id="ai-prices-fetch-hint" style="display:none">{{ t.ai_prices_fetch_hint }}</p>
           <div id="ai-prices-samples"></div>
+        </div>
         </div>
       </div>
 
@@ -1999,6 +2098,14 @@
             </select>
             <p class="hint">{{ t.entity_type_hint }}</p>
           </div>
+          <div class="opt">
+            <label>{{ t.field_icon_accent }}</label>
+            <select id="d-icon_accent">
+              <option value="1">{{ t.yes }}</option>
+              <option value="0">{{ t.no }}</option>
+            </select>
+            <p class="hint">{{ t.icon_accent_hint }}</p>
+          </div>
         </div>
         <div class="row">
           <div class="opt">
@@ -2059,6 +2166,24 @@
               <span class="hint" id="d-font-current" style="margin:0"></span>
             </div>
             <input type="file" id="font-input" accept=".woff2,.woff,.ttf,.otf" style="display:none">
+          </div>
+        </div>
+        <div class="row">
+          <div class="opt opt-wide" style="grid-column:1/-1">
+            <label>{{ t.font_preview }}</label>
+            <div class="font-gal" id="font-gal">
+              {% for _k in ['system', 'classic', 'rounded', 'serif', 'mono'] %}
+              <button type="button" class="font-sw" data-font="{{ _k }}" style="font-family: {{ SYSTEM_FONTS[_k] }}"><span class="font-sw-aa">Aa</span><span class="font-sw-name">{{ t['font_' + _k] }}</span></button>
+              {% endfor %}
+              {% for _k, (_fam, _fb, _files) in WEB_FONTS.items() %}
+              <button type="button" class="font-sw" data-font="{{ _k }}" style="font-family: 'MPV {{ _fam }}', {{ _fb }}"><span class="font-sw-aa">Aa</span><span class="font-sw-name">{{ _fam }}</span></button>
+              {% endfor %}
+              <button type="button" class="font-sw" data-font="custom" id="font-sw-custom" hidden style="font-family: 'MPV Custom', sans-serif"><span class="font-sw-aa">Aa</span><span class="font-sw-name"></span></button>
+            </div>
+            <div class="font-sample" id="font-sample">
+              <div class="font-sample-h">{{ t.font_preview_heading }}</div>
+              <p>{{ t.font_preview_text }}</p>
+            </div>
           </div>
         </div>
         <div class="row">
@@ -2293,6 +2418,22 @@
               <option value="1">{{ t.contact_mode_collapsed }}</option>
             </select>
             <p class="hint">{{ t.contact_mode_hint }}</p>
+          </div>
+          <div class="opt">
+            <label>{{ t.field_email_hero }}</label>
+            <select id="d-email_hero">
+              <option value="0">{{ t.no }}</option>
+              <option value="1">{{ t.yes }}</option>
+            </select>
+            <p class="hint">{{ t.email_hero_hint }}</p>
+          </div>
+          <div class="opt">
+            <label>{{ t.field_email_contact }}</label>
+            <select id="d-email_contact">
+              <option value="0">{{ t.no }}</option>
+              <option value="1">{{ t.yes }}</option>
+            </select>
+            <p class="hint">{{ t.email_contact_hint }}</p>
           </div>
           <div class="opt">
             <label>{{ t.field_comments_enabled }}</label>
@@ -2534,6 +2675,7 @@
       <div class="save-bar">
         <button class="btn" onclick="saveDesign()">{{ t.save }}</button>
         <span class="dirty-note">● {{ t.unsaved_changes }}</span>
+        <button class="btn secondary discard-btn" onclick="discardTab('design')" title="{{ t.discard_title }}">↶ {{ t.discard }}</button>
         <span class="hint" style="margin:0">{{ t.design_save_hint }}</span>
       </div>
     </section>
@@ -2581,6 +2723,7 @@
       <div class="save-bar">
         <button class="btn" onclick="saveLegal()">{{ t.save }}</button>
         <span class="dirty-note">● {{ t.unsaved_changes }}</span>
+        <button class="btn secondary discard-btn" onclick="discardTab('legal')" title="{{ t.discard_title }}">↶ {{ t.discard }}</button>
       </div>
     </section>
 
@@ -2974,6 +3117,14 @@
           <div><label>{{ t.set_smtp_to }}</label><input data-set="smtp_to" autocomplete="off"></div>
         </div>
         <label class="checkbox"><input type="checkbox" data-set="smtp_tls"> {{ t.set_smtp_tls }}</label>
+        <div class="mail-test" data-nodirty>
+          <label>{{ t.set_mail_test }}</label>
+          <div class="mail-test-row">
+            <input type="email" id="mail-test-to" autocomplete="off" placeholder="{{ t.set_mail_test_to_ph }}">
+            <button class="btn secondary" onclick="sendTestMail(this)">{{ ic('send') }}{{ t.set_mail_test_btn }}</button>
+          </div>
+          <p class="hint" id="mail-test-result">{{ t.set_mail_test_hint }}</p>
+        </div>
       </div>
 
       <div class="panel" data-jump-panel>
@@ -3323,6 +3474,21 @@
 
   <!-- PDF-Import: Vorschau vor dem Übernehmen -->
   <input type="file" id="legal-pdf-file" accept="application/pdf,.pdf" style="display:none" onchange="uploadLegalPdf(this)">
+  <div class="modal-bg" id="icon-modal" onclick="if (event.target === this) iconPickClose()">
+    <div class="modal wide">
+      <h3>{{ t.icon_pick_title }}</h3>
+      <p class="hint">{{ t.icon_pick_hint }}</p>
+      <div class="icp-head">
+        <input type="search" id="icp-q" placeholder="{{ t.icon_pick_search }}" autocomplete="off">
+        <input type="text" id="icp-emoji" class="icp-emoji" maxlength="8" placeholder="{{ t.icon_pick_emoji }}">
+        <button type="button" class="btn secondary small" onclick="iconPickSet('')">{{ t.icon_pick_none }}</button>
+      </div>
+      <div class="icp-grid" id="icp-grid"></div>
+      <div class="icp-name" id="icp-name"></div>
+      <div class="icp-foot" id="icp-foot"></div>
+      <div class="modal-actions"><button type="button" class="btn secondary" onclick="iconPickClose()">{{ t.aria_close }}</button></div>
+    </div>
+  </div>
   <div class="modal-bg" id="pdfimp-modal">
     <div class="modal wide">
       <h3>{{ t.pdf_import_title }}</h3>
@@ -3724,6 +3890,7 @@
           <select id="le-cat"></select>
           <label class="checkbox" style="margin-top:10px"><input type="checkbox" id="le-visible" checked> {{ t.status_published }}</label>
           <label class="checkbox" style="margin-top:6px"><input type="checkbox" id="le-members_only"> {{ ic('lock') }}{{ t.members_only_label }}</label>
+          <label class="checkbox" style="margin-top:6px" title="{{ t.toc_hint }}"><input type="checkbox" id="le-toc"> {{ ic('list') }}{{ t.toc_label }}</label>
         </div>
       </div>
       <div class="row">
@@ -3842,6 +4009,7 @@
           </select>
           <label class="checkbox" style="margin-top:10px"><input type="checkbox" id="pg-nav" checked> {{ t.page_in_nav }}</label>
           <label class="checkbox" style="margin-top:6px"><input type="checkbox" id="pg-members_only"> {{ ic('lock') }}{{ t.members_only_label }}</label>
+          <label class="checkbox" style="margin-top:6px" title="{{ t.toc_hint }}"><input type="checkbox" id="pg-toc"> {{ ic('list') }}{{ t.toc_label }}</label>
         </div>
       </div>
       <div class="row">
@@ -4405,6 +4573,32 @@
       else { browseUploads(u => mdInsertImage(ta, u)); }   // leer → Galerie (dort auch Upload)
     }
     // Freitext-Panel: direkt hochladen und als Markdown-Bild an Cursorposition einfügen
+    // ── Blockvorlagen im Freitext ──
+    // Fügt die Vorlage in das zuletzt benutzte Freitext-Feld ein (sonst DE),
+    // mit den Platzhaltertexten in dessen Sprache. Die Zeilen
+    // `<div class="…" markdown="1">` erkennen `md_in_html` auf dem Server und
+    // `mdToHtml()` in der Vorschau; die Leerzeilen darum braucht Markdown.
+    const BLK = {{ blk|tojson }};
+    let ftLastTa = 'ft-content_de';
+    ['ft-content_de', 'ft-content_en'].forEach(id => { const ta = el(id); if (ta) ta.addEventListener('focus', () => { ftLastTa = id; }); });
+    function ftBlockText(kind, lg) {
+      const x = BLK[lg] || BLK.de;
+      if (kind === 'cta') {
+        return '<div class="md-cta" markdown="1">\n\n## ' + x.blk_t_cta_heading + '\n\n' + x.blk_t_cta_text
+          + '\n\n[' + x.blk_t_cta_button + '](/#contact)\n\n</div>';
+      }
+      const card = n => '<div class="md-card" markdown="1">\n\n### ' + x.blk_t_card_title + ' ' + n + '\n\n'
+        + x.blk_t_card_text + '\n\n[' + x.blk_t_card_link + '](#)\n\n</div>';
+      return '<div class="md-cards" markdown="1">\n\n' + [1, 2, 3].map(card).join('\n\n') + '\n\n</div>';
+    }
+    function ftInsertBlock(kind) {
+      const ta = el(ftLastTa);
+      if (!ta) return;
+      const lg = ftLastTa.endsWith('_en') ? 'en' : 'de';
+      const before = ta.value.slice(0, ta.selectionStart);
+      const pre = !before || before.endsWith('\n\n') ? '' : (before.endsWith('\n') ? '\n' : '\n\n');
+      mdReplaceSel(ta, pre + ftBlockText(kind, lg) + '\n\n');
+    }
     function ftInsertImage(id) {
       const ta = el(id);
       if (ta) browseUploads(u => mdInsertImage(ta, u));
@@ -4424,6 +4618,9 @@
     }
     // Markdown → HTML für die Live-Vorschau (eigener Mini-Renderer, ohne Library)
     function mdEsc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    // Umkehrung von mdEsc — genau diese drei Entities, &amp; zuletzt.
+    function mdUnesc(s) { return String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'); }
+    const MD_BLOCK_OPEN = { 'md-cta': '<div class="md-cta">', 'md-cards': '<div class="md-cards">', 'md-card': '<div class="md-card">' };
     function mdInline(s) {
       s = mdEsc(s);
       s = s.replace(/`([^`]+)`/g, (m, c) => '<code>' + c + '</code>');
@@ -4462,6 +4659,10 @@
           html += '</tbody></table>';
           continue;
         }
+        // Blockvorlagen: nur genau diese Zeilen werden zu HTML, alles andere bleibt maskiert.
+        // Das HTML kommt aus der festen Tabelle, nie aus dem Treffer selbst (CodeQL js/xss-through-dom).
+        if (m = line.match(/^\s*<div class="(md-cta|md-cards|md-card)" markdown="1">\s*$/)) { closeList(); html += MD_BLOCK_OPEN[m[1]] || ''; continue; }
+        if (/^\s*<\/div>\s*$/.test(line)) { closeList(); html += '</div>'; continue; }
         if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { closeList(); html += '<hr>'; continue; }
         if (m = line.match(/^(#{1,6})\s+(.*)$/)) { closeList(); const lv = m[1].length; html += '<h' + lv + '>' + mdInline(m[2]) + '</h' + lv + '>'; continue; }
         if (m = line.match(/^>\s?(.*)$/)) { closeList(); html += '<blockquote>' + mdInline(m[1]) + '</blockquote>'; continue; }
@@ -4523,7 +4724,7 @@
       const lbl = (ta.closest('div') && ta.closest('div').querySelector('label') ? ta.closest('div').querySelector('label').textContent : '').trim();
       const btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'btn secondary md-edit-btn';
-      btn.innerHTML = '✏️ ' + T.md_edit;
+      btn.innerHTML = ICO('pen') + T.md_edit;
       btn.onclick = () => openMdModal(ta, lbl);
       ta.parentNode.insertBefore(btn, ta.nextSibling);
     }
@@ -4565,10 +4766,11 @@
       // zeigte also etwas anderes, als die Seite ausliefert.
       // Der pauschale Ausdruck ist hier sicher, weil `mdToHtml` spitze Klammern
       // aus dem Text bereits zu `&lt;` gemacht hat; uebrig sind nur echte Tags.
+      // Entities danach von Hand zurueckwandeln (wie html.unescape()): mdEsc
+      // erzeugt nur &amp; &lt; &gt;. Frueher ging das ueber textarea.innerHTML —
+      // fuer CodeQL eine HTML-Senke (js/xss-through-dom).
       const stripped = mdToHtml(md).replace(/<[^>]+>/g, ' ');
-      const ta = document.createElement('textarea');
-      ta.innerHTML = stripped;      // Entities zurueckwandeln, wie html.unescape()
-      return (ta.value || '').replace(/\s+/g, ' ').trim();
+      return mdUnesc(stripped).replace(/\s+/g, ' ').trim();
     }
     function snipExcerpt(md) { return snipPlain(md).slice(0, SNIP_EXCERPT).replace(/\s+$/, ''); }
     function snipSuffix() { return snipVal('d-site_title') || snipVal('p-name') || 'MyPage'; }
@@ -5151,6 +5353,10 @@
       '[data-set="litellm_bypass_headroom"]': 'headroom litellm proxy komprimierung compression',
       '[data-set="gemini_api_key"]': 'ki ai gemini api key schlüssel litellm proxy',
       '#tab-library': 'pdf pdf-erzeugung weasyprint druck download',
+      // Alte Modulnamen (bis 0.21.x): wer nach dem gewohnten Wort sucht, landet trotzdem richtig.
+      '.panel.acc[data-key="services"]': 'leistungen dienstleistungen services',
+      '.panel.acc[data-key="news"]': 'aktuelles neuigkeiten news',
+      '.panel.acc[data-key="timeline"]': 'werdegang lebenslauf chronik timeline',
     };
     const spNorm = s => (s || '').toLowerCase().replace(/ß/g, 'ss').normalize('NFD')
       .replace(/[̀-ͯ]/g, '').replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u');
@@ -5264,6 +5470,71 @@
           return spReachable(it);
         }).slice(0, 30);
     }
+    // ── Inhalte (Beiträge, Seiten, Bibliothek, Reisen, Nachrichten …) ──
+    // Kommen vom Server (`/api/admin/search`), entprellt, und erscheinen als
+    // eigene Gruppe unter den Einstellungstreffern. Die Einstellungen bleiben
+    // sofort da; die Inhalte schieben sich nach, sobald die Antwort kommt.
+    let spContent = { q: '', items: [] }, spContentWant = '', spContentTimer = null;
+    const SP_KIND_ICON = { post: 'news', page: 'file', project: 'folder', library: 'book', trip: 'map-pin',
+                           day: 'map-pin', form: 'list', message: 'inbox' };
+    const SP_KIND_TAB = { post: 'blog', page: 'pages', project: 'projects', library: 'library', trip: 'travel',
+                          day: 'travel', form: 'forms', message: 'messages' };
+    const spDate = d => { const x = new Date(d + 'T00:00:00'); return isNaN(x) ? d : x.toLocaleDateString(); };
+    function spContentFetch(qt) {
+      if (qt.length < 2) { clearTimeout(spContentTimer); spContentWant = ''; spContent = { q: qt, items: [] }; return; }
+      if (spContent.q === qt || spContentWant === qt) return;
+      spContentWant = qt;
+      clearTimeout(spContentTimer);
+      spContentTimer = setTimeout(async () => {
+        let d = null;
+        try {
+          const r = await api('api/admin/search?q=' + encodeURIComponent(qt) + '&lang=' + document.documentElement.lang);
+          if (r.ok) d = await r.json();
+        } catch (e) { /* Netzfehler: dann eben nur Einstellungen */ }
+        if (spContentWant !== qt) return;
+        spContentWant = '';
+        spContent = { q: qt, items: ((d && d.results) || []).map(x => Object.assign({}, x, { kind: 'content', ckind: x.kind })) };
+        if (el('sp-overlay').classList.contains('open') && el('sp-input').value.trim() === qt) spRender();
+      }, 250);
+    }
+    function spContentHtml(it, i, q) {
+      const st = it.status ? (T['sp_st_' + it.status] || it.status) : '';
+      const path = [T['sp_kind_' + it.ckind] || it.ckind, st, it.date ? spDate(it.date) : ''].filter(Boolean).join(' · ');
+      return '<button type="button" class="sp-item sp-content' + (i === spSel ? ' sel' : '') + '" data-i="' + i + '">'
+        + ICO(SP_KIND_ICON[it.ckind] || 'file') + spMark(it.title, q)
+        + (it.snippet ? '<span class="sp-snip">' + spMark(it.snippet, q) + '</span>' : '')
+        + '<span class="sp-path">' + escHtml(path) + '</span></button>';
+    }
+    async function spOpenContent(it) {
+      const btn = document.querySelector('.tab-btn[data-tab="' + SP_KIND_TAB[it.ckind] + '"]');
+      if (btn && !btn.classList.contains('active')) btn.click();
+      const gone = () => toast(T.sp_content_gone, true);
+      const has = (list, id) => (list || []).some(x => x.id === id);
+      switch (it.ckind) {
+        case 'post': return has(SITE.posts, it.id) ? openPostModal(it.id) : gone();
+        case 'page': return has(SITE.pages, it.id) ? openPageModal(it.id) : gone();
+        case 'project': return has(SITE.projects, it.id) ? openProjectModal(it.id) : gone();
+        case 'library': return has(libData().entries, it.id) ? openLibEntryModal(it.id) : gone();
+        case 'form': return has(SITE.forms, it.id) ? openFormModal(it.id) : gone();
+        case 'trip':
+        case 'day': {
+          if (!has(TRAVEL.trips, it.trip)) await loadTravel();
+          const trip = TRAVEL.trips.find(t => t.id === it.trip);
+          if (!trip) return gone();
+          curTripId = trip.id; renderTrips(); renderDays();
+          if (it.ckind === 'trip') return openTripModal(trip.id);
+          return has(trip.days, it.id) ? openDayModal(it.id) : gone();
+        }
+        case 'message': {
+          await loadMessages();
+          const box = document.querySelector('#msg-list .msg-item[data-mid="' + CSS.escape(String(it.id)) + '"]');
+          if (!box) return gone();
+          box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          box.classList.remove('sp-flash'); void box.offsetWidth; box.classList.add('sp-flash');
+          setTimeout(() => box.classList.remove('sp-flash'), 1900);
+        }
+      }
+    }
     function spMark(text, q) {
       const words = spNorm(q).split(/\s+/).filter(Boolean);
       const out = escHtml(text);
@@ -5274,6 +5545,7 @@
       return out.replace(re, '<mark>$1</mark>');
     }
     function spItemHtml(it, i, q) {
+      if (it.kind === 'content') return spContentHtml(it, i, q);
       if (it.kind === 'ask') {
         return '<button type="button" class="sp-item sp-ask' + (i === spSel ? ' sel' : '') + '" data-i="' + i + '">' + ICO('sparkles')
           + escHtml(AI_STATUS && AI_STATUS.text ? T.sp_ask : T.sp_ask_docs) + ': „' + escHtml(it.text) + '“'
@@ -5294,6 +5566,8 @@
       const q = el('sp-input').value;
       spHits = spSearch(q);
       const qt = q.trim();
+      spContentFetch(qt);
+      if (spContent.q === qt) spHits = spHits.concat(spContent.items);
       if (qt.length >= 3) {
         const ask = { kind: 'ask', text: qt };
         if (SP_QUESTION_RE.test(qt) || qt.split(/\s+/).length >= 3) spHits.unshift(ask);
@@ -5303,7 +5577,9 @@
       const box = el('sp-results');
       if (!qt) { box.innerHTML = '<div class="sp-empty">' + escHtml(T.sp_start) + '</div>'; return; }
       if (!spHits.length) { box.innerHTML = '<div class="sp-empty">' + escHtml(T.sp_empty) + '</div>'; return; }
-      box.innerHTML = spHits.map((it, i) => spItemHtml(it, i, q)).join('');
+      const first = spHits.findIndex(it => it.kind === 'content');
+      box.innerHTML = spHits.map((it, i) => (i === first ? '<div class="sp-group">' + escHtml(T.sp_content) + '</div>' : '')
+        + spItemHtml(it, i, q)).join('');
     }
     // ── Hilfe: Frage an die Doku ──
     // Sprungziele für die Antwort: Einträge der Einstellungssuche, die
@@ -5401,6 +5677,7 @@
     function spJump(it) {
       if (it.kind === 'ask') { spAsk(it.text); return; }
       spClose();
+      if (it.kind === 'content') { spOpenContent(it); return; }
       const btn = document.querySelector('.tab-btn[data-tab="' + it.tab + '"]');
       if (btn && !btn.classList.contains('active')) btn.click();
       if (it.kind === 'tab') { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
@@ -5478,6 +5755,19 @@
       if (b) b.classList.toggle('dirty', on);
     }
     function clearDirty(...tabs) { tabs.forEach(t => setDirty(el('tab-' + t), false)); }
+    // Änderungen verwerfen: gespeicherten Stand holen und nur diesen Reiter neu befüllen —
+    // ungespeicherte Eingaben in anderen Reitern bleiben stehen.
+    async function discardTab(tab) {
+      if (!confirm(T.discard_confirm)) return;
+      const r = await api('api/site');
+      if (!r.ok) { toast(T.error_load, true); return; }
+      SITE = await r.json();
+      ({ profile: fillProfile, content: fillSections, design: fillDesign, legal: fillLegal })[tab]();
+      if (window.snipRenderAll) snipRenderAll();
+      if (tab === 'design' && typeof reloadPreview === 'function') reloadPreview();
+      clearDirty(tab);
+      toast(T.discard_done);
+    }
     document.querySelectorAll('main > section.tab').forEach(sec => {
       if (!sec.querySelector('.save-bar')) return;
       const mark = e => {
@@ -5764,6 +6054,7 @@
       el('pg-visible').value = (id && p.visible === false) ? '0' : '1';
       el('pg-nav').checked = (id ? p.nav !== false : true);
       el('pg-members_only').checked = !!p.members_only;
+      el('pg-toc').checked = !!p.toc;
       el('pg-meta_de').value = p.meta_de || '';
       el('pg-meta_en').value = p.meta_en || '';
       el('pg-title_de').value = p.title_de || '';
@@ -5779,6 +6070,7 @@
         visible:  el('pg-visible').value === '1',
         nav:      el('pg-nav').checked,
         members_only: el('pg-members_only').checked,
+        toc:          el('pg-toc').checked,
         meta_de:  el('pg-meta_de').value,
         meta_en:  el('pg-meta_en').value,
         title_de: el('pg-title_de').value,
@@ -6066,6 +6358,7 @@
       el('le-slug').value = e.slug || '';
       el('le-visible').checked = id ? e.visible !== false : true;
       el('le-members_only').checked = !!e.members_only;
+      el('le-toc').checked = !!e.toc;
       el('le-title_de').value = e.title_de || '';
       el('le-title_en').value = e.title_en || '';
       el('le-summary_de').value = e.summary_de || '';
@@ -6099,6 +6392,7 @@
         cat:          el('le-cat').value,
         visible:      el('le-visible').checked,
         members_only: el('le-members_only').checked,
+        toc:          el('le-toc').checked,
         title_de:     el('le-title_de').value,
         title_en:     el('le-title_en').value,
         summary_de:   el('le-summary_de').value,
@@ -6363,6 +6657,7 @@
       el('faq-list').innerHTML = '';
       (s.faq || []).forEach(f => addFaqRow(f));
       el('tips-rotation').value = SITE.tips_rotation === 'weekly' ? 'weekly' : 'daily';
+      el('sv-layout').value = ['list', 'accordion'].includes(SITE.services_layout) ? SITE.services_layout : 'cards';
       el('tips-random').value = SITE.tips_random ? '1' : '0';
       el('tips-list').innerHTML = '';
       (s.tips || []).forEach(x => addTipRow(x));
@@ -6388,6 +6683,8 @@
       el('loc-address').value = L.address || '';
       el('loc-hours_de').value = L.hours_de || '';
       el('loc-hours_en').value = L.hours_en || '';
+      el('loc-area_de').value = L.area_de || '';
+      el('loc-area_en').value = L.area_en || '';
       el('loc-show_map').value = L.show_map ? '1' : '0';
       el('loc-coords').value = (L.lat && L.lng) ? (L.lat + ', ' + L.lng) : '';
       const CD = s.countdown || {};
@@ -6412,6 +6709,7 @@
       el('ft-title_en').value = FT.title_en || '';
       el('ft-content_de').value = FT.content_de || '';
       el('ft-content_en').value = FT.content_en || '';
+      el('ft-toc').checked = !!FT.toc;
       const PL = s.poll || {};
       el('pl-id').value = PL.id || '';
       el('pl-question_de').value = PL.question_de || '';
@@ -6582,9 +6880,20 @@
       const d = btn.closest('.acc');
       const nowHidden = !d.classList.contains('acc-hidden');
       d.classList.toggle('acc-hidden', nowHidden);
-      d.classList.toggle('acc-keep', nowHidden);   // nicht unter der Hand verschwinden lassen
       btn.innerHTML = nowHidden ? EYE_OFF : EYE_ON;
       btn.title = nowHidden ? T.section_show : T.section_hide;
+      clearTimeout(d._leaveT);
+      d.classList.remove('acc-leaving');
+      if (nowHidden && accFoldHidden) {
+        // sichtbar verblassen lassen, dann einklappen (Name erscheint oben als Knopf)
+        d.classList.add('acc-keep', 'acc-leaving');
+        d._leaveT = setTimeout(() => {
+          d.classList.remove('acc-keep', 'acc-leaving', 'open');
+          updateHiddenFold();
+        }, 380);
+      } else {
+        d.classList.remove('acc-keep');
+      }
       updateHiddenFold();
       const hidden = [...document.querySelectorAll('#section-acc .acc.acc-hidden')].map(x => x.dataset.key);
       const r = await apiJson('api/sections', 'POST', { hidden_sections: hidden });
@@ -6747,7 +7056,7 @@
       const div = document.createElement('div');
       div.className = 'entry-row';
       div.innerHTML = `<div class="entry-grid" style="grid-template-columns:60px 1fr 1fr auto">
-        <input type="text" class="ah-icon" placeholder="🤝" maxlength="4">
+        ${iconField('ah-icon')}
         <input type="text" class="ah-title_de" maxlength="80" placeholder="${T.field_title} (DE)">
         <input type="text" class="ah-title_en" maxlength="80" placeholder="${T.field_title} (EN)">
         <span style="display:flex;gap:4px">
@@ -6761,6 +7070,7 @@
         <input type="text" class="ah-text_en" maxlength="200" placeholder="${T.about_hl_text} (EN)">
       </div>`;
       ['icon', 'title_de', 'title_en', 'text_de', 'text_en'].forEach(f => { div.querySelector('.ah-' + f).value = h[f] || ''; });
+      icfSync(div);
       el('about-hl-list').appendChild(div);
     }
     function abCollect() {
@@ -6882,12 +7192,137 @@
       abApply(res);
       busyDone(T.ab_ai_done);
     }
+    // ── Symbolfelder: Emoji oder Lucide-Symbol („lu:<name>“) ──
+    // Das Feld bleibt ein (verstecktes) Input mit derselben Klasse wie früher; der
+    // Knopf davor zeigt das Symbol und öffnet die Auswahl. Das Sprite (~540 KB) und der
+    // Suchindex werden erst geladen, wenn sie gebraucht werden.
+    const iconField = cls => `<span class="icf"><button type="button" class="icf-btn" title="${T.icon_pick_title}" onclick="iconPickOpen(this)"></button><input type="hidden" class="${cls}"></span>`;
+    let luSpriteP = null, luIndexP = null, icpTarget = null;
+    function luSprite() {
+      if (!luSpriteP) luSpriteP = fetch('lucide/sprite.svg').then(r => r.ok ? r.text() : '').then(txt => {
+        const doc = new DOMParser().parseFromString(txt, 'image/svg+xml');
+        const svg = doc.documentElement;
+        if (!svg || svg.nodeName !== 'svg') return;
+        const node = document.importNode(svg, true);
+        node.setAttribute('aria-hidden', 'true');
+        node.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+        document.body.appendChild(node);
+      }).catch(() => {});
+      return luSpriteP;
+    }
+    function luIndex() {
+      if (!luIndexP) luIndexP = fetch('lucide/index.json').then(r => r.ok ? r.json() : { icons: {} }).catch(() => ({ icons: {} }));
+      return luIndexP;
+    }
+    const luSvg = n => '<svg class="lu" aria-hidden="true"><use href="#lu-' + n + '"/></svg>';
+    function iconRender(v) {
+      v = (v || '').trim();
+      if (/^lu:[a-z0-9-]+$/.test(v)) { luSprite(); return luSvg(v.slice(3)); }
+      return v ? escHtml(v) : '<span class="icf-empty">+</span>';
+    }
+    function icfSync(root) {
+      (root || document).querySelectorAll('.icf').forEach(w => {
+        w.querySelector('.icf-btn').innerHTML = iconRender(w.querySelector('input').value);
+      });
+    }
+    document.addEventListener('input', e => { const w = e.target.closest && e.target.closest('.icf'); if (w) icfSync(w); });
+    // Deutsche Suchwörter → Lucide-Begriffe (Lucide ist englisch verschlagwortet)
+    const ICP_DE = {
+      haus: 'home house', wohnung: 'home', telefon: 'phone', handy: 'smartphone', mail: 'mail', email: 'mail', brief: 'mail letter',
+      computer: 'computer monitor laptop', rechner: 'computer calculator', bildschirm: 'monitor screen', laptop: 'laptop', drucker: 'printer',
+      netzwerk: 'network', wolke: 'cloud', daten: 'database', datenbank: 'database', festplatte: 'hard-drive', sicherung: 'archive save',
+      sicherheit: 'shield lock', schutz: 'shield', schloss: 'lock', schlüssel: 'key', passwort: 'key lock', werkzeug: 'wrench hammer toolbox drill screwdriver',
+      reparatur: 'wrench', schraube: 'screwdriver', auto: 'car', fahrrad: 'bike', lkw: 'truck', transport: 'truck', lieferung: 'truck package',
+      flugzeug: 'plane', zug: 'train', bus: 'bus', geld: 'money euro wallet coins', euro: 'euro', bezahlen: 'credit-card wallet',
+      rechnung: 'receipt', steuer: 'receipt calculator', taschenrechner: 'calculator', kalender: 'calendar', termin: 'calendar',
+      uhr: 'clock', zeit: 'clock timer', person: 'user', mensch: 'user', kunde: 'user', team: 'users', gruppe: 'users',
+      herz: 'heart', stern: 'star', idee: 'lightbulb', glühbirne: 'lightbulb', licht: 'lightbulb lamp', buch: 'book', bildung: 'graduation',
+      schule: 'school', lernen: 'graduation book', kamera: 'camera', foto: 'camera image', bild: 'image', musik: 'music', video: 'video',
+      essen: 'utensils', kaffee: 'coffee', trinken: 'cup wine beer', einkauf: 'shopping', warenkorb: 'cart', laden: 'store',
+      geschäft: 'store briefcase', büro: 'briefcase building', firma: 'building', gebäude: 'building', arzt: 'stethoscope',
+      gesundheit: 'heart-pulse stethoscope', medizin: 'pill', pflege: 'hand-heart', hand: 'hand', handschlag: 'handshake',
+      vertrag: 'signature file', dokument: 'file', datei: 'file', ordner: 'folder', suche: 'search', einstellung: 'settings',
+      zahnrad: 'cog', garten: 'flower leaf sprout', pflanze: 'leaf sprout', baum: 'tree', wasser: 'droplet', strom: 'zap plug',
+      energie: 'zap', sonne: 'sun', solar: 'solar sun', schnee: 'snowflake', feuer: 'flame', reinigung: 'spray brush', putzen: 'brush',
+      farbe: 'paintbrush palette', malen: 'paintbrush', bau: 'hammer hard-hat construction', handwerk: 'hammer', schere: 'scissors',
+      friseur: 'scissors', sport: 'dumbbell', hund: 'dog', katze: 'cat', tier: 'paw', kind: 'baby', reise: 'plane luggage', karte: 'map',
+      ort: 'map-pin', standort: 'map-pin', welt: 'globe', sprache: 'languages', nachricht: 'message', chat: 'message', mikrofon: 'mic',
+      versicherung: 'shield umbrella', recht: 'scale gavel', gesetz: 'scale', diagramm: 'chart', statistik: 'chart', wachstum: 'trending-up',
+      ziel: 'target', preis: 'tag', rabatt: 'percent', geschenk: 'gift', paket: 'package', beratung: 'message lightbulb handshake',
+      hilfe: 'life-buoy help', support: 'headset life-buoy', kopfhörer: 'headphones headset', programmierung: 'code', webseite: 'globe layout',
+      internet: 'globe wifi', wlan: 'wifi', auszeichnung: 'award', pokal: 'trophy', qualität: 'badge-check award', häkchen: 'check',
+      verwaltung: 'settings folder', wartung: 'wrench refresh', aktualisierung: 'refresh', digital: 'monitor smartphone cpu',
+    };
+    function icpTerms(tok) {
+      const out = [tok];
+      Object.keys(ICP_DE).forEach(k => { if (tok.length >= 3 && (k.startsWith(tok) || tok.startsWith(k))) out.push(...ICP_DE[k].split(' ')); });
+      return out;
+    }
+    async function icpRender() {
+      const grid = el('icp-grid');
+      const idx = (await luIndex()).icons || {};
+      const names = Object.keys(idx);
+      const toks = el('icp-q').value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      let hits = names;
+      if (toks.length) {
+        const scored = [];
+        names.forEach(n => {
+          let score = 0;
+          for (const tok of toks) {
+            let best = 0;
+            for (const t of icpTerms(tok)) {
+              if (n === t) best = Math.max(best, 4);
+              else if (n.startsWith(t)) best = Math.max(best, 3);
+              else if (n.includes(t)) best = Math.max(best, 2);
+              else if ((' ' + idx[n]).includes(' ' + t)) best = Math.max(best, 1);
+            }
+            if (!best) return;
+            score += best;
+          }
+          scored.push([score, n]);
+        });
+        scored.sort((a, b) => b[0] - a[0] || a[1].localeCompare(b[1]));
+        hits = scored.map(x => x[1]);
+      }
+      const LIMIT = 400;
+      const cur = icpTarget ? icpTarget.value : '';
+      grid.innerHTML = hits.slice(0, LIMIT).map(n =>
+        `<button type="button" class="icp-i${cur === 'lu:' + n ? ' sel' : ''}" data-n="${n}" title="${n}">${luSvg(n)}</button>`).join('');
+      el('icp-foot').textContent = (hits.length > LIMIT ? T.icon_pick_more.replace('{n}', hits.length - LIMIT) + ' · ' : '')
+        + (hits.length ? '' : T.icon_pick_nohit + ' · ') + T.icon_pick_credit.replace('{n}', names.length);
+    }
+    let icpTimer = null;
+    el('icp-q').addEventListener('input', () => { clearTimeout(icpTimer); icpTimer = setTimeout(icpRender, 120); });
+    el('icp-grid').addEventListener('click', e => { const b = e.target.closest('.icp-i'); if (b) iconPickSet('lu:' + b.dataset.n); });
+    el('icp-grid').addEventListener('mouseover', e => { const b = e.target.closest('.icp-i'); el('icp-name').textContent = b ? b.dataset.n : ''; });
+    el('icp-emoji').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); iconPickSet(el('icp-emoji').value.trim()); } });
+    el('icp-emoji').addEventListener('change', () => { const v = el('icp-emoji').value.trim(); if (v) iconPickSet(v); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && el('icon-modal').classList.contains('open')) iconPickClose(); });
+    function iconPickOpen(btn) {
+      icpTarget = btn.parentNode.querySelector('input');
+      const v = icpTarget.value || '';
+      el('icp-q').value = '';
+      el('icp-emoji').value = v.startsWith('lu:') ? '' : v;
+      el('icp-name').textContent = v.startsWith('lu:') ? v.slice(3) : '';
+      el('icon-modal').classList.add('open');
+      luSprite();
+      icpRender();
+      setTimeout(() => el('icp-q').focus(), 30);
+    }
+    function iconPickSet(v) {
+      if (icpTarget) {
+        icpTarget.value = v;
+        icpTarget.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      iconPickClose();
+    }
+    function iconPickClose() { el('icon-modal').classList.remove('open'); icpTarget = null; }
     function addServiceRow(s) {
       s = s || {};
       const div = document.createElement('div');
       div.className = 'entry-row';
       div.innerHTML = `<div class="entry-grid" style="grid-template-columns:60px 1fr 1fr 120px auto">
-        <input type="text" class="sv-icon" placeholder="🛠" maxlength="4">
+        ${iconField('sv-icon')}
         <input type="text" class="sv-title_de" placeholder="${T.field_title} (DE)">
         <input type="text" class="sv-title_en" placeholder="${T.field_title} (EN)">
         <input type="text" class="sv-price" placeholder="${T.field_price}">
@@ -6904,6 +7339,7 @@
         <textarea class="sv-desc_en" placeholder="${T.field_desc} (EN)"></textarea>
       </div>`;
       div.querySelector('.sv-icon').value = s.icon || '';
+      icfSync(div);
       div.querySelector('.sv-title_de').value = s.title_de || '';
       div.querySelector('.sv-title_en').value = s.title_en || '';
       div.querySelector('.sv-price').value = s.price || '';
@@ -7102,7 +7538,7 @@
       const div = document.createElement('div');
       div.className = 'entry-row';
       div.innerHTML = `<div class="entry-grid" style="grid-template-columns:80px 1fr 1fr 1fr auto">
-        <input type="text" class="fa-icon" placeholder="${T.facts_icon}" maxlength="8">
+        ${iconField('fa-icon')}
         <input type="text" class="fa-value" placeholder="${T.facts_value}" maxlength="20">
         <input type="text" class="fa-label_de" placeholder="${T.facts_label} (DE)" maxlength="60">
         <input type="text" class="fa-label_en" placeholder="${T.facts_label} (EN)" maxlength="60">
@@ -7113,6 +7549,7 @@
         </span>
       </div>`;
       div.querySelector('.fa-icon').value = f.icon || '';
+      icfSync(div);
       div.querySelector('.fa-value').value = f.value || '';
       div.querySelector('.fa-label_de').value = f.label_de || '';
       div.querySelector('.fa-label_en').value = f.label_en || '';
@@ -7147,7 +7584,8 @@
       m = m || {};
       const div = document.createElement('div');
       div.className = 'entry-row';
-      div.innerHTML = `<div class="entry-grid" style="grid-template-columns:1fr 1fr 1fr auto">
+      div.innerHTML = `<div class="entry-grid" style="grid-template-columns:60px 1fr 1fr 1fr auto">
+        ${iconField('tg-icon')}
         <input type="text" class="tg-name" placeholder="${T.field_name}">
         <input type="text" class="tg-role_de" placeholder="${T.team_role} (DE)">
         <input type="text" class="tg-role_en" placeholder="${T.team_role} (EN)">
@@ -7172,6 +7610,8 @@
       div.querySelector('.tg-role_de').value = m.role_de || '';
       div.querySelector('.tg-role_en').value = m.role_en || '';
       div.querySelector('.tg-photo').value = m.photo || '';
+      div.querySelector('.tg-icon').value = m.icon || '';
+      icfSync(div);
       div.querySelector('.tg-bio_de').value = m.bio_de || '';
       div.querySelector('.tg-bio_en').value = m.bio_en || '';
       el('team-list').appendChild(div);
@@ -7301,6 +7741,7 @@
         role_de: row.querySelector('.tg-role_de').value,
         role_en: row.querySelector('.tg-role_en').value,
         photo:   row.querySelector('.tg-photo').value,
+        icon:    row.querySelector('.tg-icon').value,
         bio_de:  row.querySelector('.tg-bio_de').value,
         bio_en:  row.querySelector('.tg-bio_en').value,
       })).filter(x => x.name);
@@ -7342,6 +7783,8 @@
         address:  el('loc-address').value,
         hours_de: el('loc-hours_de').value,
         hours_en: el('loc-hours_en').value,
+        area_de:  el('loc-area_de').value,
+        area_en:  el('loc-area_en').value,
         lat:      coords[0] || '',
         lng:      coords[1] || '',
         show_map: el('loc-show_map').value === '1',
@@ -7363,6 +7806,7 @@
         title_en:   el('ft-title_en').value,
         content_de: el('ft-content_de').value,
         content_en: el('ft-content_en').value,
+        toc:        el('ft-toc').checked,
       };
       const poll = {
         id:          el('pl-id').value,
@@ -7377,7 +7821,8 @@
       const r = await apiJson('api/sections', 'POST',
         { about, skills, news, timeline, links, faq, tips, services, testimonials, facts, partners, videos, downloads, team, events, location, countdown, freetext, poll,
           section_titles: collectSectionTitles(),
-          tips_rotation: el('tips-rotation').value, tips_random: el('tips-random').value === '1' });
+          tips_rotation: el('tips-rotation').value, tips_random: el('tips-random').value === '1',
+          services_layout: el('sv-layout').value });
       toast(r.ok ? T.saved : T.error_save, !r.ok);
       if (r.ok) clearDirty('content');
       if (r.ok && !(opts && opts.noReload)) loadSite();
@@ -7510,6 +7955,7 @@
       data.messages.forEach(m => {
         const div = document.createElement('div');
         div.className = 'msg-item';
+        div.dataset.mid = m.id;
         div.innerHTML = `<div class="msg-head">
             <span class="msg-from"></span>
             <span style="display:flex;gap:10px;align-items:center">
@@ -8639,6 +9085,35 @@
         await loadSettings();
       } finally { btn.disabled = false; }
     }
+    // Testmail: nimmt die Werte aus dem Formular, auch ungespeicherte.
+    async function sendTestMail(btn) {
+      const values = {};
+      document.querySelectorAll('#tab-settings [data-set^="smtp_"]').forEach(inp => {
+        const k = inp.dataset.set;
+        if (inp.hasAttribute('data-secret')) { if (inp.value) values[k] = inp.value; return; }
+        values[k] = inp.type === 'checkbox' ? inp.checked : inp.value;
+      });
+      const out = el('mail-test-result');
+      out.style.color = '';
+      out.textContent = T.set_mail_test_sending;
+      btn.disabled = true;
+      try {
+        const r = await apiJson('api/settings/mail-test', 'POST', {
+          values, clear: [...SET_CLEAR].filter(k => k.startsWith('smtp_')),
+          to: el('mail-test-to').value.trim(), lang: document.documentElement.lang });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok && d.ok) {
+          out.style.color = 'var(--green)';
+          out.textContent = T.set_mail_test_ok.replace('{to}', d.to);
+        } else {
+          out.style.color = 'var(--red)';
+          out.textContent = T['set_mail_err_' + d.error] || T.set_mail_err_failed;
+        }
+      } catch (e) {
+        out.style.color = 'var(--red)';
+        out.textContent = T.set_mail_err_failed;
+      } finally { btn.disabled = false; }
+    }
     // Schlüssel sichern: verlässt das Add-on nur mit Passphrase verpackt, und
     // erst nach erneuter Eingabe des Admin-Passworts (plus 2FA-Code, falls aktiv).
     function keyErrText(code) {
@@ -8921,6 +9396,8 @@
       el('d-show_nav').value = (d.show_nav === false) ? '0' : '1';
       el('d-contact_enabled').value = d.contact_enabled ? '1' : '0';
       el('d-contact_collapsed').value = d.contact_collapsed ? '1' : '0';
+      el('d-email_hero').value = (d.email_hero === false) ? '0' : '1';
+      el('d-email_contact').value = d.email_contact ? '1' : '0';
       updateContactNotify();
       el('d-comments_enabled').value = d.comments_enabled ? '1' : '0';
       el('d-share_enabled').value = d.share_enabled ? '1' : '0';
@@ -8945,6 +9422,7 @@
       el('d-favicon').value = d.favicon || '';
       el('d-layout').value = d.layout || 'cards';
       el('d-entity_type').value = d.entity_type || 'person';
+      el('d-icon_accent').value = d.icon_accent === false ? '0' : '1';
       el('d-hero_layout').value = d.hero_layout || 'side';
       el('d-avatar_shape').value = d.avatar_shape || 'circle';
       el('d-hero_image').value = d.hero_image || '';
@@ -8973,6 +9451,8 @@
         el('d-font-current').textContent = '';
       }
       el('d-font').value = d.font || 'system';
+      fontCustomSet(d.custom_font || '', d.custom_font_name || '');
+      fontPreviewSync();
       el('d-custom_css').value = d.custom_css || '';
       el('d-easter_eggs').value = d.easter_eggs ? '1' : '0';
       el('d-mini_games').value = d.mini_games ? '1' : '0';
@@ -9087,6 +9567,7 @@
       el('d-mode').value = p.mode;
       el('d-accent').value = p.accent.toLowerCase();
       el('d-font').value = p.font;
+      fontPreviewSync();
       el('d-layout').value = p.layout;
       // aktive Kachel markieren (Felder gesetzt, Speichern wendet an)
       document.querySelectorAll('#preset-gallery .preset-card').forEach(c => c.classList.remove('active'));
@@ -9102,6 +9583,7 @@
         mode:            el('d-mode').value,
         layout:          el('d-layout').value,
         entity_type:     el('d-entity_type').value,
+        icon_accent:     el('d-icon_accent').value === '1',
         hero_layout:     el('d-hero_layout').value,
         avatar_shape:    el('d-avatar_shape').value,
         hero_image:      el('d-hero_image').value,
@@ -9128,6 +9610,8 @@
         show_nav:        el('d-show_nav').value === '1',
         contact_enabled: el('d-contact_enabled').value === '1',
         contact_collapsed: el('d-contact_collapsed').value === '1',
+        email_hero:      el('d-email_hero').value === '1',
+        email_contact:   el('d-email_contact').value === '1',
         comments_enabled: el('d-comments_enabled').value === '1',
         share_enabled:    el('d-share_enabled').value === '1',
         dm_enabled:       el('d-dm_enabled').value === '1',
@@ -9566,7 +10050,7 @@
         // finden und dann wieder ausschalten muss.
         const tile = fileTile(
           `<img src="${assetUrl(f.url)}" alt="" loading="lazy">`
-            + `<span class="pick">${FILES_SEL.has(fname) ? '✔' : ''}</span>`
+            + `<span class="pick">${FILES_SEL.has(fname) ? ICO('check', 1) : ''}</span>`
             + `<span class="badges reserved">`
             + (f.used ? '' : `<span class="unused">${T.uploads_pick_unused}</span>`)
             + (f.ai ? `<span class="ai-flag">${ICO('sparkles', 1)}</span>` : '')
@@ -9578,7 +10062,7 @@
             if (e.target.closest('.pick')) {
               if (FILES_SEL.has(fname)) FILES_SEL.delete(fname); else FILES_SEL.add(fname);
               tile.classList.toggle('picked', FILES_SEL.has(fname));
-              tile.querySelector('.pick').textContent = FILES_SEL.has(fname) ? '✔' : '';
+              tile.querySelector('.pick').innerHTML = FILES_SEL.has(fname) ? ICO('check', 1) : '';
               renderSelBar();
             } else {
               openMediaModal(f);
@@ -9888,6 +10372,35 @@
       e.target.value = '';
     });
 
+    // ── Schriftvorschau ──
+    function fontPreviewSync() {
+      const v = el('d-font').value;
+      let fam = '';
+      document.querySelectorAll('#font-gal .font-sw').forEach(b => {
+        const on = b.dataset.font === v;
+        b.classList.toggle('active', on);
+        if (on) fam = b.style.fontFamily;
+      });
+      el('font-sample').style.fontFamily = fam;
+    }
+    let fontCustomUrl = '';
+    function fontCustomSet(url, name) {
+      const sw = el('font-sw-custom');
+      sw.hidden = !url;
+      sw.querySelector('.font-sw-name').textContent = name || T.font_custom_generic;
+      if (!url || url === fontCustomUrl || !window.FontFace) return;
+      fontCustomUrl = url;
+      // Hochgeladene Schrift unter eigenem Namen laden; relativ, damit es auch hinter dem Ingress klappt
+      new FontFace('MPV Custom', 'url(' + JSON.stringify(url.replace(/^\//, '')) + ')').load()
+        .then(f => { document.fonts.add(f); }).catch(() => {});
+    }
+    el('font-gal').addEventListener('click', e => {
+      const b = e.target.closest('.font-sw');
+      if (!b) return;
+      el('d-font').value = b.dataset.font;
+      el('d-font').dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    el('d-font').addEventListener('change', fontPreviewSync);
     el('font-input').addEventListener('change', async e => {
       const f = e.target.files[0];
       if (!f) return;
@@ -10637,6 +11150,34 @@
       if (e.key === 'Escape' && document.body.classList.contains('sb-open')) document.body.classList.remove('sb-open');
     });
     sbSyncTitles();
+    (function initSwitches() {
+      const pd = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+      document.querySelectorAll('select').forEach(sel => {
+        const opts = [...sel.options];
+        if (opts.length !== 2 || opts.map(o => o.value).sort().join() !== '0,1') return;
+        const texts = opts.map(o => o.textContent.trim());
+        if (!texts.includes(T.yes) || !texts.includes(T.no)) return;
+        const sw = document.createElement('button');
+        sw.type = 'button'; sw.className = 'switch'; sw.setAttribute('role', 'switch');
+        const box = sel.closest('.opt') || sel.parentElement;
+        const lab = box && box.querySelector('label');
+        if (lab) sw.setAttribute('aria-label', lab.textContent.trim());
+        const sync = () => { sw.setAttribute('aria-checked', pd.get.call(sel) === '1' ? 'true' : 'false'); sw.disabled = sel.disabled; };
+        // Auch programmatisch gesetzte Werte (loadSite usw.) sofort am Schalter zeigen.
+        Object.defineProperty(sel, 'value', { configurable: true,
+          get() { return pd.get.call(this); }, set(v) { pd.set.call(this, v); sync(); } });
+        new MutationObserver(sync).observe(sel, { attributes: true, attributeFilter: ['disabled'] });
+        sw.addEventListener('click', () => {
+          sel.value = sel.value === '1' ? '0' : '1';
+          sel.dispatchEvent(new Event('input', { bubbles: true }));
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        sel.addEventListener('change', sync);
+        sel.classList.add('sw-native');
+        sel.after(sw);
+        sync();
+      });
+    })();
     (function initSettingsGrid() {
       document.querySelectorAll('#tab-settings > .panel').forEach(panel => {
         const h = panel.firstElementChild;
@@ -10767,7 +11308,7 @@
       const rb = el('trav-recap-btn');
       const hasRecap = !!(((trip.recap || {}).de || {}).body || ((trip.recap || {}).en || {}).body);
       rb.innerHTML = ICO('book') + escHtml(T.trav_recap)
-        + (trip.recap_published && hasRecap ? ' ' + ICO('globe', 1) : hasRecap ? ' ✔' : '');
+        + (trip.recap_published && hasRecap ? ' ' + ICO('globe', 1) : hasRecap ? ' ' + ICO('check', 1) : '');
       const list = el('trav-day-list');
       list.innerHTML = '';
       const days = trip.days || [];
@@ -10780,7 +11321,7 @@
         span.style.flex = '1';
         span.innerHTML = `<strong>${T.trav_day} ${d.day_number}${d.location ? ' — ' + escHtml(d.location) : ''}</strong>`
           + `<div class="hint">${escHtml([d.date, (d.experiences || []).length + ' ' + T.trav_experiences_word,
-              art.title ? '✔ ' + T.trav_has_report : T.trav_no_report,
+              art.title ? T.trav_has_report : T.trav_no_report,
               // Freigegeben ohne Bericht heisst weiterhin unsichtbar — deshalb
               // zaehlt hier beides zusammen, nicht der Schalter allein.
               (d.published && art.title) ? T.trav_published_flag : T.trav_draft_flag,
@@ -11790,6 +12331,7 @@
       if (!AI_STATUS.image) el('logo-ai-box').style.display = 'none';
       // Kein Bildmodell erreichbar (weder Gemini noch ein LiteLLM-Bildmodell):
       // die Bild-Einstellungen hätten dann nichts zu steuern
+      aiPricesVisibility();
       ['ai-image-model-box', 'ai-ratio-box'].forEach(id => {
         el(id).style.visibility = AI_STATUS.image ? '' : 'hidden';
       });
@@ -12033,11 +12575,13 @@
       const m = r.ok ? await r.json() : { image: [], text: [] };
       const s = AI_STATUS || {};
       aiFillSelect('ai-text-model', m.text, s.text_model);
-      aiFillHelp(m.text, s.help_model);
+      aiFillSame('ai-help-model', m.text, s.help_model);
+      aiFillSame('ai-translate-model', m.text, s.translate_model);
       aiFillSelect('ai-image-model', m.image, s.image_model);
       aiFillSelect('ai-ratio', s.ratios || [], s.image_ratio);
       aiFillSelect('ai-img-ratio', s.ratios || [], s.image_ratio);
       el('ai-translate-provider').value = s.translate_provider || 'mymemory';
+      aiTranslateProviderChanged();
       el('ai-instructions').value = s.instructions || '';
       // Erst jetzt steht fest, welches Modell gewählt ist. Die Schätzung aus
       // loadAiUsage() lief womöglich schon vorher ins Leere.
@@ -12060,7 +12604,8 @@
         return (cur && (list || []).includes(cur)) ? cur : fallback;
       };
       aiFillSelect('ai-text-model', d.text, keep('ai-text-model', d.text, d.text_model));
-      aiFillHelp(d.text, keep('ai-help-model', d.text, ''));
+      aiFillSame('ai-help-model', d.text, keep('ai-help-model', d.text, ''));
+      aiFillSame('ai-translate-model', d.text, keep('ai-translate-model', d.text, ''));
       aiFillSelect('ai-image-model', d.image, keep('ai-image-model', d.image, d.image_model));
       aiEstimates();
       if (d.litellm_error) {
@@ -12080,14 +12625,20 @@
     function aiModelLabel(v) {
       return v.startsWith('litellm/') ? 'LiteLLM · ' + v.slice(8) : v;
     }
-    // Hilfe-Modell: wie das Textmodell, aber mit „wie Textmodell“ (leer) vorn
-    function aiFillHelp(values, current) {
-      aiFillSelect('ai-help-model', values, current || '');
+    // Hilfe- und Übersetzungsmodell: Liste der Textmodelle, vorn „wie Textmodell“ (leer)
+    function aiFillSame(id, values, current) {
+      aiFillSelect(id, values, current || '');
       const o = document.createElement('option');
       o.value = '';
       o.textContent = T.ai_help_model_same;
-      el('ai-help-model').prepend(o);
-      el('ai-help-model').value = current || '';
+      el(id).prepend(o);
+      el(id).value = current || '';
+    }
+    // Das Übersetzungsmodell zählt nur, wenn die KI übersetzt
+    function aiTranslateProviderChanged() {
+      const ai = el('ai-translate-provider').value === 'gemini';
+      el('ai-translate-model').disabled = !ai;
+      el('ai-translate-model-box').style.opacity = ai ? '' : '.55';
     }
     function aiFillSelect(id, values, current) {
       const sel = el(id);
@@ -12170,6 +12721,15 @@
       if (!r.ok) return;
       AI_STATUS = await r.json();
       renderAiQuota();
+      aiPricesVisibility();
+    }
+    // Preise pflegen gibt es nur für Gemini: bei LiteLLM liefert der Proxy die
+    // Kosten mit, und die Preisliste führt LiteLLM-Modelle gar nicht.
+    function aiPricesVisibility() {
+      const gem = !!(AI_STATUS && AI_STATUS.gemini);
+      el('ai-prices-wrap').style.display = gem ? '' : 'none';
+      el('ai-usage-hint-gemini').style.display = gem ? '' : 'none';
+      el('ai-usage-hint-litellm').style.display = gem ? 'none' : '';
     }
     function renderAiQuota() {
       if (!AI_STATUS) return;
@@ -12181,6 +12741,7 @@
       const r = await apiJson('api/ai/settings', 'POST', {
         text_model:  el('ai-text-model').value,
         help_model:  el('ai-help-model').value,
+        translate_model: el('ai-translate-model').value,
         image_model: el('ai-image-model').value,
         image_ratio: el('ai-ratio').value,
         translate_provider: el('ai-translate-provider').value,

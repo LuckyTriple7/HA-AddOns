@@ -11,6 +11,7 @@ import copy
 import csv
 import errno
 import gzip
+import functools
 import hashlib
 import hmac
 import html as html_mod
@@ -44,6 +45,7 @@ from pathlib import Path
 from urllib.parse import urlencode, urlparse, urlsplit, urlunsplit
 
 import markdown as md_lib
+import markdown.extensions.toc as md_toc_ext
 import nh3
 from markupsafe import Markup, escape
 
@@ -371,9 +373,11 @@ public_app.config['MAX_CONTENT_LENGTH'] = 200 * 1024 * 1024
 public_app.config['MAX_FORM_MEMORY_SIZE'] = 2 * 1024 * 1024
 
 
-# Netz des Home-Assistant-Supervisors. Aus diesem Netz — und nur daher —
-# kommen echte Ingress-Anfragen; der Supervisor selbst sitzt auf 172.30.32.2.
-INGRESS_NET_DEFAULT = '172.30.32.0/23'
+# Absender echter Ingress-Anfragen: nur der Supervisor selbst (172.30.32.2).
+# Bis 0.30.0 galt das ganze /23 — darin liegen aber auch das Docker-Gateway
+# 172.30.32.1 (Host-Netz: Reverse Proxy, HA Core) und alle anderen Add-ons
+# (172.30.33.x). Jeder davon kam mit `X-Ingress-Path` ohne Anmeldung in den Admin.
+INGRESS_NET_DEFAULT = '172.30.32.2/32'
 
 
 def _ingress_nets() -> list:
@@ -490,22 +494,44 @@ _merged_stamp: tuple | None = None
 sessions: dict[str, float] = {}
 
 _site_lock  = threading.Lock()
-_stats_lock = threading.Lock()
-_msg_lock   = threading.Lock()
-_users_lock = threading.Lock()
-_comments_lock = threading.Lock()
+_stats_lock = threading.RLock()
+_msg_lock   = threading.RLock()
+_users_lock = threading.RLock()
+_comments_lock = threading.RLock()
 _audit_lock = threading.Lock()
-_dm_lock    = threading.Lock()
+_dm_lock    = threading.RLock()
 _2fa_lock   = threading.Lock()
 _admin_login_lock = threading.Lock()
-_subs_lock = threading.Lock()
+_subs_lock = threading.RLock()
 _slot_lock  = threading.Lock()
 _game_lock  = threading.Lock()
-_polls_lock = threading.Lock()
+_polls_lock = threading.RLock()
 _travel_lock = threading.Lock()
 _ai_drafts_lock = threading.Lock()
 _ai_prompts_lock = threading.Lock()
 _uploads_meta_lock = threading.Lock()
+
+
+def _holding(lock):
+    """Ganze Funktion unter `lock` ausführen — für Laden → Ändern → Speichern.
+
+    load_*() und save_*() sperren jeweils nur für sich. Dazwischen konnte ein
+    zweiter Thread denselben alten Stand laden, und wer zuletzt speicherte,
+    überschrieb den anderen: verschwundene Kommentare, verlorene Aufrufe.
+    Die Sperren sind RLocks, damit load_*/save_* sie hier erneut nehmen dürfen.
+
+    Reihenfolge, damit sich zwei Threads nie gegenseitig blockieren: Kommentare
+    und Mitglieder-Nachrichten vor Benutzern, Statistik vor dem Puffer
+    (_traffic_lock). Wer `_users_lock` hält, ruft nichts auf, das Kommentare
+    oder Nachrichten sperrt.
+    """
+    def deco(fn):
+        @functools.wraps(fn)
+        def inner(*a, **kw):
+            with lock:
+                return fn(*a, **kw)
+        return inner
+    return deco
 
 # Mitglieder-Sessions (getrennt vom Admin)
 user_sessions: dict[str, list] = {}  # token → [user_id, expires]
@@ -638,6 +664,8 @@ DEFAULT_SITE = {
         'welcome_from': '',
         'contact_enabled': False,
         'contact_collapsed': False,
+        'email_hero': True,
+        'email_contact': False,
         'comments_enabled': False,
         'share_enabled': False,
         'dm_enabled': False,
@@ -686,6 +714,7 @@ DEFAULT_SITE = {
         'easter_eggs': False, 'egg_message': '', 'egg_tagline': '',
         'mini_games': False,
         'reveal_effect': 'off', 'reveal_stagger': True,
+        'icon_accent': True,                # Lucide-Symbole in Akzentfarbe
         'card_deck': 'knoll',
         'meta_description_de': '', 'meta_description_en': '',
         'ai_address': 'sie',
@@ -751,6 +780,7 @@ DEFAULT_SITE = {
     'redirects': [],
     'tips_rotation': 'daily',
     'tips_random': False,
+    'services_layout': 'cards',         # Angebote: cards | list | accordion
     'tips_stats': {},
     'indexnow_key': '',
     'slot_jackpot': 500,
@@ -758,7 +788,7 @@ DEFAULT_SITE = {
     # Wert schlägt sie, damit ein Modellwechsel ohne HA-Neustart möglich ist.
     'ai': {
         'image_model': '', 'text_model': '', 'image_ratio': '',
-        'translate_provider': 'mymemory',
+        'translate_provider': 'mymemory', 'translate_model': '',
     },
 }
 
@@ -811,7 +841,7 @@ def clean_about(a: dict) -> dict:
     for h in (a.get('highlights') if isinstance(a.get('highlights'), list) else [])[:ABOUT_HL_MAX]:
         if not isinstance(h, dict):
             continue
-        e = {'icon':     _clean_str(h.get('icon'), 8),
+        e = {'icon':     clean_icon_field(h.get('icon')),
              'title_de': _clean_str(h.get('title_de'), 80),
              'title_en': _clean_str(h.get('title_en'), 80),
              'text_de':  _clean_str(h.get('text_de'), ABOUT_HL_TEXT_MAX),
@@ -1143,10 +1173,64 @@ def sanitize_html(html: str) -> str:
                      link_rel=None, strip_comments=True)
 
 
+# Überschriften bekommen seit 0.22.1 eine ID, damit man auf einen Abschnitt
+# verlinken kann (`/seite/rhodos#h-anreise`). Das Präfix `h-` hält sie von den
+# festen IDs der Seiten fern — die Startseite hat schon `#news`, `#contact`,
+# `#services`, und eine Freitext-Überschrift „News“ hätte sonst das Menü auf
+# sich umgelenkt. Kein `[TOC]`-Marker: ein Text, in dem das zufällig steht,
+# soll nicht plötzlich ein Verzeichnis zeigen; dafür gibt es das Häkchen.
+# Die Ebenen 1–3 gehen ins Verzeichnis, IDs bekommen alle Überschriften.
+def _md_slug(value: str, separator: str) -> str:
+    return 'h-' + (md_toc_ext.slugify(value, separator) or 'abschnitt')
+
+
+def _md_extensions() -> list:
+    # `md_in_html`: Markdown in `<div … markdown="1">` — darauf bauen die
+    # Blockvorlagen im Freitext (Call-to-Action, Karten). HTML-Blöcke ohne das
+    # Attribut bleiben wie bisher unangetastet.
+    return ['nl2br', 'sane_lists', 'tables', 'fenced_code', 'md_in_html',
+            md_toc_ext.TocExtension(marker='', toc_depth='1-3', slugify=_md_slug)]
+
+
 def render_md(text: str, lang: str = '') -> str:
     """Markdown → HTML, bereinigt (Admin-Inhalte, aber auch KI-Entwuerfe)."""
-    out = md_lib.markdown(text or '', extensions=['nl2br', 'sane_lists', 'tables', 'fenced_code'])
+    out = md_lib.markdown(text or '', extensions=_md_extensions())
     return _add_srcset(_fill_img_alts(sanitize_html(out), lang or _req_lang()))
+
+
+MD_TOC_MIN = 2   # ab so vielen Überschriften lohnt ein Verzeichnis
+
+
+def md_toc(text: str, lang: str = '') -> str:
+    """Inhaltsverzeichnis zu `text` als fertiges HTML, oder '' bei weniger als
+    zwei Überschriften.
+
+    Getrennt von `render_md`, nicht vorangestellt: Meta-Beschreibung,
+    Mitglieder-Anriss und Lesezeit entstehen aus dem Text-HTML — ein
+    Verzeichnis darin stünde dort als „Inhalt Anreise Hotel …“. Die IDs
+    entstehen mit denselben Erweiterungen und passen deshalb zu `render_md`.
+    """
+    md = md_lib.Markdown(extensions=_md_extensions())
+    md.convert(text or '')
+    tokens = getattr(md, 'toc_tokens', None) or []
+
+    def count(ts):
+        return sum(1 + count(t.get('children') or []) for t in ts)
+    if count(tokens) < MD_TOC_MIN:
+        return ''
+
+    def items(ts):
+        out = []
+        for t in ts:
+            # `name` ist schon maskiert (&amp;) — einmal zurück, einmal sicher hin.
+            name = html_mod.escape(html_mod.unescape(re.sub(r'<[^>]+>', '', t.get('name') or '')))
+            sub = items(t.get('children') or [])
+            out.append(f'<li><a href="#{html_mod.escape(t.get("id") or "", quote=True)}">{name}</a>'
+                       + (f'<ul>{sub}</ul>' if sub else '') + '</li>')
+        return ''.join(out)
+    title = load_translations(lang or _req_lang()).get('toc_title', 'Inhalt')
+    return (f'<nav class="md-toc" aria-label="{html_mod.escape(title, quote=True)}">'
+            f'<div class="md-toc-title">{html_mod.escape(title)}</div><ul>{items(tokens)}</ul></nav>')
 
 
 # Tags, die `render_md` erzeugen kann. Bewusst eine Liste statt `<[^>]+>`: der
@@ -1448,6 +1532,61 @@ for _k, _v in (('SIZES_CONTENT', SIZES_CONTENT), ('SIZES_WIDE', SIZES_WIDE),
     public_app.jinja_env.globals[_k] = _v
     admin_app.jinja_env.globals[_k] = _v
 
+# ── Symbole: Emoji oder Lucide ──
+# Symbolfelder (Angebote, Fakten, Team, Highlights) nehmen ein Emoji oder ein
+# Lucide-Symbol als „lu:<name>“. Die Seite bettet nur die benutzten Symbole
+# inline ein (je ~300 Byte); das ganze Sprite (static/lucide/, ~540 KB) lädt
+# nur der Admin für die Auswahl. Aktualisieren: lucide_update.py.
+LUCIDE_DIR = Path(_BASE) / 'static' / 'lucide'
+
+
+def _load_lucide() -> dict[str, str]:
+    try:
+        txt = (LUCIDE_DIR / 'sprite.svg').read_text(encoding='utf-8')
+    except OSError as e:
+        log.warning("Lucide-Symbole nicht gefunden: %s", e)
+        return {}
+    return dict(re.findall(r'<symbol id="lu-([a-z0-9-]+)" viewBox="0 0 24 24">(.*?)</symbol>', txt))
+
+
+LUCIDE = _load_lucide()
+ICON_MAX = 48                        # „lu:“ + längster Lucide-Name, Emoji brauchen weniger
+
+
+def clean_icon_field(v) -> str:
+    """Symbolfeld aus dem Admin: bekanntes Lucide-Symbol oder kurzer Text (Emoji)."""
+    v = _clean_str(v, ICON_MAX)
+    if v.startswith('lu:'):
+        return v if v[3:] in LUCIDE else ''
+    return v[:8]
+
+
+def icon_html(v: str, cls: str = '') -> Markup:
+    """Symbol für die Seite: Lucide als Inline-SVG (Farbe = currentColor), sonst der Text."""
+    v = (v or '').strip()
+    if v.startswith('lu:'):
+        body = LUCIDE.get(v[3:])
+        if not body:
+            return Markup('')
+        return Markup('<svg class="lu%s" viewBox="0 0 24 24" aria-hidden="true">%s</svg>'
+                      % ((' ' + escape(cls)) if cls else '', body))
+    return escape(v)
+
+
+public_app.jinja_env.globals['icon_html'] = icon_html
+admin_app.jinja_env.globals['icon_html'] = icon_html
+
+
+@admin_app.route('/lucide/<name>')
+def admin_lucide(name: str):
+    """Sprite und Suchindex für die Symbolauswahl im Admin."""
+    if name not in ('sprite.svg', 'index.json'):
+        abort(404)
+    err = _api_auth()
+    if err:
+        return err
+    return send_from_directory(LUCIDE_DIR, name, max_age=2592000)   # 30 Tage
+
 # ── schema.org: Startseite als @graph, Brotkrumen ──
 # Die Startseite meldete bis 0.13.3 nur Person/Organisation/Betrieb — FAQ,
 # Termine und Leistungen standen gepflegt im Admin, aber nicht im JSON-LD. Und
@@ -1666,6 +1805,11 @@ def home_jsonld(site: dict, meta_desc: str, canonical_url: str) -> dict:
         main['image'] = _abs_url(prof['avatar'])
     lb = sections.get('location') or {}
     biz_addr = ld_postal_address(lb.get('address'))
+    # Einsatzgebiet: schema.org kennt areaServed an Organization/LocalBusiness, nicht an
+    # Person; dort hängt es nur an den einzelnen Leistungen.
+    area = (loc(lb, 'area') or '').strip() if _ld_section_on(site, 'location') else ''
+    if area and ent != 'person':
+        main['areaServed'] = area
     if ent == 'localbusiness':
         if biz_addr:
             main['address'] = biz_addr
@@ -1692,6 +1836,8 @@ def home_jsonld(site: dict, meta_desc: str, canonical_url: str) -> dict:
                     svc['description'] = loc(s, 'desc')
                 if audience:
                     svc['audience'] = [{'@type': 'Audience', 'audienceType': a} for a in audience]
+                if area:
+                    svc['areaServed'] = area
                 offer = {'@type': 'Offer', 'itemOffered': svc}
                 price = ld_price(s.get('price'))
                 if price:
@@ -1765,10 +1911,14 @@ def breadcrumb_ld(*crumbs) -> Markup:
 public_app.jinja_env.globals['home_jsonld'] = home_jsonld
 public_app.jinja_env.globals['breadcrumb_ld'] = breadcrumb_ld
 admin_app.jinja_env.globals['home_jsonld'] = home_jsonld
+# Schriftvorschau im Design-Reiter: dieselben Tabellen wie font_css()
+admin_app.jinja_env.globals['WEB_FONTS'] = WEB_FONTS
+admin_app.jinja_env.globals['SYSTEM_FONTS'] = SYSTEM_FONTS
 admin_app.jinja_env.globals['breadcrumb_ld'] = breadcrumb_ld
 
 public_app.jinja_env.globals['parse_video'] = parse_video
 public_app.jinja_env.globals['render_md'] = render_md
+public_app.jinja_env.globals['md_toc'] = md_toc
 public_app.jinja_env.globals['alt_for'] = alt_for
 public_app.jinja_env.globals['avatar_class'] = avatar_class
 
@@ -1777,6 +1927,7 @@ admin_app.jinja_env.globals['alt_for'] = alt_for
 admin_app.jinja_env.globals['avatar_class'] = avatar_class
 admin_app.jinja_env.globals['parse_video'] = parse_video
 admin_app.jinja_env.globals['render_md'] = render_md
+admin_app.jinja_env.globals['md_toc'] = md_toc
 admin_app.jinja_env.globals['link_platform'] = link_platform
 admin_app.jinja_env.globals['support_platform'] = support_platform
 
@@ -1816,24 +1967,32 @@ def _inject_font():
 
 def _atomic_write_json(path: str, data, *, indent: int | None = None,
                        ensure_ascii: bool = False, mode: int | None = None) -> None:
-    """Schreibt JSON atomar: erst vollständig in <datei>.tmp, dann os.replace().
+    """Schreibt JSON atomar: erst vollständig in eine Temp-Datei daneben, dann os.replace().
 
     Ein einfaches open(path, 'w') kürzt die Zieldatei sofort auf 0 Byte. Stirbt der
     Prozess in diesem Moment (z. B. SIGKILL beim Add-on-Stop), bleibt eine leere oder
     halbe Datei zurück. os.replace() ist auf einem Dateisystem atomar — es existiert
     immer entweder der alte oder der neue Stand, nie etwas dazwischen.
     """
-    tmp = f'{path}.tmp'
-    with open(tmp, 'w', encoding='utf-8') as f:
-        json.dump(data, f, indent=indent, ensure_ascii=ensure_ascii)
-        f.flush()
-        os.fsync(f.fileno())   # erst auf die Platte, dann umbenennen
-    if mode is not None:
+    # Eigener Name je Schreibvorgang: Mit einem festen `<datei>.tmp` schrieb ein
+    # zweiter Thread in die Datei, die der erste gerade umbenannt hatte — die
+    # Zieldatei war danach halb oder doppelt beschrieben.
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path) or '.',
+                               prefix=os.path.basename(path) + '.', suffix='.tmp')
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            json.dump(data, f, indent=indent, ensure_ascii=ensure_ascii)
+            f.flush()
+            os.fsync(f.fileno())   # erst auf die Platte, dann umbenennen
+        # mkstemp legt 0600 an; ohne `mode` die üblichen Rechte wie bisher.
+        os.chmod(tmp, mode if mode is not None else 0o644)
+        os.replace(tmp, path)
+    except BaseException:
         try:
-            os.chmod(tmp, mode)   # Rechte vor dem Umbenennen setzen — kein offenes Fenster
+            os.remove(tmp)
         except OSError:
             pass
-    os.replace(tmp, path)
+        raise
 
 
 def _quarantine_corrupt(path: str, exc: Exception) -> None:
@@ -1855,6 +2014,37 @@ def _quarantine_corrupt(path: str, exc: Exception) -> None:
         f'{name} konnte nicht gelesen werden und wurde zur Seite gelegt. '
         f'MyPage arbeitet vorerst mit Standardwerten — bitte ein Backup einspielen.',
         notification_id=f'mypage_corrupt_{name}')
+
+def _json_load(path, lock, default):
+    """JSON-Datendatei lesen. `default` erzeugt den Leerstand (z. B. `list`).
+
+    Fehlt die Datei, gilt der Leerstand. Ist sie kaputt, wird sie zur Seite
+    gelegt (`_quarantine_corrupt`), damit der nächste Speichervorgang die
+    Reste nicht überschreibt. Ein falscher Grundtyp gilt ebenfalls als leer.
+    """
+    with lock:
+        try:
+            with open(path, encoding='utf-8') as f:
+                d = json.load(f)
+        except FileNotFoundError:
+            return default()
+        except Exception as e:
+            _quarantine_corrupt(path, e)
+            return default()
+    empty = default()
+    return d if isinstance(d, type(empty)) else empty
+
+
+def _json_save(path, lock, data, *, indent=None, mode=None) -> bool:
+    """JSON-Datendatei atomar schreiben; False, wenn es nicht geklappt hat."""
+    with lock:
+        try:
+            _atomic_write_json(path, data, indent=indent, mode=mode)
+            return True
+        except Exception as e:
+            log.warning("%s konnte nicht gespeichert werden: %s", os.path.basename(path), e)
+            return False
+
 
 
 def load_options() -> dict:
@@ -1941,18 +2131,9 @@ def password_policy_error(pw: str) -> str | None:
 
 
 def load_admin_login() -> dict:
-    with _admin_login_lock:
-        try:
-            with open(ADMIN_LOGIN_PATH, encoding='utf-8') as f:
-                d = json.load(f)
-                return d if isinstance(d, dict) else {}
-        except FileNotFoundError:
-            return {}
-        except Exception as e:
-            # Kaputte Datei beiseitelegen: der nächste Start erzeugt ein neues
-            # Passwort, statt dass die Anmeldung dauerhaft klemmt.
-            _quarantine_corrupt(ADMIN_LOGIN_PATH, e)
-            return {}
+    # Kaputte Datei wird beiseitegelegt: der nächste Start erzeugt ein neues
+    # Passwort, statt dass die Anmeldung dauerhaft klemmt.
+    return _json_load(ADMIN_LOGIN_PATH, _admin_login_lock, dict)
 
 
 def save_admin_login(data: dict) -> None:
@@ -2200,43 +2381,19 @@ def save_site(data: dict) -> None:
 
 
 def load_stats() -> dict:
-    with _stats_lock:
-        try:
-            with open(STATS_PATH, encoding='utf-8') as f:
-                return json.load(f)
-        except FileNotFoundError:
-            return {'total': 0, 'days': {}}
-        except Exception as e:
-            _quarantine_corrupt(STATS_PATH, e)
-            return {'total': 0, 'days': {}}
+    return _json_load(STATS_PATH, _stats_lock, lambda: {'total': 0, 'days': {}})
 
 
 def save_stats(data: dict) -> None:
-    with _stats_lock:
-        try:
-            _atomic_write_json(STATS_PATH, data)
-        except Exception as e:
-            log.warning("stats.json konnte nicht gespeichert werden: %s", e)
+    _json_save(STATS_PATH, _stats_lock, data)
 
 
 def load_messages() -> list:
-    with _msg_lock:
-        try:
-            with open(MESSAGES_PATH, encoding='utf-8') as f:
-                return json.load(f)
-        except FileNotFoundError:
-            return []
-        except Exception as e:
-            _quarantine_corrupt(MESSAGES_PATH, e)
-            return []
+    return _json_load(MESSAGES_PATH, _msg_lock, list)
 
 
 def save_messages(data: list) -> None:
-    with _msg_lock:
-        try:
-            _atomic_write_json(MESSAGES_PATH, data[-MESSAGES_MAX:], indent=2)
-        except Exception as e:
-            log.warning("messages.json konnte nicht gespeichert werden: %s", e)
+    _json_save(MESSAGES_PATH, _msg_lock, data[-MESSAGES_MAX:], indent=2)
 
 
 # ── Blog-Kommentare & -Reaktionen (Mitglieder) ────────────────────────────────
@@ -2246,24 +2403,11 @@ COMMENTS_MAX_PER_POST = 500
 
 def load_comments() -> dict:
     """Pro Beitrag: {post_id: {'comments': [...], 'reactions': {uid: emoji}}}"""
-    with _comments_lock:
-        try:
-            with open(COMMENTS_PATH, encoding='utf-8') as f:
-                d = json.load(f)
-                return d if isinstance(d, dict) else {}
-        except FileNotFoundError:
-            return {}
-        except Exception as e:
-            _quarantine_corrupt(COMMENTS_PATH, e)
-            return {}
+    return _json_load(COMMENTS_PATH, _comments_lock, dict)
 
 
 def save_comments(data: dict) -> None:
-    with _comments_lock:
-        try:
-            _atomic_write_json(COMMENTS_PATH, data, indent=2)
-        except Exception as e:
-            log.warning("comments.json konnte nicht gespeichert werden: %s", e)
+    _json_save(COMMENTS_PATH, _comments_lock, data, indent=2)
 
 
 def _post_thread(data: dict, pid: str) -> dict:
@@ -2277,24 +2421,11 @@ POLL_VOTES_MAX = 20000  # Schutz vor Cookie-Spam anonymer Besucher
 
 
 def load_poll_votes() -> dict:
-    with _polls_lock:
-        try:
-            with open(POLLS_PATH, encoding='utf-8') as f:
-                d = json.load(f)
-                return d if isinstance(d, dict) else {}
-        except FileNotFoundError:
-            return {}
-        except Exception as e:
-            _quarantine_corrupt(POLLS_PATH, e)
-            return {}
+    return _json_load(POLLS_PATH, _polls_lock, dict)
 
 
 def save_poll_votes(data: dict) -> None:
-    with _polls_lock:
-        try:
-            _atomic_write_json(POLLS_PATH, data)
-        except Exception as e:
-            log.warning("polls.json konnte nicht gespeichert werden: %s", e)
+    _json_save(POLLS_PATH, _polls_lock, data)
 
 
 def _active_poll(site: dict) -> dict | None:
@@ -2406,6 +2537,9 @@ def _admin_dm_name() -> str:
     return site['design'].get('site_title') or site['profile'].get('name') or 'Team'
 
 
+_dm_key_lock = threading.Lock()
+
+
 def _get_fernet():
     """Lädt (oder erzeugt einmalig) den DM-Schlüssel. None, wenn cryptography fehlt."""
     global _dm_fernet
@@ -2413,6 +2547,16 @@ def _get_fernet():
         return _dm_fernet
     if not _HAS_CRYPTO:
         return None
+    # Zwei gleichzeitige erste Aufrufe erzeugten sonst zwei Schlüssel; der zuerst
+    # benutzte wäre überschrieben und damit verschlüsselte Nachrichten unlesbar.
+    with _dm_key_lock:
+        if _dm_fernet is not None:
+            return _dm_fernet
+        return _load_or_create_fernet()
+
+
+def _load_or_create_fernet():
+    global _dm_fernet
     try:
         if os.path.exists(DMKEY_PATH):
             with open(DMKEY_PATH, 'rb') as f:
@@ -2462,24 +2606,11 @@ def _dm_decrypt(token: str) -> str:
 
 
 def load_dm() -> list:
-    with _dm_lock:
-        try:
-            with open(DM_PATH, encoding='utf-8') as f:
-                d = json.load(f)
-                return d if isinstance(d, list) else []
-        except FileNotFoundError:
-            return []
-        except Exception as e:
-            _quarantine_corrupt(DM_PATH, e)
-            return []
+    return _json_load(DM_PATH, _dm_lock, list)
 
 
 def save_dm(data: list) -> None:
-    with _dm_lock:
-        try:
-            _atomic_write_json(DM_PATH, data, indent=2)
-        except Exception as e:
-            log.warning("dm.json konnte nicht gespeichert werden: %s", e)
+    _json_save(DM_PATH, _dm_lock, data, indent=2)
 
 
 def _dm_user_active(u: dict) -> bool:
@@ -2546,6 +2677,7 @@ def _dm_conversations(me_id: str) -> list:
     return out
 
 
+@_holding(_dm_lock)
 def _dm_thread(me_id: str, partner_id: str) -> list:
     """Nachrichten zwischen mir und Partner (chronologisch). Markiert eingehende als gelesen."""
     msgs = load_dm()
@@ -2629,6 +2761,7 @@ def _dm_purge(msgs: list) -> list:
     return keep
 
 
+@_holding(_dm_lock)
 def _dm_delete_for(me_id: str, mid: str = '', partner_id: str = '') -> None:
     """Markiert eine Nachricht (mid) oder eine ganze Unterhaltung (partner_id)
     als für ``me_id`` gelöscht und räumt vollständig gelöschte Einträge auf."""
@@ -2645,6 +2778,7 @@ def _dm_delete_for(me_id: str, mid: str = '', partner_id: str = '') -> None:
     save_dm(_dm_purge(msgs))
 
 
+@_holding(_dm_lock)
 def _dm_send(frm: str, to: str, text: str, att: dict | None = None) -> None:
     msgs = load_dm()
     msg = {'id': uuid.uuid4().hex[:12], 'frm': frm, 'to': to,
@@ -2680,6 +2814,7 @@ def _dm_owner_notify(to_id: str) -> None:
                     notification_id=f'mypage_dm_{to_id}')
 
 
+@_holding(_dm_lock)
 def _dm_broadcast(text: str) -> int:
     """Admin-Rundnachricht (verschlüsselt) an alle Mitglieder. Liefert die Anzahl."""
     text = (text or '').strip()[:DM_MAX_LEN]
@@ -2719,6 +2854,7 @@ def send_dm_reminder(email: str, name: str, base: str, lang: str = 'de') -> None
                from_addr=(site['design'].get('welcome_from') or '').strip() or None)
 
 
+@_holding(_dm_lock)
 def _dm_check_reminders() -> None:
     """Findet je Empfänger ungelesene Nachrichten, die älter als 3 h sind und noch
     nicht erinnert wurden, verschickt eine neutrale Mail und markiert sie (``rem``)."""
@@ -2800,8 +2936,7 @@ def log_audit(action: str, detail: str = '') -> None:
             except FileNotFoundError:
                 data = []
             data.append(entry)
-            with open(AUDIT_PATH, 'w', encoding='utf-8') as f:
-                json.dump(data[-AUDIT_MAX:], f, indent=2, ensure_ascii=False)
+            _atomic_write_json(AUDIT_PATH, data[-AUDIT_MAX:], indent=2)
         except Exception as e:
             log.warning("audit.json konnte nicht geschrieben werden: %s", e)
 
@@ -2813,24 +2948,11 @@ _newsletter_times: dict[str, list[float]] = defaultdict(list)
 
 
 def load_subscribers() -> list:
-    with _subs_lock:
-        try:
-            with open(SUBSCRIBERS_PATH, encoding='utf-8') as f:
-                d = json.load(f)
-                return d if isinstance(d, list) else []
-        except FileNotFoundError:
-            return []
-        except Exception as e:
-            _quarantine_corrupt(SUBSCRIBERS_PATH, e)
-            return []
+    return _json_load(SUBSCRIBERS_PATH, _subs_lock, list)
 
 
 def save_subscribers(data: list) -> None:
-    with _subs_lock:
-        try:
-            _atomic_write_json(SUBSCRIBERS_PATH, data, indent=2)
-        except Exception as e:
-            log.warning("subscribers.json konnte nicht gespeichert werden: %s", e)
+    _json_save(SUBSCRIBERS_PATH, _subs_lock, data, indent=2)
 
 
 def newsletter_open() -> bool:
@@ -2842,9 +2964,7 @@ def newsletter_open() -> bool:
 
 
 def newsletter_rate_limited(ip: str) -> bool:
-    now = time.time()
-    _newsletter_times[ip] = [t for t in _newsletter_times[ip] if now - t < 3600]
-    return len(_newsletter_times[ip]) >= NEWSLETTER_MAX_PER_HOUR
+    return len(_hits(_newsletter_times, ip, 3600)) >= NEWSLETTER_MAX_PER_HOUR
 
 
 def record_newsletter_attempt(ip: str) -> None:
@@ -2906,46 +3026,88 @@ def smtp_configured() -> bool:
     return bool((load_config().get('smtp_host') or '').strip())
 
 
+def _smtp_deliver(conf: dict, subject: str, html_body: str, to: str,
+                  from_addr: str | None = None) -> str:
+    """Eine Mail mit den SMTP-Werten aus `conf` zustellen — wirft bei Fehlern.
+
+    Gemeinsamer Kern für den normalen Versand (gespeicherte Werte) und die
+    Testmail (Werte direkt aus dem Formular). Liefert den Absender zurück.
+    """
+    host     = (conf.get('smtp_host') or '').strip()
+    port     = int(conf.get('smtp_port') or 587)
+    user     = (conf.get('smtp_user') or '').strip()
+    password = (conf.get('smtp_password') or '').strip()
+    use_tls  = bool(conf.get('smtp_tls', True))
+    # Absender: expliziter from_addr (z. B. noreply-Alias) > globaler smtp_from > Login-User
+    sender   = (from_addr or conf.get('smtp_from') or user or f'mypage@{host}').strip()
+    msg = MIMEMultipart('alternative')
+    msg['Subject']    = subject
+    msg['From']       = sender
+    msg['To']         = to
+    msg['Date']       = formatdate(localtime=True)
+    msg['Message-ID'] = make_msgid(domain=host)
+    msg.attach(MIMEText(html_body, 'html', 'utf-8'))
+    # Envelope-Sender = sichtbarer Absender (Alias muss am Postfach erlaubt sein)
+    if use_tls:
+        with smtplib.SMTP(host, port, timeout=15) as s:
+            s.ehlo()
+            s.starttls()
+            s.ehlo()
+            if user and password:
+                s.login(user, password)
+            s.sendmail(sender, [to], msg.as_string())
+    else:
+        with smtplib.SMTP_SSL(host, port, timeout=15) as s:
+            if user and password:
+                s.login(user, password)
+            s.sendmail(sender, [to], msg.as_string())
+    return sender
+
+
 def send_email(subject: str, html_body: str, to: str | None = None,
                from_addr: str | None = None) -> None:
-    cfg      = load_config()
-    host     = (cfg.get('smtp_host') or '').strip()
-    port     = int(cfg.get('smtp_port') or 587)
-    user     = (cfg.get('smtp_user') or '').strip()
-    password = (cfg.get('smtp_password') or '').strip()
-    to       = (to or cfg.get('smtp_to') or '').strip()
-    use_tls  = bool(cfg.get('smtp_tls', True))
-    # Absender: expliziter from_addr (z. B. noreply-Alias) > globaler smtp_from > Login-User
-    sender   = (from_addr or cfg.get('smtp_from') or user or f'mypage@{host}').strip()
+    cfg = load_config()
+    host = (cfg.get('smtp_host') or '').strip()
+    to   = (to or cfg.get('smtp_to') or '').strip()
     if not host or not to:
         return
     try:
-        msg = MIMEMultipart('alternative')
-        msg['Subject']    = subject
-        msg['From']       = sender
-        msg['To']         = to
-        msg['Date']       = formatdate(localtime=True)
-        msg['Message-ID'] = make_msgid(domain=host)
-        msg.attach(MIMEText(html_body, 'html', 'utf-8'))
-        # Envelope-Sender = sichtbarer Absender (Alias muss am Postfach erlaubt sein)
-        if use_tls:
-            with smtplib.SMTP(host, port, timeout=15) as s:
-                s.ehlo()
-                s.starttls()
-                s.ehlo()
-                if user and password:
-                    s.login(user, password)
-                s.sendmail(sender, [to], msg.as_string())
-        else:
-            with smtplib.SMTP_SSL(host, port, timeout=15) as s:
-                if user and password:
-                    s.login(user, password)
-                s.sendmail(sender, [to], msg.as_string())
+        sender = _smtp_deliver(cfg, subject, html_body, to, from_addr)
         log.info("E-Mail an '%s' gesendet (Absender: %s)", to, sender)
         health_note('smtp', ok=True)
     except Exception as e:
         log.error("E-Mail senden fehlgeschlagen: %s", e)
         health_note('smtp', str(e)[:200])
+
+
+def _smtp_error_code(e: BaseException) -> str:
+    """Ausnahme beim Mailversand auf einen festen Code abbilden.
+
+    Die Oberfläche bekommt nur den Code und zeigt dazu einen übersetzten
+    Hinweis — der Originaltext der Ausnahme bleibt im Log.
+    Reihenfolge zählt: alle SMTP- und SSL-Fehler sind zugleich OSError.
+    """
+    import socket
+    import ssl
+    if isinstance(e, smtplib.SMTPAuthenticationError):
+        return 'auth'
+    if isinstance(e, smtplib.SMTPNotSupportedError):
+        return 'starttls'
+    if isinstance(e, smtplib.SMTPSenderRefused):
+        return 'sender'
+    if isinstance(e, smtplib.SMTPRecipientsRefused):
+        return 'recipient'
+    if isinstance(e, (smtplib.SMTPServerDisconnected, ssl.SSLError)):
+        return 'tls'
+    if isinstance(e, smtplib.SMTPException):
+        return 'smtp'
+    if isinstance(e, socket.gaierror):
+        return 'dns'
+    if isinstance(e, TimeoutError):
+        return 'timeout'
+    if isinstance(e, OSError):
+        return 'connect'
+    return 'failed'
 
 
 def _email_html(title: str, lines: list[str]) -> str:
@@ -2988,10 +3150,17 @@ def invalidate_admin_sessions(keep: str | None = None) -> int:
     return len(tokens)
 
 
+_sessions_file_lock = threading.Lock()
+
+
 def save_sessions() -> None:
+    # list(): Kopie in einem Schritt — andere Threads legen währenddessen
+    # Sitzungen an oder löschen sie, das Durchlaufen des Dicts selbst bräche ab.
     try:
         now = time.time()
-        _atomic_write_json(SESSIONS_PATH, {k: v for k, v in sessions.items() if v > now})
+        with _sessions_file_lock:
+            _atomic_write_json(SESSIONS_PATH,
+                               {k: v for k, v in list(sessions.items()) if v > now})
     except Exception as e:
         log.warning("Sessions konnten nicht gespeichert werden: %s", e)
 
@@ -3137,6 +3306,30 @@ def _clear_ip_warning() -> None:
 
 # ── Brute-Force-Schutz ────────────────────────────────────────────────────────
 
+_HITS_SWEEP_AT = 1000   # ab so vielen Schlüsseln wird das ganze Dict durchgefegt
+
+
+def _hits(d: dict, key: str, window: float) -> list:
+    """Zeitstempel von `key` innerhalb von `window` Sekunden.
+
+    Abgelaufene Einträge fliegen raus, ein leerer Schlüssel ganz. Vorher blieb
+    für jede Adresse, die einmal anklopfte, ein Eintrag für immer stehen — mit
+    wechselnden Adressen wuchs das Dict ohne Ende. Adressen, die nie
+    wiederkommen, räumt der Durchgang ab `_HITS_SWEEP_AT` Schlüsseln ab.
+    """
+    now = time.time()
+    if len(d) > _HITS_SWEEP_AT:
+        for k, v in list(d.items()):
+            if not v or now - v[-1] >= window:
+                d.pop(k, None)
+    recent = [t for t in d.get(key, ()) if now - t < window]
+    if recent:
+        d[key] = recent
+    else:
+        d.pop(key, None)
+    return recent
+
+
 def is_rate_limited(ip: str, peer: str = '') -> bool:
     now = time.time()
     for key, blocked in ((ip, _blocked_ips), (peer, _blocked_peers)):
@@ -3144,7 +3337,7 @@ def is_rate_limited(ip: str, peer: str = '') -> bool:
             if now < blocked[key]:
                 return True
             del blocked[key]
-    _failed_attempts[ip] = [t for t in _failed_attempts[ip] if now - t < RATE_LIMIT_WINDOW]
+    _hits(_failed_attempts, ip, RATE_LIMIT_WINDOW)
     return False
 
 
@@ -3152,15 +3345,13 @@ def record_failed_attempt(ip: str, peer: str = '') -> None:
     now = time.time()
     _failed_login_times.append(now)
     if peer:
-        _failed_peers[peer] = [t for t in _failed_peers[peer]
-                               if now - t < RATE_LIMIT_WINDOW] + [now]
+        _failed_peers[peer] = _hits(_failed_peers, peer, RATE_LIMIT_WINDOW) + [now]
         if len(_failed_peers[peer]) >= RATE_LIMIT_PEER_MAX:
             _blocked_peers[peer] = now + RATE_LIMIT_BLOCK
             log.warning("Verbindung von %s für %d Minuten gesperrt "
                         "(%d Fehlversuche, gemeldete Adressen wechselnd)",
                         peer, RATE_LIMIT_BLOCK // 60, len(_failed_peers[peer]))
-    _failed_attempts[ip].append(now)
-    recent = [t for t in _failed_attempts[ip] if now - t < RATE_LIMIT_WINDOW]
+    recent = _hits(_failed_attempts, ip, RATE_LIMIT_WINDOW) + [now]
     _failed_attempts[ip] = recent
     if len(recent) >= RATE_LIMIT_MAX:
         _blocked_ips[ip] = now + RATE_LIMIT_BLOCK
@@ -3195,25 +3386,12 @@ TRUSTED_DEVICE_DAYS = 30   # "dieses Gerät merken" — überspringt den 2FA-Sch
 
 
 def load_2fa() -> dict:
-    with _2fa_lock:
-        try:
-            with open(TWOFA_PATH, encoding='utf-8') as f:
-                d = json.load(f)
-                return d if isinstance(d, dict) else {}
-        except FileNotFoundError:
-            return {}
-        except Exception as e:
-            # Sicherheitsrelevant: ohne lesbare Datei gilt 2FA als deaktiviert
-            _quarantine_corrupt(TWOFA_PATH, e)
-            return {}
+    # Sicherheitsrelevant: ohne lesbare Datei gilt 2FA als deaktiviert
+    return _json_load(TWOFA_PATH, _2fa_lock, dict)
 
 
 def save_2fa(data: dict) -> None:
-    with _2fa_lock:
-        try:
-            _atomic_write_json(TWOFA_PATH, data, indent=2, mode=0o600)
-        except Exception as e:
-            log.warning("admin_2fa.json konnte nicht gespeichert werden: %s", e)
+    _json_save(TWOFA_PATH, _2fa_lock, data, indent=2, mode=0o600)
 
 
 def twofa_enabled() -> bool:
@@ -3235,13 +3413,26 @@ def _totp_at(secret_b32: str, t: float) -> str:
     return str(num % (10 ** TOTP_DIGITS)).zfill(TOTP_DIGITS)
 
 
+# Zuletzt angenommener Zeitschritt je Secret. Ohne das galt derselbe Code im
+# ganzen Prüffenster (gut 90 s) mehrfach: wer Passwort und Code mitlas oder
+# per Phishing-Proxy weiterreichte, kam damit ein zweites Mal hinein.
+_totp_used: dict[str, int] = {}
+_totp_lock = threading.Lock()
+
+
 def totp_verify(secret_b32: str, code: str) -> bool:
     code = (code or '').strip().replace(' ', '')
     if not (secret_b32 and code.isdigit() and len(code) == TOTP_DIGITS):
         return False
     now = time.time()
     for w in range(-TOTP_WINDOW, TOTP_WINDOW + 1):
-        if secrets.compare_digest(_totp_at(secret_b32, now + w * TOTP_STEP), code):
+        t = now + w * TOTP_STEP
+        if secrets.compare_digest(_totp_at(secret_b32, t), code):
+            step = int(t // TOTP_STEP)
+            with _totp_lock:
+                if step <= _totp_used.get(secret_b32, -1):
+                    return False      # schon benutzt (oder ein älterer Code)
+                _totp_used[secret_b32] = step
             return True
     return False
 
@@ -3908,6 +4099,7 @@ def _geo_refresh() -> bool:
     return loaded
 
 
+@_holding(_stats_lock)
 def _geo_backfill_log() -> int:
     """Fehlende Länder im Besucher-Log nachtragen — offline, also ohne Limit."""
     stats = load_stats()
@@ -4004,6 +4196,11 @@ def _geoip_worker() -> None:
 TRAFFIC_FLUSH_SECONDS = 60
 _traffic_lock = threading.Lock()
 _traffic_pending: dict = {}          # Tag → {'out': n, 'in': n, 'out_bot': n, 'in_bot': n}
+# Seitenaufrufe seit dem letzten Schreiben. Vorher schrieb jeder Aufruf die
+# ganze stats.json samt Besucher-Log neu (mit fsync) — bei einer Scanner-Welle
+# hunderte Male in wenigen Sekunden. Geschützt durch _traffic_lock.
+_visits_pending: dict = {'log': [], 'days': {}, 'total': 0, 'new_uniques': 0, 'posts': {},
+                         'notfound': {}}
 
 
 def human_size(n: int) -> str:
@@ -4096,13 +4293,17 @@ class TrafficMeter:
         return _TrafficStream(result, day, 'out' + field, info['head'])
 
 
+@_holding(_stats_lock)
 def _traffic_flush() -> None:
-    """Gesammelte Bytes in die Tagesstatistik übernehmen."""
+    """Gesammelte Bytes und Seitenaufrufe in die Statistik übernehmen."""
     with _traffic_lock:
-        if not _traffic_pending:
+        visits = _visits_pending.copy()
+        if not (_traffic_pending or visits['log'] or visits['days'] or visits['posts']
+                or visits['notfound']):
             return
         pending = dict(_traffic_pending)
         _traffic_pending.clear()
+        _visits_pending.update(log=[], days={}, total=0, new_uniques=0, posts={}, notfound={})
     stats = load_stats()
     days = stats.setdefault('days', {})
     for day, fields in pending.items():
@@ -4110,6 +4311,30 @@ def _traffic_flush() -> None:
         for name, value in fields.items():
             entry['traffic_' + name] = entry.get('traffic_' + name, 0) + value
             stats['traffic_' + name] = stats.get('traffic_' + name, 0) + value
+    if visits['log']:
+        visit_log = stats.setdefault('log', [])
+        visit_log.extend(visits['log'])
+        del visit_log[:-visit_log_max()]
+    if visits['days']:
+        base_uniques = total_uniques(stats)
+        for day, c in visits['days'].items():
+            entry = days.setdefault(day, {'views': 0, 'uniques': 0})
+            entry['views'] = entry.get('views', 0) + c['views']
+            entry['uniques'] = entry.get('uniques', 0) + c['uniques']
+        stats['total'] = stats.get('total', 0) + visits['total']
+        stats['total_uniques'] = base_uniques + visits['new_uniques']
+    if visits['posts']:
+        posts = stats.setdefault('posts', {})
+        for pid, n in visits['posts'].items():
+            posts[pid] = posts.get(pid, 0) + n
+    if visits['notfound']:
+        nf = stats.setdefault('notfound', {})
+        for path, pend in visits['notfound'].items():
+            nf[path] = _nf_combine(nf.get(path), pend)
+        _nf_trim(nf)
+    if len(days) > STATS_KEEP_DAYS:
+        for k in sorted(days)[:-STATS_KEEP_DAYS]:
+            del days[k]
     save_stats(stats)
 
 
@@ -4135,19 +4360,21 @@ def traffic_totals(stats: dict) -> dict:
     return out
 
 
+@_holding(_stats_lock)   # damit _traffic_flush nicht zwischen Puffer und Datei schreibt
 def bump_post_view(pid: str, req) -> int:
-    """Zählt einen Aufruf eines Blog-Beitrags (ohne Bots/Export); liefert den neuen Stand."""
-    cur = load_stats().get('posts', {}).get(pid, 0)
-    if req.headers.get('X-MyPage-Export'):
-        return cur
+    """Zählt einen Aufruf eines Blog-Beitrags (ohne Bots/Export); liefert den neuen Stand.
+
+    Gezählt wird im Puffer, geschrieben gesammelt in `_traffic_flush`.
+    """
     ua = req.headers.get('User-Agent') or ''
-    if (not ua) or any(b in ua.lower() for b in _BOT_UA):
-        return cur
-    stats = load_stats()
-    posts = stats.setdefault('posts', {})
-    posts[pid] = posts.get(pid, 0) + 1
-    save_stats(stats)
-    return posts[pid]
+    count = not (req.headers.get('X-MyPage-Export') or not ua
+                 or any(b in ua.lower() for b in _BOT_UA))
+    with _traffic_lock:
+        posts = _visits_pending['posts']
+        if count:
+            posts[pid] = posts.get(pid, 0) + 1
+        pending = posts.get(pid, 0)
+    return load_stats().get('posts', {}).get(pid, 0) + pending
 
 
 def count_visit(req) -> None:
@@ -4164,17 +4391,17 @@ def count_visit(req) -> None:
     is_bot = ((not ua) or any(b in ua.lower() for b in _BOT_UA)
               or vx.is_datacenter_ip(ip))
     today = date.today().isoformat()
-    if today != _seen_day:
-        _seen_day = today
-        _seen_today = set()
-
     is_new = False
-    if not is_bot:
-        visitor = hashlib.sha256((ip + today + _visit_salt).encode()).hexdigest()[:16]
-        is_new = visitor not in _seen_today
-        _seen_today.add(visitor)
+    visitor = (hashlib.sha256((ip + today + _visit_salt).encode()).hexdigest()[:16]
+               if not is_bot else '')
+    with _traffic_lock:
+        if today != _seen_day:
+            _seen_day = today
+            _seen_today = set()
+        if visitor:
+            is_new = visitor not in _seen_today
+            _seen_today.add(visitor)
 
-    stats = load_stats()
     # Besucher-Log (letzte Aufrufe inkl. Bots, für die Admin-Ansicht).
     # Nur öffentliche IPs: eigene Aufrufe aus dem Heimnetz und die internen
     # Zugriffe von Home Assistant selbst sagen nichts über Besucher aus. Kommt
@@ -4198,25 +4425,22 @@ def count_visit(req) -> None:
             'bot':  is_bot,
             'new':  is_new,
         }
-        visit_log = stats.setdefault('log', [])
-        visit_log.append(entry)
-        del visit_log[:-visit_log_max()]
+        cap = visit_log_max()   # vor der Sperre: liest ggf. settings.json
+        with _traffic_lock:
+            _visits_pending['log'].append(entry)
+            del _visits_pending['log'][:-cap]
         # Dauerhaftes Archiv (optional) — der Ringpuffer oben vergisst alte Aufrufe
         append_visit_file(entry)
 
     if not is_bot:
-        base_uniques = total_uniques(stats)
-        day = stats['days'].setdefault(today, {'views': 0, 'uniques': 0})
-        day['views'] += 1
-        if is_new:
-            day['uniques'] += 1
-        stats['total'] = stats.get('total', 0) + 1
-        stats['total_uniques'] = base_uniques + (1 if is_new else 0)
-    # Alte Tage aufräumen
-    if len(stats['days']) > STATS_KEEP_DAYS:
-        for k in sorted(stats['days'])[:-STATS_KEEP_DAYS]:
-            del stats['days'][k]
-    save_stats(stats)
+        with _traffic_lock:
+            day = _visits_pending['days'].setdefault(today, {'views': 0, 'uniques': 0})
+            day['views'] += 1
+            _visits_pending['total'] += 1
+            if is_new:
+                day['uniques'] += 1
+                _visits_pending['new_uniques'] += 1
+    # Geschrieben wird gesammelt in _traffic_flush (alle TRAFFIC_FLUSH_SECONDS).
 
 
 NOTFOUND_MAX_PATHS = 200      # so viele verschiedene Pfade werden gemerkt
@@ -4307,17 +4531,27 @@ def record_notfound(req) -> None:
     Anders als `count_visit()` wird **unabhängig von der Adresse** aufgezeichnet:
     Ein kaputter Verweis, der aus dem eigenen Heimnetz angeklickt wird, ist
     derselbe kaputte Verweis. Hier zählt der Pfad, nicht der Besucher.
+
+    Gesammelt wird im Puffer (`_visits_pending['notfound']`), geschrieben in
+    `_traffic_flush`. Vorher schrieb jeder 404 die ganze stats.json neu — bei
+    einer Scanner-Welle hunderte Male in wenigen Sekunden.
     """
     if req.headers.get('X-MyPage-Export'):
         return
     path = (req.path or '/')[:120]
     ua = req.headers.get('User-Agent') or ''
     ref = (req.headers.get('Referer') or '')[:300]
-    stats = load_stats()
-    nf = stats.setdefault('notfound', {})
-    e = nf.get(path) or {'n': 0, 'first': int(time.time())}
-    e['n'] = e.get('n', 0) + 1
-    e['last'] = int(time.time())
+    obs = _nf_observe(req, path, ua, ref)   # außerhalb der Sperre: liest ggf. site.json
+    with _traffic_lock:
+        nf = _visits_pending['notfound']
+        nf[path] = _nf_combine(nf.get(path), obs)
+        _nf_trim(nf)
+
+
+def _nf_observe(req, path: str, ua: str, ref: str) -> dict:
+    """Ein 404-Aufruf als Eintrag mit Zähler 1 — zusammengeführt per `_nf_combine`."""
+    now = int(time.time())
+    e = {'n': 1, 'first': now, 'last': now}
     ip = get_client_ip(req)
     # Wie beim Besucherzähler zählt eine Rechenzentrums-Adresse als Bot, egal was
     # in der Browserkennung steht: Ein Scanner gibt sich als „Safari · iOS" aus,
@@ -4333,8 +4567,7 @@ def record_notfound(req) -> None:
     # zuerst; nur öffentliche. Das eigene Heimnetz und die internen Aufrufe von
     # Home Assistant sagen nichts, füllen aber die Liste.
     if _is_public_ip(ip):
-        ips = [a for a in (e.get('ips') or []) if a != ip]
-        e['ips'] = [ip] + ips[:NOTFOUND_IPS_MAX - 1]
+        e['ips'] = [ip]
         e['cc'] = _guess_country(req)
     if ref:
         e['ref'] = ref
@@ -4354,13 +4587,34 @@ def record_notfound(req) -> None:
         # als Verweisgeber eintrug — jede Zeile trug die Marke „eigener Link".
         e['internal'] = (_same_site_ref(ref) and not probe
                          and not _ref_is_self(ref, req))
-    nf[path] = e
-    # Begrenzen: die am längsten nicht mehr gesehenen Pfade fliegen zuerst raus.
+    return e
+
+
+def _nf_trim(nf: dict) -> None:
+    """Begrenzen: die am längsten nicht mehr gesehenen Pfade fliegen zuerst raus."""
     if len(nf) > NOTFOUND_MAX_PATHS:
         for k in sorted(nf, key=lambda k: nf[k].get('last', 0))[:len(nf) - NOTFOUND_MAX_PATHS]:
             del nf[k]
-    stats['notfound'] = nf
-    save_stats(stats)
+
+
+def _nf_combine(old: dict | None, new: dict) -> dict:
+    """Gespeicherten Eintrag mit dem gepufferten desselben Pfads zusammenführen.
+
+    Zähler addieren, der früheste Zeitpunkt bleibt. Alles, was den letzten
+    Aufruf beschreibt (Bot, Land, Verweis), kommt aus dem Puffer — er ist neuer.
+    Adressen: die aus dem Puffer zuerst, dann die alten, höchstens
+    NOTFOUND_IPS_MAX verschiedene.
+    """
+    if not old:
+        return new
+    e = {**old, **new}
+    e['n'] = old.get('n', 0) + new.get('n', 0)
+    e['first'] = min(old.get('first', new['first']), new['first'])
+    fresh = new.get('ips') or []
+    e['ips'] = (fresh + [a for a in (old.get('ips') or []) if a not in fresh])[:NOTFOUND_IPS_MAX]
+    if not e['ips']:
+        del e['ips']
+    return e
 
 
 def _ref_is_self(ref: str, req) -> bool:
@@ -4559,23 +4813,11 @@ def _visit_path_labels(site: dict, paths) -> dict:
 # ── Mitglieder (geheimer Bereich) ─────────────────────────────────────────────
 
 def load_users() -> list:
-    with _users_lock:
-        try:
-            with open(USERS_PATH, encoding='utf-8') as f:
-                return json.load(f)
-        except FileNotFoundError:
-            return []
-        except Exception as e:
-            _quarantine_corrupt(USERS_PATH, e)
-            return []
+    return _json_load(USERS_PATH, _users_lock, list)
 
 
 def save_users(users: list) -> None:
-    with _users_lock:
-        try:
-            _atomic_write_json(USERS_PATH, users, indent=2)
-        except Exception as e:
-            log.warning("users.json konnte nicht gespeichert werden: %s", e)
+    _json_save(USERS_PATH, _users_lock, users, indent=2)
 
 
 def storage_available() -> bool:
@@ -4862,11 +5104,15 @@ def invalidate_user_sessions(uid: str, keep: str | None = None) -> int:
     return len(tokens)
 
 
+_user_sessions_file_lock = threading.Lock()
+
+
 def save_user_sessions() -> None:
     try:
         now = time.time()
-        _atomic_write_json(USESSIONS_PATH,
-                           {k: v for k, v in user_sessions.items() if v[1] > now})
+        with _user_sessions_file_lock:
+            _atomic_write_json(USESSIONS_PATH,
+                               {k: v for k, v in list(user_sessions.items()) if v[1] > now})
     except Exception as e:
         log.warning("User-Sessions konnten nicht gespeichert werden: %s", e)
 
@@ -4886,11 +5132,13 @@ def load_user_sessions() -> None:
 
 def current_member(req) -> dict | None:
     token = req.cookies.get('usession')
-    if not token or token not in user_sessions:
+    # get/pop statt in/del: ein paralleler Request kann den Eintrag dazwischen entfernen
+    entry = user_sessions.get(token) if token else None
+    if not entry:
         return None
-    uid, expires = user_sessions[token]
+    uid, expires = entry
     if time.time() > expires:
-        del user_sessions[token]
+        user_sessions.pop(token, None)
         return None
     return next((u for u in load_users() if u['id'] == uid), None)
 
@@ -4907,6 +5155,7 @@ def user_journal_max() -> int:
         return 100
 
 
+@_holding(_users_lock)
 def log_user_event(uid: str, action: str, detail: str = '', ip: str = '') -> None:
     """Journal-Eintrag pro Benutzer (Login, Upload, Download, Löschen, …)."""
     users = load_users()
@@ -4969,9 +5218,7 @@ def reset_enabled() -> bool:
 
 
 def reset_rate_limited(ip: str) -> bool:
-    now = time.time()
-    _reset_times[ip] = [t for t in _reset_times[ip] if now - t < 3600]
-    return len(_reset_times[ip]) >= RESET_MAX_PER_HOUR
+    return len(_hits(_reset_times, ip, 3600)) >= RESET_MAX_PER_HOUR
 
 
 def record_reset_attempt(ip: str) -> None:
@@ -5027,9 +5274,7 @@ def registration_open() -> bool:
 
 
 def register_rate_limited(ip: str) -> bool:
-    now = time.time()
-    _register_times[ip] = [t for t in _register_times[ip] if now - t < 3600]
-    return len(_register_times[ip]) >= REGISTER_MAX_PER_HOUR
+    return len(_hits(_register_times, ip, 3600)) >= REGISTER_MAX_PER_HOUR
 
 
 def record_register_attempt(ip: str) -> None:
@@ -5462,9 +5707,10 @@ def _weekly_review_worker() -> None:
             if load_stats().get('weekly_review_sent') == wk:
                 continue
             _send_weekly_review()
-            stats = load_stats()
-            stats['weekly_review_sent'] = wk
-            save_stats(stats)
+            with _stats_lock:
+                stats = load_stats()
+                stats['weekly_review_sent'] = wk
+                save_stats(stats)
         except Exception as e:
             log.warning("Wochenrückblick-Worker: %s", e)
 
@@ -6040,6 +6286,7 @@ def _normalize_page(raw: dict, existing: dict | None = None) -> dict:
     p['nav']      = bool(raw.get('nav', True))
     p['visible']  = bool(raw.get('visible', True))
     p['members_only'] = bool(raw.get('members_only'))
+    p['toc'] = bool(raw.get('toc'))
     return p
 
 
@@ -6133,6 +6380,7 @@ def _normalize_lib_entry(site: dict, raw: dict, existing: dict | None = None) ->
     e['tags'] = [_clean_str(x, 30) for x in tags if _clean_str(x, 30)][:8]
     e['visible']      = bool(raw.get('visible', True))
     e['members_only'] = bool(raw.get('members_only'))
+    e['toc']          = bool(raw.get('toc'))
     mode = raw.get('pdf_mode')
     e['pdf_mode'] = mode if mode in LIB_PDF_MODES else 'none'
     # Dateinamen nie aus der Anfrage übernehmen — nur bereits gespeicherte, exakt
@@ -6816,7 +7064,12 @@ def admin_index():
         return redir
     lang = detect_language(request)
     t = load_translations(lang)
-    return render_template('admin.html', t=t, lang=lang, ingress=_is_ingress(),
+    # Platzhaltertexte der Blockvorlagen in beiden Sprachen: ins deutsche Feld
+    # kommt der deutsche Text, ins englische der englische — egal, in welcher
+    # Sprache das Panel gerade läuft.
+    blk = {lg: {k: v for k, v in load_translations(lg).items() if k.startswith('blk_t_')}
+           for lg in ('de', 'en')}
+    return render_template('admin.html', t=t, lang=lang, ingress=_is_ingress(), blk=blk,
                            on_ha=ON_SUPERVISOR)
 
 
@@ -6994,13 +7247,14 @@ def api_design():
     if 'booking_label' in raw:
         d['booking_label'] = _clean_str(raw['booking_label'], 40)
     for flag in ('show_counter', 'show_nav', 'contact_enabled', 'contact_collapsed', 'comments_enabled',
+                 'email_hero', 'email_contact',
                  'registration_enabled', 'newsletter_enabled', 'maintenance', 'indexnow',
                  'allow_indexing', 'easter_eggs', 'mini_games', 'reveal_stagger',
                  'banner_enabled', 'banner_dismissible', 'share_enabled', 'dm_enabled',
                  'dm_ha_notify', 'directory_enabled', 'search_enabled', 'weekly_review',
                  'travel_enabled', 'forms_enabled', 'feed_projects', 'feed_library',
                  'blog_enabled', 'library_enabled', 'projects_enabled',
-                 'visit_archive'):
+                 'visit_archive', 'icon_accent'):
         if flag in raw:
             d[flag] = bool(raw[flag])
     if 'default_lang' in raw:
@@ -7134,7 +7388,7 @@ def api_sections():
         site['tips_stats'] = {k: v for k, v in (site.get('tips_stats') or {}).items() if k in valid}
     if isinstance(raw.get('services'), list):
         sec['services'] = [{
-            'icon':     _clean_str(e.get('icon'), 8),
+            'icon':     clean_icon_field(e.get('icon')),
             'title_de': _clean_str(e.get('title_de'), 120),
             'title_en': _clean_str(e.get('title_en'), 120),
             'desc_de':  _clean_str(e.get('desc_de'), 600),
@@ -7158,6 +7412,7 @@ def api_sections():
             'role_de': _clean_str(e.get('role_de'), 120),
             'role_en': _clean_str(e.get('role_en'), 120),
             'photo':   _clean_str(e.get('photo'), 500),
+            'icon':    clean_icon_field(e.get('icon')),
             'bio_de':  _clean_str(e.get('bio_de'), 600),
             'bio_en':  _clean_str(e.get('bio_en'), 600),
         } for e in raw['team'][:40]
@@ -7178,7 +7433,7 @@ def api_sections():
             'value':    _clean_str(e.get('value'), 20),
             'label_de': _clean_str(e.get('label_de'), 60),
             'label_en': _clean_str(e.get('label_en'), 60),
-            'icon':     _clean_str(e.get('icon'), 8),
+            'icon':     clean_icon_field(e.get('icon')),
         } for e in raw['facts'][:12]
             if isinstance(e, dict) and _clean_str(e.get('value'), 20)]
     if isinstance(raw.get('partners'), list):
@@ -7223,6 +7478,8 @@ def api_sections():
             'address':  _clean_str(L.get('address'), 200),
             'hours_de': _clean_str(L.get('hours_de'), 500),
             'hours_en': _clean_str(L.get('hours_en'), 500),
+            'area_de':  _clean_str(L.get('area_de'), 200),
+            'area_en':  _clean_str(L.get('area_en'), 200),
             'lat':      _coord(L.get('lat')),
             'lng':      _coord(L.get('lng')),
             'show_map': bool(L.get('show_map')),
@@ -7234,6 +7491,7 @@ def api_sections():
             'title_en':   _clean_str(ft.get('title_en'), 160),
             'content_de': _clean_str(ft.get('content_de'), 20000),
             'content_en': _clean_str(ft.get('content_en'), 20000),
+            'toc':        bool(ft.get('toc')),
         }
     if isinstance(raw.get('about'), dict):
         sec['about'] = clean_about(raw['about'])
@@ -7266,6 +7524,8 @@ def api_sections():
         site['members_sections'] = [k for k in raw['members_sections'] if isinstance(k, str) and k in SECTION_KEYS]
     if raw.get('tips_rotation') in ('daily', 'weekly'):
         site['tips_rotation'] = raw['tips_rotation']
+    if raw.get('services_layout') in ('cards', 'list', 'accordion'):
+        site['services_layout'] = raw['services_layout']
     if 'tips_random' in raw:
         site['tips_random'] = bool(raw['tips_random'])
     if 'album_protect' in raw:
@@ -7359,6 +7619,148 @@ def api_album_move(aid: str):
     return jsonify({'ok': True})
 
 
+# ── Admin-Suche über Inhalte (Strg+K, Gruppe „Inhalte“) ──
+#
+# Zweite Trefferquelle neben der Einstellungssuche im Browser. Anders als
+# `site_search()` sieht sie alles, was der Admin bearbeiten kann: Entwürfe,
+# geplante und versteckte Beiträge, ausgeblendete Seiten, unveröffentlichte
+# Reisetage, Formulare und eingegangene Nachrichten. Die Faltung entspricht
+# `spNorm()` in admin.html (ß→ss, Akzente weg, ae/oe/ue→a/o/u), damit
+# „Strasse“ und „Straße“ hier wie dort dasselbe finden.
+ADMIN_SEARCH_PER_KIND = 6
+ADMIN_SEARCH_MAX = 30
+ADMIN_SEARCH_SNIPPET = 120
+
+
+def _admin_fold(s: str) -> str:
+    s = (s or '').lower().replace('ß', 'ss')
+    s = ''.join(c for c in unicodedata.normalize('NFD', s) if not unicodedata.combining(c))
+    return s.replace('ae', 'a').replace('oe', 'o').replace('ue', 'u')
+
+
+def _admin_strings(obj, skip=('photos', 'image', 'avatar', 'id')) -> list:
+    """Alle Texte eines verschachtelten Eintrags (für Reisetage und Formulare,
+    deren Felder sonst einzeln aufzuzählen wären). Bild- und Kennungsfelder
+    bleiben draußen — ein Dateiname ist kein Inhalt."""
+    out: list = []
+
+    def walk(o):
+        if isinstance(o, str):
+            out.append(o)
+        elif isinstance(o, dict):
+            for k, v in o.items():
+                if k not in skip:
+                    walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    walk(obj)
+    return out
+
+
+def admin_content_search(query: str, site: dict, travel: dict, messages: list,
+                         lang: str = 'de') -> list:
+    words = [_admin_fold(w) for w in (query or '').split() if w][:SEARCH_MAX_WORDS]
+    if not words:
+        return []
+    other = 'en' if lang == 'de' else 'de'
+    found: dict = {}
+
+    def pick(d: dict, key: str) -> str:
+        return (d.get(f'{key}_{lang}') or d.get(f'{key}_{other}') or '').strip()
+
+    def consider(kind, ref, title, body, extra='', status='', date_='', trip=''):
+        ftitle = _admin_fold(title)
+        hay = ftitle + ' ' + _admin_fold(body) + ' ' + _admin_fold(extra)
+        if not all(w in hay for w in words):
+            return
+        # Erst Markdown → HTML, dann Klartext: sonst stünden `**` und Link-Adressen
+        # im Auszug. Nur für Treffer, also höchstens ein paar Dutzend Aufrufe.
+        plain = _plain_excerpt(md_lib.markdown(body or ''), 100000)
+        snip = _search_snippet(plain, [w.lower() for w in (query or '').split() if w])
+        if len(snip) > ADMIN_SEARCH_SNIPPET:
+            snip = snip[:ADMIN_SEARCH_SNIPPET].rstrip() + ' …'
+        found.setdefault(kind, []).append({
+            'kind': kind, 'id': ref, 'trip': trip, 'title': (title or '').strip() or '…',
+            'snippet': snip, 'status': status, 'date': date_ or '',
+            # Treffer im Titel zuerst, danach die neueren.
+            '_rank': (0 if all(w in ftitle for w in words) else 1),
+        })
+
+    for p in site.get('posts', []):
+        st = post_status(p)
+        consider('post', p.get('id'), pick(p, 'title'),
+                 ' '.join([p.get('text_de') or '', p.get('text_en') or '']),
+                 ' '.join([p.get('title_de') or '', p.get('title_en') or '',
+                           ' '.join(p.get('tags') or []), pick(p, 'meta')]),
+                 '' if st == 'published' else st, p.get('date', ''))
+    for p in site.get('pages', []):
+        consider('page', p.get('id'), pick(p, 'title'),
+                 ' '.join([p.get('body_de') or '', p.get('body_en') or '']),
+                 ' '.join([p.get('title_de') or '', p.get('title_en') or '', p.get('slug') or '']),
+                 '' if p.get('visible') else 'hidden')
+    for p in site.get('projects', []):
+        consider('project', p.get('id'), p.get('title') or '',
+                 ' '.join([pick(p, 'desc'), p.get('long_de') or '', p.get('long_en') or '']),
+                 ' '.join(p.get('tags') or []),
+                 '' if project_visible(p) else 'draft')
+    for e in (site.get('library') or {}).get('entries', []):
+        consider('library', e.get('id'), pick(e, 'title'),
+                 ' '.join([pick(e, 'summary'), e.get('body_de') or '', e.get('body_en') or '']),
+                 ' '.join([e.get('title_de') or '', e.get('title_en') or '',
+                           ' '.join(e.get('tags') or []), e.get('slug') or '']),
+                 '' if e.get('visible', True) is not False else 'hidden')
+    for f in site.get('forms', []):
+        consider('form', f.get('id'), pick(f, 'title') or f.get('slug') or '',
+                 ' '.join(_admin_strings(f)), status='' if f.get('enabled') else 'hidden')
+    for t in (travel or {}).get('trips', []):
+        rc = t.get('recap') or {}
+        rc_l = rc.get(lang) or rc.get(other) or {}
+        consider('trip', t.get('id'), t.get('name') or '',
+                 ' '.join([rc_l.get('body') or '', t.get('destination') or '']),
+                 ' '.join(_admin_strings({k: v for k, v in t.items() if k != 'days'})),
+                 date_=t.get('travel_start') or '', trip=t.get('id'))
+        for d in t.get('days') or []:
+            art = _trav_article(d, lang)
+            title = art.get('title') or (f"{t.get('name') or ''} · {d.get('day_number') or ''}").strip(' ·')
+            consider('day', d.get('id'), title,
+                     art.get('body') or d.get('additional_notes') or '',
+                     ' '.join(_admin_strings(d)),
+                     '' if _trav_day_public(d) else 'draft', d.get('date') or '', t.get('id'))
+    for m in messages or []:
+        fields = ' '.join(f"{x.get('label', '')}: {x.get('value', '')}" for x in (m.get('fields') or []))
+        body = (m.get('text') or '') + ' ' + fields
+        ts = m.get('ts')
+        try:
+            day = datetime.fromtimestamp(float(ts)).date().isoformat() if ts else ''
+        except (TypeError, ValueError, OSError):
+            day = ''
+        consider('message', m.get('id'), m.get('name') or m.get('email') or '…', body,
+                 ' '.join([m.get('email') or '', m.get('form') or '']), date_=day)
+
+    out: list = []
+    for kind in ('post', 'page', 'project', 'library', 'trip', 'day', 'form', 'message'):
+        hits = sorted(found.get(kind, []), key=lambda h: h['date'] or '', reverse=True)
+        hits.sort(key=lambda h: h['_rank'])
+        out.extend(hits[:ADMIN_SEARCH_PER_KIND])
+    for h in out:
+        h.pop('_rank', None)
+    return out[:ADMIN_SEARCH_MAX]
+
+
+@admin_app.route('/api/admin/search')
+def api_admin_search():
+    err = _api_auth()
+    if err:
+        return err
+    q = (request.args.get('q') or '').strip()[:200]
+    if len(q) < 2:
+        return jsonify({'results': []})
+    lang = 'en' if request.args.get('lang') == 'en' else 'de'
+    return jsonify({'results': admin_content_search(q, load_site(), load_travel(),
+                                                    load_messages(), lang)})
+
+
 @admin_app.route('/api/messages')
 def api_messages():
     err = _api_auth()
@@ -7368,6 +7770,7 @@ def api_messages():
 
 
 @admin_app.route('/api/messages/<mid>', methods=['DELETE'])
+@_holding(_msg_lock)
 def api_message_delete(mid: str):
     err = _api_auth()
     if err:
@@ -7398,6 +7801,7 @@ def api_comments():
 
 
 @admin_app.route('/api/comments/<pid>/<cid>', methods=['DELETE'])
+@_holding(_comments_lock)
 def api_comment_delete(pid: str, cid: str):
     err = _api_auth()
     if err:
@@ -7436,6 +7840,7 @@ def api_subscribers():
 
 
 @admin_app.route('/api/subscribers/<sid>', methods=['DELETE'])
+@_holding(_subs_lock)
 def api_subscriber_delete(sid: str):
     err = _api_auth()
     if err:
@@ -8452,7 +8857,21 @@ def _gemini_image_model() -> str:
 
 def _ai_help_model() -> str:
     """Modell für die Hilfe in der Suche. Leer oder nicht nutzbar = Textmodell."""
-    chosen = _ai_model_or(_ai_settings().get('help_model'), '')
+    return _ai_side_model('help_model')
+
+
+def _ai_translate_model() -> str:
+    """Modell für die KI-Übersetzung. Leer oder nicht nutzbar = Textmodell."""
+    return _ai_side_model('translate_model')
+
+
+def _ai_side_model(key: str) -> str:
+    """Eigenes Modell für eine Nebenaufgabe (Hilfe, Übersetzung).
+
+    Leer heißt „wie das Textmodell“. Passt die Wahl nicht mehr zum
+    eingerichteten Anbieter, greift ebenfalls das Textmodell.
+    """
+    chosen = _ai_model_or(_ai_settings().get(key), '')
     if chosen:
         if litellm_client.is_litellm_model(chosen):
             if litellm_enabled():
@@ -8820,6 +9239,7 @@ def api_ai_status():
         'gemini': gemini_text_enabled(), 'litellm': litellm_enabled(),
         'image_model': _gemini_image_model(), 'text_model': _ai_text_model(),
         'help_model': _clean_str(_ai_settings().get('help_model'), 140),
+        'translate_model': _clean_str(_ai_settings().get('translate_model'), 140),
         'image_ratio': _gemini_image_ratio(), 'ratios': list(GEMINI_IMAGE_RATIOS),
         'translate_provider': _ai_translate_provider(),
         'instructions': _ai_instructions(),
@@ -8880,13 +9300,15 @@ def api_ai_settings():
     v = _clean_str(raw.get('text_model'), 140)
     if v and (_AI_MODEL_RE.match(v) or litellm_client.is_litellm_model(v)):
         ai['text_model'] = v
-    # Hilfe-Modell: leer heißt „wie das Textmodell“ und ist deshalb erlaubt
-    if 'help_model' in raw:
-        v = _clean_str(raw.get('help_model'), 140)
-        if not v:
-            ai['help_model'] = ''
-        elif _AI_MODEL_RE.match(v) or litellm_client.is_litellm_model(v):
-            ai['help_model'] = v
+    # Hilfe- und Übersetzungsmodell: leer heißt „wie das Textmodell“ und ist
+    # deshalb erlaubt
+    for key in ('help_model', 'translate_model'):
+        if key in raw:
+            v = _clean_str(raw.get(key), 140)
+            if not v:
+                ai[key] = ''
+            elif _AI_MODEL_RE.match(v) or litellm_client.is_litellm_model(v):
+                ai[key] = v
     ratio = _clean_str(raw.get('image_ratio'), 10)
     if ratio in GEMINI_IMAGE_RATIOS:
         ai['image_ratio'] = ratio
@@ -9722,8 +10144,9 @@ def _gemini_call(*, model, system, prompt, schema, image, log_ctx):
                     type(e).__name__)
         return None, 'empty', type(e).__name__
     except Exception as e:
-        log.error("%s (%s) unerwartet fehlgeschlagen: %s: %s", log_ctx, model,
-                  type(e).__name__, e)
+        # Ohne Meldungstext: auch hier kann die SDK-Meldung die URL samt Key enthalten
+        log.error("%s (%s) unerwartet fehlgeschlagen: %s", log_ctx, model,
+                  type(e).__name__)
         return None, 'failed', type(e).__name__
 
 
@@ -9961,11 +10384,22 @@ def _price_from_notes(price: str, notes: str) -> str:
 
 
 def _clean_icon(icon: str) -> str:
-    """Nur ein Symbol (Emoji), kein Wort — ein „Web" im Symbolfeld sähe kaputt aus."""
-    icon = _clean_str(icon, 8)
+    """Symbol aus einer KI-Antwort: ein bekannter Lucide-Name wird zu „lu:<name>“,
+    sonst nur ein Emoji, kein Wort — ein „Web" im Symbolfeld sähe kaputt aus."""
+    raw = _clean_str(icon, ICON_MAX)
+    name = raw.lower().removeprefix('lu:').removeprefix('lucide:').strip().replace(' ', '-')
+    if name in LUCIDE:
+        return 'lu:' + name
+    icon = raw[:8]
     if not icon or re.search(r'[A-Za-z0-9]', icon):
         return ''
     return icon
+
+
+# Für KI-Prompts: welche Art Symbol erwartet wird
+_AI_ICON_HINT = ("Name eines passenden Symbols aus der Icon-Bibliothek Lucide (englisch, "
+                 "kleingeschrieben mit Bindestrichen, z. B. monitor, cloud, mail, wrench, "
+                 "server, globe, users, shield-check, lightbulb, heart-handshake)")
 
 
 def _ai_services(items: list[dict], *, tone: str, length: str, model: str
@@ -9986,7 +10420,7 @@ def _ai_services(items: list[dict], *, tone: str, length: str, model: str
         "Platzhalter, keine Rückfragen. Feldbedeutung: 'title_de'/'title_en' = "
         "knappe, geglättete Überschrift (2 bis 5 Wörter, Sinn des Titels "
         "beibehalten, nicht werblich aufblasen); 'desc_de'/'desc_en' = "
-        "Beschreibung als Fließtext; 'icon' = genau ein passendes Emoji; "
+        "Beschreibung als Fließtext; 'icon' = " + _AI_ICON_HINT + "; "
         "'price' = nur ein Preis, der wörtlich in den Stichpunkten steht, sonst "
         "leer. Antworte mit genau so vielen Einträgen in 'services' wie "
         "Leistungen vorgegeben sind, in derselben Reihenfolge."
@@ -10059,7 +10493,7 @@ def api_ai_services():
         it = {'title': _clean_str(e.get('title'), 120),
               'notes': _clean_str(e.get('notes'), AI_SERVICES_NOTES_MAX),
               'price': _clean_str(e.get('price'), 60),
-              'icon':  _clean_str(e.get('icon'), 8)}
+              'icon':  clean_icon_field(e.get('icon'))}
         if len(it['title'] + it['notes']) >= 3:
             items.append(it)
     if not items:
@@ -10137,7 +10571,7 @@ def _ai_about(*, mode: str, notes: str = '', source: dict | None = None,
     if mode != 'rewrite':
         sys += (
             " Weitere Felder: 'highlights' = drei oder vier Stärken, die aus den "
-            "Vorgaben hervorgehen, je 'icon' (genau ein passendes Emoji), "
+            "Vorgaben hervorgehen, je 'icon' (" + _AI_ICON_HINT + "), "
             "'title_de'/'title_en' (ein bis drei Wörter) und 'text_de'/'text_en' "
             "(ein Satz, höchstens 120 Zeichen); 'audience_de'/'audience_en' = die "
             "genannten Zielgruppen als kommagetrennte Liste kurzer Begriffe "
@@ -10267,6 +10701,8 @@ HELP_BUDGET = 12000                 # Zeichen Doku pro Frage (~3 000 Tokens)
 HELP_Q_MAX = 300
 HELP_SKIP_MARK = '<!-- hilfe:aus -->'
 HELP_TARGETS_MAX = 20
+HELP_TOC_GIST = 140                 # Zeichen Textanfang je Eintrag im Inhaltsverzeichnis
+HELP_PICK_MAX = 5                   # Abschnitte, die die KI selbst auswählen darf
 _help_cache: dict = {'mtime': None, 'chunks': []}
 _HELP_STOP = frozenset((
     'wie wo was wann warum wer welche welcher welches kann konnen muss soll mochte will '
@@ -10284,6 +10720,30 @@ _HELP_STOP_STEMS = frozenset((
     'erstell loesch losch speich zeig find sehe benutz nutz verwend funktion '
     'add create enable disable remove delete show find use make get'
 ).split())
+# Alltagswörter → Wörter der Doku (beide in Grundform nach _help_term).
+# Nutzer schreiben „Homepage“, „Elemente“, „verschieben“; die Doku sagt
+# „Startseite“, „Bereiche“, „Reihenfolge“. Ohne Brücke findet BM25 dann nichts
+# und die KI antwortet „steht nicht drin“. Schlüssel gelten als Wortanfang.
+_HELP_SYN = {
+    'homepag': ('startseit',), 'webseit': ('startseit',), 'websit': ('startseit',),
+    'hauptseit': ('startseit',), 'home': ('startseit',),
+    'element': ('bereich', 'modul'), 'block': ('bereich', 'modul'),
+    'blocke': ('bereich', 'modul'), 'abschnitt': ('bereich', 'modul'),
+    'sektion': ('bereich', 'modul'), 'section': ('bereich', 'modul'),
+    'kachel': ('bereich', 'modul'), 'widget': ('bereich', 'modul'),
+    'verschieb': ('reihenfolg', 'sortier', 'drag'), 'schieb': ('reihenfolg', 'sortier', 'drag'),
+    'anordn': ('reihenfolg', 'sortier', 'drag'), 'umstell': ('reihenfolg', 'sortier'),
+    'umsortier': ('reihenfolg', 'sortier', 'drag'), 'position': ('reihenfolg', 'sortier'),
+    'move': ('reihenfolg', 'sortier', 'drag'), 'reorder': ('reihenfolg', 'sortier', 'drag'),
+    'order': ('reihenfolg',), 'oben': ('reihenfolg',), 'unten': ('reihenfolg',),
+    'versteck': ('ausblend', 'sichtbar'), 'verberg': ('ausblend', 'sichtbar'),
+    'ausblend': ('sichtbar',), 'hide': ('ausblend', 'sichtbar'),
+    'unsichtbar': ('ausblend', 'sichtbar'),
+    'farb': ('design',), 'aussehen': ('design',), 'theme': ('design',),
+    'dunkel': ('dunkelmodus', 'design'), 'logo': ('profilbild',),
+    'menu': ('navigation',), 'menue': ('navigation',),
+}
+_HELP_SYN_WEIGHT = 0.7      # Brückenwörter zählen etwas weniger als getippte
 
 
 def _help_norm(text: str) -> str:
@@ -10416,6 +10876,11 @@ def help_search(question: str, budget: int = HELP_BUDGET, lang: str = 'de') -> l
                 terms.append(t)
     if lang == 'en' and terms:
         terms += _help_en_to_de(terms)
+    typed = len(terms)
+    for t in list(terms):
+        for key, syns in _HELP_SYN.items():
+            if t.startswith(key):
+                terms += [s for s in syns if s not in terms]
     chunks = _help_chunks()
     if not terms or not chunks:
         return []
@@ -10424,6 +10889,7 @@ def help_search(question: str, budget: int = HELP_BUDGET, lang: str = 'de') -> l
     scored = []
     tfs = [[_help_tf(c['counts'], t) for t in terms] for c in chunks]
     for j, t in enumerate(terms):
+        weight = 1.0 if j < typed else _HELP_SYN_WEIGHT
         df = sum(1 for row in tfs if row[j])
         idf = math.log(1 + (n - df + 0.5) / (df + 0.5))
         for i, c in enumerate(chunks):
@@ -10433,7 +10899,7 @@ def help_search(question: str, budget: int = HELP_BUDGET, lang: str = 'de') -> l
             head = any(t in w for w in c['head'])
             # BM25: lange Abschnitte nicht bevorzugen, nur weil mehr drinsteht
             norm = 1.2 * (0.25 + 0.75 * c['len'] / avg)
-            add = idf * (tf * 2.2 / (tf + norm)) + (2.0 * idf if head else 0)
+            add = weight * (idf * (tf * 2.2 / (tf + norm)) + (2.0 * idf if head else 0))
             if len(scored) <= i:
                 scored.extend([0.0] * (i + 1 - len(scored)))
             scored[i] += add
@@ -10444,6 +10910,91 @@ def help_search(question: str, budget: int = HELP_BUDGET, lang: str = 'de') -> l
         if out and used + len(c['text']) > budget:
             continue
         out.append(c)
+        used += len(c['text'])
+    return out
+
+
+# ── Abschnitte von der KI auswählen lassen ──
+# Die Stichwortsuche zählt nur gleiche Wörter: „Elemente auf der Homepage
+# verschieben“ findet „Reihenfolge der Bereiche der Startseite“ nicht, und die
+# KI sagt dann ehrlich „steht nicht drin“. Statt Synonyme nachzupflegen, sieht
+# die KI vorab das Inhaltsverzeichnis (Überschrift + Textanfang, ~2 500 Tokens)
+# und wählt nach Bedeutung. Die Stichworttreffer kommen dahinter als Reserve;
+# scheitert die Auswahl, bleibt es bei ihnen.
+
+def _help_toc() -> list:
+    """[(Titel, Textanfang)] je Abschnitt, in der Reihenfolge von DOCS.md."""
+    seen: dict = {}
+    for c in _help_chunks():
+        if c['title'] in seen:
+            continue
+        gist = _help_drop_comments(c['text'])
+        gist = gist.translate(_HELP_TOC_STRIP)
+        seen[c['title']] = ' '.join(gist.split())[:HELP_TOC_GIST]
+    return list(seen.items())
+
+
+# Markdown-Zeichen, die im Textanfang nur stören
+_HELP_TOC_STRIP = str.maketrans('', '', '*_`#>|[]')
+
+
+def _help_drop_comments(text: str) -> str:
+    """HTML-Kommentare entfernen, auch mehrzeilige — ohne Regex (CodeQL
+    py/bad-tag-filter). Ein offener Kommentar ohne Ende schneidet den Rest ab."""
+    out, pos = [], 0
+    while True:
+        start = text.find('<!--', pos)
+        if start < 0:
+            out.append(text[pos:])
+            break
+        out.append(text[pos:start])
+        end = text.find('-->', start + 4)
+        if end < 0:
+            break
+        pos = end + 3
+    return ''.join(out)
+
+
+def _ai_help_pick(question: str, model: str) -> list:
+    """Titel der Abschnitte, die die KI für die Frage auswählt — [] bei Fehler."""
+    toc = _help_toc()
+    if not toc:
+        return []
+    sys = (
+        "Du bist die Hilfe im Admin-Bereich von MyPage, einem Homepage-Baukasten. "
+        "Wähle aus dem Inhaltsverzeichnis der Dokumentation die Abschnitte, die die "
+        "Frage beantworten. Entscheide nach der Bedeutung, nicht nach gleichen "
+        "Wörtern: Nutzer sagen etwa „Homepage“ für Startseite, „Elemente“ oder "
+        "„Blöcke“ für Bereiche, „verschieben“ für die Reihenfolge ändern. Die Frage "
+        "kann englisch sein, die Doku ist deutsch. Feld 'sections' = höchstens "
+        f"{HELP_PICK_MAX} Nummern aus dem Verzeichnis, wichtigste zuerst; leer, "
+        "wenn nichts passt."
+    )
+    lines = '\n'.join(f"{i}: {t} — {g}" for i, (t, g) in enumerate(toc, 1))
+    prompt = f"Frage: {question}\n\nInhaltsverzeichnis (Nummer: Abschnitt — Textanfang):\n{lines}"
+    data, code, _detail = _ai_call(model=model, system=sys, prompt=prompt,
+                                   schema=_json_obj({'sections': _STR_LIST}),
+                                   log_ctx='KI-Hilfe (Auswahl)')
+    if code:
+        return []
+    out = []
+    for x in data.get('sections') if isinstance(data.get('sections'), list) else []:
+        s = str(x).strip()
+        if s.isdigit() and 1 <= int(s) <= len(toc) and toc[int(s) - 1][0] not in out:
+            out.append(toc[int(s) - 1][0])
+    return out[:HELP_PICK_MAX]
+
+
+def _help_merge(titles: list, found: list, budget: int = HELP_BUDGET) -> list:
+    """Von der KI gewählte Abschnitte zuerst, dann die Stichworttreffer — im Budget."""
+    chunks = _help_chunks()
+    picked = [c for t in titles for c in chunks if c['title'] == t]
+    out, ids, used = [], set(), 0
+    for c in picked + found:
+        if id(c) in ids or (out and used + len(c['text']) > budget):
+            continue
+        out.append(c)
+        ids.add(id(c))
         used += len(c['text'])
     return out
 
@@ -10510,20 +11061,23 @@ def api_help_ask():
         if tid.isdigit() and label:
             targets.append({'id': tid, 'label': label})
     secs = help_search(q, lang=lang)
-    sources = [{'title': c['title'], 'text': c['text'][:1500]} for c in secs[:4]]
     if not ai_text_enabled():
+        sources = [{'title': c['title'], 'text': c['text'][:1500]} for c in secs[:4]]
         return jsonify({'ok': True, 'ai': False, 'sections': sources})
-    if not secs:
-        return jsonify({'ok': True, 'ai': True, 'found': False, 'answer': '', 'steps': [],
-                        'targets': [], 'sections': []})
     if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
         return jsonify({'error': 'rate_limited'}), 429
     model = _ai_help_model()
+    picked = _ai_help_pick(q, model)
+    secs = _help_merge(picked, secs)
+    sources = [{'title': c['title'], 'text': c['text'][:1500]} for c in secs[:4]]
+    if not secs:
+        return jsonify({'ok': True, 'ai': True, 'found': False, 'answer': '', 'steps': [],
+                        'targets': [], 'sections': []})
     data, code, detail = _ai_help(q, secs, targets, lang, model)
     if code:
         return jsonify({'error': _AI_ERRORS.get(code, 'ai_failed'),
                         'detail': detail, 'model': model, 'sections': sources}), 502
-    log.info("KI-Hilfe (%s, %d Abschnitte)", model, len(secs))
+    log.info("KI-Hilfe (%s, %d Abschnitte, %d von der KI gewählt)", model, len(secs), len(picked))
     return jsonify({'ok': True, 'ai': True, 'model': model, 'sections': sources, **data})
 
 
@@ -10938,15 +11492,7 @@ def api_ai_prompt_delete(pid):
 # am Text darf nicht verlorengehen, nur weil später eine Ausgabe nachgetragen wird.
 
 def load_travel() -> dict:
-    with _travel_lock:
-        try:
-            with open(TRAVEL_PATH, encoding='utf-8') as f:
-                data = json.load(f)
-        except FileNotFoundError:
-            return {'trips': []}
-        except Exception as e:
-            _quarantine_corrupt(TRAVEL_PATH, e)
-            return {'trips': []}
+    data = _json_load(TRAVEL_PATH, _travel_lock, lambda: {'trips': []})
     if not isinstance(data.get('trips'), list):
         data['trips'] = []
     return data
@@ -10959,13 +11505,7 @@ def save_travel(data: dict) -> bool:
     meldete „Gespeichert", der Dialog schloss sich, und der eingetippte Tag war
     weg. Der Rückgabewert zwingt die Routen, das Scheitern zu melden.
     """
-    with _travel_lock:
-        try:
-            _atomic_write_json(TRAVEL_PATH, data, indent=2)
-            return True
-        except Exception as e:
-            log.error("travel.json konnte nicht gespeichert werden: %s", e)
-            return False
+    return _json_save(TRAVEL_PATH, _travel_lock, data, indent=2)
 
 
 def _saved(ok: bool, payload: dict | None = None):
@@ -11997,7 +12537,7 @@ def _ai_translate(text: str, src: str, dst: str) -> str:
     der Aufrufer fällt dann auf MyMemory zurück.
     """
     names = {'de': 'Deutsch', 'en': 'Englisch'}
-    model = _ai_text_model()
+    model = _ai_translate_model()
     out, code, detail = _ai_call(
         model=model, prompt=text, log_ctx='KI-Übersetzung',
         system=(
@@ -12393,6 +12933,84 @@ def api_settings_save():
     return jsonify({'ok': True, 'changed': sorted(changed), 'restart': restart})
 
 
+_MAIL_TEST_KEYS = ('smtp_host', 'smtp_port', 'smtp_user', 'smtp_password',
+                   'smtp_from', 'smtp_to', 'smtp_tls')
+_MAIL_BAD_CHARS = frozenset(' \t\r\n<>,;"()[]\\')
+
+
+def _plain_mail_ok(addr: str) -> bool:
+    """Grobe Adressprüfung ohne Regex: genau ein @, Domain mit Punkt."""
+    if not addr or len(addr) > 254 or any(c in _MAIL_BAD_CHARS for c in addr):
+        return False
+    local, sep, domain = addr.partition('@')
+    if not sep or not local or '@' in domain:
+        return False
+    head, dot, tail = domain.rpartition('.')
+    return bool(dot and head and tail)
+_mail_test_last = {'t': 0.0}
+
+
+@admin_app.route('/api/settings/mail-test', methods=['POST'])
+def api_settings_mail_test():
+    """Testmail mit den Werten, die gerade im Formular stehen.
+
+    Ungespeicherte Änderungen zählen schon — so lässt sich der Versand
+    ausprobieren, bevor man speichert. Ein leeres Passwortfeld heißt wie beim
+    Speichern „das gespeicherte nehmen“, außer es ist zum Löschen vorgemerkt.
+    """
+    err = _api_auth()
+    if err:
+        return err
+    body = request.get_json(silent=True) or {}
+    values = body.get('values')
+    clear = body.get('clear') or []
+    if not isinstance(values, dict) or not isinstance(clear, list):
+        return jsonify({'error': 'invalid'}), 400
+    now = time.time()
+    if now - _mail_test_last['t'] < 3:
+        return jsonify({'error': 'busy'}), 429
+    _mail_test_last['t'] = now
+    stored = load_config()
+    conf = {}
+    for k in _MAIL_TEST_KEYS:
+        v = settings_store.coerce(k, values[k]) if k in values else None
+        conf[k] = stored.get(k) if v is None else v
+    if not values.get('smtp_password') and 'smtp_password' not in clear:
+        conf['smtp_password'] = stored.get('smtp_password') or ''
+    elif 'smtp_password' in clear and not values.get('smtp_password'):
+        conf['smtp_password'] = ''
+    if not (conf.get('smtp_host') or '').strip():
+        return jsonify({'error': 'no_host'}), 400
+    to = str(body.get('to') or '').strip() or (conf.get('smtp_to') or '').strip()
+    if not to:
+        return jsonify({'error': 'no_to'}), 400
+    if not _plain_mail_ok(to):
+        return jsonify({'error': 'bad_to'}), 400
+    lang = 'en' if str(body.get('lang') or '') == 'en' else 'de'
+    host = escape(conf['smtp_host'].strip())
+    mode = 'STARTTLS' if conf.get('smtp_tls') else 'SSL/TLS'
+    if lang == 'en':
+        subject = 'MyPage: test mail'
+        lines = ['This test mail was sent from the MyPage admin.',
+                 f'Server: {host}:{int(conf.get("smtp_port") or 587)} ({mode})',
+                 'If you can read this, mail delivery works.']
+    else:
+        subject = 'MyPage: Testmail'
+        lines = ['Diese Testmail wurde aus dem MyPage-Admin verschickt.',
+                 f'Server: {host}:{int(conf.get("smtp_port") or 587)} ({mode})',
+                 'Wenn du das lesen kannst, funktioniert der Mailversand.']
+    try:
+        sender = _smtp_deliver(conf, subject, _email_html(subject, lines), to)
+    except Exception as e:      # noqa: BLE001 — jeder Fehler wird zum Code
+        code = _smtp_error_code(e)
+        log.warning("Testmail an '%s' fehlgeschlagen (%s): %s", to, code, e)
+        log_audit('mail_test_failed', code)
+        return jsonify({'error': code}), 502
+    log.info("Testmail an '%s' gesendet (Absender: %s)", to, sender)
+    log_audit('mail_test', '')
+    return jsonify({'ok': True, 'to': to})
+
+
 # Schlüssel-Export ist die einzige Stelle, an der ein Geheimnis das Add-on
 # verlässt. Deshalb: Admin-Passwort (und 2FA, falls aktiv) erneut abfragen,
 # Fehlversuche bremsen und jeden Vorgang ins Audit-Log schreiben.
@@ -12551,6 +13169,7 @@ def api_member_settings():
 
 
 @admin_app.route('/api/users', methods=['POST'])
+@_holding(_users_lock)
 def api_user_create():
     err = _api_auth()
     if err:
@@ -12583,6 +13202,7 @@ def api_user_create():
 
 
 @admin_app.route('/api/users/<uid>', methods=['PUT', 'DELETE'])
+@_holding(_users_lock)
 def api_user_edit(uid: str):
     err = _api_auth()
     if err:
@@ -12650,6 +13270,7 @@ def _admin_get_user(uid: str) -> dict | None:
 
 
 @admin_app.route('/api/users/<uid>/resend', methods=['POST'])
+@_holding(_users_lock)
 def api_user_resend(uid: str):
     """Zugangsdaten erneut senden — erzeugt ein neues Passwort (Hash kennt das alte nicht)."""
     err = _api_auth()
@@ -13080,7 +13701,13 @@ def api_upload():
                 # hochgeladen hat — abgelegt wird davon nichts.
                 return jsonify({'ok': True, 'url': '/uploads/' + name, 'exif': meta})
         except Exception as e:
-            log.warning("Bild-Optimierung fehlgeschlagen, speichere Original: %s", e)
+            # Nicht als Original ablegen: das behielte EXIF samt GPS, und eine Datei,
+            # die Pillow nicht lesen kann, ist kein brauchbares Bild.
+            log.warning("Bild konnte nicht verarbeitet werden: %s", type(e).__name__)
+            return jsonify({'error': 'bad image'}), 400
+        if _HAS_PIL:
+            return jsonify({'error': 'bad image'}), 400
+        # shortcut: ohne Pillow (nur Standalone ohne requirements) bleibt EXIF erhalten
         f.stream.seek(0)
     # ext stammt aus dem Dateinamen, ist aber gegen ALLOWED_UPLOAD_EXT geprüft
     name = uuid.uuid4().hex + ext
@@ -13688,6 +14315,7 @@ def api_stats_notfound():
     err = _api_auth()
     if err:
         return err
+    _traffic_flush()   # gepufferte 404 zuerst übernehmen
     nf = load_stats().get('notfound') or {}
     # `probe` wird beim Ausliefern aus dem Pfad bestimmt, nicht aus dem
     # gespeicherten Eintrag: So sind auch die Zeilen eingestuft, die vor dieser
@@ -13706,6 +14334,7 @@ def api_stats_notfound():
 
 
 @admin_app.route('/api/stats/notfound/clear', methods=['POST'])
+@_holding(_stats_lock)
 def api_stats_notfound_clear():
     """Eine Zeile oder die ganze Liste vergessen.
 
@@ -13716,6 +14345,9 @@ def api_stats_notfound_clear():
     if err:
         return err
     path = _clean_str((request.get_json(silent=True) or {}).get('path'), 120)
+    # Erst den Puffer schreiben: sonst käme ein gerade geleerter Pfad beim
+    # nächsten Schreiben aus dem Puffer zurück.
+    _traffic_flush()
     stats = load_stats()
     nf = stats.get('notfound') or {}
     if path:
@@ -14086,6 +14718,7 @@ def api_stats():
     err = _api_auth()
     if err:
         return err
+    _traffic_flush()   # gepufferte Aufrufe zuerst übernehmen
     stats = load_stats()
     today = date.today().isoformat()
     days = sorted(stats['days'].keys(), reverse=True)[:30]
@@ -14375,24 +15008,41 @@ admin_app.after_request(_storage_after)
 # <script>-Bloecke ab, keine Attribute. Ohne Umbau waere eine strengere Regel
 # einfach eine kaputte Oberflaeche. Was trotzdem greift: fremde Skript-Quellen,
 # <object>, ein umgebogenes <base>, Formulare nach draussen, fremdes Einbetten.
-_CSP_COMMON = (
-    "default-src 'self'; "
-    "script-src 'self' 'unsafe-inline'; "
-    "style-src 'self' 'unsafe-inline'; "
-    # Bilder und Medien duerfen von aussen kommen: Beitraege binden fremde
-    # Adressen ein, und `http:` steht dabei, weil MyPage im LAN selbst ohne TLS
-    # laeuft — ein Bild vom NAS soll nicht am Kopfzeilen-Schutz scheitern.
-    "img-src 'self' data: http: https:; "
-    "media-src 'self' https:; "
-    "object-src 'none'; form-action 'self'"
-)
+def _csp_common() -> str:
+    """Der Teil der Regel, den oeffentliche Seite und Admin teilen.
 
-# Oeffentlich: die beiden Video-Hosts aus `parse_video` duerfen eingebettet
-# werden, umgekehrt darf die Seite nirgends eingebettet werden (Klickjacking).
-CSP_PUBLIC = (_CSP_COMMON + "; font-src 'self'; connect-src 'self'; "
-              "manifest-src 'self'; base-uri 'none'; "
-              "frame-src https://www.youtube-nocookie.com https://player.vimeo.com; "
-              "frame-ancestors 'none'")
+    Bilder und Medien duerfen von aussen kommen: Beitraege binden fremde
+    Adressen ein. `http:` steht nur bei einer http-Anfrage dabei, weil MyPage im
+    LAN selbst ohne TLS laeuft — ein Bild vom NAS soll dort nicht am
+    Kopfzeilen-Schutz scheitern. Ueber HTTPS ist eine http-Quelle gemischter
+    Inhalt: Der Browser hebt sie vor der CSP-Pruefung auf https an oder blockt
+    sie, `http:` in der Regel braeuchte dort also niemand. Gleiche Herleitung
+    wie `_cookie_secure()`.
+    """
+    img = "img-src 'self' data: https:" if _cookie_secure() else "img-src 'self' data: http: https:"
+    return ("default-src 'self'; "
+            "script-src 'self' 'unsafe-inline'; "
+            "style-src 'self' 'unsafe-inline'; "
+            f"{img}; "
+            "media-src 'self' https:; "
+            "object-src 'none'; form-action 'self'")
+
+
+# Oeffentlich: die beiden Video-Hosts aus `parse_video` und die Karte
+# (`loadMap()` in public.html, OpenStreetMap-Einbettung erst auf Klick) duerfen
+# eingebettet werden, umgekehrt darf die Seite nirgends eingebettet werden
+# (Klickjacking). Wer einen weiteren Einbettungs-Host einfuehrt, traegt ihn hier
+# ein — sonst bleibt der Rahmen bei `csp_mode = on` leer, und die
+# Playwright-Pruefung merkt es nicht, weil Karte und Video erst auf Klick laden.
+_CSP_PUBLIC_TAIL = ("; font-src 'self'; connect-src 'self'; "
+                    "manifest-src 'self'; base-uri 'none'; "
+                    "frame-src https://www.youtube-nocookie.com https://player.vimeo.com "
+                    "https://www.openstreetmap.org; "
+                    "frame-ancestors 'none'")
+
+
+def _csp_public() -> str:
+    return _csp_common() + _CSP_PUBLIC_TAIL
 
 # Nur Schema, Name und Port — alles andere kaeme aus einem Eingabefeld direkt in
 # eine Kopfzeile. Ein Zeilenumbruch darin waere eine zweite, frei erfundene
@@ -14449,7 +15099,7 @@ def _csp_admin() -> str:
     """
     extra = ' '.join(_preview_origins())
     src = ("'self' " + extra) if extra else "'self'"
-    return (_CSP_COMMON + f"; font-src {src}; connect-src {src}; "
+    return (_csp_common() + f"; font-src {src}; connect-src {src}; "
             f"manifest-src {src}; base-uri {src}; frame-src 'self'")
 
 # Faehigkeiten, die MyPage nicht braucht, gar nicht erst zulassen. Die vier
@@ -14487,6 +15137,16 @@ def _security_headers(resp, csp: str):
     resp.headers.setdefault('X-Content-Type-Options', 'nosniff')
     resp.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
     resp.headers.setdefault('Permissions-Policy', PERMISSIONS_POLICY)
+    # Ein Fenster, das eine fremde Seite per window.open geoeffnet hat, bekommt
+    # keinen Griff auf uns (und umgekehrt). MyPage selbst braucht `opener` nicht;
+    # Vorschau-Tabs und Teilen-Links laufen ohne Rueckkanal. In einem iframe
+    # (HA-Ingress) wirkt die Kopfzeile ohnehin nicht.
+    resp.headers.setdefault('Cross-Origin-Opener-Policy', 'same-origin')
+    # Nur an HTML: Bilder, Feeds und Downloads sollen fremde Seiten weiter
+    # einbinden duerfen — Newsletter im Webmailer, RSS-Leser im Browser und die
+    # Design-Vorschau im Admin laden sie von einer anderen Herkunft.
+    if (resp.mimetype or '') == 'text/html':
+        resp.headers.setdefault('Cross-Origin-Resource-Policy', 'same-origin')
     if mode == 'off':
         return resp
     name = ('Content-Security-Policy' if mode == 'on'
@@ -14495,7 +15155,7 @@ def _security_headers(resp, csp: str):
     return resp
 
 
-public_app.after_request(lambda r: _security_headers(r, CSP_PUBLIC))
+public_app.after_request(lambda r: _security_headers(r, _csp_public()))
 
 
 def _admin_headers(resp):
@@ -17692,6 +18352,10 @@ def public_index():
         albums = [a for a in albums if not a.get('locked')]
     latest_posts = sorted_posts(site, public_only=True)[:3]
     contact_enabled = bool(site['design'].get('contact_enabled')) and not static_export
+    # E-Mail-Adresse aus dem Profil: als Knopf im Kopfbereich und/oder als Zeile
+    # unter Kontakt. Die Zeile allein reicht, um den Kontakt-Bereich zu zeigen.
+    email_hero = bool(email_parts) and site['design'].get('email_hero', True) is not False
+    email_contact = bool(email_parts) and bool(site['design'].get('email_contact'))
     # Bibliothek: Anriss als Karussell — es scrollt seitwärts, die Startseite wird
     # also nicht länger. 12 statt 6 Karten, darüber verweist „Alle anzeigen".
     library_entries = _lib_view_entries(site, loc)[:12]
@@ -17709,7 +18373,8 @@ def public_index():
                   for f in _public_forms(site) if loc(f, 'title')]
 
     loc_block = sections.get('location') or {}
-    loc_present = bool(loc_block.get('address') or loc_block.get('hours_de') or loc_block.get('hours_en'))
+    loc_present = bool(loc_block.get('address') or loc_block.get('hours_de') or loc_block.get('hours_en')
+                       or loc_block.get('area_de') or loc_block.get('area_en'))
 
     # Tipp des Tages/der Woche: deterministisch übers Datum (für alle Besucher gleich)
     tips = sections.get('tips') or []
@@ -17834,7 +18499,7 @@ def public_index():
                 else:
                     label = t.get(label_key, label_key)
                 nav_items.append({'anchor': anchor, 'label': label})
-        if contact_enabled:
+        if contact_enabled or email_contact:
             nav_items.append({'anchor': 'kontakt', 'label': t.get('contact_heading', 'contact_heading')})
         # Eigene Seiten und Formulare als echte Links (mit Navi-Schalter) anhängen.
         # Die Bibliothek nur dann als eigenen Link, wenn sie hier NICHT schon als
@@ -17857,7 +18522,8 @@ def public_index():
                            font_family=font_family, font_faces=font_faces,
                            bio_html=render_md(loc(site['profile'], 'bio')),
                            meta_desc=_site_meta(site, loc),
-                           email_parts=email_parts,
+                           email_parts=email_parts, email_hero=email_hero,
+                           email_contact=email_contact,
                            sections=sections,
                            albums=albums,
                            album_protect=bool(site.get('album_protect')),
@@ -17948,6 +18614,7 @@ def site_search_page():
 
 
 @public_app.route('/newsletter/subscribe', methods=['POST'])
+@_holding(_subs_lock)
 def newsletter_subscribe():
     site = load_site()
     # Abo bewusst auch im Wartungsmodus erlauben (Coming-Soon-Countdown „Benachrichtige mich")
@@ -17962,7 +18629,11 @@ def newsletter_subscribe():
     email = _clean_str(request.form.get('email'), 150).lower()
     if not _EMAIL_RE.match(email):
         return redirect(f'{back}?nl=invalidmail')
-    subs = load_subscribers()
+    # Unbestätigte Anmeldungen mit abgelaufenem Link wegräumen — sonst füllten
+    # Bots mit Fantasie-Adressen die Liste dauerhaft.
+    now = int(time.time())
+    subs = [s for s in load_subscribers()
+            if s.get('confirmed') or (s.get('confirm') or {}).get('exp', 0) > now]
     existing = next((s for s in subs if s['email'] == email), None)
     token = secrets.token_urlsafe(24)
     if existing is None:
@@ -17983,6 +18654,7 @@ def newsletter_subscribe():
 
 
 @public_app.route('/newsletter/confirm/<sid>/<token>')
+@_holding(_subs_lock)
 def newsletter_confirm(sid: str, token: str):
     subs = load_subscribers()
     sub = next((s for s in subs if s['id'] == sid), None)
@@ -18001,6 +18673,7 @@ def newsletter_confirm(sid: str, token: str):
 
 
 @public_app.route('/newsletter/unsubscribe/<sid>/<token>')
+@_holding(_subs_lock)
 def newsletter_unsubscribe(sid: str, token: str):
     subs = load_subscribers()
     sub = next((s for s in subs if s['id'] == sid), None)
@@ -18075,6 +18748,7 @@ def _visible_post(site: dict, pid: str) -> dict | None:
 
 
 @public_app.route('/api/poll/vote', methods=['POST'])
+@_holding(_polls_lock)
 def api_poll_vote():
     """Stimme zur Startseiten-Umfrage abgeben (Mitglied per Konto, Gast per Cookie).
     Erneutes Abstimmen ändert die eigene Stimme."""
@@ -18114,11 +18788,12 @@ def api_poll_vote():
     resp = jsonify({'ok': True, 'counts': counts, 'total': sum(counts), 'voted': idx})
     if new_cookie:
         resp.set_cookie('pollvid', new_cookie, max_age=365 * 86400,
-                        httponly=True, samesite='Lax')
+                        httponly=True, samesite='Lax', secure=_cookie_secure())
     return resp
 
 
 @public_app.route('/blog/<pid>/comment', methods=['POST'])
+@_holding(_comments_lock)
 def blog_comment(pid: str):
     site = load_site()
     if maintenance_active(site) or not site['design'].get('comments_enabled'):
@@ -18166,6 +18841,7 @@ def blog_comment(pid: str):
 
 
 @public_app.route('/blog/<pid>/react', methods=['POST'])
+@_holding(_comments_lock)
 def blog_react(pid: str):
     site = load_site()
     if maintenance_active(site) or not site['design'].get('comments_enabled'):
@@ -18229,6 +18905,7 @@ def admin_page_preview(pid: str):
     return render_template('page.html', t=t, lang=lang, site=site, loc=loc,
                            title=(loc(page, 'title') or t.get('page_untitled', '')),
                            body_html=body_html, nav_items=_nav_links(site, loc, t),
+                           toc_html=md_toc(loc(page, 'body'), lang) if page.get('toc') else '',
                            page_slug=page.get('slug', ''),
                            members_only=bool(page.get('members_only')),
                            font_family=font_family, font_faces=font_faces,
@@ -18373,6 +19050,7 @@ def member_login():
 
 
 @public_app.route('/bereich/forgot', methods=['GET', 'POST'])
+@_holding(_users_lock)
 def member_forgot():
     site = load_site()
     if maintenance_active(site):
@@ -18400,6 +19078,7 @@ def member_forgot():
 
 
 @public_app.route('/bereich/reset/<uid>/<token>', methods=['GET', 'POST'])
+@_holding(_users_lock)
 def member_reset(uid: str, token: str):
     site = load_site()
     if maintenance_active(site):
@@ -18426,6 +19105,7 @@ def member_reset(uid: str, token: str):
 
 
 @public_app.route('/bereich/register', methods=['GET', 'POST'])
+@_holding(_users_lock)
 def member_register():
     site = load_site()
     if maintenance_active(site):
@@ -18488,6 +19168,7 @@ def member_register():
 
 
 @public_app.route('/bereich/verify/<uid>/<token>')
+@_holding(_users_lock)
 def member_verify(uid: str, token: str):
     site = load_site()
     if maintenance_active(site):
@@ -18519,6 +19200,7 @@ def member_logout():
 
 
 @public_app.route('/bereich/profile', methods=['POST'])
+@_holding(_users_lock)
 def member_profile():
     member = current_member(request)
     if member is None:
@@ -18911,6 +19593,7 @@ def contact_captcha():
 
 
 @public_app.route('/contact', methods=['POST'])
+@_holding(_msg_lock)
 def contact():
     site = load_site()
     if maintenance_active(site) or not site['design'].get('contact_enabled'):
@@ -18923,8 +19606,7 @@ def contact():
         return jsonify({'error': 'captcha'}), 400
     ip = get_client_ip(request)
     now = time.time()
-    _contact_times[ip] = [x for x in _contact_times[ip] if now - x < 3600]
-    if len(_contact_times[ip]) >= CONTACT_MAX_PER_HOUR:
+    if len(_hits(_contact_times, ip, 3600)) >= CONTACT_MAX_PER_HOUR:
         return jsonify({'error': 'rate limited'}), 429
     name    = _clean_str(request.form.get('name'), 80)
     email   = _clean_str(request.form.get('email'), 150)
@@ -18998,6 +19680,7 @@ def custom_form(slug: str):
 
 
 @public_app.route('/formular/<slug>', methods=['POST'])
+@_holding(_msg_lock)
 def custom_form_submit(slug: str):
     lang = detect_language(request)
     site = load_site()
@@ -19014,8 +19697,7 @@ def custom_form_submit(slug: str):
         return _render_form(form, site, lang, error=t.get('form_err_captcha', ''))
     ip = get_client_ip(request)
     now = time.time()
-    _contact_times[ip] = [x for x in _contact_times[ip] if now - x < 3600]
-    if len(_contact_times[ip]) >= CONTACT_MAX_PER_HOUR:
+    if len(_hits(_contact_times, ip, 3600)) >= CONTACT_MAX_PER_HOUR:
         return _render_form(form, site, lang, error=t.get('form_err_rate', ''))
 
     loc = _loc_factory(lang)
@@ -19115,6 +19797,9 @@ def custom_page(slug: str):
     font_family, font_faces = font_css(site['design'])
     return render_template('page.html', t=t, lang=lang, site=site, loc=loc,
                            title=title, body_html=body_html, nav_items=nav_items,
+                           # Gesperrt kein Verzeichnis: die Überschriften verrieten den Inhalt.
+                           toc_html=(md_toc(loc(page, 'body'), lang)
+                                     if page.get('toc') and not locked else ''),
                            page_slug=slug, locked=locked,
                            members_only=bool(page.get('members_only')),
                            font_family=font_family, font_faces=font_faces,
@@ -19243,6 +19928,7 @@ def _render_library_entry(site: dict, entry: dict, lang: str, preview: bool = Fa
         heading=_library_label(site, loc, t),
         title=loc(entry, 'title') or t.get('library_untitled', ''),
         body_html=body_html, locked=locked,
+        toc_html=(md_toc(loc(entry, 'body'), lang) if entry.get('toc') and not locked else ''),
         members_only=bool(entry.get('members_only')),
         cat_name=(loc(cat, 'name') if cat else ''),
         cat_icon=((cat.get('icon') or '') if cat else ''),
@@ -19744,6 +20430,11 @@ def _handle_sigterm(signum, frame) -> None:
     # Spins seit dem letzten Schreiben nicht verlieren. Ohne Lock: der
     # Handler kann den Thread unterbrechen, der ihn gerade haelt.
     _slot_flush(force=True)
+    # Gepufferte Seitenaufrufe und Datenvolumen der letzten Minute sichern.
+    try:
+        _traffic_flush()
+    except Exception:      # noqa: BLE001 — beim Beenden nur nichts verlieren
+        pass
     os._exit(0)
 
 

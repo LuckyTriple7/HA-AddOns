@@ -371,9 +371,43 @@ docker exec <npmplus-container> ls /usr/local/share/lua/5.1/plugins/crowdsec/cha
 
 Things to keep in mind:
 
-- **Only browsers pass the check.** It needs JavaScript and cookies. The Home Assistant app, Nextcloud clients, CalDAV/CardDAV, uptime monitors and other non-browser clients must be excluded or allowlisted in CrowdSec.
+- **Only browsers pass the check.** It needs JavaScript and cookies. The Home Assistant app, Nextcloud clients, CalDAV/CardDAV, uptime monitors and other non-browser clients must be exempted — see below.
 - **Do not set your own `Content-Security-Policy`** on hosts with bot detection (e.g. via "Custom Nginx Configuration"). The challenge page brings its own; a second one blocks its script and the check starts over and over.
 - The CrowdSec engine needs a WebAssembly runtime for the challenge page: `aarch64`, or `amd64` with SSE4.1. Without it CrowdSec fails to start with `wasm compiler mode unavailable`.
+
+#### Exemptions, e.g. for the Home Assistant app
+
+The companion app calls `/auth/token`, `/api/websocket` and `/api/webhook/…` natively, without a browser. It can never solve the challenge: token refresh fails, the session falls out of step and you lock yourself out. The fix is a small custom appsec-config using `ExemptFromChallenge()`. Do not exempt by user agent — any bot can spoof it.
+
+Create a file in the `appsec-configs` folder next to CrowdSec's `config.yaml` (in the CrowdSec add-on typically `/config/.storage/crowdsec/config/appsec-configs/`), e.g. `local-exempt-homeassistant.yaml`:
+
+```yaml
+name: local/appsec-bot-challenge-exempt-homeassistant
+inband:
+  pre_eval:
+    - filter: req.Host == "ha.example.com"
+      apply:
+        - ExemptFromChallenge("homeassistant")
+```
+
+To keep challenging the web UI in a browser and only exempt what the app calls natively, use this filter instead:
+
+```yaml
+    - filter: req.Host == "ha.example.com" && (req.URL.Path startsWith "/api/" || req.URL.Path startsWith "/auth/")
+```
+
+More hosts (Nextcloud, CalDAV …) can be added as further `filter` entries in the same `pre_eval`.
+
+Then add it to the AppSec acquisition. The `appsec-bot-*` wildcard does not match the `local/` prefix, so list it explicitly:
+
+```yaml
+appsec_configs:
+  - crowdsecurity/appsec-default
+  - crowdsecurity/appsec-bot-*
+  - local/appsec-bot-challenge-exempt-homeassistant
+```
+
+Restart CrowdSec. The regular AppSec/WAF rules and Home Assistant's own login protection still apply to the exempted host; only the bot challenge is skipped. If you already locked yourself out, also check `ip_bans.yaml` in your HA config, in case Home Assistant's `ip_ban_enabled` banned your own IP after the failed token refreshes.
 
 ### Self-test
 

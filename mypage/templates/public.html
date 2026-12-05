@@ -352,6 +352,10 @@
     }
     .contact-open:hover { filter: brightness(1.12); }
     .contact-open[hidden], .contact[hidden] { display: none; }
+    .contact-open.has-mail { margin-bottom: 0; }
+    .contact-mail { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 18px 0 48px; color: var(--muted); font-size: .95rem; }
+    .contact-mail svg { width: 17px; height: 17px; fill: currentColor; flex: 0 0 auto; }
+    .contact-mail a { color: var(--accent); font-weight: 500; }
     .contact-status { margin-top: 10px; font-size: 0.84rem; min-height: 1.2em; }
     .contact-status.ok { color: #2ea043; }
     .contact-status.err { color: #f85149; }
@@ -398,9 +402,34 @@
     .svc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
     .svc-card { background: var(--surf); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
     .svc-icon { font-size: 1.8rem; line-height: 1; margin-bottom: 8px; }
+    /* Lucide-Symbole (Inline-SVG): Strich in Schriftfarbe, Größe = Schriftgröße des Containers */
+    .lu { width: 1em; height: 1em; display: inline-block; vertical-align: -0.125em; fill: none; stroke: currentColor;
+          stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .svc-icon .lu, .fact-icon .lu, .about-hl-icon .lu, .team-ph-icon .lu { stroke-width: 1.75; }
+    {% if site.design.icon_accent is not sameas false %}.lu { color: var(--accent); }{% endif %}
     .svc-title { font-weight: 700; margin-bottom: 6px; }
     .svc-desc { color: var(--muted); font-size: 0.9rem; }
     .svc-price { margin-top: 10px; font-weight: 700; color: var(--accent); }
+    /* Angebote als kompakte Liste: zwei Spalten, Trennlinien statt Kästen */
+    .svc-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); column-gap: 32px; }
+    .svc-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .svc-item-icon { font-size: 1.3rem; line-height: 1.4; flex: none; }
+    .svc-item-body { min-width: 0; flex: 1; }
+    .svc-item-head { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; }
+    .svc-item-head .svc-title { margin-bottom: 0; }
+    .svc-item-price { font-weight: 700; color: var(--accent); white-space: nowrap; font-size: 0.9rem; }
+    .svc-item .svc-desc { margin: 4px 0 0; font-size: 0.88rem; }
+    /* Angebote aufklappbar: nur Titel, Beschreibung per Klick */
+    .svc-acc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; align-items: start; }
+    .svc-acc { background: var(--surf); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .svc-acc summary, .svc-acc-sum { display: flex; gap: 10px; align-items: center; padding: 12px 16px; font-weight: 600; list-style: none; }
+    .svc-acc summary { cursor: pointer; padding-right: 40px; position: relative; }
+    .svc-acc summary::-webkit-details-marker { display: none; }
+    .svc-acc summary::after { content: '+'; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 1.3rem; color: var(--accent); line-height: 1; }
+    .svc-acc[open] summary::after { content: '−'; }
+    .svc-acc summary:hover { color: var(--accent); }
+    .svc-acc-title { flex: 1; min-width: 0; }
+    .svc-acc .svc-desc { margin: 0; padding: 0 16px 14px; }
     /* Bibliothek — horizontales Karussell wie die Fotoalben, damit viele Einträge
        die Startseite nicht in die Länge ziehen */
     .lib-rail-wrap { position: relative; padding-bottom: 8px; }
@@ -548,6 +577,7 @@
     .team-card { text-align: center; }
     .team-photo { width: 110px; height: 110px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); }
     .team-ph { background: var(--surf); display: inline-block; }
+    .team-ph-icon { display: inline-flex; align-items: center; justify-content: center; font-size: 2.6rem; line-height: 1; }
     .team-name { font-weight: 700; margin-top: 10px; }
     .team-role { color: var(--accent); font-size: 0.85rem; }
     .team-bio { color: var(--muted); font-size: 0.85rem; margin-top: 6px; }
@@ -563,6 +593,8 @@
     .loc-name { font-weight: 700; }
     .loc-addr { color: var(--muted); margin: 4px 0 10px; white-space: pre-line; }
     .loc-hours { font-size: 0.9rem; }
+    .loc-area { font-size: 0.9rem; }
+    .loc-area-label { color: var(--muted); }
     .loc-route { display: inline-block; margin-top: 12px; }
     .loc-map { aspect-ratio: 16/10; background: var(--surf); border: 1px solid var(--border); border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
     .loc-map:hover { border-color: var(--accent); }
@@ -688,6 +720,30 @@
         opacity: 1 !important; transform: none !important; filter: none !important; transition: none !important;
       }
     }
+    /* Blockvorlagen aus dem Freitext (Call-to-Action, Karten) */
+    .md-cta { border: 1px solid var(--border); border-radius: 14px; padding: 26px 28px; margin: 1.4em 0;
+      background: color-mix(in srgb, var(--accent) 9%, var(--surf)); text-align: center; }
+    .md-cta > :first-child { margin-top: 0; }
+    .md-cta > :last-child { margin-bottom: 0; }
+    .md-cta > p:last-child a { display: inline-block; background: var(--accent); color: #fff; border-radius: 8px;
+      padding: 10px 20px; font-weight: 600; font-size: 0.92rem; text-decoration: none; }
+    .md-cta > p:last-child a:hover { filter: brightness(1.1); }
+    .md-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 1.4em 0; }
+    .md-card { border: 1px solid var(--border); border-radius: 12px; padding: 18px; background: var(--surf); }
+    .md-card > :first-child { margin-top: 0; }
+    .md-card > :last-child { margin-bottom: 0; }
+    .md-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; }
+    .md-card h3 { font-size: 1.1rem; margin: 0 0 .4em; }
+    /* Inhaltsverzeichnis (`md_toc()`), Häkchen bei Seite, Freitext, Bibliothek */
+    .md-toc { border: 1px solid var(--border); border-radius: 10px; background: var(--surf);
+      padding: 12px 18px; margin: 0 0 26px; max-width: 560px; font-size: 0.92rem; }
+    .md-toc-title { font-size: 0.74rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
+    .md-toc ul { list-style: none; margin: 0; padding: 0; }
+    .md-toc ul ul { padding-left: 1.1em; }
+    .md-toc li { margin: .25em 0; }
+    .md-toc a { color: var(--text); }
+    .md-toc a:hover { color: var(--accent); }
+    [id^="h-"] { scroll-margin-top: 80px; }
   </style>
   {% if site.design.custom_css %}<style>{{ site.design.custom_css|safe }}</style>{% endif %}
   <script>
@@ -786,8 +842,8 @@
             GitHub
           </a>
           {% endif %}
-          {% if email_parts %}
-          <a href="#" id="email-link" data-u="{{ email_parts[0] }}" data-d="{{ email_parts[1] }}">
+          {% if email_hero %}
+          <a href="#" class="js-email" data-u="{{ email_parts[0] }}" data-d="{{ email_parts[1] }}">
             <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>
             E-Mail
           </a>
@@ -858,7 +914,7 @@
     <div class="about-hl">
       {% for h in ab.highlights %}
       <div class="about-hl-card">
-        {% if h.icon %}<div class="about-hl-icon" aria-hidden="true">{{ h.icon }}</div>{% endif %}
+        {% if h.icon %}<div class="about-hl-icon" aria-hidden="true">{{ icon_html(h.icon) }}</div>{% endif %}
         <div class="about-hl-title">{{ loc(h, 'title') }}</div>
         {% if loc(h, 'text') %}<div class="about-hl-text">{{ loc(h, 'text') }}</div>{% endif %}
       </div>
@@ -907,6 +963,7 @@
     {% set ft = sections.freetext or {} %}
     {% if loc(ft, 'content') %}
     {% if loc(ft, 'title') %}<h2 class="section-title" id="freetext">{{ loc(ft, 'title') }}</h2>{% endif %}
+    {% if ft.toc %}{{ md_toc(loc(ft, 'content'), lang)|safe }}{% endif %}
     <div class="freetext page-content">{{ render_md(loc(ft, 'content'))|safe }}</div>
     {% endif %}
 
@@ -1039,16 +1096,44 @@
     {% elif _sec == 'services' %}
     {% if sections.services %}
     <h2 class="section-title" id="services">{{ sec_titles.get('services') or t.services_heading }}</h2>
+    {% set _svl = site.services_layout or 'cards' %}
+    {% if _svl == 'list' %}
+    <div class="svc-list">
+      {% for s in sections.services %}
+      <div class="svc-item">
+        {% if s.icon %}<span class="svc-item-icon">{{ icon_html(s.icon) }}</span>{% endif %}
+        <div class="svc-item-body">
+          <div class="svc-item-head"><span class="svc-title">{{ loc(s, 'title') }}</span>{% if s.price %}<span class="svc-item-price">{{ s.price }}</span>{% endif %}</div>
+          {% if loc(s, 'desc') %}<p class="svc-desc">{{ loc(s, 'desc') }}</p>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% elif _svl == 'accordion' %}
+    <div class="svc-acc-grid">
+      {% for s in sections.services %}
+      {% if loc(s, 'desc') %}
+      <details class="svc-acc">
+        <summary>{% if s.icon %}<span class="svc-item-icon">{{ icon_html(s.icon) }}</span>{% endif %}<span class="svc-acc-title">{{ loc(s, 'title') }}</span>{% if s.price %}<span class="svc-item-price">{{ s.price }}</span>{% endif %}</summary>
+        <p class="svc-desc">{{ loc(s, 'desc') }}</p>
+      </details>
+      {% else %}
+      <div class="svc-acc svc-acc-plain"><div class="svc-acc-sum">{% if s.icon %}<span class="svc-item-icon">{{ icon_html(s.icon) }}</span>{% endif %}<span class="svc-acc-title">{{ loc(s, 'title') }}</span>{% if s.price %}<span class="svc-item-price">{{ s.price }}</span>{% endif %}</div></div>
+      {% endif %}
+      {% endfor %}
+    </div>
+    {% else %}
     <div class="svc-grid">
       {% for s in sections.services %}
       <div class="svc-card">
-        {% if s.icon %}<div class="svc-icon">{{ s.icon }}</div>{% endif %}
+        {% if s.icon %}<div class="svc-icon">{{ icon_html(s.icon) }}</div>{% endif %}
         <div class="svc-title">{{ loc(s, 'title') }}</div>
         {% if loc(s, 'desc') %}<p class="svc-desc">{{ loc(s, 'desc') }}</p>{% endif %}
         {% if s.price %}<div class="svc-price">{{ s.price }}</div>{% endif %}
       </div>
       {% endfor %}
     </div>
+    {% endif %}
     {% endif %}
 
     {% elif _sec == 'projects' %}
@@ -1238,7 +1323,7 @@
     <div class="facts-grid">
       {% for f in sections.facts %}
       <div class="fact-card">
-        {% if f.icon %}<div class="fact-icon" aria-hidden="true">{{ f.icon }}</div>{% endif %}
+        {% if f.icon %}<div class="fact-icon" aria-hidden="true">{{ icon_html(f.icon) }}</div>{% endif %}
         <div class="fact-value">{{ f.value }}</div>
         {% if loc(f, 'label') %}<div class="fact-label">{{ loc(f, 'label') }}</div>{% endif %}
       </div>
@@ -1268,7 +1353,7 @@
     <div class="team-grid">
       {% for m in sections.team %}
       <div class="team-card">
-        {% if m.photo %}<img class="team-photo" src="{{ m.photo }}"{{ img_srcset(m.photo, SIZES_THUMB) }} alt="{{ m.name }}" loading="lazy">{% else %}<div class="team-photo team-ph"></div>{% endif %}
+        {% if m.photo %}<img class="team-photo" src="{{ m.photo }}"{{ img_srcset(m.photo, SIZES_THUMB) }} alt="{{ m.name }}" loading="lazy">{% elif m.icon %}<div class="team-photo team-ph team-ph-icon" aria-hidden="true">{{ icon_html(m.icon) }}</div>{% else %}<div class="team-photo team-ph"></div>{% endif %}
         <div class="team-name">{{ m.name }}</div>
         {% if loc(m, 'role') %}<div class="team-role">{{ loc(m, 'role') }}</div>{% endif %}
         {% if loc(m, 'bio') %}<p class="team-bio">{{ loc(m, 'bio') }}</p>{% endif %}
@@ -1337,13 +1422,14 @@
 
     {% elif _sec == 'location' %}
     {% set L = sections.location or {} %}
-    {% if L.address or L.hours_de or L.hours_en %}
+    {% if L.address or L.hours_de or L.hours_en or L.area_de or L.area_en %}
     <h2 class="section-title" id="standort">{{ sec_titles.get('location') or t.location_heading }}</h2>
     <div class="loc-box">
       <div class="loc-info">
         {% if L.name %}<div class="loc-name">{{ L.name }}</div>{% endif %}
         {% if L.address %}<div class="loc-addr">{{ L.address }}</div>{% endif %}
         {% if loc(L, 'hours') %}<div class="loc-hours">{{ render_md(loc(L, 'hours'))|safe }}</div>{% endif %}
+        {% if loc(L, 'area') %}<div class="loc-area"><span class="loc-area-label">{{ t.location_area }}:</span> {{ loc(L, 'area') }}</div>{% endif %}
         {% if L.address %}<a class="loc-route" href="https://www.openstreetmap.org/search?query={{ L.address|urlencode }}" target="_blank" rel="noopener">🗺 {{ t.location_route }}</a>{% endif %}
       </div>
       {% if L.show_map and L.lat and L.lng %}
@@ -1356,9 +1442,11 @@
     {% endif %}
     {% endfor %}
 
-    {% if contact_enabled %}
+    {% if contact_enabled or email_contact %}
     <h2 class="section-title" id="kontakt">{{ t.contact_heading }}</h2>
-    {% if site.design.contact_collapsed %}<button type="button" class="contact-open" id="contact-open" aria-expanded="false" aria-controls="contact-form">✉ {{ t.contact_open_btn }}</button>{% endif %}
+    {% endif %}
+    {% if contact_enabled %}
+    {% if site.design.contact_collapsed %}<button type="button" class="contact-open{{ ' has-mail' if email_contact }}" id="contact-open" aria-expanded="false" aria-controls="contact-form">✉ {{ t.contact_open_btn }}</button>{% endif %}
     <form class="contact" id="contact-form"{% if site.design.contact_collapsed %} hidden{% endif %}>
       <div class="contact-row">
         <div>
@@ -1380,6 +1468,13 @@
       <button type="submit">{{ t.contact_send }}</button>
       <div class="contact-status" id="contact-status"></div>
     </form>
+    {% endif %}
+    {% if email_contact %}
+    <p class="contact-mail">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>
+      {% if contact_enabled %}<span>{{ t.contact_mail_or }}</span>{% endif %}
+      <a href="#" class="js-email" data-show data-u="{{ email_parts[0] }}" data-d="{{ email_parts[1] }}">{{ t.contact_mail_label }}</a>
+    </p>
     {% endif %}
   </main>
 
@@ -1488,11 +1583,11 @@
     });
 
     // E-Mail-Adresse erst im Browser zusammensetzen (Spam-Bot-Schutz)
-    const emailLink = document.getElementById('email-link');
-    if (emailLink) {
-      const addr = emailLink.dataset.u + '@' + emailLink.dataset.d;
-      emailLink.href = 'mailto:' + addr;
-    }
+    document.querySelectorAll('a.js-email').forEach(a => {
+      const addr = a.dataset.u + '@' + a.dataset.d;
+      a.href = 'mailto:' + addr;
+      if (a.hasAttribute('data-show')) a.textContent = addr;
+    });
 
     // Kontaktformular
     const form = document.getElementById('contact-form');
@@ -2432,7 +2527,7 @@
         var root = document.documentElement;
         if (!root.classList.contains('rv-armed')) return;   // aus / reduzierte Bewegung / kein JS
         var stagger = root.hasAttribute('data-reveal-stagger');
-        var CARD = '.svc-card,.min-item,.row-item,.card,.tm-card,.album-card,.team-card,.tl-item,.ev-item,.news-item,.faq-item,.link-item';
+        var CARD = '.svc-card,.svc-item,.svc-acc,.min-item,.row-item,.card,.tm-card,.album-card,.team-card,.tl-item,.ev-item,.news-item,.faq-item,.link-item';
         var blocks = [].slice.call(document.querySelectorAll('main > *'));
         if (stagger) {
           blocks.forEach(function (blk) {

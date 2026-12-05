@@ -1,5 +1,128 @@
 # Changelog
 
+## [0.30.7] - 2026-12-05
+- Jeopardy: Im Finale lässt sich nur noch bis zum eigenen Punktestand setzen (bei 0 oder weniger: 0), wie es die Anzeige, die Regeln und die KI schon vorsahen. Bisher nahm der Server bis zu 1000 an
+- 20ab: „Nächste Runde“ geht nur noch nach Rundenende, ein neues Spiel als Zug nur nach Spielende; vorher ließ sich mitten in der Runde neu geben
+- Bild-Upload im Admin: Eine Datei, die sich nicht als Bild verarbeiten lässt, wird abgelehnt, statt unverändert (samt EXIF und GPS-Daten) abgelegt zu werden
+- Der DM-Schlüssel wird beim allerersten Gebrauch nur einmal erzeugt; zwei gleichzeitige erste Nachrichten konnten zwei verschiedene Schlüssel anlegen und frühe Nachrichten unlesbar machen
+- Mitglieder-Anmeldung: Läuft eine Sitzung genau während zweier paralleler Aufrufe ab, gibt es keinen Serverfehler mehr
+- Home Assistant zeigt in den Add-on-Optionen keine veralteten Beschriftungen mehr für Einstellungen, die längst im Admin-Panel liegen
+
+## [0.30.6] - 2026-12-05
+- Sicherheit: Ein Bild, das der LiteLLM-Proxy nur als Link liefert, wird nur noch von öffentlichen Adressen geladen, ohne Weiterleitungen. Ein manipulierter Proxy konnte MyPage bisher Adressen im Heimnetz, auf localhost oder den HA-Supervisor abrufen lassen
+- Sicherheit: Direkt mitgeschickte Bilder (`b64_json`) haben jetzt dieselbe Grenze von 25 MB wie geladene Bilder; vorher wurde jede Größe dekodiert
+- Sicherheit: Bei einem unerwarteten Gemini-Fehler steht im Log nur noch die Fehlerart, nicht mehr der Meldungstext, der die Anfrage-URL samt API-Key enthalten kann
+- Das Admin-Protokoll (`audit.json`) wird atomar geschrieben; ein Absturz mitten im Schreiben hinterlässt keine leere oder halbe Datei mehr
+
+## [0.30.5] - 2026-12-04
+- Fix: Mitgliederkonten und ihre Änderungen gehen nicht mehr verloren. `users.json` wurde bei Login, Upload, Download, Kommentar, Registrierung, Profiländerung und im Admin geladen, geändert und gespeichert, ohne dass die Sperre den ganzen Ablauf umfasste; eine Registrierung in derselben Sekunde wie ein fremder Login konnte das neue Konto überschreiben (im Test blieben von 120 parallelen Journal-Einträgen 15 übrig)
+- Tests für die gepufferten Zählungen (Seiten, Beiträge, 404), den einmaligen 2FA-Code, die Sperrlisten und parallele Benutzer-Schreibvorgänge
+
+## [0.30.4] - 2026-12-04
+- Ins Leere laufende Aufrufe (404) werden gesammelt und einmal pro Minute in die Statistik geschrieben, statt bei jedem Aufruf die ganze `stats.json` neu zu schreiben. Eine Scanner-Welle mit 1000 Abrufen kostet damit einen Schreibvorgang statt tausend. Die Liste „Nicht gefunden“ im Admin und das Leeren übernehmen den Puffer vorher
+
+## [0.30.3] - 2026-12-04
+- Sicherheit: Ein 2FA-Code gilt nur noch einmal. Bisher ließ sich derselbe Code im Prüffenster (gut 90 Sekunden) erneut verwenden. Folge: Nach dem Einrichten oder einer Anmeldung braucht die nächste Abfrage einen neuen Code
+- Unbestätigte Newsletter-Anmeldungen mit abgelaufenem Link werden bei der nächsten Anmeldung entfernt, statt die Liste dauerhaft zu füllen
+- Sperrlisten für Login, Kontakt, Formulare, Newsletter, Registrierung und Passwort-Reset behalten keine leeren oder abgelaufenen Einträge mehr; vorher wuchsen sie mit jeder neuen Adresse
+- Aufrufe von Blog-Beiträgen werden wie die Seitenaufrufe gesammelt und einmal pro Minute geschrieben; die angezeigte Zahl ist trotzdem sofort aktuell
+
+## [0.30.2] - 2026-12-04
+- Seitenaufrufe werden gesammelt und einmal pro Minute in die Statistik geschrieben, statt bei jedem Aufruf die ganze `stats.json` samt Besucher-Log neu zu schreiben. Die Admin-Statistik übernimmt den Puffer vor dem Anzeigen, beim Beenden des Add-ons wird er gesichert. HA-Sensoren und der Besucherzähler auf der Startseite können bis zu einer Minute hinterherhinken
+- Fix: Gleichzeitige Anmeldungen konnten die Sitzungsdatei beschädigen (alle Schreibvorgänge teilten sich eine Temp-Datei, das Sitzungs-Dict wurde während Änderungen durchlaufen). Jeder Schreibvorgang hat jetzt eine eigene Temp-Datei, Sitzungen werden unter einer Sperre gespeichert
+- Intern: Laden und Speichern der Datendateien über zwei gemeinsame Helfer statt fünfzehn fast gleicher Funktionen; Test für die Ingress-Grenze (Docker-Gateway und andere Add-ons)
+
+## [0.30.1] - 2026-12-04
+- Sicherheit: Der Admin ohne Anmeldung (Ingress) gilt nur noch für Anfragen vom Supervisor selbst (`172.30.32.2`). Bisher reichte das ganze Netz `172.30.32.0/23` — darin liegen auch das Docker-Gateway (Reverse Proxy im Host-Netz, HA Core) und alle anderen Add-ons, die mit der Kopfzeile `X-Ingress-Path` ohne Passwort in den Admin kamen. Wer `ingress_trust_net` gesetzt hat, behält seine Einträge
+- Fix: Gleichzeitige Änderungen gehen nicht mehr verloren. Kommentare, Reaktionen, Umfragestimmen, Nachrichten, Formulareinsendungen, Newsletter-Anmeldungen, Mitglieder-Nachrichten und Besucherzahlen wurden geladen, geändert und gespeichert, ohne dass die Sperre den ganzen Ablauf umfasste; wer zuletzt speicherte, überschrieb den anderen (im Test zählten 20 parallele Threads 51 statt 1000 Aufrufe)
+
+## [0.30.0] - 2026-12-04
+- Admin optisch beruhigt: Gruppen der Seitenleiste in normaler Schreibweise statt Großbuchstaben, aktiver Reiter als ruhige Fläche, Abstände auf ein 4-px-Raster
+- Akzentblau nur noch im Verlauf „Letzte 30 Tage“; Ranglisten, Statistik-Zahlen und Aufklapp-Pfeile neutral. Daten und Zähler in Monospace mit gleich breiten Ziffern
+- Löschknöpfe (✕) in den Zeilen sind grau und werden erst beim Zeigen rot
+- Speichern-Knopf pulsiert nicht mehr, sondern zeigt ungespeicherte Änderungen mit einem festen Ring
+- Emoji und ✔-Zeichen im Admin durch Strich-Symbole ersetzt (Markdown-Bearbeiten, Dateiauswahl, Reisen)
+
+## [0.29.0] - 2026-12-04
+- Neu: **„↶ Verwerfen“** in der Speichern-Leiste von Profil, Inhalte, Design und Rechtliches. Erscheint nur bei ungespeicherten Änderungen und stellt nach einer Rückfrage den gespeicherten Stand dieses Reiters wieder her; andere Reiter bleiben unberührt
+
+## [0.28.0] - 2026-12-04
+- Neu: **Schriftvorschau** im Design-Reiter. Unter der Schriftauswahl zeigt jede Schrift „Aa“ und ihren Namen in sich selbst, ein Klick wählt sie aus; ein Mustertext (Überschrift, Fließtext, Umlaute, Ziffern, €) zeigt die gewählte Schrift. Eine hochgeladene eigene Schrift erscheint mit
+- Die Schriftdateien lädt der Browser erst, wenn der Design-Reiter offen ist
+
+## [0.27.0] - 2026-12-04
+- Neu: **Symbole aus Lucide** statt nur Emojis: 2.502 schlichte Strich-Symbole in einheitlicher Farbe (freie ISC-Lizenz) für Angebote, Zahlen & Fakten, Team und die Stärken in „Über uns“. Klick aufs Symbolfeld öffnet die Auswahl mit Suche (englisch und gängige deutsche Wörter); Emojis gehen weiterhin
+- Neu: **Team-Symbol**: Personen ohne Foto zeigen ein Symbol im Kreis statt einer leeren Fläche
+- Neu: *Design → Symbole in Akzentfarbe* (Standard an)
+- Die KI-Hilfe bei Angeboten und „Über uns“ schlägt Lucide-Symbole statt Emojis vor
+- Die Seite bettet nur benutzte Symbole ein (je ~300 Byte); die Sammlung (~540 KB) lädt nur der Admin beim Öffnen der Auswahl
+
+## [0.26.0] - 2026-12-04
+- Neu: **Darstellung der Angebote wählbar.** Neben den Kacheln gibt es eine *Kompakte Liste* (zwei Spalten, Trennlinien statt Kästen, etwa halb so hoch) und *Aufklappbar* (nur die Titel, die Beschreibung erscheint per Klick). Einstellung im Admin unter *Inhalt → Angebote*
+
+## [0.25.0] - 2026-12-04
+- Neu: **Einsatzgebiet** im Bereich *Standort* (DE/EN), für Dienstleister, die zum Kunden kommen. Steht auf der Seite unter den Öffnungszeiten und geht als `areaServed` an Suchmaschinen: am Betrieb bzw. an der Organisation und an jedem Angebot. Der Standort-Bereich erscheint auch, wenn nur das Einsatzgebiet ausgefüllt ist
+- Hinweis beim Seitentyp nennt, welcher Typ für Dienstleister passt
+
+## [0.24.1] - 2026-12-03
+- Sicherheit: Das Inhaltsverzeichnis für die KI-Hilfe entfernt HTML-Kommentare ohne regulären Ausdruck, auch mehrzeilige (CodeQL py/bad-tag-filter, Alert #279)
+
+## [0.24.0] - 2026-12-03
+- Neu: **Hilfe in der Suche wählt die Doku-Abschnitte selbst aus.** Bisher entschied eine reine Wortsuche, welche Abschnitte die KI zu sehen bekommt. Bei anderen Worten als in der Doku („Elemente auf der Homepage verschieben“ statt „Reihenfolge der Bereiche“) war der richtige nicht dabei, und die Hilfe sagte „steht nicht drin“. Jetzt sieht die KI zuerst das Inhaltsverzeichnis (Überschrift + Textanfang) und wählt nach Bedeutung; die Wortsuche liefert weitere Abschnitte als Reserve. Scheitert die Auswahl, antwortet die Hilfe wie bisher
+- Eine Frage zählt weiterhin einmal ins Stundenkontingent, kostet aber zwei kleine KI-Aufrufe
+
+## [0.23.2] - 2026-12-03
+- Sicherheit: Markdown-Vorschau im Admin baut die Baustein-Kästen (Call-to-Action, Karten) aus einer festen Tabelle statt aus dem eingegebenen Text, und die Snippet-Vorschau wandelt Entities ohne `innerHTML` zurück (CodeQL js/xss-through-dom, Alerts #277/#278)
+- Test: Prüfung „Abschnitt mit Beispielwörtern ausgelassen“ an die gegliederte Doku angepasst, neuer Test für die Synonymsuche
+
+## [0.23.1] - 2026-12-03
+- Verbessert: **Hilfe in der Suche (Strg+K) versteht Alltagswörter.** Fragen wie „Elemente auf der Homepage verschieben“ fanden die Doku nicht, weil dort „Bereiche der Startseite“ und „Reihenfolge“ steht. Eine Synonymliste übersetzt jetzt z. B. Homepage/Webseite → Startseite, Element/Block/Abschnitt → Bereich, verschieben/anordnen → Reihenfolge, verstecken → ausblenden
+- Doku: eigener Abschnitt „Bereiche der Startseite verschieben, sortieren und ausblenden“ im Tab Inhalt
+
+## [0.23.0] - 2026-12-03
+- Neu: **Inhaltsverzeichnis.** Häkchen „Inhaltsverzeichnis voranstellen“ bei eigenen Seiten, Bibliothek-Einträgen und im Freitext-Abschnitt: über dem Text steht dann ein Kasten mit Sprunglinks zu den Überschriften (ab zwei Überschriften)
+- Neu: **Sprungmarken an Überschriften.** Jede Markdown-Überschrift hat eine Adresse, z. B. `/seite/rhodos#h-anreise` — zum Verlinken einzelner Abschnitte
+- Neu: **Bausteine im Freitext.** Zwei Knöpfe fügen eine fertige Vorlage ein: Call-to-Action (hervorgehobener Kasten mit Knopf) und drei Karten nebeneinander. Texte überschreiben, fertig; die Live-Vorschau zeigt die Kästen mit an
+
+## [0.22.0] - 2026-12-03
+- Neu: **Strg+K findet Inhalte.** Die Suche im Admin zeigt unter den Einstellungen eine Gruppe „Inhalte“: Blog-Beiträge (auch Entwürfe und geplante), Seiten, Projekte, Bibliothek, Formulare, Reisen und Reisetage, Nachrichten. Jeder Treffer mit Textauszug, Stand und Datum; ein Klick öffnet den Eintrag direkt zum Bearbeiten, eine Nachricht wird im Reiter Nachrichten hervorgehoben. ß/ss und Umlaute werden gleich behandelt
+
+## [0.21.4] - 2026-12-03
+- Behoben: **OpenStreetMap-Karte blieb bei durchgesetzter CSP leer.** Mit „Sicherheits-Kopfzeilen: Durchsetzen“ blockierte der Browser die Karte nach dem Klick, weil `www.openstreetmap.org` in `frame-src` fehlte
+- Geändert: **Modulnamen.** „Leistungen“ heißt jetzt **Angebote**, „Aktuelles“ **Meldungen**, im Admin heißt „Werdegang“ **Zeitleiste**. Das gilt auch für die Standard-Überschrift auf der Seite (außer beim Werdegang, der dort bleibt). Wer den alten Namen behalten will, trägt ihn im Modul als Überschrift ein. Die Strg+K-Suche findet die Module auch unter den alten Namen
+- Sicherheit: Über HTTPS erlaubt die Content-Security-Policy Bilder nur noch von `https:`-Quellen; im Heimnetz über http bleibt `http:` erlaubt
+- Sicherheit: Neue Kopfzeilen `Cross-Origin-Opener-Policy: same-origin` und, nur an HTML-Seiten, `Cross-Origin-Resource-Policy: same-origin`
+- Sicherheit: Das Abstimmungs-Cookie `pollvid` trägt über HTTPS das `Secure`-Flag
+
+## [0.21.3] - 2026-12-03
+- Doku: **Hilfe findet mehr.** 40 typische Fragen gegen die Strg+K-Hilfe geprüft; vorher landete bei 14 der passende Abschnitt nicht vorn, jetzt bei 38 auf Platz 1 oder 2
+  - Die Erklärung zu „Hilfe fragen“ und zum Hilfe-Modell war für die Hilfe selbst gesperrt (der Suchabschnitt zählt Beispielwörter auf). Gesperrt ist jetzt nur noch der Absatz mit den Beispielen
+  - Unterüberschriften für Seitenleiste, Schrift und Schalter, Speichern-Leiste, Testmail, Weiterleitungen, Backup, statischen Export, Newsletter, Teilen und Kommentare, Favicon, Banner und die Design-Optionen
+  - Alltagswörter ergänzt: Dunkelmodus, Kontaktformular einklappen, „E-Mails kommen nicht an“, Logo beim Profilbild, Email-Button/Header für englische Fragen
+
+## [0.21.2] - 2026-12-03
+- Doku: **E-Mail-Button im Hero** hat einen eigenen Abschnitt mit den Wörtern, nach denen man sucht (Mail-Button, Hero, Kopfbereich). Die Strg+K-Hilfe findet die Anleitung zum Abschalten jetzt als ersten Treffer
+
+## [0.21.1] - 2026-12-03
+- Geändert: **„Preise pflegen“ nur noch mit Gemini.** Ist nur LiteLLM eingerichtet, sind Knopf und Preisliste im Verbrauch ausgeblendet – der Proxy liefert die Kosten selbst. Der Hinweis über der Tabelle sagt das dann auch, statt auf die Google-Abrechnung zu verweisen
+
+## [0.21.0] - 2026-12-03
+- Neu: **E-Mail-Knopf im Kopfbereich abschaltbar.** Design → Bereiche → „E-Mail-Knopf im Kopfbereich“ (Standard an)
+- Neu: **E-Mail-Adresse unter Kontakt.** Design → Bereiche → „E-Mail-Adresse unter Kontakt“ zeigt die Adresse aus dem Profil im Bereich Kontakt – unter dem Formular als „Oder direkt per E-Mail: …“. Funktioniert auch ohne Kontaktformular; dann erscheint der Bereich Kontakt nur mit der Adresse, samt Menüpunkt
+
+## [0.20.0] - 2026-12-03
+- Neu: **Eigenes Modell für Übersetzungen.** Im Reiter KI → Einstellungen steht neben „Übersetzung“ jetzt „Modell für Übersetzungen“ – Gemini oder LiteLLM, leer = wie das Textmodell. So kann ein kleines, günstiges Modell übersetzen, während Texte weiter mit dem großen entstehen. Die Auswahl ist nur aktiv, wenn die KI übersetzt
+
+## [0.19.0] - 2026-12-03
+- Neu: **Testmail senden.** In den Einstellungen unter Mailversand (SMTP) verschickt ein Knopf eine Probe-Mail – mit den Werten, die gerade im Formular stehen, auch ungespeichert. Empfänger frei wählbar, leer = Empfänger für Benachrichtigungen. Bei Fehlern erscheint der Grund in Klartext, etwa „Anmeldung abgelehnt“ oder „Port 465 → STARTTLS aus“
+
+## [0.18.0] - 2026-12-03
+- Geändert: **Schalter statt Ja/Nein-Auswahl.** Alle 26 Ja/Nein-Felder im Admin (Bereiche an und aus, Bildschutz, Karte anzeigen, Suchmaschinen …) sind jetzt Schalter; blau heißt an
+- Geändert: **Einstellungsliste im Reiter Design.** Jede Option steht in einer eigenen Zeile – links Name und Erklärung, rechts das Feld – statt in zwei Spalten nebeneinander; auf schmalen Bildschirmen wie bisher untereinander
+
+## [0.17.1] - 2026-12-03
+- Geändert: Ein Modul, das du im Reiter Inhalte mit dem Auge ausblendest, verblasst kurz und klappt dann sofort zu den Namensknöpfen weg. Vorher blieb es stehen, bis man „ausgeblendete Module“ zweimal umschaltete
+
 ## [0.17.0] - 2026-12-03
 - Geändert: **Strich-Icons statt Emojis** im ganzen Admin – an Knöpfen, Überschriften, Kennzeichen und in den Benutzer-, Backup- und Dateilisten (rund 50 einheitliche Icons, in Textfarbe). Die Emoji-Auswahl im Markdown-Editor und die Symbolfelder für Leistungen und Kategorien bleiben Emojis
 - Geändert: **einheitliche Bedienelemente.** Aufklapp-Pfeile als Chevron in Akzentfarbe, Auge und Schloss an den Modulen als Strich-Icons, Sekundärknöpfe auf der Fläche mit Rahmen, Sprung-Chips eckig statt Pillen, Panels etwas ruhiger, Checkboxen in Akzentfarbe
