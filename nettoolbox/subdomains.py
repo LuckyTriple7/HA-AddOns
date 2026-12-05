@@ -64,12 +64,13 @@ def _worst(findings: list) -> str:
     return OK
 
 
-def _fetch_page(domain: str, cursor: str, api_key: str) -> dict:
+def _fetch_page(domain: str, cursor: str, api_key: str,
+                user_agent: str = 'NetToolbox') -> dict:
     """Eine Seite. Der Schlüssel geht als Kopfzeile raus, nicht als
     Abfrageparameter: sonst stünde er in jeder Protokollzeile über diesen
     Abruf -- auch in der Konsole des Add-ons."""
     url = API_BASE + urllib.parse.quote(domain, safe='')
-    headers = {'Accept': 'application/json'}
+    headers = {'Accept': 'application/json', 'User-Agent': user_agent}
     if api_key:
         headers['Authorization'] = 'Bearer ' + api_key
     params = {'after': cursor} if cursor else None
@@ -178,7 +179,7 @@ def check_subdomains(ctx: Context, domain: str) -> dict:
         if page:
             # Takt einhalten, statt sich das 429 abzuholen und nachzufassen.
             time.sleep(PAGE_PAUSE)
-        data = _fetch_page(domain, cursor, api_key)
+        data = _fetch_page(domain, cursor, api_key, ctx.user_agent)
         pages += 1
         window_days = int(data.get('history_window_days') or window_days)
         for raw in (data.get('hosts') or []):

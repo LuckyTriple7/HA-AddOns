@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.10.4] - 2026-12-05
+
+- Subdomain-Suche sendet jetzt die NetToolbox-Kennung als User-Agent an api.ctlogs.dev statt der Standardkennung von python-requests
+- Tests für die Wartezeit bei 429 und die Fehlerzuordnung (401, 503, sonstige) der CT-Log-Abfrage
+
 ## [0.10.3.5] - 2026-11-30
 
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
