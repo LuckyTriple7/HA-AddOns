@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.30.6] - 2026-12-05
+- Sicherheit: Ein Bild, das der LiteLLM-Proxy nur als Link liefert, wird nur noch von öffentlichen Adressen geladen, ohne Weiterleitungen. Ein manipulierter Proxy konnte MyPage bisher Adressen im Heimnetz, auf localhost oder den HA-Supervisor abrufen lassen
+- Sicherheit: Direkt mitgeschickte Bilder (`b64_json`) haben jetzt dieselbe Grenze von 25 MB wie geladene Bilder; vorher wurde jede Größe dekodiert
+- Sicherheit: Bei einem unerwarteten Gemini-Fehler steht im Log nur noch die Fehlerart, nicht mehr der Meldungstext, der die Anfrage-URL samt API-Key enthalten kann
+- Das Admin-Protokoll (`audit.json`) wird atomar geschrieben; ein Absturz mitten im Schreiben hinterlässt keine leere oder halbe Datei mehr
+
 ## [0.30.5] - 2026-12-04
 - Fix: Mitgliederkonten und ihre Änderungen gehen nicht mehr verloren. `users.json` wurde bei Login, Upload, Download, Kommentar, Registrierung, Profiländerung und im Admin geladen, geändert und gespeichert, ohne dass die Sperre den ganzen Ablauf umfasste; eine Registrierung in derselben Sekunde wie ein fremder Login konnte das neue Konto überschreiben (im Test blieben von 120 parallelen Journal-Einträgen 15 übrig)
 - Tests für die gepufferten Zählungen (Seiten, Beiträge, 404), den einmaligen 2FA-Code, die Sperrlisten und parallele Benutzer-Schreibvorgänge

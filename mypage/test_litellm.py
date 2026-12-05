@@ -81,7 +81,7 @@ NEXT: list[FakeResp] = []
 PNG = b'\x89PNG\r\n\x1a\n' + b'0' * 32
 
 
-def fake_get(url, headers=None, timeout=None, stream=False):
+def fake_get(url, headers=None, timeout=None, stream=False, allow_redirects=True):
     CALLS.append({'method': 'GET', 'url': url, 'headers': headers})
     if url.endswith('/v1/model/info'):
         return FakeResp(200, MODEL_INFO)
@@ -110,6 +110,10 @@ def chat_resp(content, cost='0.0123', finish='stop'):
 
 lc.requests.get = fake_get
 lc.requests.post = fake_post
+# kein echtes DNS im Test: cdn.example gilt als öffentlich, intern.example als LAN
+DNS = {'cdn.example': ['93.184.216.34'], 'intern.example': ['192.168.1.10'],
+       'mix.example': ['93.184.216.34', '127.0.0.1']}
+lc._resolve = lambda host: DNS.get(host, [host])   # IP-Literale lösen auf sich selbst auf
 CFG = {'litellm_url': 'http://litellm:4000/v1/', 'litellm_api_key': 'sk-test'}
 
 
@@ -261,6 +265,17 @@ check(data == PNG and 'size' not in CALLS[-1]['json'], 'abgelehnte Größe: einm
 NEXT[:] = [img_resp(url='https://cdn.example/bild.png')]
 data, _m, code, _d = app._gemini_generate_image('x', model='litellm/gpt-image', ratio='1:1')
 check(data == PNG, 'Bild als URL wird nachgeladen')
+for bad in ('https://intern.example/x.png', 'https://mix.example/x.png',
+            'https://169.254.169.254/x.png', 'https://[::1]/x.png'):
+    n = len(CALLS)
+    check(lc._image_from_response(img_resp(url=bad)) == (None, 'interne Adresse')
+          and len(CALLS) == n, f'interne Bild-URL wird nicht abgerufen: {bad}')
+check(lc._image_from_response(FakeResp(200, {'data': [{'url': 'https://cdn.example/r'}]}))[0] == PNG,
+      'öffentliche Bild-URL bleibt erlaubt')
+_orig_max = lc._IMAGE_MAX_BYTES
+lc._IMAGE_MAX_BYTES = 30
+check(lc._image_from_response(img_resp()) == (None, 'zu groß'), 'zu großes b64-Bild abgelehnt')
+lc._IMAGE_MAX_BYTES = _orig_max
 
 print('Modelle neu laden')
 MODEL_INFO['data'].append({'model_name': 'neu-freigegeben', 'model_info': {'mode': 'chat'}})

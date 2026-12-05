@@ -2923,8 +2923,7 @@ def log_audit(action: str, detail: str = '') -> None:
             except FileNotFoundError:
                 data = []
             data.append(entry)
-            with open(AUDIT_PATH, 'w', encoding='utf-8') as f:
-                json.dump(data[-AUDIT_MAX:], f, indent=2, ensure_ascii=False)
+            _atomic_write_json(AUDIT_PATH, data[-AUDIT_MAX:], indent=2)
         except Exception as e:
             log.warning("audit.json konnte nicht geschrieben werden: %s", e)
 
@@ -10130,8 +10129,9 @@ def _gemini_call(*, model, system, prompt, schema, image, log_ctx):
                     type(e).__name__)
         return None, 'empty', type(e).__name__
     except Exception as e:
-        log.error("%s (%s) unerwartet fehlgeschlagen: %s: %s", log_ctx, model,
-                  type(e).__name__, e)
+        # Ohne Meldungstext: auch hier kann die SDK-Meldung die URL samt Key enthalten
+        log.error("%s (%s) unerwartet fehlgeschlagen: %s", log_ctx, model,
+                  type(e).__name__)
         return None, 'failed', type(e).__name__
 
 
