@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.30.7] - 2026-12-05
+- Jeopardy: Im Finale lässt sich nur noch bis zum eigenen Punktestand setzen (bei 0 oder weniger: 0), wie es die Anzeige, die Regeln und die KI schon vorsahen. Bisher nahm der Server bis zu 1000 an
+- 20ab: „Nächste Runde“ geht nur noch nach Rundenende, ein neues Spiel als Zug nur nach Spielende; vorher ließ sich mitten in der Runde neu geben
+- Bild-Upload im Admin: Eine Datei, die sich nicht als Bild verarbeiten lässt, wird abgelehnt, statt unverändert (samt EXIF und GPS-Daten) abgelegt zu werden
+- Der DM-Schlüssel wird beim allerersten Gebrauch nur einmal erzeugt; zwei gleichzeitige erste Nachrichten konnten zwei verschiedene Schlüssel anlegen und frühe Nachrichten unlesbar machen
+- Mitglieder-Anmeldung: Läuft eine Sitzung genau während zweier paralleler Aufrufe ab, gibt es keinen Serverfehler mehr
+- Home Assistant zeigt in den Add-on-Optionen keine veralteten Beschriftungen mehr für Einstellungen, die längst im Admin-Panel liegen
+
 ## [0.30.6] - 2026-12-05
 - Sicherheit: Ein Bild, das der LiteLLM-Proxy nur als Link liefert, wird nur noch von öffentlichen Adressen geladen, ohne Weiterleitungen. Ein manipulierter Proxy konnte MyPage bisher Adressen im Heimnetz, auf localhost oder den HA-Supervisor abrufen lassen
 - Sicherheit: Direkt mitgeschickte Bilder (`b64_json`) haben jetzt dieselbe Grenze von 25 MB wie geladene Bilder; vorher wurde jede Größe dekodiert

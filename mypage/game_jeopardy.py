@@ -334,7 +334,7 @@ def apply_action(st: dict, who: str, act: dict) -> None:
     if typ == 'final_wager':
         if st['status'] != 'final_wager':
             raise IllegalMove('no final wager now')
-        st['final']['wager_p'] = _clean_wager(act.get('amount'), st['scores']['p'])
+        st['final']['wager_p'] = _clean_final_wager(act.get('amount'), st['scores']['p'])
         st['status'] = 'final_answer'
         return
 
@@ -521,6 +521,14 @@ def _clean_wager(raw, score: int) -> int:
     cap = max(1000, score)
     try:
         return int(_clamp(int(raw), 0 if score <= 0 else 5, cap))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _clean_final_wager(raw, score: int) -> int:
+    """Final: 0 bis zum eigenen Stand (wie die KI und die Anzeige); bei ≤ 0 nur 0."""
+    try:
+        return int(_clamp(int(raw), 0, max(0, score)))
     except (TypeError, ValueError):
         return 0
 

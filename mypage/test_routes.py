@@ -650,6 +650,34 @@ def check_shared_state():
     check(lens == [10] * len(ids), f'parallele Journal-Eintraege vollstaendig ({lens})')
     app.save_users(saved)
 
+    # Upload: kein lesbares Bild -> abgelehnt statt Original (mit EXIF) abzulegen
+    import io as _io2
+    ing3 = dict(headers={'X-Ingress-Path': '/x'}, environ_base={'REMOTE_ADDR': '172.30.32.2'})
+    vorher = set(os.listdir(app.UPLOADS_DIR))
+    r = app.admin_app.test_client().post(
+        '/api/upload', data={'file': (_io2.BytesIO(b'kein bild'), 'x.jpg')},
+        content_type='multipart/form-data', **ing3)
+    check(r.status_code == 400 and set(os.listdir(app.UPLOADS_DIR)) == vorher,
+          f'kaputtes Bild abgelehnt, nichts gespeichert ({r.status_code})')
+
+    # Jeopardy-Final: Einsatz 0 bis eigener Stand (wie Anzeige und KI)
+    import game_jeopardy as gj
+    check([gj._clean_final_wager(1000, s) for s in (300, 0, -400)] == [300, 0, 0]
+          and gj._clean_wager(1000, 300) == 1000, 'Jeopardy: Final bis Stand, Daily Double bis 1000')
+
+    # 20ab: naechste Runde / neues Spiel nicht mitten im Spiel per Zug
+    import game_20ab as g20
+    st = g20.new_game('easy', seed=1)
+    for t in ('next_round', 'new_game'):
+        try:
+            g20.apply_action(st, 'p', {'type': t})
+            check(False, f'20ab: {t} mitten im Spiel abgelehnt')
+        except g20.IllegalMove:
+            check(True, f'20ab: {t} mitten im Spiel abgelehnt')
+    st['status'] = 'round_over'
+    g20.apply_action(st, 'p', {'type': 'next_round'})
+    check(st['status'] != 'round_over', '20ab: next_round nach Rundenende geht')
+
 
 if __name__ == '__main__':
     try:

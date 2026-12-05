@@ -2537,6 +2537,9 @@ def _admin_dm_name() -> str:
     return site['design'].get('site_title') or site['profile'].get('name') or 'Team'
 
 
+_dm_key_lock = threading.Lock()
+
+
 def _get_fernet():
     """Lädt (oder erzeugt einmalig) den DM-Schlüssel. None, wenn cryptography fehlt."""
     global _dm_fernet
@@ -2544,6 +2547,16 @@ def _get_fernet():
         return _dm_fernet
     if not _HAS_CRYPTO:
         return None
+    # Zwei gleichzeitige erste Aufrufe erzeugten sonst zwei Schlüssel; der zuerst
+    # benutzte wäre überschrieben und damit verschlüsselte Nachrichten unlesbar.
+    with _dm_key_lock:
+        if _dm_fernet is not None:
+            return _dm_fernet
+        return _load_or_create_fernet()
+
+
+def _load_or_create_fernet():
+    global _dm_fernet
     try:
         if os.path.exists(DMKEY_PATH):
             with open(DMKEY_PATH, 'rb') as f:
@@ -5119,11 +5132,13 @@ def load_user_sessions() -> None:
 
 def current_member(req) -> dict | None:
     token = req.cookies.get('usession')
-    if not token or token not in user_sessions:
+    # get/pop statt in/del: ein paralleler Request kann den Eintrag dazwischen entfernen
+    entry = user_sessions.get(token) if token else None
+    if not entry:
         return None
-    uid, expires = user_sessions[token]
+    uid, expires = entry
     if time.time() > expires:
-        del user_sessions[token]
+        user_sessions.pop(token, None)
         return None
     return next((u for u in load_users() if u['id'] == uid), None)
 
@@ -13686,7 +13701,13 @@ def api_upload():
                 # hochgeladen hat — abgelegt wird davon nichts.
                 return jsonify({'ok': True, 'url': '/uploads/' + name, 'exif': meta})
         except Exception as e:
-            log.warning("Bild-Optimierung fehlgeschlagen, speichere Original: %s", e)
+            # Nicht als Original ablegen: das behielte EXIF samt GPS, und eine Datei,
+            # die Pillow nicht lesen kann, ist kein brauchbares Bild.
+            log.warning("Bild konnte nicht verarbeitet werden: %s", type(e).__name__)
+            return jsonify({'error': 'bad image'}), 400
+        if _HAS_PIL:
+            return jsonify({'error': 'bad image'}), 400
+        # shortcut: ohne Pillow (nur Standalone ohne requirements) bleibt EXIF erhalten
         f.stream.seek(0)
     # ext stammt aus dem Dateinamen, ist aber gegen ALLOWED_UPLOAD_EXT geprüft
     name = uuid.uuid4().hex + ext
