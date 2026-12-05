@@ -52,6 +52,13 @@ configuration:
       Erlaubt Abfragen gegen Adressen im eigenen Netz (10.x, 192.168.x, 172.16–31.x, localhost).
       Ausgeschaltet verhindert das, dass NetToolbox als offener Scan-Proxy in das eigene LAN
       missbraucht werden kann. Nur einschalten, wenn gezielt das eigene Netz geprüft werden soll.
+  trusted_proxies:
+    name: Vertrauenswürdige Proxys
+    description: >-
+      Leer lassen, wenn kein Reverse Proxy vor Port 17798 steht. Nur von hier
+      eingetragenen Adressen oder Netzen (z. B. 192.168.178.10 oder 172.30.32.0/23,
+      mehrere mit Komma) übernimmt NetToolbox die Besucheradresse aus X-Forwarded-For.
+      Sonst könnte jeder Client sie fälschen und die Login-Sperre umgehen.
   rate_limit_per_min:
     name: Prüfungen je Minute
     description: Obergrenze für Prüfungen pro Minute, egal ob über die Oberfläche oder als Worker angefragt. 0 schaltet die Grenze ab.

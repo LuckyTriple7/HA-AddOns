@@ -1,6 +1,6 @@
 name: NetToolbox
 description: Netzwerk- und Mail-Diagnose — DNS-Abfragen, SPF, DKIM, DMARC, MTA-STS
-version: "0.10.4"
+version: "0.10.5"
 slug: nettoolbox
 url: https://github.com/LuckyTriple7/HA-AddOns
 
@@ -43,6 +43,7 @@ options:
   dns_timeout: 5
   http_timeout: 10
   allow_private_targets: false
+  trusted_proxies: ""
   rate_limit_per_min: 60
   history_size: 200
   verbose_log: false
@@ -64,6 +65,7 @@ schema:
   dns_timeout: int(1,60)?
   http_timeout: int(1,120)?
   allow_private_targets: bool?
+  trusted_proxies: str?
   rate_limit_per_min: int(0,6000)?
   history_size: int(0,5000)?
   verbose_log: bool?

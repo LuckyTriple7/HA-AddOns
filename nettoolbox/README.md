@@ -128,6 +128,9 @@ und ohne die eigenen Daten an einen Drittanbieter zu schicken.
 |------|----------|
 | 17798 | NetToolbox Web-UI (direkt, Anmeldung erforderlich) |
 
+Steht ein Reverse Proxy vor Port 17798, dessen Adresse in der Option `trusted_proxies`
+eintragen. Nur dann zählt die Besucheradresse aus `X-Forwarded-For` für die Login-Sperre.
+
 ## Brauche ich den Root-Server-Worker?
 
 Kurze Antwort: **meistens nicht.** Der Worker löst genau ein Problem, und zwar das eines

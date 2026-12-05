@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.5] - 2026-12-05
+
+- **Sicherheit:** Am LAN-Port 17798 reichte die Kopfzeile `X-Ingress-Path`, um ohne Anmeldung als Verwalter zu arbeiten. Sie zählt jetzt nur noch, wenn die Anfrage vom Supervisor (172.30.32.2) kommt
+- **Sicherheit:** `X-Forwarded-For` wird nur noch vom Supervisor und von Adressen aus der neuen Option `trusted_proxies` übernommen. Vorher ließ sich die Login-Sperre mit wechselnden Fantasie-Adressen umgehen
+- Wer einen Reverse Proxy vor Port 17798 betreibt, trägt dessen Adresse in `trusted_proxies` ein, sonst zählt die Login-Sperre die Proxy-Adresse
+- Tests für Ingress-Erkennung und Proxy-Kopfzeilen
+
 ## [0.10.4] - 2026-12-05
 
 - Subdomain-Suche sendet jetzt die NetToolbox-Kennung als User-Agent an api.ctlogs.dev statt der Standardkennung von python-requests
