@@ -273,7 +273,12 @@
     .setup-ana-where { color: var(--muted); font-size: 0.78rem; }
     .setup-ana-item .btn { margin-top: 6px; }
     #market-result h4 { margin: 18px 0 6px; }
-    .res-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+    /* Werkzeugleiste: Knöpfe und Auswahl gleich hoch und ohne den globalen Abstand von .btn */
+    .tool-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0 8px; }
+    .tool-bar-group { gap: 10px; align-items: center; min-width: 0; }
+    .tool-bar .btn, .tool-bar select { margin: 0; height: 36px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; }
+    .tool-bar select { width: auto; max-width: 460px; min-width: 0; padding-top: 0; padding-bottom: 0; }
+    .tool-bar-end { margin-left: auto !important; }
     .market-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
     .market-table th, .market-table td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--border); }
     .market-table th { color: var(--muted); font-weight: 600; }
@@ -2768,16 +2773,16 @@
         <p class="hint">{{ t.ana_intro }}</p>
         <p class="hint" id="ana-noai" style="display:none">{{ t.ana_noai }}</p>
         <div id="ana-box">
-          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px">
+          <div class="tool-bar">
             <button type="button" class="btn" id="setup-ana-btn" onclick="setupAnalyze()">{{ ic('search') }}{{ t.setup_ana_btn }}</button>
-            <span id="setup-ana-hist-row" style="display:none;gap:8px;align-items:center">
+            <span id="setup-ana-hist-row" class="tool-bar-group" style="display:none">
               <select id="setup-ana-hist" onchange="setupShowSaved(this.value)"></select>
-              <button type="button" class="btn secondary small" onclick="setupDeleteSaved()">{{ t.setup_ana_delete }}</button>
+              <button type="button" class="btn secondary" onclick="setupDeleteSaved()">{{ t.setup_ana_delete }}</button>
             </span>
+            <button type="button" class="btn secondary tool-bar-end" id="setup-ana-close" style="display:none" onclick="anaClose()">{{ t.aria_close }}</button>
           </div>
           <p class="hint" id="setup-ana-status"></p>
-          <div class="res-head"><p class="hint" id="setup-ana-head"></p>
-            <button type="button" class="btn secondary small" id="setup-ana-close" style="display:none" onclick="anaClose()">{{ t.aria_close }}</button></div>
+          <p class="hint" id="setup-ana-head"></p>
           <div id="setup-analysis"></div>
         </div>
       </div>
@@ -2799,16 +2804,16 @@
               <input type="range" id="market-radius" min="5" max="100" step="5" value="25" oninput="el('market-radius-v').textContent = this.value">
             </div>
           </div>
-          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px">
+          <div class="tool-bar">
             <button type="button" class="btn" id="market-btn" onclick="marketAnalyze()">{{ ic('search') }}{{ t.market_btn }}</button>
-            <span id="market-hist-row" style="display:none;gap:8px;align-items:center">
+            <span id="market-hist-row" class="tool-bar-group" style="display:none">
               <select id="market-hist" onchange="marketShowSaved(this.value)"></select>
-              <button type="button" class="btn secondary small" onclick="marketDelete()">{{ t.setup_ana_delete }}</button>
+              <button type="button" class="btn secondary" onclick="marketDelete()">{{ t.setup_ana_delete }}</button>
             </span>
+            <button type="button" class="btn secondary tool-bar-end" id="market-close" style="display:none" onclick="marketClose()">{{ t.aria_close }}</button>
           </div>
           <p class="hint" id="market-status"></p>
-          <div class="res-head"><p class="hint" id="market-head"></p>
-            <button type="button" class="btn secondary small" id="market-close" style="display:none" onclick="marketClose()">{{ t.aria_close }}</button></div>
+          <p class="hint" id="market-head"></p>
           <div id="market-result"></div>
         </div>
       </div>

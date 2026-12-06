@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.41.1] - 2026-12-06
+- KI-Analyse und Marktanalyse: Knöpfe und Auswahl in der Werkzeugleiste gleich hoch und auf einer Zeile, „Schließen“ steht rechts in derselben Leiste
+
 ## [0.41.0] - 2026-12-06
 - **Marktanalyse** als neuer Menüpunkt (Gestaltung): Die KI sucht im Netz nach Anbietern mit ähnlichen Leistungen im frei wählbaren Umkreis (5 bis 100 km, Regler) und vergleicht sie mit deinen Angeboten — gefundene Anbieter mit Link, Leistungen und veröffentlichten Preisen, Vergleich je Angebot, Lücken, Alleinstellungsmerkmale, Empfehlungen und Quellen. Gespeichert wie die KI-Analysen (letzte 20, im Backup)
 - Nur mit echter Websuche (Gemini direkt per Google-Suche, LiteLLM per `web_search_options`); kann das Modell nicht suchen, gibt es einen Hinweis statt erfundener Ergebnisse. An die KI gehen nur Ort/PLZ, Umkreis, Art der Seite und die Angebote
