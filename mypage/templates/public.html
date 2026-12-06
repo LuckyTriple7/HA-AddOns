@@ -420,7 +420,9 @@
     .svc-item-price { font-weight: 700; color: var(--accent); white-space: nowrap; font-size: 0.9rem; }
     .svc-item .svc-desc { margin: 4px 0 0; font-size: 0.88rem; }
     /* Angebote aufklappbar: nur Titel, Beschreibung per Klick */
-    .svc-acc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; align-items: start; }
+    .svc-acc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+    .svc-acc-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    @media (max-width: 760px) { .svc-acc-grid { display: flex; flex-direction: column; } .svc-acc-col { display: contents; } }
     .svc-acc { background: var(--surf); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
     .svc-acc summary, .svc-acc-sum { display: flex; gap: 10px; align-items: center; padding: 12px 16px; font-weight: 600; list-style: none; }
     .svc-acc summary { cursor: pointer; padding-right: 40px; position: relative; }
@@ -1110,16 +1112,22 @@
       {% endfor %}
     </div>
     {% elif _svl == 'accordion' %}
+    {# Zwei unabhängige Spalten: eine aufgeklappte Karte schiebt nur ihre eigene Spalte, nicht die
+       Nachbarspalte (Raster-Zeilen taten das). Schmal: eine Spalte, Reihenfolge über order #}
     <div class="svc-acc-grid">
-      {% for s in sections.services %}
+      {% for col in (0, 1) %}
+      <div class="svc-acc-col">
+      {% for s in sections.services %}{% if loop.index0 % 2 == col %}
       {% if loc(s, 'desc') %}
-      <details class="svc-acc">
+      <details class="svc-acc" style="order:{{ loop.index0 }}">
         <summary>{% if s.icon %}<span class="svc-item-icon">{{ icon_html(s.icon) }}</span>{% endif %}<span class="svc-acc-title">{{ loc(s, 'title') }}</span>{% if s.price %}<span class="svc-item-price">{{ s.price }}</span>{% endif %}</summary>
         <p class="svc-desc">{{ loc(s, 'desc') }}</p>
       </details>
       {% else %}
-      <div class="svc-acc svc-acc-plain"><div class="svc-acc-sum">{% if s.icon %}<span class="svc-item-icon">{{ icon_html(s.icon) }}</span>{% endif %}<span class="svc-acc-title">{{ loc(s, 'title') }}</span>{% if s.price %}<span class="svc-item-price">{{ s.price }}</span>{% endif %}</div></div>
+      <div class="svc-acc svc-acc-plain" style="order:{{ loop.index0 }}"><div class="svc-acc-sum">{% if s.icon %}<span class="svc-item-icon">{{ icon_html(s.icon) }}</span>{% endif %}<span class="svc-acc-title">{{ loc(s, 'title') }}</span>{% if s.price %}<span class="svc-item-price">{{ s.price }}</span>{% endif %}</div></div>
       {% endif %}
+      {% endif %}{% endfor %}
+      </div>
       {% endfor %}
     </div>
     {% else %}

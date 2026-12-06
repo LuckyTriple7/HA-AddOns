@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.39.3] - 2026-12-06
+- Fix: Angebote als Aufklappliste: Klappte man eine Karte auf, rutschte auch die Karte in der anderen Spalte nach unten. Die beiden Spalten sind jetzt unabhängig; auf schmalen Bildschirmen bleibt es eine Spalte in der richtigen Reihenfolge
+
 ## [0.39.2] - 2026-12-06
 - Admin: Feldbeschriftungen stehen jetzt in voller Textfarbe und halbfett, die Erklärungen darunter bleiben grau und klein. Vorher sahen beide fast gleich aus und verliefen ineinander. Beschriftungen an Häkchen bleiben normal
 
