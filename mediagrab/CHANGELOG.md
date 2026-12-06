@@ -1,5 +1,11 @@
 # Changelog — MediaGrab
 
+
+## [1.1.16] — 2026-12-06
+
+### Behoben
+- Build-Fehler: ffmpeg-Pin auf 8.1.4-r0 (8.1.3 nicht mehr im Alpine-Repo)
+
 ## [1.1.15] — 2026-12-06
 
 ### Geändert
