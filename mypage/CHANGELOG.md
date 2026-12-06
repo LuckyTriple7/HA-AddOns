@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.38.0] - 2026-12-06
+- Seiten-Assistent: Die **KI-Analyse öffnet sich in einem eigenen Fenster**, statt die Schrittseite zu verlängern; „Frühere Analysen“ öffnen dasselbe Fenster
+- Empfehlungen, die sich durch Neuschreiben eines Textes umsetzen lassen (Kopfbereich, „Über uns“, Angebote), haben einen Knopf **„Beheben – KI schlägt neuen Text vor“**. Die KI schreibt dann nur diesen Block neu, mit der Empfehlung als Vorgabe; der Vorschlag erscheint bei Bisher ↔ Neu und in der Vorschau
+- Bei Bisher ↔ Neu lässt sich jeder Vorschlag **nachbessern**: Wunsch eintragen (z. B. „kürzer“) und „Neu vorschlagen“
+- Fix: Die Analyse empfahl, „leere sichtbare Abschnitte“ auszublenden – die zeigt die öffentliche Seite aber ohnehin nicht. Die KI erfährt das jetzt
+
 ## [0.37.0] - 2026-12-06
 - Seiten-Assistent: **KI-Analysen werden automatisch gespeichert** (die letzten 20). Unter „Frühere Analysen“ lassen sie sich jederzeit wieder aufrufen und einzeln löschen. Sie liegen in `setup_analyses.json` und sind im Backup enthalten
 

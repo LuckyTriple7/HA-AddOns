@@ -270,6 +270,10 @@
     .setup-prio.hoch { border-color: #e5534b; color: #e5534b; }
     .setup-prio.mittel { border-color: #d29922; color: #d29922; }
     .setup-ana-where { color: var(--muted); font-size: 0.78rem; }
+    .setup-ana-item .btn { margin-top: 6px; }
+    .setup-cmp-redo { display: flex; gap: 6px; margin-top: 6px; }
+    .setup-cmp-redo input { flex: 1; }
+    #setup-ana-modal { z-index: 60; }
     .setup-cmp { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-top: 10px; font-size: 0.86rem; }
     .setup-cmp-old { color: var(--muted); text-decoration: line-through; margin-top: 6px; }
     .setup-cmp-new { margin-top: 6px; }
@@ -3548,6 +3552,13 @@
   </div>
 
   <!-- Seiten-Assistent: links die Fragen, rechts die Live-Vorschau -->
+  <div class="modal-bg" id="setup-ana-modal" onclick="if (event.target === this) setupAnaClose()">
+    <div class="modal wide">
+      <h3>{{ t.setup_ana_title }} <span class="hint" id="setup-ana-head"></span></h3>
+      <div id="setup-analysis"></div>
+      <div class="modal-actions"><button type="button" class="btn secondary" onclick="setupAnaClose()">{{ t.aria_close }}</button></div>
+    </div>
+  </div>
   <div class="modal-bg" id="setup-modal">
     <div class="modal wide">
       <h3>{{ t.setup_title }} <span class="hint" id="setup-count"></span></h3>
@@ -3588,7 +3599,6 @@
                   <select id="setup-ana-hist" onchange="setupShowSaved(this.value)"></select>
                   <button type="button" class="btn secondary small" onclick="setupDeleteSaved()">{{ t.setup_ana_delete }}</button>
                 </div>
-                <div id="setup-analysis"></div>
               </div>
               <div class="row">
                 <div>
@@ -14468,9 +14478,10 @@
       setupRenderFindings(d.findings || []);
       if (setupStep === SETUP_STEPS) setupSummary();
     }
-    async function setupAi() {
+    async function setupAi(only, hint) {
       setupFlushWords();
-      if (!setupAns.improve && !setupAns.offers.length && !setupAns.skills.length) {
+      only = typeof only === 'string' ? only : '';
+      if (!only && !setupAns.improve && !setupAns.offers.length && !setupAns.skills.length) {
         el('setup-ai-status').textContent = T.setup_ai_need;
         return;
       }
@@ -14478,14 +14489,22 @@
       btn.disabled = true;
       el('setup-ai-status').textContent = T.setup_ai_busy;
       let r = null, d = {};
-      try { r = await apiJson('api/setup/ai', 'POST', setupAns); d = await r.json(); } catch (e) { r = null; }
+      el('setup-ai-status').scrollIntoView({ block: 'nearest' });
+      const body = only ? Object.assign({}, setupAns, { only, hint: hint || '' }) : setupAns;
+      try { r = await apiJson('api/setup/ai', 'POST', body); d = await r.json(); } catch (e) { r = null; }
       btn.disabled = false;
       if (!r || !r.ok) { el('setup-ai-status').textContent = aiErrMsg(d.error, d.model, d.detail); return; }
-      setupAns.ai = { about: d.about, services: d.services, hero: d.hero };
-      setupAns.replace = [d.about ? 'about' : '', (d.services || []).length ? 'services' : '',
-                          d.hero ? 'hero' : ''].filter(Boolean);
+      if (only) {        // Beheben: nur dieser Block, die übrigen Vorschläge bleiben
+        setupAns.ai = Object.assign({}, setupAns.ai, { [only]: d[only] });
+        setupAns.replace = setupAns.replace.filter(k => k !== only).concat(d[only] ? [only] : []);
+      } else {
+        setupAns.ai = { about: d.about, services: d.services, hero: d.hero };
+        setupAns.replace = [d.about ? 'about' : '', (d.services || []).length ? 'services' : '',
+                            d.hero ? 'hero' : ''].filter(Boolean);
+      }
       el('setup-ai-status').textContent = setupAns.improve ? T.setup_ai_done_improve : T.setup_ai_done;
       setupRenderCompare();
+      el('setup-compare').scrollIntoView({ block: 'nearest' });
       setupPreview();
     }
     // Verbessern: je Block Alt ↔ Neu, Haken entscheidet, was übernommen wird (Vorschau zieht mit)
@@ -14516,6 +14535,20 @@
         div.querySelector('b').textContent = title + ' – ' + T.setup_take;
         div.querySelector('.setup-cmp-old').textContent = T.setup_old + ': ' + (oldT || '–');
         div.querySelector('.setup-cmp-new').textContent = T.setup_new + ': ' + (newT || '–');
+        // Passt nicht? Wunsch eintragen, die KI schreibt nur diesen Block neu
+        const row = document.createElement('div');
+        row.className = 'setup-cmp-redo';
+        row.innerHTML = '<input type="text" maxlength="300"><button type="button" class="btn secondary small"></button>';
+        const inp = row.querySelector('input'), rb = row.querySelector('button');
+        inp.placeholder = T.setup_redo_ph;
+        rb.textContent = T.setup_redo_btn;
+        rb.onclick = () => {
+          const wish = inp.value.trim();
+          if (!wish) { inp.focus(); return; }
+          setupAi(key, T.setup_redo_hint.replace('{old}', (newT || '').slice(0, 500)).replace('{wish}', wish));
+        };
+        inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); rb.click(); } };
+        div.appendChild(row);
         box.appendChild(div);
       });
     }
@@ -14534,6 +14567,7 @@
       setupRenderAnalysis(d);
       setupLoadSaved(d.id);
     }
+    function setupAnaClose() { el('setup-ana-modal').classList.remove('open'); }
     // Gespeicherte Analysen: der Server legt jede automatisch ab (die letzten 20)
     let setupSaved = [];
     async function setupLoadSaved(selectId) {
@@ -14556,21 +14590,21 @@
     }
     function setupShowSaved(id) {
       const x = setupSaved.find(a => a.id === id);
-      el('setup-analysis').innerHTML = '';
-      el('setup-ana-status').textContent = x ? T.setup_ana_from.replace('{at}', x.at).replace('{m}', x.model || '') : '';
       if (x) setupRenderAnalysis(x);
     }
     async function setupDeleteSaved() {
       const id = el('setup-ana-hist').value;
       if (!id || !confirm(T.setup_ana_confirm_delete)) return;
       await fetch('api/setup/analyses/' + encodeURIComponent(id), { method: 'DELETE', credentials: 'same-origin' });
-      el('setup-analysis').innerHTML = '';
+      setupAnaClose();
       el('setup-ana-status').textContent = '';
       setupLoadSaved();
     }
     function setupRenderAnalysis(d) {
       const box = el('setup-analysis');
       box.innerHTML = '';
+      el('setup-ana-head').textContent = d.at ? T.setup_ana_from.replace('{at}', d.at).replace('{m}', d.model || '') : '';
+      el('setup-ana-modal').classList.add('open');
       if (d.summary) {
         const p = document.createElement('p');
         p.className = 'setup-ana-sum';
@@ -14588,6 +14622,14 @@
         div.querySelector('.t').textContent = it.title;
         div.querySelector('.setup-ana-where').textContent = it.where || '';
         div.querySelector('.x').textContent = it.text;
+        if (it.fix && AI_STATUS.text) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn small';
+          b.textContent = T.setup_fix_btn;
+          b.onclick = () => { setupAnaClose(); setupAi(it.fix, it.title + ': ' + it.text); };
+          div.appendChild(b);
+        }
         box.appendChild(div);
       });
     }

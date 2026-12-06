@@ -799,9 +799,9 @@ def check_shared_state():
         prompts['model:' + log_ctx] = model
         if log_ctx == 'KI-Seitenanalyse':
             return {'summary': 'Solide.', 'items': [
-                {'priority': 'low', 'title': 'C', 'text': 't', 'where': 'x'},
+                {'priority': 'low', 'title': 'C', 'text': 't', 'where': 'x', 'fix': 'hero'},
                 {'priority': 'hoch', 'title': 'A', 'text': 't', 'where': 'x'},
-                {'priority': 'quatsch', 'title': 'B', 'text': 't', 'where': 'x'}]}, '', ''
+                {'priority': 'quatsch', 'title': 'B', 'text': 't', 'where': 'x', 'fix': 'blog'}]}, '', ''
         if log_ctx == 'KI-Kopfbereich':
             return {'tagline_de': 'IT mit 20 Jahren Erfahrung', 'tagline_en': 'IT with 20 years',
                     'bio_de': 'Kurz.', 'bio_en': 'Short.'}, '', ''
@@ -838,6 +838,18 @@ def check_shared_state():
         check(r.status_code == 200 and [x['title'] for x in d['items']] == ['A', 'B', 'C']
               and d['items'][1]['priority'] == 'mittel' and 'A0' in prompts['KI-Seitenanalyse']
               and '20 Jahre Erfahrung' in prompts['KI-Seitenanalyse'], 'Assistent: KI-Analyse sortiert, Seite + Angaben im Prompt')
+        check([x['fix'] for x in d['items']] == ['', '', 'hero']
+              and 'ohne Inhalt (für Besucher unsichtbar' in prompts['KI-Seitenanalyse'],
+              'Analyse: Beheben nur für Textblöcke, leere Abschnitte als unsichtbar gemeldet')
+        calls.clear()
+        r = ac.post('/api/setup/ai', json={'improve': True, 'only': 'hero', 'hint': 'Erfahrung nennen'}, **ing4)
+        check(r.status_code == 200 and calls == ['KI-Kopfbereich'] and (r.get_json() or {}).get('hero')
+              and (r.get_json() or {}).get('about') is None,
+              f'Beheben: nur der betroffene Block wird neu geschrieben ({calls})')
+        calls.clear()
+        r = ac.post('/api/setup/ai', json={'improve': True, 'only': 'about', 'hint': 'kürzer bitte'}, **ing4)
+        check(r.status_code == 200 and calls == ['KI-Über-uns'] and 'kürzer bitte' in prompts['KI-Über-uns'],
+              'Neu vorschlagen: Wunsch landet im Prompt')
         lst = ac.get('/api/setup/analyses', **ing4).get_json()['analyses']
         check(lst and lst[0]['id'] == d['id'] and lst[0]['me'] == '20 Jahre Erfahrung'
               and [x['title'] for x in lst[0]['items']] == ['A', 'B', 'C'], 'Analyse automatisch gespeichert')

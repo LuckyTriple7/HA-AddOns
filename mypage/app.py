@@ -10428,7 +10428,7 @@ _AI_ICON_HINT = ("Name eines passenden Symbols aus der Icon-Bibliothek Lucide (e
                  "server, globe, users, shield-check, lightbulb, heart-handshake)")
 
 
-def _ai_services(items: list[dict], *, tone: str, length: str, model: str
+def _ai_services(items: list[dict], *, tone: str, length: str, model: str, hint: str = ''
                  ) -> tuple[list[dict] | None, str, str]:
     """Leistungen aus Stichpunkten formulieren. Gleiche Anzahl und Reihenfolge
     wie `items`; vorhandene Preise und Symbole bleiben, wie sie sind."""
@@ -10456,6 +10456,8 @@ def _ai_services(items: list[dict], *, tone: str, length: str, model: str
         sys += ("\n\nZusätzliche Vorgaben für diese Website, die immer gelten "
                 "(sie ändern nichts an der Antwortform):\n" + extra)
     sys += _ai_address_note(site)
+    if hint:
+        sys += "\n\nUmzusetzende Empfehlung (gilt für diese Antwort): " + hint
     ctx = f"Die Website gehört {who}"
     if prof.get('name'):
         ctx += f" namens „{_clean_str(prof.get('name'), 80)}“"
@@ -10534,7 +10536,7 @@ def _group_merge(items: list[dict], groups: list) -> list[dict]:
     return out
 
 
-def _ai_services_group(items: list[dict], *, tone: str, model: str
+def _ai_services_group(items: list[dict], *, tone: str, model: str, hint: str = ''
                        ) -> tuple[list[dict] | None, str, str]:
     """Viele Einzelleistungen zu 4 bis 6 Gruppen zusammenfassen (Seiten-Assistent)."""
     site = load_site()
@@ -10555,6 +10557,8 @@ def _ai_services_group(items: list[dict], *, tone: str, model: str
         sys += ("\n\nZusätzliche Vorgaben für diese Website, die immer gelten "
                 "(sie ändern nichts an der Antwortform):\n" + extra)
     sys += _ai_address_note(site)
+    if hint:
+        sys += "\n\nUmzusetzende Empfehlung (gilt für diese Antwort): " + hint
     lines = [f"{i}. {it['title']}" + (f" — {it['notes']}" if it['notes'] else '')
              for i, it in enumerate(items, 1)]
     prompt = '\n\n'.join([
@@ -13670,7 +13674,8 @@ SETUP_GOALS = {
 }
 SETUP_CHIPS_MAX = 20
 SETUP_ME_MAX = 1500                    # Freitext „Erzähl kurz von euch“
-SETUP_FIXES = ('projects_empty',)       # Prüfpunkte, die der Assistent selbst beheben kann
+SETUP_FIXES = ('projects_empty',)
+SETUP_FIX_BLOCKS = ('about', 'services', 'hero')     # was die KI-Analyse per „Beheben“ umschreiben kann       # Prüfpunkte, die der Assistent selbst beheben kann
 _ABOUT_AI_KEYS = ('lead_de', 'lead_en', 'text_de', 'text_en', 'highlights', 'audience_de', 'audience_en')
 # Für den KI-Prompt: was die Ziele bedeuten
 _SETUP_GOALS_DE = {
@@ -13709,6 +13714,8 @@ def _ai_setup_hero(a: dict, about: dict | None, model: str) -> tuple[dict | None
     if extra:
         sys += "\n\nZusätzliche Vorgaben für diese Website:\n" + extra
     sys += _ai_address_note(site)
+    if a['hint']:
+        sys += "\n\nUmzusetzende Empfehlung (gilt für diese Antwort): " + a['hint']
     prompt = '\n\n'.join(filter(None, [
         f"Die Website gehört {who} namens „{_clean_str(site['design'].get('site_title') or prof.get('name'), 80)}“.",
         f"Tonfall: {_AI_TEXT_TONE_DE.get(a['tone'], _AI_TEXT_TONE_DE['sachlich'])}.",
@@ -13765,6 +13772,9 @@ def _setup_answers(raw: dict) -> dict:
         'lang': 'en' if raw.get('lang') == 'en' else 'de',
         'group': bool(raw.get('group')),
         'replace': [k for k in ('about', 'services', 'hero') if k in (raw.get('replace') or [])],
+        # „Beheben“ aus der KI-Analyse: nur diesen Block neu schreiben, mit der Empfehlung als Vorgabe
+        'only': raw.get('only') if raw.get('only') in SETUP_FIX_BLOCKS else '',
+        'hint': _clean_str(raw.get('hint'), 1000),
         'fixes': [k for k in SETUP_FIXES if k in (raw.get('fixes') or [])],
         'about': clean_about(ai.get('about')) if isinstance(ai.get('about'), dict) else None,
         'services': clean_services(ai.get('services')) if isinstance(ai.get('services'), list) else None,
@@ -13991,9 +14001,12 @@ def api_setup_ai():
                   'price': _clean_str(x.get('price'), 60), 'icon': clean_icon_field(x.get('icon'))}
                  for x in (cur.get('services') or []) if x.get('title_de')] + items
         items = items[:AI_SERVICES_MAX]
+    only = a['only']
     if not (a['skills'] or a['offers'] or a['me'] or (a['improve'] and (old_about or items))):
         return jsonify({'error': 'invalid'}), 400
-    n = 3 if items else 2       # Über uns, Kopfbereich, ggf. Angebote
+    if only == 'services' and not items:
+        return jsonify({'error': 'invalid'}), 400
+    n = 1 if only else (3 if items else 2)       # Über uns, Kopfbereich, ggf. Angebote
     if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR, n):
         return jsonify({'error': 'rate_limited'}), 429
     model = _ai_setup_model()
@@ -14012,19 +14025,23 @@ def api_setup_ai():
                  + ('Neue Angebote: ' + ', '.join(a['offers']) + '\n' if a['offers'] else '')
                  + 'Bisheriger Text – Aussagen übernehmen, aber kürzer, konkreter und ohne '
                    'Allgemeinplätze; die Stichworte oben einarbeiten:\n' + old_about)[:ABOUT_AI_NOTES_MAX]
+    if a['hint']:
+        notes = ('Umzusetzende Empfehlung (vorrangig): ' + a['hint'] + '\n' + notes)[:ABOUT_AI_NOTES_MAX]
     # Die KI-Funktionen lesen Name und Art der Seite über load_site(): den Entwurf unterschieben.
     _site_override.site = _setup_build(load_site(), a)
+    about, services, hero, code, detail = None, [], None, '', ''
     try:
-        about, code, detail = _ai_about(mode='create', notes=notes, tone=a['tone'],
-                                        length='mittel', voice=voice, model=model)
-        services = []
-        if not code and items:
+        if only in ('', 'about'):
+            about, code, detail = _ai_about(mode='create', notes=notes, tone=a['tone'],
+                                            length='mittel', voice=voice, model=model)
+        if not code and items and only in ('', 'services'):
             if a['improve'] and a['group'] and len(items) > 6:
-                services, code, detail = _ai_services_group(items, tone=a['tone'], model=model)
+                services, code, detail = _ai_services_group(items, tone=a['tone'], model=model,
+                                                            hint=a['hint'])
             else:
-                services, code, detail = _ai_services(items, tone=a['tone'], length='kurz', model=model)
-        hero = None
-        if not code:
+                services, code, detail = _ai_services(items, tone=a['tone'], length='kurz', model=model,
+                                                      hint=a['hint'])
+        if not code and only in ('', 'hero'):
             hero, code, detail = _ai_setup_hero(a, about, model)
     finally:
         _site_override.site = None
@@ -14104,8 +14121,10 @@ def _setup_snapshot(site: dict) -> str:
                                                  if x.get('desc_de') else ' (ohne Beschreibung)'))
     if not sec.get('services'):
         lines.append('(keine)')
-    lines.append('Sichtbare Abschnitte: ' + ', '.join(
-        f"{k} ({'gefüllt' if _setup_section_filled(site, k) else 'leer'})" for k in vis))
+    lines.append('Abschnitte, die Besucher sehen: ' + (', '.join(
+        k for k in vis if _setup_section_filled(site, k)) or '(keine)'))
+    lines.append('Eingeschaltet, aber noch ohne Inhalt (für Besucher unsichtbar, erscheinen erst mit Inhalt): '
+                 + (', '.join(k for k in vis if not _setup_section_filled(site, k)) or '(keine)'))
     lines.append('Ausgeblendete Abschnitte: ' + (', '.join(sorted(hidden)) or '(keine)'))
     return '\n'.join(lines)
 
@@ -14132,12 +14151,16 @@ def api_setup_analyze():
         "ob Zielgruppe und Angebot zum Umfang passen (z. B. nebenberuflich, kleines Team); "
         "allgemeine, austauschbare Formulierungen; doppelte Aussagen; fehlende Abschnitte, "
         "die Vertrauen schaffen (Kennzahlen, Einsatzgebiet/Standort, Ablauf, Häufige Fragen, "
-        "Referenzen); leere sichtbare Abschnitte. Formalien wie fehlendes Profilbild oder "
+        "Referenzen). Abschnitte ohne Inhalt sieht kein Besucher — empfiehl nicht, sie "
+        "auszublenden, höchstens sie zu füllen, wenn sie zum Ziel passen. Formalien wie fehlendes Profilbild oder "
         "fehlender Knopf prüft eine andere Stelle — nenne sie nicht. Felder: 'summary' = "
         "ein bis zwei Sätze Gesamteindruck; je Empfehlung 'priority' = hoch, mittel oder "
         "niedrig, 'title' = kurze Überschrift, 'text' = ein bis drei Sätze, konkret, gern mit "
         "Beispielformulierung, 'where' = betroffener Bereich der Seite in zwei bis drei "
-        "Wörtern. Regeln: Keine erfundenen Fakten über den Betreiber, nur was in seinen "
+        "Wörtern, 'fix' = 'about', 'services' oder 'hero', wenn sich die Empfehlung allein "
+        "durch Neuschreiben dieses Textes umsetzen lässt (about = Über uns, services = "
+        "Beschreibungen der Angebote, hero = Zeile und Kurztext im Kopfbereich), sonst leer. "
+        "Regeln: Keine erfundenen Fakten über den Betreiber, nur was in seinen "
         "Angaben oder auf der Seite steht. Kein Markdown. Sortiere nach Priorität. "
         + ("Antworte auf Deutsch." if a['lang'] == 'de' else "Answer in English.")
     )
@@ -14149,7 +14172,7 @@ def api_setup_analyze():
         ("Ziele der Website: " + ', '.join(_SETUP_GOALS_DE[g] for g in a['goals'])) if a['goals'] else '',
         "Inhalt der Website:\n" + _setup_snapshot(site),
     ]))
-    item = _json_obj({'priority': _STR, 'title': _STR, 'text': _STR, 'where': _STR})
+    item = _json_obj({'priority': _STR, 'title': _STR, 'text': _STR, 'where': _STR, 'fix': _STR})
     schema = _json_obj({'summary': _STR, 'items': {'type': 'array', 'items': item}})
     data, code, detail = _ai_call(model=model, system=sys, prompt=prompt, schema=schema,
                                   log_ctx='KI-Seitenanalyse')
@@ -14165,7 +14188,8 @@ def api_setup_analyze():
         items.append({'priority': prio if prio in _SETUP_PRIO else 'mittel',
                       'title': _clean_str(it.get('title'), 120),
                       'text': _clean_str(it.get('text'), 800),
-                      'where': _clean_str(it.get('where'), 60)})
+                      'where': _clean_str(it.get('where'), 60),
+                      'fix': it.get('fix') if it.get('fix') in SETUP_FIX_BLOCKS else ''})
     if not items:
         return jsonify({'error': 'ai_failed', 'model': model}), 502
     items.sort(key=lambda x: _SETUP_PRIO.index(x['priority']))

@@ -3810,5 +3810,10 @@
   "setup_ana_delete": "Delete",
   "setup_ana_saved": "Analysis saved – open it again any time under “Earlier analyses”.",
   "setup_ana_from": "Analysis from {at} ({m})",
-  "setup_ana_confirm_delete": "Really delete this analysis?"
+  "setup_ana_confirm_delete": "Really delete this analysis?",
+  "setup_ana_title": "AI analysis",
+  "setup_fix_btn": "Fix – AI suggests new text",
+  "setup_redo_ph": "Not quite right? What should change, e.g. “shorter”, “mention experience”",
+  "setup_redo_btn": "Suggest again",
+  "setup_redo_hint": "The last suggestion was: “{old}”. Change requested by the owner: {wish}"
 }
