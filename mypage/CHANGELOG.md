@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.38.2] - 2026-12-06
+- Seiten-Assistent: Der Beispieltext im Feld „Erzähl kurz von dir bzw. euch“ ist jetzt allgemein gehalten und passt zu Freiberuflern, Vereinen und Familien
+
 ## [0.38.1] - 2026-12-06
 - Intern: Der Seiten-Assistent liegt jetzt im eigenen Modul `setup_wizard.py` (vorher in `app.py`). Funktion und Leistung unverändert
 

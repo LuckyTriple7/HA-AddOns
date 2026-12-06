@@ -3796,7 +3796,7 @@
   "setup_ai_done_improve": "Done – the suggestions are below and in the preview. Untick to keep the current text.",
   "setup_group": "Combine the {n} services into 4–6 groups",
   "setup_me": "Tell us briefly about yourself",
-  "setup_me_ph": "e.g. IT systems manager with over 20 years of experience, self-employed part-time as a team of two, strong in hardware and installation, building our own apps, automating processes with AI",
+  "setup_me_ph": "Who are you, what makes you special? For example experience or training, how long you have existed, how many you are and what matters to you – such as “photographer for 10 years, specialising in weddings”, “sports club with 200 members, founded 1965” or “family with two kids, we love travelling by camper van”.",
   "setup_ana_btn": "Let the AI analyse the site",
   "setup_ana_busy": "The AI is looking at the site …",
   "setup_prio_hoch": "important",
