@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.41.0] - 2026-12-06
+- **Marktanalyse** als neuer Menüpunkt (Gestaltung): Die KI sucht im Netz nach Anbietern mit ähnlichen Leistungen im frei wählbaren Umkreis (5 bis 100 km, Regler) und vergleicht sie mit deinen Angeboten — gefundene Anbieter mit Link, Leistungen und veröffentlichten Preisen, Vergleich je Angebot, Lücken, Alleinstellungsmerkmale, Empfehlungen und Quellen. Gespeichert wie die KI-Analysen (letzte 20, im Backup)
+- Nur mit echter Websuche (Gemini direkt per Google-Suche, LiteLLM per `web_search_options`); kann das Modell nicht suchen, gibt es einen Hinweis statt erfundener Ergebnisse. An die KI gehen nur Ort/PLZ, Umkreis, Art der Seite und die Angebote
+- Eigenes Modell im Reiter KI: „Modell für die Marktanalyse“
+- KI-Analyse: Das Feld „Erzähl kurz von dir bzw. euch“ steht nur noch im Seiten-Assistenten, die Analyse nutzt den Text von dort. Ergebnisse von KI- und Marktanalyse lassen sich schließen
+
 ## [0.40.0] - 2026-12-06
 - **KI-Analyse als eigener Menüpunkt** (Gestaltung, unter dem Seiten-Assistenten) statt im Assistenten: Freitext „Erzähl kurz von euch“, Analyse starten, frühere Analysen abrufen und löschen, Ergebnisse direkt auf der Seite statt im Fenster. „Beheben“ öffnet den Assistenten beim Schritt mit den Texten, dort steht der Vorschlag bei Bisher ↔ Neu. Im Assistenten bleibt ein Verweis
 

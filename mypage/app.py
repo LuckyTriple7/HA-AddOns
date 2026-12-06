@@ -145,6 +145,7 @@ USERS_PATH    = _DATA + '/users.json'
 AI_USAGE_PATH = _DATA + '/ai_usage.json'   # Gemini-Verbrauch je Monat und Modell
 SETUP_ANALYSES_PATH = _DATA + '/setup_analyses.json'  # gespeicherte KI-Analysen des Seiten-Assistenten
 SETUP_ANSWERS_PATH = _DATA + '/setup_answers.json'    # letzte Eingaben im Seiten-Assistenten
+MARKET_ANALYSES_PATH = _DATA + '/market_analyses.json'  # gespeicherte Marktanalysen
 AI_DRAFTS_PATH = _DATA + '/ai_drafts.json'  # gespeicherte Entwürfe des Text-Studios
 AI_PROMPTS_PATH = _DATA + '/ai_prompts.json'  # Prompt-Bibliothek des Bild-Studios
 UPLOADS_META_PATH = _DATA + '/uploads_meta.json'  # Alternativtexte je Bilddatei
@@ -7915,7 +7916,7 @@ def write_backup_zip(fp) -> None:
                      'dm.json', 'dm.key', 'admin_2fa.json', 'secret.key',
                      'ai_usage.json', 'travel.json', 'ai_drafts.json',
                      'ai_prompts.json', 'uploads_meta.json', 'settings.json',
-                     'setup_analyses.json', 'setup_answers.json'):
+                     'setup_analyses.json', 'setup_answers.json', 'market_analyses.json'):
             p = Path(_DATA) / name
             if p.is_file():
                 z.write(p, name)
@@ -8291,7 +8292,7 @@ def api_restore():
                               'admin_2fa.json', 'ai_usage.json', 'travel.json',
                               'ai_drafts.json', 'ai_prompts.json',
                               'uploads_meta.json', 'settings.json', 'setup_analyses.json',
-                              'setup_answers.json'):
+                              'setup_answers.json', 'market_analyses.json'):
                     target = safe_under(Path(_DATA), member)
                 elif member in ('dm.key', 'secret.key'):  # Binär-/Text-Schlüssel, kein JSON
                     target = safe_under(Path(_DATA), member)
@@ -8914,6 +8915,11 @@ def _ai_help_model() -> str:
     return _ai_side_model('help_model')
 
 
+def _ai_market_model() -> str:
+    """Modell für die Marktanalyse (Websuche); leer = das Textmodell."""
+    return _ai_side_model('market_model')
+
+
 def _ai_setup_model() -> str:
     """Modell für den Seiten-Assistenten (Texte, Gruppen, Analyse). Leer = Textmodell."""
     return _ai_side_model('setup_model')
@@ -9300,6 +9306,7 @@ def api_ai_status():
         'help_model': _clean_str(_ai_settings().get('help_model'), 140),
         'translate_model': _clean_str(_ai_settings().get('translate_model'), 140),
         'setup_model': _clean_str(_ai_settings().get('setup_model'), 140),
+        'market_model': _clean_str(_ai_settings().get('market_model'), 140),
         'max_tokens': _ai_max_tokens(), 'thinking': _ai_thinking(),
         'image_ratio': _gemini_image_ratio(), 'ratios': list(GEMINI_IMAGE_RATIOS),
         'translate_provider': _ai_translate_provider(),
@@ -9363,7 +9370,7 @@ def api_ai_settings():
         ai['text_model'] = v
     # Hilfe- und Übersetzungsmodell: leer heißt „wie das Textmodell“ und ist
     # deshalb erlaubt
-    for key in ('help_model', 'translate_model', 'setup_model'):
+    for key in ('help_model', 'translate_model', 'setup_model', 'market_model'):
         if key in raw:
             v = _clean_str(raw.get(key), 140)
             if not v:
@@ -10139,24 +10146,28 @@ _STR_LIST = {'type': 'array', 'items': {'type': 'string'}}
 
 
 def _ai_call(*, model: str, system: str, prompt: str, schema: dict | None = None,
-             image: tuple[bytes, str] | None = None, log_ctx: str = 'KI-Anfrage'):
+             image: tuple[bytes, str] | None = None, log_ctx: str = 'KI-Anfrage',
+             search: bool = False):
     """Ein Textaufruf beim Anbieter, zu dem `model` gehört.
 
     Rückgabe `(ergebnis, fehlercode, erläuterung)`: mit `schema` ist das Ergebnis
     ein dict, ohne der Text. Codes: 'refused', 'empty', 'model_missing',
     'failed' — '' bei Erfolg. Gebucht wird der Verbrauch hier, für beide Wege.
+    `search` = mit Websuche; gefundene Quellen stehen dann unter `_sources`.
     """
     if litellm_client.is_litellm_model(model):
         return _litellm_call(model=model, system=system, prompt=prompt, schema=schema,
-                             image=image, log_ctx=log_ctx)
+                             image=image, log_ctx=log_ctx, search=search)
     return _gemini_call(model=model, system=system, prompt=prompt, schema=schema,
-                        image=image, log_ctx=log_ctx)
+                        image=image, log_ctx=log_ctx, search=search)
 
 
-def _litellm_call(*, model, system, prompt, schema, image, log_ctx):
+def _litellm_call(*, model, system, prompt, schema, image, log_ctx, search=False):
+    sources: list = []
     text, usage, code, detail = litellm_client.chat(
         load_config(), model, system=system, prompt=prompt, schema=schema,
-        image=image, log_ctx=log_ctx, max_tokens=_ai_max_tokens(), reasoning=_ai_thinking())
+        image=image, log_ctx=log_ctx, max_tokens=_ai_max_tokens(), reasoning=_ai_thinking(),
+        web_search=search, sources=sources)
     if usage is not None:
         _ai_usage_add(model, usage['in'], usage['out'], cost=usage['cost'])
     if code:
@@ -10170,19 +10181,38 @@ def _litellm_call(*, model, system, prompt, schema, image, log_ctx):
         return None, 'empty', 'JSON'
     if not isinstance(data, dict):
         return None, 'empty', 'JSON'
+    if search:
+        data['_sources'] = sources
     return data, '', ''
 
 
-def _gemini_call(*, model, system, prompt, schema, image, log_ctx):
+def _grounding_sources(cand) -> list[dict]:
+    """Fundstellen der Google-Suche aus einer Gemini-Antwort."""
+    gm = getattr(cand, 'grounding_metadata', None)
+    out = []
+    for ch in (getattr(gm, 'grounding_chunks', None) or []):
+        w = getattr(ch, 'web', None)
+        if w is not None and getattr(w, 'uri', None):
+            out.append({'url': str(w.uri)[:500], 'title': str(w.title or w.domain or '')[:200]})
+    return out[:30]
+
+
+def _gemini_call(*, model, system, prompt, schema, image, log_ctx, search=False):
     try:
         client = _gemini_client()
         contents = [prompt] if image is None else [
             genai_types.Part.from_bytes(data=image[0], mime_type=image[1]), prompt]
         conf = {'system_instruction': system,
                 'http_options': genai_types.HttpOptions(timeout=GEMINI_TEXT_TIMEOUT_MS)}
-        if schema is not None:
+        native = schema is not None and not search
+        if native:
             conf['response_mime_type'] = 'application/json'
             conf['response_schema'] = _genai_schema(schema)
+        if search:
+            # Google-Suche als Werkzeug; das Schema dann im Prompt (JSON-Modus + Werkzeug geht nicht überall)
+            conf['tools'] = [genai_types.Tool(google_search=genai_types.GoogleSearch())]
+            if schema is not None:
+                conf['system_instruction'] = system + litellm_client._schema_hint(schema)
         if _ai_max_tokens():
             conf['max_output_tokens'] = _ai_max_tokens()
         level = {'off': 'MINIMAL', 'low': 'LOW', 'medium': 'MEDIUM', 'high': 'HIGH'}.get(_ai_thinking())
@@ -10215,11 +10245,14 @@ def _gemini_call(*, model, system, prompt, schema, image, log_ctx):
         if reason == 'MAX_TOKENS':      # abgeschnittenes JSON ist nicht lesbar
             log.warning("%s (%s): Antwort am Token-Limit abgeschnitten", log_ctx, model)
             return None, 'empty', reason
-        data = json.loads(resp.text or '')
+        data = (json.loads(resp.text or '') if native
+                else litellm_client.parse_json_text(resp.text or ''))
         if not isinstance(data, dict):
             log.warning("%s (%s): Antwort ohne verwertbaren Inhalt — finish_reason=%s",
                         log_ctx, model, reason or '?')
             return None, 'empty', reason
+        if search:
+            data['_sources'] = _grounding_sources(cands[0]) if cands else []
         return data, '', ''
     except genai_errors.APIError as e:
         # Nur der Statuscode: die SDK-Meldung kann die Anfrage-URL samt Key enthalten

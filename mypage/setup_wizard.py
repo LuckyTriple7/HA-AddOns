@@ -535,28 +535,36 @@ SETUP_ANALYSES_KEEP = 20
 _setup_analyses_lock = threading.Lock()
 
 
-def _setup_analyses_load() -> list[dict]:
-    with _setup_analyses_lock:
+def _store_load(path: str, lock) -> list[dict]:
+    with lock:
         try:
-            with open(_app.SETUP_ANALYSES_PATH, encoding='utf-8') as f:
+            with open(path, encoding='utf-8') as f:
                 data = json.load(f)
         except FileNotFoundError:
             return []
         except Exception as e:
-            _app._quarantine_corrupt(_app.SETUP_ANALYSES_PATH, e)
+            _app._quarantine_corrupt(path, e)
             return []
     items = data.get('analyses') if isinstance(data, dict) else None
     return [x for x in items if isinstance(x, dict)] if isinstance(items, list) else []
 
 
-def _setup_analyses_save(items: list[dict]) -> bool:
-    with _setup_analyses_lock:
+def _store_save(path: str, lock, items: list[dict]) -> bool:
+    with lock:
         try:
-            _app._atomic_write_json(_app.SETUP_ANALYSES_PATH, {'analyses': items[:SETUP_ANALYSES_KEEP]}, indent=2)
+            _app._atomic_write_json(path, {'analyses': items[:SETUP_ANALYSES_KEEP]}, indent=2)
             return True
         except Exception as e:
-            _app.log.error("setup_analyses.json konnte nicht gespeichert werden: %s", e)
+            _app.log.error("%s konnte nicht gespeichert werden: %s", path, e)
             return False
+
+
+def _setup_analyses_load() -> list[dict]:
+    return _store_load(_app.SETUP_ANALYSES_PATH, _setup_analyses_lock)
+
+
+def _setup_analyses_save(items: list[dict]) -> bool:
+    return _store_save(_app.SETUP_ANALYSES_PATH, _setup_analyses_lock, items)
 
 
 def _setup_section_filled(site: dict, key: str) -> bool:
@@ -614,9 +622,7 @@ def api_setup_analyze():
         return err
     if not _app.ai_text_enabled():
         return jsonify({'error': 'no_api_key'}), 400
-    raw = request.get_json(silent=True)
-    a = _setup_answers(raw)
-    _setup_answers_store(raw, a)       # „Erzähl kurz von euch“ gilt auch im Assistenten
+    a = _setup_answers(request.get_json(silent=True))
     if not _app._ai_rate_take(_app._ai_text_times, _app._ai_text_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     model = _app._ai_setup_model()
@@ -708,7 +714,146 @@ def api_setup_apply():
     return jsonify({'ok': True})
 
 
+# ── Marktanalyse ──
+# Die KI sucht im Netz nach Anbietern mit ähnlichen Leistungen im Umkreis und
+# vergleicht. Nur mit Websuche: ohne sie erfände das Modell Namen und Preise,
+# darum gibt es keinen Rückfall ohne Suche. An die KI gehen nur Ort, Umkreis,
+# Art der Seite und die Angebote (Titel, Kurzbeschreibung) — keine Adresse.
+MARKET_RADIUS = (5, 100)
+_market_lock = threading.Lock()
+_URL_RE = re.compile(r'^https?://[^\s"<>]{3,}$')
+
+
+def _market_url(v) -> str:
+    u = _app._clean_str(v, 500)
+    return u if _URL_RE.match(u) else ''
+
+
+def _str_list(v, n: int, ln: int) -> list[str]:
+    return [x for x in (_app._clean_str(i, ln) for i in (v if isinstance(v, list) else [])[:n]) if x]
+
+
+def _market_clean(data: dict) -> dict:
+    comps = []
+    for c in (data.get('competitors') if isinstance(data.get('competitors'), list) else [])[:15]:
+        if not isinstance(c, dict) or not _app._clean_str(c.get('name'), 120):
+            continue
+        comps.append({'name': _app._clean_str(c.get('name'), 120), 'url': _market_url(c.get('url')),
+                      'place': _app._clean_str(c.get('place'), 80), 'services': _str_list(c.get('services'), 12, 80),
+                      'prices': _app._clean_str(c.get('prices'), 300), 'note': _app._clean_str(c.get('note'), 300)})
+    cmp = []
+    for c in (data.get('compare') if isinstance(data.get('compare'), list) else [])[:20]:
+        if isinstance(c, dict) and _app._clean_str(c.get('service'), 120):
+            cmp.append({k: _app._clean_str(c.get(k), 300) for k in ('service', 'offered_by', 'price_range', 'note')})
+    items = []
+    for it in (data.get('items') if isinstance(data.get('items'), list) else [])[:10]:
+        if not isinstance(it, dict) or not _app._clean_str(it.get('title'), 120):
+            continue
+        prio = _app._clean_str(it.get('priority'), 20).lower()
+        prio = {'high': 'hoch', 'medium': 'mittel', 'low': 'niedrig'}.get(prio, prio)
+        items.append({'priority': prio if prio in _SETUP_PRIO else 'mittel',
+                      'title': _app._clean_str(it.get('title'), 120), 'text': _app._clean_str(it.get('text'), 800)})
+    items.sort(key=lambda x: _SETUP_PRIO.index(x['priority']))
+    seen, sources = set(), []
+    for s in data.get('_sources') or []:
+        u = _market_url(s.get('url')) if isinstance(s, dict) else ''
+        if u and u not in seen:
+            seen.add(u)
+            sources.append({'url': u, 'title': _app._clean_str(s.get('title'), 200)})
+    return {'summary': _app._clean_str(data.get('summary'), 800), 'competitors': comps, 'compare': cmp,
+            'gaps': _str_list(data.get('gaps'), 10, 300), 'usps': _str_list(data.get('usps'), 10, 300),
+            'items': items, 'sources': sources[:30]}
+
+
+def api_market_analyze():
+    err = _app._api_auth()
+    if err:
+        return err
+    if not _app.ai_text_enabled():
+        return jsonify({'error': 'no_api_key'}), 400
+    raw = request.get_json(silent=True) or {}
+    place = _app._clean_str(raw.get('place'), 80)
+    try:
+        radius = max(MARKET_RADIUS[0], min(MARKET_RADIUS[1], int(raw.get('radius', 25))))
+    except (TypeError, ValueError):
+        radius = 25
+    site = _app.load_site()
+    services = [x for x in (site['sections'].get('services') or []) if x.get('title_de')][:20]
+    if not place or not services:
+        return jsonify({'error': 'invalid'}), 400
+    if not _app._ai_rate_take(_app._ai_text_times, _app._ai_text_limit()):
+        return jsonify({'error': 'rate_limited'}), 429
+    model = _app._ai_market_model()
+    lang = 'en' if raw.get('lang') == 'en' else 'de'
+    who = _app._AI_ENTITY_DE.get(site['design'].get('entity_type'), _app._AI_ENTITY_DE['person'])
+    offers = '\n'.join('- ' + _app._clean_str(x.get('title_de'), 120)
+                       + (': ' + _app._cut_sentences(_app._clean_str(x.get('desc_de'), 600), 200) if x.get('desc_de') else '')
+                       for x in services)
+    sys = (
+        "Du bist Marktforscher für kleine Anbieter. Suche im Netz nach Anbietern, die im angegebenen "
+        "Umkreis ähnliche Leistungen anbieten, und vergleiche sie mit den Angeboten des Auftraggebers. "
+        "Felder: 'competitors' = bis zu 10 tatsächlich gefundene Anbieter mit 'name', 'url' (Website oder "
+        "Fundstelle), 'place' (Ort), 'services' (ihre Leistungen, knapp), 'prices' (nur veröffentlichte "
+        "Preise, wörtlich bzw. sinngemäß, sonst leer), 'note' (was sie auszeichnet); 'compare' = je Angebot "
+        "des Auftraggebers 'service', 'offered_by' (wie viele bzw. welche der gefundenen Anbieter das auch "
+        "anbieten), 'price_range' (gefundener Preisrahmen, sonst leer), 'note'; 'gaps' = Leistungen, die "
+        "andere anbieten und der Auftraggeber nicht; 'usps' = was der Auftraggeber anbietet und kaum ein "
+        "anderer; 'items' = 3 bis 6 Empfehlungen mit 'priority' (hoch, mittel, niedrig), 'title', 'text'; "
+        "'summary' = zwei, drei Sätze zur Marktlage. Regeln: Nur Anbieter und Preise, die du in der Suche "
+        "wirklich gefunden hast — nichts erfinden, nichts schätzen. Findest du wenig, sag das in 'summary'. "
+        "Kein Markdown. " + ("Antworte auf Deutsch." if lang == 'de' else "Answer in English.")
+    )
+    prompt = '\n\n'.join([
+        f"Auftraggeber: {who}.",
+        f"Gebiet: {place} und Umkreis von {radius} km.",
+        "Angebote des Auftraggebers:\n" + offers,
+    ])
+    arr = {'type': 'array', 'items': _app._STR}
+    comp = _app._json_obj({'name': _app._STR, 'url': _app._STR, 'place': _app._STR, 'services': arr,
+                           'prices': _app._STR, 'note': _app._STR})
+    cmp = _app._json_obj({'service': _app._STR, 'offered_by': _app._STR, 'price_range': _app._STR, 'note': _app._STR})
+    item = _app._json_obj({'priority': _app._STR, 'title': _app._STR, 'text': _app._STR})
+    schema = _app._json_obj({'summary': _app._STR, 'competitors': {'type': 'array', 'items': comp},
+                             'compare': {'type': 'array', 'items': cmp}, 'gaps': arr, 'usps': arr,
+                             'items': {'type': 'array', 'items': item}})
+    data, code, detail = _app._ai_call(model=model, system=sys, prompt=prompt, schema=schema,
+                                       log_ctx='KI-Marktanalyse', search=True)
+    if code:
+        return jsonify({'error': _app._AI_ERRORS.get(code, 'ai_failed'), 'detail': detail, 'model': model}), 502
+    res = _market_clean(data)
+    if not (res['summary'] or res['competitors'] or res['items']):
+        return jsonify({'error': 'ai_failed', 'model': model}), 502
+    entry = {'id': uuid.uuid4().hex[:12], 'at': datetime.now().strftime('%Y-%m-%d %H:%M'), 'model': model,
+             'place': place, 'radius': radius, **res}
+    _store_save(_app.MARKET_ANALYSES_PATH, _market_lock,
+                [entry] + _store_load(_app.MARKET_ANALYSES_PATH, _market_lock))
+    _app.log.info("Marktanalyse (%s, %d Anbieter, %d Quellen)", model, len(res['competitors']), len(res['sources']))
+    return jsonify({'ok': True, **entry})
+
+
+def api_market_analyses():
+    err = _app._api_auth()
+    if err:
+        return err
+    return jsonify({'analyses': _store_load(_app.MARKET_ANALYSES_PATH, _market_lock)})
+
+
+def api_market_analysis_delete(aid: str):
+    err = _app._api_auth()
+    if err:
+        return err
+    items = _store_load(_app.MARKET_ANALYSES_PATH, _market_lock)
+    rest = [x for x in items if x.get('id') != aid]
+    if len(rest) == len(items):
+        return jsonify({'error': 'not found'}), 404
+    _store_save(_app.MARKET_ANALYSES_PATH, _market_lock, rest)
+    return jsonify({'ok': True})
+
+
 _ROUTES = (
+    ('/api/market/analyze', api_market_analyze, ['POST']),
+    ('/api/market/analyses', api_market_analyses, ['GET']),
+    ('/api/market/analyses/<aid>', api_market_analysis_delete, ['DELETE']),
     ('/api/setup/answers', api_setup_answers, ['GET']),
     ('/api/setup/preview', api_setup_preview, ['POST']),
     ('/api/setup/ai', api_setup_ai, ['POST']),

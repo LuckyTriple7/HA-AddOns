@@ -793,10 +793,22 @@ def check_shared_state():
 
     # KI-Weg mit simulierter Antwort: Verbessern + Gruppieren ueber die Route
     calls, prompts = [], {}
-    def fake_ai(*, model, system, prompt, schema, log_ctx):
+    def fake_ai(*, model, system, prompt, schema, log_ctx, search=False):
         calls.append(log_ctx)
         prompts[log_ctx] = prompt
         prompts['model:' + log_ctx] = model
+        prompts['search:' + log_ctx] = search
+        if log_ctx == 'KI-Marktanalyse':
+            return {'summary': 'Drei Anbieter.', 'competitors': [
+                        {'name': 'IT Muster', 'url': 'https://it-muster.example', 'place': 'Calw',
+                         'services': ['Netzwerk', 'Support'], 'prices': '80 €/h', 'note': ''},
+                        {'name': 'Böse', 'url': 'javascript:alert(1)', 'services': 'kein Array'},
+                        {'name': '', 'url': 'https://leer.example'}],
+                    'compare': [{'service': 'Webdesign', 'offered_by': '2 von 3', 'price_range': 'ab 900 €', 'note': ''}],
+                    'gaps': ['Datenrettung'], 'usps': ['KI-Automatisierung'],
+                    'items': [{'priority': 'low', 'title': 'B', 'text': 't'}, {'priority': 'hoch', 'title': 'A', 'text': 't'}],
+                    '_sources': [{'url': 'https://q.example/1', 'title': 'Q'}, {'url': 'https://q.example/1', 'title': 'doppelt'},
+                                 {'url': 'ftp://x', 'title': 'nein'}]}, '', ''
         if log_ctx == 'KI-Seitenanalyse':
             return {'summary': 'Solide.', 'items': [
                 {'priority': 'low', 'title': 'C', 'text': 't', 'where': 'x', 'fix': 'hero'},
@@ -875,6 +887,30 @@ def check_shared_state():
         codes = [ac.post('/api/setup/analyze', json={'improve': True}, **ing4).status_code for _ in range(2)]
         check(codes == [200, 429], f'Stundenlimit aus der Einstellung ({codes})')
         app._ai_text_times.clear()
+        # Marktanalyse: nur mit Ort und Angeboten, mit Websuche, Links nur http(s)
+        ac.post('/api/ai/settings', json={'text_per_hour': 60}, **ing4)
+        check(ac.post('/api/market/analyze', json={'place': ''}, **ing4).status_code == 400, 'Marktanalyse: ohne Ort abgelehnt')
+        r = ac.post('/api/market/analyze', json={'place': '75378 Bad Liebenzell', 'radius': 500}, **ing4)
+        d = r.get_json() or {}
+        check(r.status_code == 200 and d['radius'] == 100 and prompts['search:KI-Marktanalyse'] is True
+              and '100 km' in prompts['KI-Marktanalyse'] and 'A0' in prompts['KI-Marktanalyse'],
+              f'Marktanalyse: mit Websuche, Umkreis begrenzt ({r.status_code})')
+        check([c['name'] for c in d['competitors']] == ['IT Muster', 'Böse'] and d['competitors'][1]['url'] == ''
+              and d['competitors'][1]['services'] == [] and [x['title'] for x in d['items']] == ['A', 'B']
+              and [x['url'] for x in d['sources']] == ['https://q.example/1'],
+              'Marktanalyse: Links nur http(s), Quellen ohne Doppelte, Empfehlungen sortiert')
+        lst = ac.get('/api/market/analyses', **ing4).get_json()['analyses']
+        buf = _io.BytesIO()
+        app.write_backup_zip(buf)
+        check(lst and lst[0]['id'] == d['id'] and 'market_analyses.json' in _zf.ZipFile(buf).namelist()
+              and ac.delete(f"/api/market/analyses/{d['id']}", **ing4).status_code == 200
+              and ac.delete('/api/market/analyses/x', **ing4).status_code == 404,
+              'Marktanalyse: gespeichert, im Backup, löschbar')
+        ac.post('/api/ai/settings', json={'market_model': 'gemini-stark-1'}, **ing4)
+        ac.post('/api/market/analyze', json={'place': 'Calw'}, **ing4)
+        check(prompts['model:KI-Marktanalyse'] == 'gemini-stark-1', 'Marktanalyse: eigenes Modell')
+        ac.post('/api/ai/settings', json={'market_model': ''}, **ing4)
+        app._ai_text_times.clear()
     finally:
         app._ai_call, app.ai_text_enabled, app.gemini_text_enabled = orig
         s0 = app.load_site()
@@ -895,8 +931,10 @@ def check_shared_state():
                 seen.append(config)
                 if self.fail_first and len(seen) == 1:
                     raise _gerr.APIError(400, {'error': {'message': 'thinking_level not supported'}})
+                from types import SimpleNamespace as NS
                 class R:
-                    candidates = []
+                    candidates = [NS(finish_reason=None, grounding_metadata=NS(grounding_chunks=[
+                        NS(web=NS(uri='https://fund.example', title='Fund', domain='fund.example'))]))]
                     text = '{"x": 1}'
                     usage_metadata = None
                 return R()
@@ -917,6 +955,15 @@ def check_shared_state():
                                               image=None, log_ctx='T')
             check(code == '' and len(seen) == 2 and seen[1].thinking_config is None,
                   'Gemini direkt: Denkstufe abgelehnt, zweiter Versuch ohne')
+            seen.clear()
+            app._gemini_client = lambda: _FakeClient(False)
+            data, code, _d = app._gemini_call(model='gemini-x', system='s', prompt='p', schema={'type': 'object'},
+                                              image=None, log_ctx='T', search=True)
+            c = seen[-1]
+            check(code == '' and data.get('x') == 1 and c.tools and c.tools[0].google_search is not None
+                  and c.response_schema is None and 'JSON-Schema' in c.system_instruction
+                  and data['_sources'] == [{'url': 'https://fund.example', 'title': 'Fund'}],
+                  'Gemini direkt mit Websuche: Werkzeug, Schema im Prompt, Quellen')
         finally:
             app._gemini_client = orig_cl
 

@@ -272,6 +272,12 @@
     .setup-prio.mittel { border-color: #d29922; color: #d29922; }
     .setup-ana-where { color: var(--muted); font-size: 0.78rem; }
     .setup-ana-item .btn { margin-top: 6px; }
+    #market-result h4 { margin: 18px 0 6px; }
+    .res-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+    .market-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    .market-table th, .market-table td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+    .market-table th { color: var(--muted); font-weight: 600; }
+    .market-src { font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; }
     .setup-cmp-redo { display: flex; gap: 6px; margin-top: 6px; }
     .setup-cmp-redo input { flex: 1; }
     .setup-cmp { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-top: 10px; font-size: 0.86rem; }
@@ -947,6 +953,7 @@
         <div class="sb-cap">{{ t.nav_grp_design }}</div>
         <button class="tab-btn" type="button" onclick="openSetup()"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span class="sb-label">{{ t.setup_title }}</span></button>
         <button class="tab-btn" data-tab="analysis" id="tab-btn-analysis"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8 11h6"/><path d="M11 8v6"/></svg><span class="sb-label">{{ t.setup_ana_title }}</span></button>
+        <button class="tab-btn" data-tab="market" id="tab-btn-market"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span class="sb-label">{{ t.market_title }}</span></button>
         <button class="tab-btn" data-tab="design"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/><path d="M12 21a2 2 0 0 1 0-4h2a3 3 0 0 0 3-3"/></svg><span class="sb-label">{{ t.tab_design }}</span></button>
         <button class="tab-btn" data-tab="legal"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="M5 21h14"/><path d="M5 7h14"/><path d="m5 7-3 7a3 3 0 0 0 6 0z"/><path d="m19 7-3 7a3 3 0 0 0 6 0z"/></svg><span class="sb-label">{{ t.tab_legal }}</span></button>
       </div>
@@ -1692,7 +1699,11 @@
             <select id="ai-setup-model"></select>
             <p class="hint">{{ t.ai_setup_model_hint }}</p>
           </div>
-          <div></div>
+          <div>
+            <label>{{ t.ai_market_model }}</label>
+            <select id="ai-market-model"></select>
+            <p class="hint">{{ t.ai_market_model_hint }}</p>
+          </div>
         </div>
         <h4 style="margin-top:18px">{{ t.ai_limits }}</h4>
         <p class="hint">{{ t.ai_limits_hint }}</p>
@@ -2757,8 +2768,6 @@
         <p class="hint">{{ t.ana_intro }}</p>
         <p class="hint" id="ana-noai" style="display:none">{{ t.ana_noai }}</p>
         <div id="ana-box">
-          <label for="ana-me">{{ t.setup_me }}</label>
-          <textarea id="ana-me" rows="3" maxlength="1500" placeholder="{{ t.setup_me_ph }}"></textarea>
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px">
             <button type="button" class="btn" id="setup-ana-btn" onclick="setupAnalyze()">{{ ic('search') }}{{ t.setup_ana_btn }}</button>
             <span id="setup-ana-hist-row" style="display:none;gap:8px;align-items:center">
@@ -2767,8 +2776,40 @@
             </span>
           </div>
           <p class="hint" id="setup-ana-status"></p>
-          <p class="hint" id="setup-ana-head"></p>
+          <div class="res-head"><p class="hint" id="setup-ana-head"></p>
+            <button type="button" class="btn secondary small" id="setup-ana-close" style="display:none" onclick="anaClose()">{{ t.aria_close }}</button></div>
           <div id="setup-analysis"></div>
+        </div>
+      </div>
+    </section>
+    <section class="tab" id="tab-market">
+      <div class="panel">
+        <h3>{{ t.market_title }}</h3>
+        <p class="hint">{{ t.market_intro }}</p>
+        <p class="hint">{{ t.market_data_out }}</p>
+        <p class="hint" id="market-noai" style="display:none">{{ t.ana_noai }}</p>
+        <div id="market-box">
+          <div class="row">
+            <div>
+              <label for="market-place">{{ t.market_place }}</label>
+              <input type="text" id="market-place" maxlength="80" placeholder="{{ t.market_place_ph }}">
+            </div>
+            <div>
+              <label for="market-radius">{{ t.market_radius }}: <b id="market-radius-v"></b> km</label>
+              <input type="range" id="market-radius" min="5" max="100" step="5" value="25" oninput="el('market-radius-v').textContent = this.value">
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px">
+            <button type="button" class="btn" id="market-btn" onclick="marketAnalyze()">{{ ic('search') }}{{ t.market_btn }}</button>
+            <span id="market-hist-row" style="display:none;gap:8px;align-items:center">
+              <select id="market-hist" onchange="marketShowSaved(this.value)"></select>
+              <button type="button" class="btn secondary small" onclick="marketDelete()">{{ t.setup_ana_delete }}</button>
+            </span>
+          </div>
+          <p class="hint" id="market-status"></p>
+          <div class="res-head"><p class="hint" id="market-head"></p>
+            <button type="button" class="btn secondary small" id="market-close" style="display:none" onclick="marketClose()">{{ t.aria_close }}</button></div>
+          <div id="market-result"></div>
         </div>
       </div>
     </section>
@@ -5502,6 +5543,7 @@
         if (btn.dataset.tab === 'blog') loadSubscribers();
         if (btn.dataset.tab === 'ai') initAiTab();
         if (btn.dataset.tab === 'analysis') initAnalysisTab();
+        if (btn.dataset.tab === 'market') initMarketTab();
         if (btn.dataset.tab === 'travel') loadTravel();
       });
     });
@@ -12761,6 +12803,7 @@
       aiFillSame('ai-help-model', m.text, s.help_model);
       aiFillSame('ai-translate-model', m.text, s.translate_model);
       aiFillSame('ai-setup-model', m.text, s.setup_model);
+      aiFillSame('ai-market-model', m.text, s.market_model);
       el('ai-max-tokens').value = s.max_tokens ?? 8192;
       el('ai-thinking').value = s.thinking || 'low';
       el('ai-text-ph').value = s.text_max || 60;
@@ -12938,6 +12981,7 @@
         help_model:  el('ai-help-model').value,
         translate_model: el('ai-translate-model').value,
         setup_model: el('ai-setup-model').value,
+        market_model: el('ai-market-model').value,
         max_tokens: +el('ai-max-tokens').value,
         thinking: el('ai-thinking').value,
         text_per_hour: +el('ai-text-ph').value,
@@ -13154,6 +13198,7 @@
            : T.ai_err_failed;
       // Am Token-Limit abgeschnitten (LiteLLM: length, Gemini: MAX_TOKENS) — kein Inhaltsproblem
       if (/^(length|max_tokens)$/i.test(detail || '')) return T.ai_err_length;
+      if (detail === 'web_search') return T.ai_err_search;
       return detail ? base + ' — ' + T.ai_err_detail.replace('{v}', detail) : base;
     }
 
@@ -14617,14 +14662,167 @@
       });
     }
     // KI-Analyse: Empfehlungen wie von einem Berater (was fehlt, was passt nicht)
+    // ── Marktanalyse ──
+    let marketSaved = [];
+    async function initMarketTab() {
+      const ai = !!(AI_STATUS && AI_STATUS.text);
+      el('market-noai').style.display = ai ? 'none' : '';
+      el('market-box').style.display = ai ? '' : 'none';
+      if (!ai) return;
+      await marketLoadSaved(el('market-hist').value);
+      if (!el('market-place').value) {
+        const last = marketSaved[0];
+        const L = ((SITE || {}).sections || {}).location || {};
+        // PLZ + Ort aus der Adresse, die Straße bleibt hier
+        const m = (L.address || '').match(/\b\d{5}\s+[^,;\n]+/);
+        el('market-place').value = last ? last.place : (m ? m[0].trim() : (L.area_de || ''));
+        if (last) el('market-radius').value = last.radius;
+      }
+      el('market-radius-v').textContent = el('market-radius').value;
+    }
+    async function marketAnalyze() {
+      const place = el('market-place').value.trim();
+      if (!place) { el('market-status').textContent = T.market_need_place; el('market-place').focus(); return; }
+      if (!((SITE.sections || {}).services || []).length) { el('market-status').textContent = T.market_need_services; return; }
+      const btn = el('market-btn');
+      btn.disabled = true;
+      el('market-status').textContent = T.market_busy;
+      el('market-head').textContent = '';
+      el('market-result').innerHTML = '';
+      let r = null, d = {};
+      try {
+        r = await apiJson('api/market/analyze', 'POST', { place, radius: +el('market-radius').value,
+          lang: document.documentElement.lang === 'en' ? 'en' : 'de' });
+        d = await r.json();
+      } catch (e) { r = null; }
+      btn.disabled = false;
+      if (!r || !r.ok) { el('market-status').textContent = aiErrMsg(d.error, d.model, d.detail); return; }
+      el('market-status').textContent = T.setup_ana_saved;
+      marketRender(d);
+      marketLoadSaved(d.id);
+    }
+    async function marketLoadSaved(selectId) {
+      const r = await api('api/market/analyses');
+      marketSaved = r.ok ? ((await r.json()).analyses || []) : [];
+      const sel = el('market-hist');
+      sel.innerHTML = '';
+      const head = document.createElement('option');
+      head.value = '';
+      head.textContent = T.setup_ana_hist.replace('{n}', marketSaved.length);
+      sel.appendChild(head);
+      marketSaved.forEach(x => {
+        const o = document.createElement('option');
+        o.value = x.id;
+        o.textContent = x.at + ' – ' + x.place + ' (' + x.radius + ' km)';
+        sel.appendChild(o);
+      });
+      sel.value = selectId || '';
+      el('market-hist-row').style.display = marketSaved.length ? 'flex' : 'none';
+    }
+    function marketShowSaved(id) {
+      const x = marketSaved.find(a => a.id === id);
+      if (x) marketRender(x);
+    }
+    async function marketDelete() {
+      const id = el('market-hist').value;
+      if (!id || !confirm(T.setup_ana_confirm_delete)) return;
+      await fetch('api/market/analyses/' + encodeURIComponent(id), { method: 'DELETE', credentials: 'same-origin' });
+      el('market-result').innerHTML = '';
+      el('market-head').textContent = '';
+      el('market-status').textContent = '';
+      marketLoadSaved();
+    }
+    function marketLink(url, text) {
+      // Adressen kommen vom Server nur als http(s); trotzdem nie etwas anderes verlinken
+      if (!/^https?:\/\//i.test(url || '')) { const s = document.createElement('span'); s.textContent = text; return s; }
+      const a = document.createElement('a');
+      a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer nofollow';
+      a.textContent = text;
+      return a;
+    }
+    function marketRender(d) {
+      const box = el('market-result');
+      box.innerHTML = '';
+      el('market-close').style.display = '';
+      el('market-head').textContent = T.market_from.replace('{at}', d.at || '').replace('{place}', d.place || '')
+        .replace('{r}', d.radius || '').replace('{m}', d.model || '');
+      const h = text => { const e = document.createElement('h4'); e.textContent = text; box.appendChild(e); };
+      if (d.summary) { const p = document.createElement('p'); p.className = 'setup-ana-sum'; p.textContent = d.summary; box.appendChild(p); }
+      const table = (cols, rows) => {
+        const t = document.createElement('table');
+        t.className = 'market-table';
+        const tr = t.insertRow();
+        cols.forEach(c => { const th = document.createElement('th'); th.textContent = c; tr.appendChild(th); });
+        rows.forEach(r => { const row = t.insertRow(); r.forEach(v => { const td = row.insertCell(); if (v instanceof Node) td.appendChild(v); else td.textContent = v || '–'; }); });
+        const wrap = document.createElement('div');
+        wrap.style.overflowX = 'auto';
+        wrap.appendChild(t);
+        box.appendChild(wrap);
+      };
+      if ((d.competitors || []).length) {
+        h(T.market_competitors.replace('{n}', d.competitors.length));
+        table([T.market_col_name, T.market_col_place, T.market_col_services, T.market_col_prices, T.market_col_note],
+              d.competitors.map(c => [marketLink(c.url, c.name), c.place, (c.services || []).join(', '), c.prices, c.note]));
+      } else {
+        h(T.market_competitors.replace('{n}', 0));
+        const p = document.createElement('p'); p.className = 'hint'; p.textContent = T.market_none; box.appendChild(p);
+      }
+      if ((d.compare || []).length) {
+        h(T.market_compare);
+        table([T.market_col_service, T.market_col_offered, T.market_col_range, T.market_col_note],
+              d.compare.map(c => [c.service, c.offered_by, c.price_range, c.note]));
+      }
+      [['gaps', T.market_gaps], ['usps', T.market_usps]].forEach(([k, title]) => {
+        if (!(d[k] || []).length) return;
+        h(title);
+        const ul = document.createElement('ul');
+        d[k].forEach(x => { const li = document.createElement('li'); li.textContent = x; ul.appendChild(li); });
+        box.appendChild(ul);
+      });
+      if ((d.items || []).length) {
+        h(T.market_recs);
+        d.items.forEach(it => {
+          const div = document.createElement('div');
+          div.className = 'setup-ana-item';
+          div.innerHTML = '<b><span class="setup-prio"></span><span class="t"></span></b><div class="x"></div>';
+          const pr = div.querySelector('.setup-prio');
+          pr.classList.add(it.priority);
+          pr.textContent = T['setup_prio_' + it.priority] || it.priority;
+          div.querySelector('.t').textContent = it.title;
+          div.querySelector('.x').textContent = it.text;
+          box.appendChild(div);
+        });
+      }
+      if ((d.sources || []).length) {
+        h(T.market_sources);
+        const ul = document.createElement('ul');
+        ul.className = 'market-src';
+        d.sources.forEach(s => { const li = document.createElement('li'); li.appendChild(marketLink(s.url, s.title || s.url)); ul.appendChild(li); });
+        box.appendChild(ul);
+      }
+      const note = document.createElement('p');
+      note.className = 'hint';
+      note.textContent = T.market_disclaimer;
+      box.appendChild(note);
+    }
     async function initAnalysisTab() {
       const ai = !!(AI_STATUS && AI_STATUS.text);
       el('ana-noai').style.display = ai ? 'none' : '';
       el('ana-box').style.display = ai ? '' : 'none';
       if (!ai) return;
-      const saved = await setupSavedAnswers();
-      if (!el('ana-me').value) el('ana-me').value = saved.me || '';
-      setupLoadSaved(el('setup-ana-hist').value);
+      await setupLoadSaved(el('setup-ana-hist').value);
+    }
+    function anaClose() {
+      el('setup-analysis').innerHTML = '';
+      el('setup-ana-head').textContent = '';
+      el('setup-ana-close').style.display = 'none';
+      el('setup-ana-hist').value = '';
+    }
+    function marketClose() {
+      el('market-result').innerHTML = '';
+      el('market-head').textContent = '';
+      el('market-close').style.display = 'none';
+      el('market-hist').value = '';
     }
     async function setupSavedAnswers() {
       try { const r = await api('api/setup/answers'); if (r.ok) return (await r.json()).answers || {}; } catch (e) {}
@@ -14647,8 +14845,9 @@
       el('setup-ana-status').textContent = T.setup_ana_busy;
       el('setup-ana-head').textContent = '';
       el('setup-analysis').innerHTML = '';
-      const body = Object.assign({}, await setupSavedAnswers(), {
-        improve: true, me: el('ana-me').value,
+      const saved = await setupSavedAnswers();
+      const body = Object.assign({}, saved, {
+        improve: true, me: saved.me || ((setupSaved[0] || {}).me) || '',
         lang: document.documentElement.lang === 'en' ? 'en' : 'de' });
       let r = null, d = {};
       try { r = await apiJson('api/setup/analyze', 'POST', body); d = await r.json(); } catch (e) { r = null; }
@@ -14695,6 +14894,7 @@
       const box = el('setup-analysis');
       box.innerHTML = '';
       el('setup-ana-head').textContent = d.at ? T.setup_ana_from.replace('{at}', d.at).replace('{m}', d.model || '') : '';
+      el('setup-ana-close').style.display = '';
       if (d.summary) {
         const p = document.createElement('p');
         p.className = 'setup-ana-sum';
