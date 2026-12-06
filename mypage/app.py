@@ -141,6 +141,7 @@ SUBSCRIBERS_PATH = _DATA + '/subscribers.json'
 SESSIONS_PATH = _DATA + '/sessions.json'
 USERS_PATH    = _DATA + '/users.json'
 AI_USAGE_PATH = _DATA + '/ai_usage.json'   # Gemini-Verbrauch je Monat und Modell
+SETUP_ANALYSES_PATH = _DATA + '/setup_analyses.json'  # gespeicherte KI-Analysen des Seiten-Assistenten
 AI_DRAFTS_PATH = _DATA + '/ai_drafts.json'  # gespeicherte Entwürfe des Text-Studios
 AI_PROMPTS_PATH = _DATA + '/ai_prompts.json'  # Prompt-Bibliothek des Bild-Studios
 UPLOADS_META_PATH = _DATA + '/uploads_meta.json'  # Alternativtexte je Bilddatei
@@ -7910,7 +7911,8 @@ def write_backup_zip(fp) -> None:
                      'comments.json', 'audit.json', 'subscribers.json',
                      'dm.json', 'dm.key', 'admin_2fa.json', 'secret.key',
                      'ai_usage.json', 'travel.json', 'ai_drafts.json',
-                     'ai_prompts.json', 'uploads_meta.json', 'settings.json'):
+                     'ai_prompts.json', 'uploads_meta.json', 'settings.json',
+                     'setup_analyses.json'):
             p = Path(_DATA) / name
             if p.is_file():
                 z.write(p, name)
@@ -8285,7 +8287,7 @@ def api_restore():
                               'comments.json', 'audit.json', 'subscribers.json', 'dm.json',
                               'admin_2fa.json', 'ai_usage.json', 'travel.json',
                               'ai_drafts.json', 'ai_prompts.json',
-                              'uploads_meta.json', 'settings.json'):
+                              'uploads_meta.json', 'settings.json', 'setup_analyses.json'):
                     target = safe_under(Path(_DATA), member)
                 elif member in ('dm.key', 'secret.key'):  # Binär-/Text-Schlüssel, kein JSON
                     target = safe_under(Path(_DATA), member)
@@ -14034,6 +14036,32 @@ def api_setup_ai():
 
 
 _SETUP_PRIO = ('hoch', 'mittel', 'niedrig')
+SETUP_ANALYSES_KEEP = 20
+_setup_analyses_lock = threading.Lock()
+
+
+def _setup_analyses_load() -> list[dict]:
+    with _setup_analyses_lock:
+        try:
+            with open(SETUP_ANALYSES_PATH, encoding='utf-8') as f:
+                data = json.load(f)
+        except FileNotFoundError:
+            return []
+        except Exception as e:
+            _quarantine_corrupt(SETUP_ANALYSES_PATH, e)
+            return []
+    items = data.get('analyses') if isinstance(data, dict) else None
+    return [x for x in items if isinstance(x, dict)] if isinstance(items, list) else []
+
+
+def _setup_analyses_save(items: list[dict]) -> bool:
+    with _setup_analyses_lock:
+        try:
+            _atomic_write_json(SETUP_ANALYSES_PATH, {'analyses': items[:SETUP_ANALYSES_KEEP]}, indent=2)
+            return True
+        except Exception as e:
+            log.error("setup_analyses.json konnte nicht gespeichert werden: %s", e)
+            return False
 
 
 def _setup_section_filled(site: dict, key: str) -> bool:
@@ -14141,8 +14169,32 @@ def api_setup_analyze():
     if not items:
         return jsonify({'error': 'ai_failed', 'model': model}), 502
     items.sort(key=lambda x: _SETUP_PRIO.index(x['priority']))
+    entry = {'id': uuid.uuid4().hex[:12], 'at': datetime.now().strftime('%Y-%m-%d %H:%M'), 'model': model,
+             'summary': _clean_str(data.get('summary'), 600), 'items': items, 'me': a['me']}
+    _setup_analyses_save([entry] + _setup_analyses_load())     # automatisch, damit sie später noch da ist
     log.info("Seiten-Assistent: KI-Analyse (%s, %d Empfehlungen)", model, len(items))
-    return jsonify({'ok': True, 'summary': _clean_str(data.get('summary'), 600), 'items': items})
+    return jsonify({'ok': True, **entry})
+
+
+@admin_app.route('/api/setup/analyses')
+def api_setup_analyses():
+    err = _api_auth()
+    if err:
+        return err
+    return jsonify({'analyses': _setup_analyses_load()})
+
+
+@admin_app.route('/api/setup/analyses/<aid>', methods=['DELETE'])
+def api_setup_analysis_delete(aid: str):
+    err = _api_auth()
+    if err:
+        return err
+    items = _setup_analyses_load()
+    rest = [x for x in items if x.get('id') != aid]
+    if len(rest) == len(items):
+        return jsonify({'error': 'not found'}), 404
+    _setup_analyses_save(rest)
+    return jsonify({'ok': True})
 
 
 @admin_app.route('/api/setup/apply', methods=['POST'])

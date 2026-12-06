@@ -838,6 +838,16 @@ def check_shared_state():
         check(r.status_code == 200 and [x['title'] for x in d['items']] == ['A', 'B', 'C']
               and d['items'][1]['priority'] == 'mittel' and 'A0' in prompts['KI-Seitenanalyse']
               and '20 Jahre Erfahrung' in prompts['KI-Seitenanalyse'], 'Assistent: KI-Analyse sortiert, Seite + Angaben im Prompt')
+        lst = ac.get('/api/setup/analyses', **ing4).get_json()['analyses']
+        check(lst and lst[0]['id'] == d['id'] and lst[0]['me'] == '20 Jahre Erfahrung'
+              and [x['title'] for x in lst[0]['items']] == ['A', 'B', 'C'], 'Analyse automatisch gespeichert')
+        import io as _io, zipfile as _zf
+        buf = _io.BytesIO()
+        app.write_backup_zip(buf)
+        check('setup_analyses.json' in _zf.ZipFile(buf).namelist(), 'Analysen sind im Backup')
+        check(ac.delete(f"/api/setup/analyses/{d['id']}", **ing4).status_code == 200
+              and not any(x['id'] == d['id'] for x in ac.get('/api/setup/analyses', **ing4).get_json()['analyses'])
+              and ac.delete('/api/setup/analyses/gibtsnicht', **ing4).status_code == 404, 'Analyse löschen')
         r = ac.post('/api/ai/settings', json={'setup_model': 'gemini-billig-1'}, **ing4)
         ac.post('/api/setup/analyze', json={'improve': True}, **ing4)
         check(r.status_code == 200 and prompts['model:KI-Seitenanalyse'] == 'gemini-billig-1',

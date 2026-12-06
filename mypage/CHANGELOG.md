@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.37.0] - 2026-12-06
+- Seiten-Assistent: **KI-Analysen werden automatisch gespeichert** (die letzten 20). Unter „Frühere Analysen“ lassen sie sich jederzeit wieder aufrufen und einzeln löschen. Sie liegen in `setup_analyses.json` und sind im Backup enthalten
+
 ## [0.36.3] - 2026-12-06
 - Seiten-Assistent: Beispielinhalte in der Vorschau auch für **Blog** (drei Beispielbeiträge) und **Bibliothek** (drei Einträge mit Platzhalterbild). Ist Blog oder Bibliothek in den Einstellungen abgeschaltet, gibt es dafür keine Beispiele. Nur Vorschau, nie gespeichert
 - Fix: In der Admin-Vorschau (Assistent und Design-Reiter) fehlten eigene Bilder wie das **Logo**, wenn der Admin über HA-Ingress läuft oder die öffentliche Domain noch nicht erreichbar ist. Eigene Bilder werden jetzt verkleinert direkt in die Vorschau eingebettet

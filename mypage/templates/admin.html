@@ -3584,6 +3584,10 @@
               <div id="setup-ana-box">
                 <button type="button" class="btn secondary" id="setup-ana-btn" style="margin-top:8px" onclick="setupAnalyze()">{{ ic('search') }}{{ t.setup_ana_btn }}</button>
                 <p class="hint" id="setup-ana-status"></p>
+                <div id="setup-ana-hist-row" style="display:none;gap:8px;align-items:center;margin-top:6px">
+                  <select id="setup-ana-hist" onchange="setupShowSaved(this.value)"></select>
+                  <button type="button" class="btn secondary small" onclick="setupDeleteSaved()">{{ t.setup_ana_delete }}</button>
+                </div>
                 <div id="setup-analysis"></div>
               </div>
               <div class="row">
@@ -14373,6 +14377,7 @@
       el('setup-ana-box').style.display = improve ? '' : 'none';
       el('setup-ana-status').textContent = '';
       el('setup-analysis').innerHTML = '';
+      if (improve && ai) setupLoadSaved();
       setupStep = 1;
       setupChips('setup-audience', SETUP_AUDIENCES, 'setup_aud_', k => setupAns.audience === k,
                  k => { setupAns.audience = k; });
@@ -14525,8 +14530,47 @@
       try { r = await apiJson('api/setup/analyze', 'POST', setupAns); d = await r.json(); } catch (e) { r = null; }
       btn.disabled = false;
       if (!r || !r.ok) { el('setup-ana-status').textContent = aiErrMsg(d.error, d.model, d.detail); return; }
+      el('setup-ana-status').textContent = T.setup_ana_saved;
+      setupRenderAnalysis(d);
+      setupLoadSaved(d.id);
+    }
+    // Gespeicherte Analysen: der Server legt jede automatisch ab (die letzten 20)
+    let setupSaved = [];
+    async function setupLoadSaved(selectId) {
+      const r = await api('api/setup/analyses');
+      setupSaved = r.ok ? ((await r.json()).analyses || []) : [];
+      const sel = el('setup-ana-hist');
+      sel.innerHTML = '';
+      const head = document.createElement('option');
+      head.value = '';
+      head.textContent = T.setup_ana_hist.replace('{n}', setupSaved.length);
+      sel.appendChild(head);
+      setupSaved.forEach(x => {
+        const o = document.createElement('option');
+        o.value = x.id;
+        o.textContent = x.at + ' – ' + (x.summary || '').slice(0, 60);
+        sel.appendChild(o);
+      });
+      sel.value = selectId || '';
+      el('setup-ana-hist-row').style.display = setupSaved.length ? 'flex' : 'none';
+    }
+    function setupShowSaved(id) {
+      const x = setupSaved.find(a => a.id === id);
+      el('setup-analysis').innerHTML = '';
+      el('setup-ana-status').textContent = x ? T.setup_ana_from.replace('{at}', x.at).replace('{m}', x.model || '') : '';
+      if (x) setupRenderAnalysis(x);
+    }
+    async function setupDeleteSaved() {
+      const id = el('setup-ana-hist').value;
+      if (!id || !confirm(T.setup_ana_confirm_delete)) return;
+      await fetch('api/setup/analyses/' + encodeURIComponent(id), { method: 'DELETE', credentials: 'same-origin' });
+      el('setup-analysis').innerHTML = '';
       el('setup-ana-status').textContent = '';
+      setupLoadSaved();
+    }
+    function setupRenderAnalysis(d) {
       const box = el('setup-analysis');
+      box.innerHTML = '';
       if (d.summary) {
         const p = document.createElement('p');
         p.className = 'setup-ana-sum';

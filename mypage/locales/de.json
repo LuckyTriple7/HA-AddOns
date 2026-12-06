@@ -3717,5 +3717,10 @@
   "ai_setup_model": "Modell für den Seiten-Assistenten",
   "ai_setup_model_hint": "Schreibt Texte, fasst Angebote zusammen und analysiert die Seite. Ein günstiges Modell reicht für die Texte; für die Analyse liefert ein stärkeres Modell tiefere Empfehlungen. Leer = das Textmodell.",
   "setup_hero_block": "Kopfbereich",
-  "setup_samples": "Beispielinhalte für leere Abschnitte zeigen (nur Vorschau, wird nicht gespeichert)"
+  "setup_samples": "Beispielinhalte für leere Abschnitte zeigen (nur Vorschau, wird nicht gespeichert)",
+  "setup_ana_hist": "Frühere Analysen ({n})",
+  "setup_ana_delete": "Löschen",
+  "setup_ana_saved": "Analyse gespeichert – unter „Frühere Analysen“ jederzeit wieder aufrufbar.",
+  "setup_ana_from": "Analyse vom {at} ({m})",
+  "setup_ana_confirm_delete": "Diese Analyse wirklich löschen?"
 }

@@ -3805,5 +3805,10 @@
   "ai_setup_model": "Model for the site wizard",
   "ai_setup_model_hint": "Writes texts, groups services and analyses the site. A low-cost model is enough for the texts; a stronger model gives deeper recommendations in the analysis. Empty = the text model.",
   "setup_hero_block": "Header",
-  "setup_samples": "Show sample content for empty sections (preview only, never saved)"
+  "setup_samples": "Show sample content for empty sections (preview only, never saved)",
+  "setup_ana_hist": "Earlier analyses ({n})",
+  "setup_ana_delete": "Delete",
+  "setup_ana_saved": "Analysis saved – open it again any time under “Earlier analyses”.",
+  "setup_ana_from": "Analysis from {at} ({m})",
+  "setup_ana_confirm_delete": "Really delete this analysis?"
 }
