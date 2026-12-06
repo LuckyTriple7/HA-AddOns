@@ -834,6 +834,19 @@ def about_cta_url(u) -> str:
     return ''
 
 
+def clean_services(items: list) -> list:
+    """Abschnitt „Angebote“ aus einer Eingabe (Admin oder Assistent) bereinigen."""
+    return [{
+        'icon':     clean_icon_field(e.get('icon')),
+        'title_de': _clean_str(e.get('title_de'), 120),
+        'title_en': _clean_str(e.get('title_en'), 120),
+        'desc_de':  _clean_str(e.get('desc_de'), 600),
+        'desc_en':  _clean_str(e.get('desc_en'), 600),
+        'price':    _clean_str(e.get('price'), 60),
+    } for e in items[:40]
+        if isinstance(e, dict) and (_clean_str(e.get('title_de'), 120) or _clean_str(e.get('title_en'), 120))]
+
+
 def clean_about(a: dict) -> dict:
     """Abschnitt „Über uns“ aus einer Eingabe (Admin oder KI) bereinigen."""
     a = a if isinstance(a, dict) else {}
@@ -2201,7 +2214,16 @@ def set_admin_credentials(username: str, password: str) -> None:
     save_admin_login(d)
 
 
+# Entwurf des Seiten-Assistenten: solange gesetzt, liefert load_site() ihn statt
+# site.json, und save_site() schreibt nichts. Thread-lokal, weil die Vorschau
+# die Startseite per test_client im selben Thread rendert.
+_site_override = threading.local()
+
+
 def load_site() -> dict:
+    ov = getattr(_site_override, 'site', None)
+    if ov is not None:
+        return json.loads(json.dumps(ov))
     with _site_lock:
         try:
             with open(SITE_PATH, encoding='utf-8') as f:
@@ -2369,6 +2391,8 @@ def _snapshot_site(new_data: dict | None = None, *, force: bool = False) -> None
 
 
 def save_site(data: dict) -> None:
+    if getattr(_site_override, 'site', None) is not None:
+        return      # Assistent-Vorschau: der Entwurf darf nie in site.json landen
     with _site_lock:
         try:
             _snapshot_site(data)
@@ -7387,15 +7411,7 @@ def api_sections():
         valid = {t['id'] for t in out}
         site['tips_stats'] = {k: v for k, v in (site.get('tips_stats') or {}).items() if k in valid}
     if isinstance(raw.get('services'), list):
-        sec['services'] = [{
-            'icon':     clean_icon_field(e.get('icon')),
-            'title_de': _clean_str(e.get('title_de'), 120),
-            'title_en': _clean_str(e.get('title_en'), 120),
-            'desc_de':  _clean_str(e.get('desc_de'), 600),
-            'desc_en':  _clean_str(e.get('desc_en'), 600),
-            'price':    _clean_str(e.get('price'), 60),
-        } for e in raw['services'][:40]
-            if isinstance(e, dict) and (_clean_str(e.get('title_de'), 120) or _clean_str(e.get('title_en'), 120))]
+        sec['services'] = clean_services(raw['services'])
     if isinstance(raw.get('testimonials'), list):
         sec['testimonials'] = [{
             'quote_de': _clean_str(e.get('quote_de'), 800),
@@ -13469,6 +13485,11 @@ def api_preview():
     err = _api_auth()
     if err:
         return err
+    return _render_preview()
+
+
+def _render_preview(draft: dict | None = None, extra: dict | None = None):
+    """Startseite rendern wie api_preview; mit `draft` statt site.json."""
     base = (load_site()['design'].get('public_url') or '').rstrip('/')
     host = (request.host or '').split(':')[0]
     port_base = f'http://{host}:{PUBLIC_PORT}'
@@ -13477,8 +13498,12 @@ def api_preview():
     else:
         base = base or port_base
     client = public_app.test_client()
-    r = client.get('/', headers={'Accept-Language': request.headers.get('Accept-Language', 'de'),
-                                 'X-MyPage-Export': '1'})
+    _site_override.site = draft
+    try:
+        r = client.get('/', headers={'Accept-Language': request.headers.get('Accept-Language', 'de'),
+                                     'X-MyPage-Export': '1'})
+    finally:
+        _site_override.site = None
     if r.status_code != 200:
         return jsonify({'error': 'render_failed', 'status': r.status_code}), 502
     html = r.get_data(as_text=True)
@@ -13488,7 +13513,175 @@ def api_preview():
     if tag:
         i = html.lower().find('<head>')
         html = (html[:i + 6] + tag + html[i + 6:]) if i >= 0 else tag + html
-    return jsonify({'html': html, 'base': base})
+    return jsonify({'html': html, 'base': base, **(extra or {})})
+
+
+# ── Seiten-Assistent ──
+# Fragebogen statt leerer Felder: Zielgruppe + Ziele wählen die Abschnitte,
+# Stichworte werden (mit KI) zu Texten, eine Design-Vorlage gibt den Stil.
+# Vorschau und Übernehmen laufen über dieselbe Funktion, damit die Vorschau
+# genau das zeigt, was gespeichert wird. Vorhandene Texte bleiben stehen.
+# Zielgruppe → (entity_type, Ich/Wir, Abschnitte)
+SETUP_AUDIENCES = {
+    'private':    ('person', 'ich', ('about', 'photos', 'timeline', 'links')),
+    'freelancer': ('person', 'ich', ('about', 'services', 'skills', 'projects', 'testimonials', 'faq')),
+    'portfolio':  ('person', 'ich', ('about', 'projects', 'skills', 'photos', 'videos', 'links')),
+    'club':       ('organization', 'wir', ('about', 'news', 'events', 'team', 'downloads', 'faq', 'location')),
+    'group':      ('organization', 'wir', ('about', 'news', 'events', 'photos', 'timeline')),
+    'business':   ('localbusiness', 'wir', ('about', 'services', 'testimonials', 'facts', 'faq', 'location', 'partners')),
+}
+# Ziel → (zusätzliche Abschnitte, einzuschaltende Design-Schalter)
+SETUP_GOALS = {
+    'customers': (('services', 'testimonials'), ('contact_enabled',)),
+    'contact':   ((), ('contact_enabled',)),
+    'events':    (('events', 'countdown'), ()),
+    'news':      (('news', 'blog'), ('blog_enabled',)),
+    'photos':    (('photos', 'videos'), ()),
+    'travel':    (('travel',), ('travel_enabled',)),
+    'knowledge': (('library', 'downloads', 'tips'), ('library_enabled',)),
+    'projects':  (('projects', 'skills'), ('projects_enabled',)),
+    'questions': (('faq',), ()),
+}
+SETUP_CHIPS_MAX = 20
+# Für den KI-Prompt: was die Ziele bedeuten
+_SETUP_GOALS_DE = {
+    'customers': 'Kunden gewinnen', 'contact': 'erreichbar sein', 'events': 'Termine ankündigen',
+    'news': 'Neuigkeiten teilen', 'photos': 'Fotos und Videos zeigen', 'travel': 'von Reisen berichten',
+    'knowledge': 'Wissen teilen', 'projects': 'Projekte zeigen', 'questions': 'häufige Fragen beantworten',
+}
+
+
+def _setup_answers(raw: dict) -> dict:
+    """Antworten des Assistenten bereinigen (kommen vom Browser)."""
+    raw = raw if isinstance(raw, dict) else {}
+
+    def chips(key):
+        v = raw.get(key) if isinstance(raw.get(key), list) else []
+        return [c for c in (_clean_str(x, 60) for x in v[:SETUP_CHIPS_MAX]) if c]
+
+    st = raw.get('style') if isinstance(raw.get('style'), dict) else {}
+    style = {}
+    if st.get('mode') in ('dark', 'light', 'auto'):
+        style['mode'] = st['mode']
+    if re.match(r'^#[0-9A-Fa-f]{6}$', _clean_str(st.get('accent'), 9)):
+        style['accent'] = st['accent']
+    if st.get('font') in (set(SYSTEM_FONTS) | set(WEB_FONTS)):
+        style['font'] = st['font']
+    if st.get('layout') in ('cards', 'list', 'minimal'):
+        style['layout'] = st['layout']
+    ai = raw.get('ai') if isinstance(raw.get('ai'), dict) else {}
+    return {
+        'audience': raw.get('audience') if raw.get('audience') in SETUP_AUDIENCES else 'private',
+        'goals': [g for g in SETUP_GOALS if g in (raw.get('goals') or [])],
+        'title': _clean_str(raw.get('title'), 80),
+        'skills': chips('skills'),
+        'offers': chips('offers'),
+        'tone': raw.get('tone') if raw.get('tone') in AI_SERVICES_TONES else 'sachlich',
+        'address': 'du' if raw.get('address') == 'du' else 'sie',
+        'style': style,
+        'about': clean_about(ai.get('about')) if isinstance(ai.get('about'), dict) else None,
+        'services': clean_services(ai.get('services')) if isinstance(ai.get('services'), list) else None,
+    }
+
+
+def _setup_build(site: dict, a: dict) -> dict:
+    """Antworten auf eine Kopie von `site` anwenden. Texte nur in leere Felder."""
+    site = json.loads(json.dumps(site))
+    entity, _voice, secs = SETUP_AUDIENCES[a['audience']]
+    d, prof, sec = site['design'], site['profile'], site['sections']
+    d['entity_type'] = entity
+    d['ai_address'] = a['address']
+    d.update(a['style'])
+    chosen = list(secs)
+    for g in a['goals']:
+        more, flags = SETUP_GOALS[g]
+        chosen += more
+        for f in flags:
+            d[f] = True
+    # Eingetragene Stichworte sollen sichtbar werden, auch wenn die Zielgruppe den Abschnitt nicht vorsieht
+    if a['offers'] or a['services']:
+        chosen.append('services')
+    if a['skills']:
+        chosen.append('skills')
+    site['hidden_sections'] = [k for k in SECTION_KEYS if k not in chosen]
+    if a['title']:
+        prof['name'] = prof.get('name') or a['title']
+        d['site_title'] = d.get('site_title') or a['title']
+    words = (a['offers'] + a['skills'])[:4]
+    if words and not (prof.get('tagline_de') or prof.get('tagline_en')):
+        prof['tagline_de'] = prof['tagline_en'] = ' · '.join(words)
+    ab = sec.get('about') or {}
+    if a['about'] and not (ab.get('lead_de') or ab.get('text_de') or ab.get('highlights')):
+        sec['about'] = a['about']
+    if not sec.get('services'):
+        sec['services'] = a['services'] or [{'icon': '', 'title_de': o, 'title_en': o, 'desc_de': '',
+                                             'desc_en': '', 'price': ''} for o in a['offers']]
+    if not sec.get('skills'):
+        sec['skills'] = a['skills']
+    return site
+
+
+@admin_app.route('/api/setup/preview', methods=['POST'])
+def api_setup_preview():
+    err = _api_auth()
+    if err:
+        return err
+    a = _setup_answers(request.get_json(silent=True))
+    site = _setup_build(load_site(), a)
+    hidden = set(site['hidden_sections'])
+    visible = [k for k in merge_section_order(site.get('section_order')) if k not in hidden]
+    return _render_preview(site, {'visible': visible})
+
+
+@admin_app.route('/api/setup/ai', methods=['POST'])
+def api_setup_ai():
+    """Stichworte → „Über uns“ und Angebote. Ohne KI bleibt der Assistent bei Stufe 1."""
+    err = _api_auth()
+    if err:
+        return err
+    if not ai_text_enabled():
+        return jsonify({'error': 'no_api_key'}), 400
+    a = _setup_answers(request.get_json(silent=True))
+    if not (a['skills'] or a['offers']):
+        return jsonify({'error': 'invalid'}), 400
+    n = 2 if a['offers'] else 1
+    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR, n):
+        return jsonify({'error': 'rate_limited'}), 429
+    model = _ai_text_model()
+    _entity, voice, _secs = SETUP_AUDIENCES[a['audience']]
+    goals_de = ', '.join(_SETUP_GOALS_DE[g] for g in a['goals'])
+    notes = '\n'.join(filter(None, [
+        'Angebote/Tätigkeiten: ' + ', '.join(a['offers']) if a['offers'] else '',
+        'Fähigkeiten/Interessen: ' + ', '.join(a['skills']) if a['skills'] else '',
+        'Ziele der Website: ' + goals_de if goals_de else '',
+    ]))
+    # Die KI-Funktionen lesen Name und Art der Seite über load_site(): den Entwurf unterschieben.
+    _site_override.site = _setup_build(load_site(), a)
+    try:
+        about, code, detail = _ai_about(mode='create', notes=notes, tone=a['tone'],
+                                        length='mittel', voice=voice, model=model)
+        services = []
+        if not code and a['offers']:
+            items = [{'title': o, 'notes': '', 'price': '', 'icon': ''} for o in a['offers']]
+            services, code, detail = _ai_services(items, tone=a['tone'], length='kurz', model=model)
+    finally:
+        _site_override.site = None
+    if code:
+        return jsonify({'error': _AI_ERRORS.get(code, 'ai_failed'), 'detail': detail,
+                        'model': model}), 502
+    log.info("Seiten-Assistent: KI-Texte erzeugt (%s)", model)
+    return jsonify({'ok': True, 'about': about, 'services': services})
+
+
+@admin_app.route('/api/setup/apply', methods=['POST'])
+def api_setup_apply():
+    err = _api_auth()
+    if err:
+        return err
+    a = _setup_answers(request.get_json(silent=True))
+    save_site(_setup_build(load_site(), a))     # save_site legt vorher eine Revision an
+    log_audit('setup_wizard', a['audience'])
+    return jsonify({'ok': True})
 
 
 @admin_app.route('/api/export')
@@ -15394,7 +15587,10 @@ def public_fonts(filename: str):
     target = safe_under(FONTS_DIR, safe)
     if target is None or not target.is_file():
         abort(404)
-    return send_from_directory(FONTS_DIR, safe, max_age=2592000)  # 30 Tage
+    resp = send_from_directory(FONTS_DIR, safe, max_age=2592000)  # 30 Tage
+    # Die Admin-Vorschau rendert per srcdoc (Herkunft „null“): ohne den Header lädt der Browser die Schrift dort nicht
+    resp.headers['Access-Control-Allow-Origin'] = '*'
+    return resp
 
 
 @admin_app.route('/fonts/<path:filename>')

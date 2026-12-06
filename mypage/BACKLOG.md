@@ -9,6 +9,19 @@ Meta-Voraussetzungen, Rezept über den RSS-Feed).
 
 ---
 
+## Seiten-Assistent — Stufe 1 + 2 gebaut mit v0.31.0, offen:
+
+- **Mitgliederbereich einrichten**: bewusst ausgelassen. Später als eigener
+  Schritt (Registrierung, Kontingent, Mitglieder-Abschnitte) — die Zuordnung
+  steht in `SETUP_AUDIENCES`/`SETUP_GOALS` in `app.py`.
+- **Datenschutz bei den KI-Texten**: Heute gehen Name und Stichworte an die KI
+  (`_ai_about`/`_ai_services` lesen den Namen aus dem Entwurf). Besser: Namen
+  nicht mitschicken, sondern Platzhalter, und erst beim Übernehmen einsetzen.
+- Grenze: Abschnitte ohne Inhalt (Termine, Team …) sieht man in der Vorschau
+  nicht. Platzhalter-Inhalte nur für die Vorschau wären der nächste Schritt.
+
+---
+
 ## Admin-Suche (Strg+K) — gebaut mit v0.13.6, Volltext mit v0.22.0
 
 Steht: Suchpalette über die Einstellungen (Lupe, Strg+K, `/`). Der Index wird

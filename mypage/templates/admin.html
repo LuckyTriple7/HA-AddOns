@@ -252,6 +252,14 @@
     .modal h3 { margin-bottom: 4px; }
     .modal.wide { max-width: min(1180px, 96vw); }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    /* Seiten-Assistent */
+    .setup-teaser { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .setup-grid { display: grid; grid-template-columns: minmax(280px, 400px) 1fr; gap: 18px; margin-top: 12px; }
+    .setup-grid h4 { margin: 0 0 8px; }
+    .setup-grid .ai-chip { font-size: 0.85rem; padding: 6px 12px; }
+    .setup-words { margin: 6px 0 4px; }
+    .setup-frame { height: 70vh; }
+    @media (max-width: 860px) { .setup-grid { grid-template-columns: 1fr; } .setup-frame { height: 50vh; } }
 
     /* ── Fenstergröße der Bearbeiten-Dialoge ── */
     /* Lange Formulare (Beitrag, Bibliothek, Reisetag) sind im schmalen Fenster
@@ -952,6 +960,10 @@
   <main class="wrap">
     <!-- Profil -->
     <section class="tab active" id="tab-profile">
+      <div class="panel setup-teaser">
+        <div><h3>{{ ic('sparkles') }}{{ t.setup_title }}</h3><p class="hint">{{ t.setup_intro }}</p></div>
+        <button type="button" class="btn" onclick="openSetup()">{{ t.setup_btn }}</button>
+      </div>
       <div class="panel">
         <h3>{{ t.profile_heading }}</h3>
         <div class="row">
@@ -3508,6 +3520,78 @@
         <button class="btn secondary" onclick="el('pdfimp-modal').classList.remove('open')">{{ t.cancel }}</button>
         <button class="btn secondary" onclick="applyLegalPdf(true)">{{ t.pdf_import_append }}</button>
         <button class="btn" onclick="applyLegalPdf(false)">{{ t.pdf_import_replace }}</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Seiten-Assistent: links die Fragen, rechts die Live-Vorschau -->
+  <div class="modal-bg" id="setup-modal">
+    <div class="modal wide">
+      <h3>{{ t.setup_title }} <span class="hint" id="setup-count"></span></h3>
+      <div class="setup-grid">
+        <div>
+          <div class="setup-step" data-step="1">
+            <h4>{{ t.setup_q_audience }}</h4>
+            <div class="ai-chips" id="setup-audience"></div>
+          </div>
+          <div class="setup-step" data-step="2">
+            <h4>{{ t.setup_q_goals }}</h4>
+            <p class="hint">{{ t.setup_goals_hint }}</p>
+            <div class="ai-chips" id="setup-goals"></div>
+          </div>
+          <div class="setup-step" data-step="3">
+            <h4>{{ t.setup_q_words }}</h4>
+            <label>{{ t.setup_name }}</label>
+            <input type="text" id="setup-title" maxlength="80" oninput="setupAns.title = this.value; setupChanged()">
+            <label>{{ t.setup_offers }}</label>
+            <input type="text" id="setup-offers-in" maxlength="60" placeholder="{{ t.setup_offers_ph }}" onkeydown="setupWordKey(event, 'offers')">
+            <div class="ai-chips setup-words" id="setup-offers"></div>
+            <label>{{ t.setup_skills }}</label>
+            <input type="text" id="setup-skills-in" maxlength="60" placeholder="{{ t.setup_skills_ph }}" onkeydown="setupWordKey(event, 'skills')">
+            <div class="ai-chips setup-words" id="setup-skills"></div>
+            <p class="hint">{{ t.setup_words_hint }}</p>
+            <div id="setup-ai-box">
+              <div class="row">
+                <div>
+                  <label>{{ t.setup_tone }}</label>
+                  <select id="setup-tone" onchange="setupAns.tone = this.value">
+                    <option value="sachlich">{{ t.ai_tone_sachlich }}</option>
+                    <option value="locker">{{ t.ai_tone_locker }}</option>
+                    <option value="werblich">{{ t.ai_tone_werblich }}</option>
+                  </select>
+                </div>
+                <div>
+                  <label>{{ t.setup_address }}</label>
+                  <select id="setup-address" onchange="setupAns.address = this.value">
+                    <option value="sie">{{ t.setup_addr_sie }}</option>
+                    <option value="du">{{ t.setup_addr_du }}</option>
+                  </select>
+                </div>
+              </div>
+              <button type="button" class="btn" id="setup-ai-btn" style="margin-top:10px" onclick="setupAi()">{{ ic('sparkles') }}{{ t.setup_ai_btn }}</button>
+              <p class="hint" id="setup-ai-status"></p>
+            </div>
+            <p class="hint" id="setup-noai">{{ t.setup_noai }}</p>
+          </div>
+          <div class="setup-step" data-step="4">
+            <h4>{{ t.setup_q_style }}</h4>
+            <p class="hint">{{ t.setup_style_hint }}</p>
+            <div class="ai-chips" id="setup-style"></div>
+          </div>
+          <div class="setup-step" data-step="5">
+            <h4>{{ t.setup_q_summary }}</h4>
+            <div class="ai-chips" id="setup-summary"></div>
+            <p class="hint">{{ t.setup_summary_hint }}</p>
+          </div>
+        </div>
+        <iframe class="preview-frame setup-frame" id="setup-frame" title="Preview"
+                sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>
+      </div>
+      <div class="modal-actions">
+        <button class="btn secondary" onclick="el('setup-modal').classList.remove('open')">{{ t.cancel }}</button>
+        <button class="btn secondary" id="setup-back" onclick="setupGo(-1)">{{ t.setup_back }}</button>
+        <button class="btn" id="setup-next" onclick="setupGo(1)">{{ t.setup_next }}</button>
+        <button class="btn" id="setup-apply" onclick="setupApply()">{{ t.setup_apply }}</button>
       </div>
     </div>
   </div>
@@ -14203,9 +14287,166 @@
       });
     }
 
-    initAiVisibility();
+    // ── Seiten-Assistent ──
+    // Zuordnung Zielgruppe/Ziele → Abschnitte macht der Server (_setup_build);
+    // jede Änderung rendert rechts die Startseite mit dem Entwurf neu.
+    const SETUP_AUDIENCES = ['private', 'freelancer', 'portfolio', 'club', 'group', 'business'];
+    const SETUP_GOALS = ['customers', 'contact', 'events', 'news', 'photos', 'travel', 'knowledge', 'projects', 'questions'];
+    const SETUP_STEPS = 5;
+    let setupStep = 1, setupAns = null, setupTimer = null, setupSeq = 0, setupVisible = [];
+
+    function openSetup() {
+      const ai = !!(AI_STATUS && AI_STATUS.text);
+      setupAns = { audience: 'private', goals: [], title: (SITE.profile || {}).name || '',
+                   skills: [], offers: [], tone: 'sachlich',
+                   address: (SITE.design || {}).ai_address === 'du' ? 'du' : 'sie', style: {}, ai: {} };
+      setupStep = 1;
+      setupChips('setup-audience', SETUP_AUDIENCES, 'setup_aud_', k => setupAns.audience === k,
+                 k => { setupAns.audience = k; });
+      setupChips('setup-goals', SETUP_GOALS, 'setup_goal_', k => setupAns.goals.includes(k), k => {
+        const i = setupAns.goals.indexOf(k);
+        if (i < 0) setupAns.goals.push(k); else setupAns.goals.splice(i, 1);
+      });
+      setupChips('setup-style', PRESETS.map(p => p.id), 'preset_', id => setupAns.style.id === id, id => {
+        const p = PRESETS.find(x => x.id === id);
+        setupAns.style = setupAns.style.id === id ? {}
+          : { id, mode: p.mode, accent: p.accent, font: p.font, layout: p.layout };
+      });
+      el('setup-title').value = setupAns.title;
+      el('setup-tone').value = setupAns.tone;
+      el('setup-address').value = setupAns.address;
+      el('setup-ai-box').style.display = ai ? '' : 'none';
+      el('setup-noai').style.display = ai ? 'none' : '';
+      el('setup-ai-status').textContent = '';
+      setupRenderWords();
+      setupShow();
+      el('setup-modal').classList.add('open');
+      try { localStorage.setItem('mypage_setup_seen', '1'); } catch (e) {}
+      setupPreview();
+    }
+    function setupChips(boxId, keys, prefix, isOn, toggle) {
+      const box = el(boxId);
+      box.innerHTML = '';
+      keys.forEach(k => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'ai-chip' + (isOn(k) ? ' on' : '');
+        b.textContent = T[prefix + k] || k;
+        b.onclick = () => { toggle(k); setupChips(boxId, keys, prefix, isOn, toggle); setupChanged(); };
+        box.appendChild(b);
+      });
+    }
+    function setupAddWord(key, inp) {
+      const v = inp.value.replace(/,/g, ' ').trim();
+      inp.value = '';
+      if (!v || setupAns[key].length >= 20 || setupAns[key].includes(v)) return false;
+      setupAns[key].push(v);
+      setupAns.ai = {};      // KI-Texte passen nicht mehr zu den Stichworten
+      return true;
+    }
+    function setupFlushWords() {
+      const a = setupAddWord('offers', el('setup-offers-in'));
+      const b = setupAddWord('skills', el('setup-skills-in'));
+      if (a || b) { setupRenderWords(); setupChanged(); }
+    }
+    function setupWordKey(e, key) {
+      if (e.key !== 'Enter' && e.key !== ',') return;
+      e.preventDefault();
+      if (setupAddWord(key, e.target)) { setupRenderWords(); setupChanged(); }
+    }
+    function setupRenderWords() {
+      ['offers', 'skills'].forEach(key => {
+        const box = el('setup-' + key);
+        box.innerHTML = '';
+        setupAns[key].forEach((w, i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'ai-chip on';
+          b.textContent = w + ' ×';
+          b.onclick = () => { setupAns[key].splice(i, 1); setupAns.ai = {}; setupRenderWords(); setupChanged(); };
+          box.appendChild(b);
+        });
+      });
+    }
+    function setupChanged() {
+      clearTimeout(setupTimer);
+      setupTimer = setTimeout(setupPreview, 400);
+    }
+    async function setupPreview() {
+      const seq = ++setupSeq;
+      let d = null;
+      try {
+        const r = await apiJson('api/setup/preview', 'POST', setupAns);
+        if (r.ok) d = await r.json();
+      } catch (e) { d = null; }
+      if (seq !== setupSeq || !d) return;     // eine spätere Änderung hat überholt
+      setupVisible = d.visible || [];
+      el('setup-frame').srcdoc = d.html;
+      if (setupStep === SETUP_STEPS) setupSummary();
+    }
+    async function setupAi() {
+      setupFlushWords();
+      if (!setupAns.offers.length && !setupAns.skills.length) {
+        el('setup-ai-status').textContent = T.setup_ai_need;
+        return;
+      }
+      const btn = el('setup-ai-btn');
+      btn.disabled = true;
+      el('setup-ai-status').textContent = T.setup_ai_busy;
+      let r = null, d = {};
+      try { r = await apiJson('api/setup/ai', 'POST', setupAns); d = await r.json(); } catch (e) { r = null; }
+      btn.disabled = false;
+      if (!r || !r.ok) { el('setup-ai-status').textContent = aiErrMsg(d.error, d.model, d.detail); return; }
+      setupAns.ai = { about: d.about, services: d.services };
+      el('setup-ai-status').textContent = T.setup_ai_done;
+      setupPreview();
+    }
+    function setupSummary() {
+      const box = el('setup-summary');
+      box.innerHTML = '';
+      setupVisible.forEach(k => {
+        const head = document.querySelector('#section-acc .acc[data-key="' + k + '"] .acc-head');
+        const s = document.createElement('span');
+        s.className = 'ai-chip on';
+        s.textContent = head ? head.textContent.replace('⠿', '').trim() : k;
+        box.appendChild(s);
+      });
+    }
+    function setupShow() {
+      document.querySelectorAll('#setup-modal .setup-step').forEach(s => {
+        s.style.display = +s.dataset.step === setupStep ? '' : 'none';
+      });
+      el('setup-count').textContent = T.setup_step.replace('{n}', setupStep).replace('{m}', SETUP_STEPS);
+      el('setup-back').style.visibility = setupStep > 1 ? '' : 'hidden';
+      el('setup-next').style.display = setupStep < SETUP_STEPS ? '' : 'none';
+      el('setup-apply').style.display = setupStep === SETUP_STEPS ? '' : 'none';
+      if (setupStep === SETUP_STEPS) setupSummary();
+    }
+    function setupGo(dir) {
+      setupFlushWords();
+      setupStep = Math.min(SETUP_STEPS, Math.max(1, setupStep + dir));
+      setupShow();
+    }
+    async function setupApply() {
+      setupFlushWords();
+      const r = await apiJson('api/setup/apply', 'POST', setupAns);
+      if (!r.ok) { toast(T.error_save, true); return; }
+      el('setup-modal').classList.remove('open');
+      toast(T.setup_applied);
+      previewLoaded = false;
+      loadSite();
+    }
+    // Leere Seite beim ersten Öffnen: Assistent direkt anbieten (einmal je Browser).
+    function setupAutoOpen() {
+      const p = (SITE && SITE.profile) || {};
+      const ab = ((SITE && SITE.sections) || {}).about || {};
+      let seen = false;
+      try { seen = localStorage.getItem('mypage_setup_seen') === '1'; } catch (e) {}
+      if (!seen && !p.name && !p.bio_de && !ab.lead_de && !(((SITE.sections || {}).services) || []).length) openSetup();
+    }
+
     initModalResize();
-    loadSite();
+    Promise.all([initAiVisibility(), loadSite()]).then(() => { if (SITE) setupAutoOpen(); });
   </script>
 </body>
 </html>

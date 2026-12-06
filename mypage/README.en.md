@@ -18,6 +18,7 @@ Run your own homepage straight from Home Assistant — no design skills required
 - 🐙 **GitHub import**: enter a username, pick repos, done — description, stars, language and topics are imported, stars refreshed hourly
 - 📅 **Appointment / booking button** (e.g. Calendly) — see [below](#-booking-calendar--appointment-button)
 - ❤️ **Support button** (Buy Me a Coffee, Ko-fi, PayPal, Patreon, GitHub Sponsors …) with an automatic icon
+- 🧭 **Site wizard**: click-through questionnaire (audience, goals, keywords, style) with live preview — suggests matching sections and can let the AI write the texts
 - 🎨 **Design**: accent color, light/dark, layout, font (incl. custom font upload), custom CSS — plus **design templates** (one-click styles like “Elegant Dark”, “Light & Clean”, “Playful”)
 - 🌍 **Bilingual** (DE/EN) with optional auto-translation; visitors can switch
 - 👁 **Visitor counter & stats**: views, unique visitors, countries, browsers, referrers

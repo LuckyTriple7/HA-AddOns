@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.31.0] - 2026-12-06
+- Neu: **Seiten-Assistent** (Reiter Profil, öffnet sich bei leerer Seite automatisch). Fünf Schritte zum Anklicken: Für wen ist die Seite (Privatperson, Freiberufler, Portfolio, Verein, Familie/Gruppe, kleiner Betrieb), was soll sie können, ein paar Stichworte, Design-Vorlage, Übersicht. Daraus werden passende Abschnitte ein- und die übrigen ausgeblendet. Rechts zeigt eine **Live-Vorschau** bei jeder Änderung, wie die Startseite danach aussieht
+- Mit eingerichteter KI schreibt der Assistent aus den Stichworten „Über uns“ (mit Stärken) und die Angebote; ohne KI werden die Stichworte direkt als Angebote und Fähigkeiten übernommen
+- Der Assistent füllt nur leere Texte; vorhandene bleiben stehen. Vor dem Übernehmen wird wie bei jedem Speichern eine Revision angelegt
+- Die Admin-Vorschau zeigt Web-Schriften jetzt richtig an (bisher blockierte der Browser sie im Vorschau-Rahmen)
+
 ## [0.30.7] - 2026-12-05
 - Jeopardy: Im Finale lässt sich nur noch bis zum eigenen Punktestand setzen (bei 0 oder weniger: 0), wie es die Anzeige, die Regeln und die KI schon vorsahen. Bisher nahm der Server bis zu 1000 an
 - 20ab: „Nächste Runde“ geht nur noch nach Rundenende, ein neues Spiel als Zug nur nach Spielende; vorher ließ sich mitten in der Runde neu geben

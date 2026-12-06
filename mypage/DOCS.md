@@ -134,6 +134,11 @@ Ein Klick oder Enter öffnet den Eintrag direkt zum **Bearbeiten**: Beitrag, Sei
 - **Ohne KI-Anbieter** heißt der Eintrag „In der Doku nachsehen“: Er zeigt die passenden Abschnitte zum Aufklappen und mögliche Sprungziele.
 - **Englisch**: Die Doku ist deutsch. Englische Fragen werden über die Beschriftungen der Oberfläche auf die deutschen Begriffe übertragen; die Antwort kommt auf Englisch.
 
+### Seiten-Assistent
+Oben im Reiter **Profil** steht der Knopf **„Assistent starten“**; bei einer leeren Seite öffnet sich der Assistent beim ersten Aufruf von selbst (einmal je Browser). Fünf Schritte: **Für wen** ist die Seite (Privatperson, Freiberufler/in, Portfolio, Verein, Familie/Gruppe, kleiner Betrieb), **was soll sie können** (Mehrfachauswahl, z. B. Kunden gewinnen, Termine ankündigen, Fotos zeigen), **Stichworte** (Name, Angebote, Fähigkeiten — je mit Enter bestätigen), **Stil** (eine der Design-Vorlagen oder keine) und eine **Übersicht** der eingeschalteten Abschnitte. Rechts zeigt die **Live-Vorschau** nach jeder Änderung die Startseite mit dem Entwurf; gespeichert wird erst mit „Übernehmen“.
+
+Zielgruppe und Ziele schalten die passenden Abschnitte ein und blenden die übrigen aus; Abschnitte ohne Inhalt erscheinen erst, wenn dort etwas steht. Mit eingerichteter KI schreibt „Texte von der KI schreiben lassen“ aus den Stichworten „Über uns“ und die Angebote (Tonfall und Du/Sie wählbar). Ohne KI werden die Stichworte direkt als Angebote und Fähigkeiten übernommen. **Vorhandene Texte überschreibt der Assistent nicht**, und der vorherige Stand liegt wie nach jedem Speichern in den Revisionen.
+
 ### Profil
 Name, Kurzbeschreibung (Tagline), „Über mich"-Text, Profilbild (dein Foto oder Logo, hochladen oder per Adresse), GitHub-Benutzername, E-Mail und beliebige weitere Links. Tagline und Bio gibt es jeweils in **DE und EN** — fehlt eine Sprache, wird automatisch die andere angezeigt. Für eine ausführliche Vorstellung gibt es das Modul **Über uns** (Reiter Inhalte); „Über mich“ im Profil sollte dann bei ein, zwei Sätzen bleiben.
 

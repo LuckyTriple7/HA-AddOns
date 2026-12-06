@@ -660,6 +660,36 @@ def check_shared_state():
     check(r.status_code == 400 and set(os.listdir(app.UPLOADS_DIR)) == vorher,
           f'kaputtes Bild abgelehnt, nichts gespeichert ({r.status_code})')
 
+    # Seiten-Assistent: Vorschau schreibt nichts, Übernehmen füllt nur Leeres
+    ing4 = dict(headers={'X-Ingress-Path': '/x'}, environ_base={'REMOTE_ADDR': '172.30.32.2'})
+    ac = app.admin_app.test_client()
+    s = app.load_site()
+    s['sections'].update(about={}, services=[])
+    app.save_site(s)
+    vorher = Path(app.SITE_PATH).read_text(encoding='utf-8')
+    ans = {'audience': 'club', 'goals': ['events', 'bogus'], 'title': 'Neuer Name',
+           'skills': ['Turnen'], 'offers': ['Kinderturnen', 'Yoga'],
+           'style': {'mode': 'light', 'accent': '#123456', 'font': 'evil', 'layout': 'list'},
+           'ai': {'about': {'lead_de': 'Wir turnen.', 'text_de': '<script>x</script>Text'}}}
+    r = ac.post('/api/setup/preview', json=ans, **ing4)
+    html = (r.get_json() or {}).get('html', '')
+    check(r.status_code == 200 and 'Wir turnen.' in html and '<script>x' not in html,
+          f'Assistent: Vorschau zeigt den Entwurf ({r.status_code})')
+    check(Path(app.SITE_PATH).read_text(encoding='utf-8') == vorher, 'Assistent: Vorschau speichert nichts')
+    r = ac.post('/api/setup/apply', json=ans, **ing4)
+    s = app.load_site()
+    check(r.status_code == 200 and s['design']['entity_type'] == 'organization'
+          and 'events' not in s['hidden_sections'] and 'countdown' not in s['hidden_sections']
+          and 'blog' in s['hidden_sections'], 'Assistent: Abschnitte nach Zielgruppe und Zielen')
+    check(s['profile']['name'] == 'Pruefstand' and s['design']['layout'] == 'list'
+          and s['design']['font'] != 'evil', 'Assistent: vorhandener Name bleibt, Stil geprüft übernommen')
+    check([x['title_de'] for x in s['sections']['services']] == ['Kinderturnen', 'Yoga']
+          and s['sections']['about']['lead_de'] == 'Wir turnen.', 'Assistent: leere Abschnitte gefüllt')
+    ac.post('/api/setup/apply', json=dict(ans, offers=['Anders'], ai={}), **ing4)
+    check([x['title_de'] for x in app.load_site()['sections']['services']] == ['Kinderturnen', 'Yoga'],
+          'Assistent: zweiter Lauf überschreibt keine Texte')
+    check(ac.post('/api/setup/ai', json=ans, **ing4).status_code == 400, 'Assistent: KI ohne Schlüssel abgelehnt')
+
     # Jeopardy-Final: Einsatz 0 bis eigener Stand (wie Anzeige und KI)
     import game_jeopardy as gj
     check([gj._clean_final_wager(1000, s) for s in (300, 0, -400)] == [300, 0, 0]
