@@ -17,8 +17,9 @@ Meta-Voraussetzungen, Rezept über den RSS-Feed).
 - **Datenschutz bei den KI-Texten**: Heute gehen Name, Stichworte, der Freitext „über euch“ und für die Analyse die Seiteninhalte an die KI
   (`_ai_about`/`_ai_services` lesen den Namen aus dem Entwurf). Besser: Namen
   nicht mitschicken, sondern Platzhalter, und erst beim Übernehmen einsetzen.
-- Grenze: Abschnitte ohne Inhalt (Termine, Team …) sieht man in der Vorschau
-  nicht. Platzhalter-Inhalte nur für die Vorschau wären der nächste Schritt.
+- Beispielinhalte in der Vorschau (seit v0.36.0) decken nur Abschnitte mit
+  einfachen Listen ab; Fotos, Videos, Downloads, Partnerlogos, Blog, Projekte
+  und Bibliothek bekommen keine (bräuchten Bilder bzw. Dateien).
 
 ---
 

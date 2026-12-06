@@ -715,6 +715,17 @@ def check_shared_state():
     s = app.load_site()
     check(s['sections']['about']['lead_de'] == 'Neu.' and s['sections']['about']['image'] == '/uploads/bild.png'
           and 'projects' in s['hidden_sections'], 'Assistent verbessern: angenommener Text ersetzt, Bild bleibt, Projekte aus')
+    # Beispielinhalte: nur Vorschau, abschaltbar, nie gespeichert
+    s = app.load_site()
+    s['sections']['faq'] = []
+    app.save_site(s)
+    smp = {'improve': True, 'goals': ['questions']}
+    h_on = ac.post('/api/setup/preview', json=smp, **ing4).get_json()['html']
+    h_off = ac.post('/api/setup/preview', json=dict(smp, samples=False), **ing4).get_json()['html']
+    ac.post('/api/setup/apply', json=smp, **ing4)
+    check('Beispielfrage' in h_on and 'Beispielfrage' not in h_off and app.load_site()['sections']['faq'] == [],
+          'Beispielinhalte: in der Vorschau, abschaltbar, nicht gespeichert')
+
     # Angebote zu Gruppen: nichts geht verloren, Dubletten/ungueltige Nummern zaehlen nicht
     its = [{'title': f'L{i}', 'notes': '', 'price': f'{i} EUR', 'icon': ''} for i in range(1, 9)]
     grp = app._group_merge(its, [

@@ -3804,5 +3804,6 @@
   "setup_prio_niedrig": "optional",
   "ai_setup_model": "Model for the site wizard",
   "ai_setup_model_hint": "Writes texts, groups services and analyses the site. A low-cost model is enough for the texts; a stronger model gives deeper recommendations in the analysis. Empty = the text model.",
-  "setup_hero_block": "Header"
+  "setup_hero_block": "Header",
+  "setup_samples": "Show sample content for empty sections (preview only, never saved)"
 }

@@ -3624,8 +3624,14 @@
             <p class="hint">{{ t.setup_summary_hint }}</p>
           </div>
         </div>
-        <iframe class="preview-frame setup-frame" id="setup-frame" title="Preview"
-                sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>
+        <div>
+          <label style="display:flex;gap:8px;align-items:center;font-weight:normal;margin:0 0 6px">
+            <input type="checkbox" id="setup-samples" style="width:auto" checked onchange="setupAns.samples = this.checked; setupPreview()">
+            <span>{{ t.setup_samples }}</span>
+          </label>
+          <iframe class="preview-frame setup-frame" id="setup-frame" title="Preview"
+                  sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>
+        </div>
       </div>
       <div class="modal-actions">
         <button class="btn secondary" onclick="el('setup-modal').classList.remove('open')">{{ t.cancel }}</button>
@@ -14346,6 +14352,7 @@
       setupAns = { audience: improve ? (ENTITY_AUD[dz.entity_type] || 'private') : 'private',
                    goals: [], title: (SITE.profile || {}).name || '',
                    skills: [], offers: [], tone: 'sachlich', improve, replace: [], fixes: [],
+                   samples: el('setup-samples').checked,
                    address: dz.ai_address === 'du' ? 'du' : 'sie', style: {}, ai: {} };
       document.body.classList.remove('sb-open');
       const nServices = (sec.services || []).length;

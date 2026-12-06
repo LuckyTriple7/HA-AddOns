@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.36.0] - 2026-12-06
+- Neu im Seiten-Assistenten: **Beispielinhalte für leere Abschnitte** in der Live-Vorschau (Über uns, Angebote, Skills, Kennzahlen, Häufige Fragen, Stimmen, Team, Termine, Meldungen, Zeitleiste, Standort). So sieht man, wie die Seite mit den gewählten Abschnitten aussieht, bevor dort echter Inhalt steht. Die Texte beginnen mit „Beispiel“, lassen sich über einen Haken über der Vorschau ausblenden und werden nie gespeichert
+
 ## [0.35.0] - 2026-12-06
 - Neu im Seiten-Assistenten: Vorschlag für den **Kopfbereich**. Die KI schreibt eine kurze, prägnante Zeile unter dem Namen (statt einer Aufzählung aller Leistungen) und einen Kurztext mit dem wichtigsten Nutzen; beides wiederholt die Einleitung von „Über uns“ nicht. Erscheint wie die anderen Vorschläge als Bisher ↔ Neu zum Annehmen; bei einer neuen Seite ersetzt er die bisher aus den Stichworten gebaute Zeile
 

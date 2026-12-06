@@ -13715,6 +13715,7 @@ def _setup_answers(raw: dict) -> dict:
         'address': 'du' if raw.get('address') == 'du' else 'sie',
         'style': style,
         'improve': bool(raw.get('improve')),
+        'samples': raw.get('samples') is not False,
         'me': _clean_str(raw.get('me'), SETUP_ME_MAX),
         'lang': 'en' if raw.get('lang') == 'en' else 'de',
         'group': bool(raw.get('group')),
@@ -13777,6 +13778,56 @@ def _setup_build(site: dict, a: dict) -> dict:
     return site
 
 
+def _setup_samples(site: dict) -> dict:
+    """Beispielinhalte für sichtbare, leere Abschnitte — nur für die Vorschau,
+    damit man sieht, wie die Seite mit diesen Abschnitten aussieht. Gespeichert
+    wird das nie (api_setup_apply ruft es nicht auf)."""
+    site = json.loads(json.dumps(site))
+    sec = site['sections']
+    hidden = set(site.get('hidden_sections') or [])
+    soon = (date.today() + timedelta(days=14)).isoformat()
+    later = (date.today() + timedelta(days=45)).isoformat()
+    samples = {
+        'about': {'lead_de': 'Beispiel: Ein, zwei Sätze, wer ihr seid und was ihr für wen macht.',
+                  'lead_en': 'Example: one or two sentences on who you are and what you do for whom.',
+                  'text_de': 'Beispieltext für den Abschnitt „Über uns“.', 'text_en': 'Example text for the “About” section.',
+                  'highlights': [], 'audience_de': '', 'audience_en': ''},
+        'services': [{'icon': 'lu:star', 'title_de': f'Beispielangebot {i}', 'title_en': f'Example service {i}',
+                      'desc_de': 'Kurze Beschreibung des Angebots.', 'desc_en': 'Short description of the service.',
+                      'price': ''} for i in (1, 2, 3)],
+        'skills': ['Beispiel 1', 'Beispiel 2', 'Beispiel 3'],
+        'facts': [{'value': v, 'label_de': de, 'label_en': en, 'icon': ''} for v, de, en in
+                  (('20+', 'Beispiel: Jahre Erfahrung', 'Example: years of experience'),
+                   ('100+', 'Beispiel: Kunden', 'Example: clients'),
+                   ('24 h', 'Beispiel: Reaktionszeit', 'Example: response time'))],
+        'faq': [{'q_de': 'Beispielfrage: Wie läuft ein erster Termin ab?', 'q_en': 'Example question: how does a first appointment work?',
+                 'a_de': 'Hier steht die Antwort.', 'a_en': 'The answer goes here.'},
+                {'q_de': 'Beispielfrage: Was kostet das ungefähr?', 'q_en': 'Example question: roughly what does it cost?',
+                 'a_de': 'Hier steht die Antwort.', 'a_en': 'The answer goes here.'}],
+        'testimonials': [{'quote_de': 'Beispiel: So klingt eine Kundenstimme auf der Seite.',
+                          'quote_en': 'Example: this is how a testimonial looks on the page.',
+                          'name': 'Max Muster', 'role_de': 'Beispielkunde', 'role_en': 'Example client', 'avatar': ''}],
+        'team': [{'name': n, 'role_de': 'Beispielrolle', 'role_en': 'Example role', 'photo': '', 'icon': 'lu:user',
+                  'bio_de': '', 'bio_en': ''} for n in ('Person 1', 'Person 2')],
+        'events': [{'date': d, 'title_de': t, 'title_en': t.replace('Beispieltermin', 'Example event'),
+                    'location': 'Ort', 'url': ''} for d, t in ((soon, 'Beispieltermin 1'), (later, 'Beispieltermin 2'))],
+        'news': [{'date': date.today().isoformat(), 'text_de': 'Beispielmeldung: Hier steht eine kurze Neuigkeit.',
+                  'text_en': 'Example news: a short update goes here.', 'url': ''}],
+        'timeline': [{'year': y, 'title_de': f'Beispiel {y}', 'title_en': f'Example {y}', 'text_de': '', 'text_en': ''}
+                     for y in ('2005', '2015', '2026')],
+        'location': {'name': '', 'address': 'Beispielstraße 1, 12345 Beispielstadt', 'hours_de': 'Beispiel: Mo–Fr nach Vereinbarung',
+                     'hours_en': 'Example: Mon–Fri by appointment', 'area_de': 'Beispiel: Stadt und Umgebung',
+                     'area_en': 'Example: city and surroundings', 'lat': '', 'lng': '', 'show_map': False},
+    }
+    for key, val in samples.items():
+        cur = sec.get(key)
+        empty = (not (cur or {}).get('lead_de') and not (cur or {}).get('text_de')) if key == 'about' else \
+            (not (cur or {}).get('address') and not (cur or {}).get('area_de')) if key == 'location' else not cur
+        if key not in hidden and empty:
+            sec[key] = val
+    return site
+
+
 def _overlap(short: str, long: str) -> float:
     """Anteil der Wörter (ab 4 Buchstaben) aus `short`, die auch in `long` stehen."""
     words = {w for w in re.findall(r'[\wäöüß-]{4,}', (short or '').lower())}
@@ -13826,7 +13877,10 @@ def api_setup_preview():
     site = _setup_build(load_site(), a)
     hidden = set(site['hidden_sections'])
     visible = [k for k in merge_section_order(site.get('section_order')) if k not in hidden]
-    return _render_preview(site, {'visible': visible, 'findings': _setup_findings(site)})
+    findings = _setup_findings(site)
+    if a['samples']:
+        site = _setup_samples(site)
+    return _render_preview(site, {'visible': visible, 'findings': findings})
 
 
 @admin_app.route('/api/setup/ai', methods=['POST'])
