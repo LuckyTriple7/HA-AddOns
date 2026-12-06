@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.38.4] - 2026-12-06
+- Fix: KI über LiteLLM mit Gemini-Modellen brach bei längeren Texten mit „length“ ab: Das Modell verbrauchte die Token-Grenze mit Nachdenken, die Antwort kam leer, bezahlt wurde trotzdem. Gemini-Modelle bekommen über LiteLLM jetzt ein begrenztes Denkbudget (`reasoning_effort: low`); lehnt ein Modell das ab, wird ohne wiederholt
+- Fix: Statt der Meldung „Die KI hat kein Bild geliefert …“ erscheint bei abgeschnittenen Antworten jetzt ein passender Hinweis; der Zusatz heißt „Anbieter meldet“ statt „Google meldet“
+- Fix: Klicks auf die Navigationsleiste in der Vorschau (Assistent und Design) öffneten ein neues Fenster; jetzt springt die Vorschau zum Abschnitt
+
 ## [0.38.3] - 2026-12-06
 - Fix: Die Felder „Eigene Überschrift“ der Abschnitte werden vom Browser nicht mehr automatisch ausgefüllt. Beim Standort landete so die Adresse als Überschrift und damit in der Navigationsleiste
 

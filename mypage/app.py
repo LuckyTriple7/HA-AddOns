@@ -13569,6 +13569,9 @@ def _render_preview(draft: dict | None = None, extra: dict | None = None):
     # target="_blank" gehört dazu: im Rahmen geklickte Links liefen sonst genau
     # in die X-Frame-Options-Sperre, wegen der die Vorschau hier gerendert wird.
     tag = f'<base href="{escape(base)}/" target="_blank">' if base else ''
+    # Sprungmarken (#ueber-uns) zeigten über <base> auf die öffentliche Adresse und
+    # öffneten ein neues Fenster; about:srcdoc#… bleibt im Dokument und scrollt nur
+    html = html.replace('href="#', 'target="_self" href="about:srcdoc#')
     if tag:
         i = html.lower().find('<head>')
         html = (html[:i + 6] + tag + html[i + 6:]) if i >= 0 else tag + html

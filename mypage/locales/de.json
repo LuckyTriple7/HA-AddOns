@@ -3303,7 +3303,7 @@
   "uploads_pick_ai_only": "Nur KI-erzeugte Bilder",
   "uploads_pick_ai_count": "{n} KI-erzeugte Bilder",
   "ai_err_empty": "Die KI hat kein Bild geliefert. Meist wurde die Beschreibung als unzulässig eingestuft, ohne dass es als Ablehnung gemeldet wird — bitte umformulieren.",
-  "ai_err_detail": "Google meldet: {v}",
+  "ai_err_detail": "Anbieter meldet: {v}",
   "tab_travel": "Reiseblog",
   "trav_trips_heading": "Reisen",
   "trav_trips_hint": "Je Reise werden Schreibstil und Sprache einmal festgelegt und gelten dann für alle Tagesberichte. Reise anklicken, um ihre Tage zu sehen.",
@@ -3727,5 +3727,6 @@
   "setup_fix_btn": "Beheben – KI schlägt neuen Text vor",
   "setup_redo_ph": "Passt nicht? Was soll anders sein, z. B. „kürzer“, „Erfahrung nennen“",
   "setup_redo_btn": "Neu vorschlagen",
-  "setup_redo_hint": "Der letzte Vorschlag war: „{old}“. Änderungswunsch des Betreibers: {wish}"
+  "setup_redo_hint": "Der letzte Vorschlag war: „{old}“. Änderungswunsch des Betreibers: {wish}",
+  "ai_err_length": "Die Antwort der KI wurde an der Längengrenze abgeschnitten, meist weil das Modell zu lange „nachgedacht“ hat. Bitte noch einmal versuchen oder ein anderes Modell wählen."
 }

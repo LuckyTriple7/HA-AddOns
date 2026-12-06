@@ -13098,6 +13098,8 @@
            : code === 'bad_ref'          ? T.ai_err_ref
            : code === 'ai_model_missing' ? T.ai_err_model.replace('{v}', model || '?')
            : T.ai_err_failed;
+      // Am Token-Limit abgeschnitten (LiteLLM: length, Gemini: MAX_TOKENS) — kein Inhaltsproblem
+      if (/^(length|max_tokens)$/i.test(detail || '')) return T.ai_err_length;
       return detail ? base + ' — ' + T.ai_err_detail.replace('{v}', detail) : base;
     }
 

@@ -57,6 +57,11 @@ _IMAGE_NAME_HINTS = ('image', 'banana', 'dall-e', 'dalle', 'imagen', 'flux', 'ko
 # Ohne Angabe setzen manche Anbieter (Anthropic) eine knappe Vorgabe — ein
 # langer Artikel in zwei Sprachen liefe dann ins Limit.
 _MAX_TOKENS = 8192
+# Gemini denkt ohne Vorgabe frei und verbraucht dabei die Token-Grenze mit: die Antwort
+# kam leer mit finish_reason=length, bezahlt wurde trotzdem. LiteLLM übersetzt
+# reasoning_effort bei Gemini in ein Denkbudget (low = 1024 Tokens). Nur Gemini: bei
+# Anthropic schaltet derselbe Parameter das Nachdenken erst ein.
+_GEMINI_REASONING = 'low'
 _MODELS_TTL = 600
 _MODELS_ERR_TTL = 60
 
@@ -312,6 +317,9 @@ def chat(cfg: dict, model: str, *, system: str, prompt: str, schema: dict | None
         'max_tokens': _MAX_TOKENS,
         'cache': {'no-cache': True, 'no-store': True},
     }
+    # shortcut: am Namen erkannt; ein Gemini-Modell unter fremdem Alias denkt weiter frei
+    if 'gemini' in name.lower():
+        payload['reasoning_effort'] = _GEMINI_REASONING
     if native_schema:
         payload['response_format'] = {'type': 'json_schema',
                                       'json_schema': {'name': 'mypage_result',
@@ -337,6 +345,9 @@ def chat(cfg: dict, model: str, *, system: str, prompt: str, schema: dict | None
                     retry['messages'] = [{'role': 'system',
                                           'content': system + _schema_hint(schema)},
                                          {'role': 'user', 'content': user}]
+            elif 'reasoning' in detail and 'reasoning_effort' in payload:
+                log.warning("%s: %s lehnt reasoning_effort ab — wiederhole ohne", log_ctx, name)
+                retry.pop('reasoning_effort', None)
             elif 'max_tokens' in detail:
                 log.warning("%s: %s lehnt max_tokens=%d ab — wiederhole ohne",
                             log_ctx, name, _MAX_TOKENS)

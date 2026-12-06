@@ -3303,7 +3303,7 @@
   "uploads_pick_ai_only": "AI-generated images only",
   "uploads_pick_ai_count": "{n} AI-generated images",
   "ai_err_empty": "The AI returned no image. Usually the description was judged not permissible without being reported as a refusal — please rephrase it.",
-  "ai_err_detail": "Google says: {v}",
+  "ai_err_detail": "Provider says: {v}",
   "tab_travel": "Travel blog",
   "trav_trips_heading": "Trips",
   "trav_trips_hint": "Writing style and language are set once per trip and then apply to every daily report. Click a trip to see its days.",
@@ -3815,5 +3815,6 @@
   "setup_fix_btn": "Fix – AI suggests new text",
   "setup_redo_ph": "Not quite right? What should change, e.g. “shorter”, “mention experience”",
   "setup_redo_btn": "Suggest again",
-  "setup_redo_hint": "The last suggestion was: “{old}”. Change requested by the owner: {wish}"
+  "setup_redo_hint": "The last suggestion was: “{old}”. Change requested by the owner: {wish}",
+  "ai_err_length": "The AI's answer was cut off at the length limit, usually because the model spent too long “thinking”. Please try again or choose another model."
 }

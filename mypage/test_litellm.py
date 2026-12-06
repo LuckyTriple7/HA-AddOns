@@ -172,6 +172,16 @@ check(sent['response_format']['type'] == 'json_schema'
 check(sent['messages'][0]['role'] == 'system' and 'Redakteur' in sent['messages'][0]['content'],
       'Systemanweisung als system-Nachricht')
 check(sent['cache'] == {'no-cache': True, 'no-store': True}, 'LiteLLM-Cache übergangen')
+check('reasoning_effort' not in sent, 'kein reasoning_effort bei Nicht-Gemini (Claude dächte sonst erst recht)')
+
+print('app – Gemini über LiteLLM: Denkbudget begrenzt')
+NEXT[:] = [chat_resp(json.dumps({'desc': 'D'}))]
+app._ai_seo_desc(text='x' * 50, title='T', lang='de', model='litellm/gemini-4-neon')
+check(CALLS[-1]['json'].get('reasoning_effort') == 'low', 'reasoning_effort=low bei Gemini')
+NEXT[:] = [FakeResp(400, {'error': 'reasoning_effort is not supported for this model'}),
+           chat_resp(json.dumps({'desc': 'D'}))]
+d2, code, _d = app._ai_seo_desc(text='x' * 50, title='T', lang='de', model='litellm/gemini-alt')
+check(d2 == 'D' and 'reasoning_effort' not in CALLS[-1]['json'], 'abgelehnt: zweiter Versuch ohne')
 
 print('app – Modell ohne Schema-Unterstützung')
 NEXT[:] = [chat_resp('```json\n' + json.dumps({'desc': 'Eine Beschreibung'}) + '\n```')]
