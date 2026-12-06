@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.33.0] - 2026-12-06
+- Neu: Der Seiten-Assistent fasst im Verbessern-Modus **viele Angebote zu 4 bis 6 Gruppen** zusammen (Haken „Angebote zu Gruppen zusammenfassen“, ab sieben Angeboten vorausgewählt). Die KI ordnet jedes Angebot genau einer Gruppe zu und nennt die enthaltenen Leistungen in der Beschreibung; was sie keiner Gruppe zuordnet, bleibt als eigenes Angebot stehen. Ein Preis bleibt nur bei einer Gruppe mit genau einem Angebot. Wie alle Vorschläge erscheint das Ergebnis als Bisher ↔ Neu zum Annehmen
+
 ## [0.32.0] - 2026-12-06
 - Neu: Der Seiten-Assistent **verbessert auch bestehende Seiten**. Hat die Seite schon Inhalte, blendet er nichts aus und zeigt eine **Prüfliste** (z. B. leerer Abschnitt Projekte mit Platzhalter, Kopfbereich und „Über uns“ doppeln sich, kein Knopf im Kopfbereich, kein Profilbild, zu viele Angebote, Angebote ohne Beschreibung, sehr langer Text, keine Kontaktmöglichkeit). Der leere Projekte-Abschnitt lässt sich dort mit einem Klick ausblenden
 - Mit KI überarbeitet „Bestehende Texte verbessern“ „Über uns“ und die Angebote anhand von Stichworten (z. B. „20 Jahre Erfahrung“); Preise und Symbole bleiben. Je Block steht **Bisher ↔ Neu** zum Annehmen, die Live-Vorschau zeigt nur Angenommenes. Das Bild des Abschnitts „Über uns“ bleibt erhalten

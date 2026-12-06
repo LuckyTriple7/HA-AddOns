@@ -17,9 +17,8 @@ Meta-Voraussetzungen, Rezept über den RSS-Feed).
 - **Datenschutz bei den KI-Texten**: Heute gehen Name und Stichworte an die KI
   (`_ai_about`/`_ai_services` lesen den Namen aus dem Entwurf). Besser: Namen
   nicht mitschicken, sondern Platzhalter, und erst beim Übernehmen einsetzen.
-- Verbessern: Angebote zusammenfassen (z. B. 9 → 4 Gruppen) macht die KI noch
-  nicht, die Prüfliste weist nur darauf hin. Ebenso keine KI-Vorschläge für die
-  Zeile im Kopfbereich (Tagline).
+- Verbessern: keine KI-Vorschläge für die Zeile im Kopfbereich (Tagline).
+  Angebote zu Gruppen zusammenfassen ist seit v0.33.0 drin.
 - Grenze: Abschnitte ohne Inhalt (Termine, Team …) sieht man in der Vorschau
   nicht. Platzhalter-Inhalte nur für die Vorschau wären der nächste Schritt.
 

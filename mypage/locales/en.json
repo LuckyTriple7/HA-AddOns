@@ -3780,7 +3780,7 @@
   "setup_chk_dup_text": "The header and “About” say almost the same thing. One short sentence at the top is enough; details belong further down.",
   "setup_chk_no_cta": "No button in the header (e.g. “Free consultation”) – set it under Profile → calls to action.",
   "setup_chk_no_avatar": "No profile picture or logo – a real photo builds trust.",
-  "setup_chk_many_services": "{n} services is a lot. 4 to 6 groups are easier to read.",
+  "setup_chk_many_services": "{n} services is a lot. 4 to 6 groups are easier to read – let the AI combine them in the keywords step.",
   "setup_chk_services_nodesc": "Some services have no description.",
   "setup_chk_about_long": "The “About” text is long – two short paragraphs are usually enough.",
   "setup_chk_no_contact": "Neither a contact form nor an email address – visitors can't reach you.",
@@ -3793,5 +3793,6 @@
   "setup_old": "Before",
   "setup_new": "New",
   "setup_offers_block": "Services",
-  "setup_ai_done_improve": "Done – the suggestions are below and in the preview. Untick to keep the current text."
+  "setup_ai_done_improve": "Done – the suggestions are below and in the preview. Untick to keep the current text.",
+  "setup_group": "Combine the {n} services into 4–6 groups"
 }

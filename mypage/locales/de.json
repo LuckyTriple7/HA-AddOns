@@ -3692,7 +3692,7 @@
   "setup_chk_dup_text": "Kopfbereich und „Über uns“ sagen fast dasselbe. Oben reicht ein kurzer Satz, die Details gehören nach unten.",
   "setup_chk_no_cta": "Kein Knopf im Kopfbereich (z. B. „Kostenloses Erstgespräch“) – einzustellen unter Profil → Handlungsaufrufe.",
   "setup_chk_no_avatar": "Kein Profilbild oder Logo – ein echtes Foto schafft Vertrauen.",
-  "setup_chk_many_services": "{n} Angebote sind viele. 4 bis 6 Gruppen lesen sich leichter.",
+  "setup_chk_many_services": "{n} Angebote sind viele. 4 bis 6 Gruppen lesen sich leichter – mit KI im Schritt Stichworte zusammenfassen lassen.",
   "setup_chk_services_nodesc": "Einige Angebote haben keine Beschreibung.",
   "setup_chk_about_long": "Der Text unter „Über uns“ ist lang – zwei kurze Absätze reichen meist.",
   "setup_chk_no_contact": "Weder Kontaktformular noch E-Mail-Adresse – Besucher können dich nicht erreichen.",
@@ -3705,5 +3705,6 @@
   "setup_old": "Bisher",
   "setup_new": "Neu",
   "setup_offers_block": "Angebote",
-  "setup_ai_done_improve": "Fertig – die Vorschläge stehen unten und in der Vorschau. Haken entfernen, um den bisherigen Text zu behalten."
+  "setup_ai_done_improve": "Fertig – die Vorschläge stehen unten und in der Vorschau. Haken entfernen, um den bisherigen Text zu behalten.",
+  "setup_group": "Die {n} Angebote zu 4–6 Gruppen zusammenfassen"
 }

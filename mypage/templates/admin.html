@@ -3581,6 +3581,10 @@
                   </select>
                 </div>
               </div>
+              <label id="setup-group-row" style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:normal">
+                <input type="checkbox" id="setup-group" style="width:auto" onchange="setupAns.group = this.checked; setupAiReset()">
+                <span id="setup-group-lbl"></span>
+              </label>
               <button type="button" class="btn" id="setup-ai-btn" style="margin-top:10px" onclick="setupAi()">{{ ic('sparkles') }}<span id="setup-ai-lbl">{{ t.setup_ai_btn }}</span></button>
               <p class="hint" id="setup-ai-status"></p>
               <div id="setup-compare"></div>
@@ -14320,6 +14324,11 @@
                    skills: [], offers: [], tone: 'sachlich', improve, replace: [], fixes: [],
                    address: dz.ai_address === 'du' ? 'du' : 'sie', style: {}, ai: {} };
       document.body.classList.remove('sb-open');
+      const nServices = (sec.services || []).length;
+      setupAns.group = improve && nServices > 6;
+      el('setup-group-row').style.display = setupAns.group ? 'flex' : 'none';
+      el('setup-group').checked = setupAns.group;
+      el('setup-group-lbl').textContent = T.setup_group.replace('{n}', nServices);
       el('setup-findings-box').style.display = improve ? '' : 'none';
       el('setup-findings').innerHTML = '';
       el('setup-compare').innerHTML = '';

@@ -715,6 +715,42 @@ def check_shared_state():
     s = app.load_site()
     check(s['sections']['about']['lead_de'] == 'Neu.' and s['sections']['about']['image'] == '/uploads/bild.png'
           and 'projects' in s['hidden_sections'], 'Assistent verbessern: angenommener Text ersetzt, Bild bleibt, Projekte aus')
+    # Angebote zu Gruppen: nichts geht verloren, Dubletten/ungueltige Nummern zaehlen nicht
+    its = [{'title': f'L{i}', 'notes': '', 'price': f'{i} EUR', 'icon': ''} for i in range(1, 9)]
+    grp = app._group_merge(its, [
+        {'title_de': 'Web', 'members': [1, 2, 3, 99]},
+        {'title_de': 'Netz', 'members': [3, 4]},          # 3 schon vergeben
+        {'title_de': 'Solo', 'members': [5], 'icon': 'lu:globe'},
+        {'title_de': '', 'members': [6]},                  # ohne Titel verworfen
+        'kaputt'])
+    check([g['title_de'] for g in grp] == ['Web', 'Netz', 'Solo', 'L6', 'L7', 'L8']
+          and grp[0]['price'] == '' and grp[2]['price'] == '5 EUR' and grp[3]['price'] == '6 EUR',
+          'Angebotsgruppen: Zuordnung verlustfrei, Preis nur bei Einzelgruppe')
+
+    # KI-Weg mit simulierter Antwort: Verbessern + Gruppieren ueber die Route
+    calls = []
+    def fake_ai(*, model, system, prompt, schema, log_ctx):
+        calls.append(log_ctx)
+        if log_ctx == 'KI-Angebotsgruppen':
+            return {'groups': [{'title_de': 'Alles', 'title_en': 'All', 'desc_de': 'd', 'desc_en': 'd',
+                                'icon': 'globe', 'members': list(range(1, 9))}]}, '', ''
+        return {'lead_de': 'Lead', 'lead_en': 'Lead', 'text_de': 'T', 'text_en': 'T',
+                'highlights': [], 'audience_de': '', 'audience_en': ''}, '', ''
+    orig = (app._ai_call, app.ai_text_enabled)
+    app._ai_call, app.ai_text_enabled = fake_ai, (lambda: True)
+    try:
+        s = app.load_site()
+        s['sections']['services'] = [{'title_de': f'A{i}', 'title_en': '', 'desc_de': '', 'desc_en': '',
+                                      'icon': '', 'price': ''} for i in range(8)]
+        app.save_site(s)
+        r = ac.post('/api/setup/ai', json={'improve': True, 'group': True, 'skills': ['20 Jahre']}, **ing4)
+        d = r.get_json() or {}
+        check(r.status_code == 200 and calls == ['KI-Über-uns', 'KI-Angebotsgruppen']
+              and [x['title_de'] for x in d.get('services', [])] == ['Alles'] and d['about']['lead_de'] == 'Lead',
+              f'Assistent: KI verbessert Texte und fasst Angebote zusammen ({r.status_code}, {calls})')
+    finally:
+        app._ai_call, app.ai_text_enabled = orig
+
     # Wartungsmodus: Admin-Vorschau zeigt trotzdem die Seite, Besucher weiter die Wartungsseite
     s['design']['maintenance'] = True
     app.save_site(s)

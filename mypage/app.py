@@ -10496,6 +10496,77 @@ def _ai_services(items: list[dict], *, tone: str, length: str, model: str
     return out, '', ''
 
 
+def _group_merge(items: list[dict], groups: list) -> list[dict]:
+    """KI-Gruppen in Angebote umsetzen. Jede Leistung landet höchstens in einer
+    Gruppe; was die KI keiner Gruppe zuordnet, bleibt als eigenes Angebot stehen.
+    Ein Preis bleibt nur, wenn die Gruppe aus genau einer Leistung besteht."""
+    used, out = set(), []
+    for g in groups if isinstance(groups, list) else []:
+        if not isinstance(g, dict):
+            continue
+        mem = [m - 1 for m in (g.get('members') or []) if isinstance(m, int)
+               and 1 <= m <= len(items) and (m - 1) not in used]
+        title_de = _clean_str(g.get('title_de'), 120)
+        if not mem or not title_de:
+            continue
+        used.update(mem)
+        one = items[mem[0]] if len(mem) == 1 else {}
+        out.append({
+            'icon':     _clean_icon(g.get('icon')) or one.get('icon', ''),
+            'title_de': title_de,
+            'title_en': _clean_str(g.get('title_en'), 120),
+            'desc_de':  _cut_sentences(_clean_str(g.get('desc_de'), 2000), _SERVICE_DESC_MAX),
+            'desc_en':  _cut_sentences(_clean_str(g.get('desc_en'), 2000), _SERVICE_DESC_MAX),
+            'price':    one.get('price', ''),
+        })
+    for i, it in enumerate(items):
+        if i not in used:
+            out.append({'icon': it['icon'], 'title_de': it['title'], 'title_en': '',
+                        'desc_de': it['notes'][:_SERVICE_DESC_MAX], 'desc_en': '', 'price': it['price']})
+    return out
+
+
+def _ai_services_group(items: list[dict], *, tone: str, model: str
+                       ) -> tuple[list[dict] | None, str, str]:
+    """Viele Einzelleistungen zu 4 bis 6 Gruppen zusammenfassen (Seiten-Assistent)."""
+    site = load_site()
+    who = _AI_ENTITY_DE.get(site.get('design', {}).get('entity_type'), _AI_ENTITY_DE['person'])
+    sys = (
+        "Du ordnest die Leistungen einer Website übersichtlich: Fasse die nummerierten "
+        "Leistungen zu 4 bis 6 Gruppen zusammen, ähnliche gehören zusammen. Jede "
+        "Leistung gehört zu genau einer Gruppe; 'members' = die Nummern der Leistungen "
+        "dieser Gruppe. 'title_de'/'title_en' = Gruppenname mit 2 bis 4 Wörtern; "
+        "'desc_de'/'desc_en' = ein bis zwei Sätze, die die enthaltenen Leistungen "
+        "konkret nennen; 'icon' = " + _AI_ICON_HINT + ". Regeln: Nur Aussagen aus den "
+        "Leistungen und Stichpunkten — keine erfundenen Zahlen, Preise, Zertifikate "
+        "oder Garantien. Kein Markdown, keine Platzhalter, keine Rückfragen. Deutsch "
+        "und Englisch jeweils eigenständig formuliert."
+    )
+    extra = _ai_instructions()
+    if extra:
+        sys += ("\n\nZusätzliche Vorgaben für diese Website, die immer gelten "
+                "(sie ändern nichts an der Antwortform):\n" + extra)
+    sys += _ai_address_note(site)
+    lines = [f"{i}. {it['title']}" + (f" — {it['notes']}" if it['notes'] else '')
+             for i, it in enumerate(items, 1)]
+    prompt = '\n\n'.join([
+        f"Die Website gehört {who}.",
+        f"Tonfall: {_AI_TEXT_TONE_DE.get(tone, _AI_TEXT_TONE_DE['sachlich'])}.",
+        f"Leistungen ({len(items)}):\n" + '\n'.join(lines),
+    ])
+    grp = _json_obj({'title_de': _STR, 'title_en': _STR, 'desc_de': _STR, 'desc_en': _STR,
+                     'icon': _STR, 'members': {'type': 'array', 'items': {'type': 'integer'}}})
+    data, code, detail = _ai_call(model=model, system=sys, prompt=prompt,
+                                  schema=_json_obj({'groups': {'type': 'array', 'items': grp}}),
+                                  log_ctx='KI-Angebotsgruppen')
+    if code:
+        return None, code, detail
+    out = _group_merge(items, data.get('groups'))
+    if len(out) >= len(items):      # nichts zusammengefasst: Antwort taugt nicht
+        return None, 'empty', ''
+    return out, '', ''
+
+
 @admin_app.route('/api/ai/services', methods=['POST'])
 def api_ai_services():
     err = _api_auth()
@@ -13586,6 +13657,7 @@ def _setup_answers(raw: dict) -> dict:
         'address': 'du' if raw.get('address') == 'du' else 'sie',
         'style': style,
         'improve': bool(raw.get('improve')),
+        'group': bool(raw.get('group')),
         'replace': [k for k in ('about', 'services') if k in (raw.get('replace') or [])],
         'fixes': [k for k in SETUP_FIXES if k in (raw.get('fixes') or [])],
         'about': clean_about(ai.get('about')) if isinstance(ai.get('about'), dict) else None,
@@ -13738,7 +13810,10 @@ def api_setup_ai():
                                         length='mittel', voice=voice, model=model)
         services = []
         if not code and items:
-            services, code, detail = _ai_services(items, tone=a['tone'], length='kurz', model=model)
+            if a['improve'] and a['group'] and len(items) > 6:
+                services, code, detail = _ai_services_group(items, tone=a['tone'], model=model)
+            else:
+                services, code, detail = _ai_services(items, tone=a['tone'], length='kurz', model=model)
     finally:
         _site_override.site = None
     if code:
