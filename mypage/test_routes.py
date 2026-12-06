@@ -883,39 +883,42 @@ def check_shared_state():
         app.save_site(s0)
 
     # Gemini direkt: Antwortlänge + Denkstufe gehen mit; lehnt das Modell die Stufe ab, ohne wiederholen
-    from google.genai import errors as _gerr
-    seen = []
-    class _FakeModels:
-        def __init__(self, fail_first):
-            self.fail_first = fail_first
-        def generate_content(self, *, model, contents, config):
-            seen.append(config)
-            if self.fail_first and len(seen) == 1:
-                raise _gerr.APIError(400, {'error': {'message': 'thinking_level not supported'}})
-            class R:
-                candidates = []
-                text = '{"x": 1}'
-                usage_metadata = None
-            return R()
-    class _FakeClient:
-        def __init__(self, fail_first):
-            self.models = _FakeModels(fail_first)
-    orig_cl = app._gemini_client
-    try:
-        app._gemini_client = lambda: _FakeClient(False)
-        data, code, _d = app._gemini_call(model='gemini-x', system='s', prompt='p', schema={'type': 'object'},
-                                          image=None, log_ctx='T')
-        c = seen[-1]
-        check(code == '' and c.max_output_tokens == 8192 and c.thinking_config.thinking_level.name == 'LOW',
-              'Gemini direkt: Antwortlänge und Denkstufe gesetzt')
-        seen.clear()
-        app._gemini_client = lambda: _FakeClient(True)
-        data, code, _d = app._gemini_call(model='gemini-x', system='s', prompt='p', schema={'type': 'object'},
-                                          image=None, log_ctx='T')
-        check(code == '' and len(seen) == 2 and seen[1].thinking_config is None,
-              'Gemini direkt: Denkstufe abgelehnt, zweiter Versuch ohne')
-    finally:
-        app._gemini_client = orig_cl
+    if not app._HAS_GENAI:
+        print('  --   Gemini direkt: google-genai fehlt, übersprungen')
+    else:
+        from google.genai import errors as _gerr
+        seen = []
+        class _FakeModels:
+            def __init__(self, fail_first):
+                self.fail_first = fail_first
+            def generate_content(self, *, model, contents, config):
+                seen.append(config)
+                if self.fail_first and len(seen) == 1:
+                    raise _gerr.APIError(400, {'error': {'message': 'thinking_level not supported'}})
+                class R:
+                    candidates = []
+                    text = '{"x": 1}'
+                    usage_metadata = None
+                return R()
+        class _FakeClient:
+            def __init__(self, fail_first):
+                self.models = _FakeModels(fail_first)
+        orig_cl = app._gemini_client
+        try:
+            app._gemini_client = lambda: _FakeClient(False)
+            data, code, _d = app._gemini_call(model='gemini-x', system='s', prompt='p', schema={'type': 'object'},
+                                              image=None, log_ctx='T')
+            c = seen[-1]
+            check(code == '' and c.max_output_tokens == 8192 and c.thinking_config.thinking_level.name == 'LOW',
+                  'Gemini direkt: Antwortlänge und Denkstufe gesetzt')
+            seen.clear()
+            app._gemini_client = lambda: _FakeClient(True)
+            data, code, _d = app._gemini_call(model='gemini-x', system='s', prompt='p', schema={'type': 'object'},
+                                              image=None, log_ctx='T')
+            check(code == '' and len(seen) == 2 and seen[1].thinking_config is None,
+                  'Gemini direkt: Denkstufe abgelehnt, zweiter Versuch ohne')
+        finally:
+            app._gemini_client = orig_cl
 
     # Wartungsmodus: Admin-Vorschau zeigt trotzdem die Seite, Besucher weiter die Wartungsseite
     s['design']['maintenance'] = True
