@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.39.0] - 2026-12-06
+- KI-Reiter, neuer Abschnitt **Grenzen** mit Reglern statt fester Werte im Code: **maximale Antwortlänge** (Vorgabe 8192 Tokens, ganz links = Vorgabe des Anbieters), **Denkaufwand** (aus, niedrig, mittel, hoch, Modell entscheidet; Vorgabe niedrig), **Textaufrufe pro Stunde** (Vorgabe 60) und **Bilder pro Stunde** (Vorgabe 20)
+- Antwortlänge und Denkaufwand gelten jetzt auch für **Gemini direkt** (vorher nur über LiteLLM). Lehnt ein Modell die Denkstufe ab, wird ohne wiederholt
+- Gemini direkt: am Token-Limit abgeschnittene Antworten melden das jetzt verständlich statt als JSON-Fehler
+
 ## [0.38.4] - 2026-12-06
 - Fix: KI über LiteLLM mit Gemini-Modellen brach bei längeren Texten mit „length“ ab: Das Modell verbrauchte die Token-Grenze mit Nachdenken, die Antwort kam leer, bezahlt wurde trotzdem. Gemini-Modelle bekommen über LiteLLM jetzt ein begrenztes Denkbudget (`reasoning_effort: low`); lehnt ein Modell das ab, wird ohne wiederholt
 - Fix: Statt der Meldung „Die KI hat kein Bild geliefert …“ erscheint bei abgeschnittenen Antworten jetzt ein passender Hinweis; der Zusatz heißt „Anbieter meldet“ statt „Google meldet“

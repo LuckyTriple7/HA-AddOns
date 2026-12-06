@@ -3728,5 +3728,19 @@
   "setup_redo_ph": "Passt nicht? Was soll anders sein, z. B. „kürzer“, „Erfahrung nennen“",
   "setup_redo_btn": "Neu vorschlagen",
   "setup_redo_hint": "Der letzte Vorschlag war: „{old}“. Änderungswunsch des Betreibers: {wish}",
-  "ai_err_length": "Die Antwort der KI wurde an der Längengrenze abgeschnitten, meist weil das Modell zu lange „nachgedacht“ hat. Bitte noch einmal versuchen oder ein anderes Modell wählen."
+  "ai_err_length": "Die Antwort der KI wurde an der Längengrenze abgeschnitten, meist weil das Modell zu lange „nachgedacht“ hat. Bitte noch einmal versuchen, oder im Reiter KI unter „Grenzen“ die Antwortlänge erhöhen bzw. den Denkaufwand senken.",
+  "ai_limits": "Grenzen",
+  "ai_limits_hint": "Bremsen gegen unnötige Kosten. Was tatsächlich abgerechnet wird, siehst du bei Google bzw. in LiteLLM.",
+  "ai_max_tokens": "Maximale Antwortlänge (Tokens)",
+  "ai_max_tokens_provider": "Vorgabe des Anbieters",
+  "ai_max_tokens_hint": "Gilt für jeden Textaufruf; das Nachdenken zählt mit. Bricht eine Antwort mit „Längengrenze“ ab, hier erhöhen. Ganz links = keine eigene Grenze.",
+  "ai_thinking": "Denkaufwand",
+  "ai_thinking_off": "Aus (am günstigsten)",
+  "ai_thinking_low": "Niedrig (empfohlen)",
+  "ai_thinking_medium": "Mittel",
+  "ai_thinking_high": "Hoch",
+  "ai_thinking_auto": "Modell entscheidet",
+  "ai_thinking_hint": "Wie lange Gemini vor der Antwort „nachdenkt“. Für Texte reicht niedrig; mehr Nachdenken kostet mehr und braucht mehr Antwortlänge. Gilt für Gemini direkt und über LiteLLM.",
+  "ai_text_per_hour": "Textaufrufe pro Stunde",
+  "ai_image_per_hour": "Bilder pro Stunde"
 }

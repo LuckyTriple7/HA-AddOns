@@ -3816,5 +3816,19 @@
   "setup_redo_ph": "Not quite right? What should change, e.g. “shorter”, “mention experience”",
   "setup_redo_btn": "Suggest again",
   "setup_redo_hint": "The last suggestion was: “{old}”. Change requested by the owner: {wish}",
-  "ai_err_length": "The AI's answer was cut off at the length limit, usually because the model spent too long “thinking”. Please try again or choose another model."
+  "ai_err_length": "The AI's answer was cut off at the length limit, usually because the model spent too long “thinking”. Please try again, or raise the answer length or lower the thinking effort under “Limits” in the AI tab.",
+  "ai_limits": "Limits",
+  "ai_limits_hint": "Brakes against unnecessary costs. What is actually billed is shown at Google or in LiteLLM.",
+  "ai_max_tokens": "Maximum answer length (tokens)",
+  "ai_max_tokens_provider": "provider default",
+  "ai_max_tokens_hint": "Applies to every text request; thinking counts towards it. If an answer stops at the “length limit”, raise it here. Far left = no limit of our own.",
+  "ai_thinking": "Thinking effort",
+  "ai_thinking_off": "Off (cheapest)",
+  "ai_thinking_low": "Low (recommended)",
+  "ai_thinking_medium": "Medium",
+  "ai_thinking_high": "High",
+  "ai_thinking_auto": "Model decides",
+  "ai_thinking_hint": "How long Gemini “thinks” before answering. Low is enough for texts; more thinking costs more and needs a longer answer length. Applies to Gemini directly and via LiteLLM.",
+  "ai_text_per_hour": "Text requests per hour",
+  "ai_image_per_hour": "Images per hour"
 }

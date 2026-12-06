@@ -61,7 +61,7 @@ _MAX_TOKENS = 8192
 # kam leer mit finish_reason=length, bezahlt wurde trotzdem. LiteLLM übersetzt
 # reasoning_effort bei Gemini in ein Denkbudget (low = 1024 Tokens). Nur Gemini: bei
 # Anthropic schaltet derselbe Parameter das Nachdenken erst ein.
-_GEMINI_REASONING = 'low'
+_REASONING = {'off': 'none', 'low': 'low', 'medium': 'medium', 'high': 'high'}   # 'auto' = nichts senden
 _MODELS_TTL = 600
 _MODELS_ERR_TTL = 60
 
@@ -281,6 +281,7 @@ def _schema_hint(schema: dict) -> str:
 
 
 def chat(cfg: dict, model: str, *, system: str, prompt: str, schema: dict | None = None,
+         max_tokens: int = _MAX_TOKENS, reasoning: str = 'low',
          image: tuple[bytes, str] | None = None, log_ctx: str = 'KI'
          ) -> tuple[str | None, dict | None, str, str]:
     """Ein Aufruf an `/v1/chat/completions`.
@@ -314,12 +315,13 @@ def chat(cfg: dict, model: str, *, system: str, prompt: str, schema: dict | None
         'model': name,
         'messages': [{'role': 'system', 'content': sys_text},
                      {'role': 'user', 'content': user}],
-        'max_tokens': _MAX_TOKENS,
         'cache': {'no-cache': True, 'no-store': True},
     }
+    if max_tokens:              # 0 = Vorgabe des Anbieters
+        payload['max_tokens'] = max_tokens
     # shortcut: am Namen erkannt; ein Gemini-Modell unter fremdem Alias denkt weiter frei
-    if 'gemini' in name.lower():
-        payload['reasoning_effort'] = _GEMINI_REASONING
+    if _REASONING.get(reasoning) and 'gemini' in name.lower():
+        payload['reasoning_effort'] = _REASONING[reasoning]
     if native_schema:
         payload['response_format'] = {'type': 'json_schema',
                                       'json_schema': {'name': 'mypage_result',
@@ -348,9 +350,9 @@ def chat(cfg: dict, model: str, *, system: str, prompt: str, schema: dict | None
             elif 'reasoning' in detail and 'reasoning_effort' in payload:
                 log.warning("%s: %s lehnt reasoning_effort ab — wiederhole ohne", log_ctx, name)
                 retry.pop('reasoning_effort', None)
-            elif 'max_tokens' in detail:
+            elif 'max_tokens' in detail and 'max_tokens' in payload:
                 log.warning("%s: %s lehnt max_tokens=%d ab — wiederhole ohne",
-                            log_ctx, name, _MAX_TOKENS)
+                            log_ctx, name, payload['max_tokens'])
                 retry.pop('max_tokens', None)
             if retry != payload:
                 resp = _post(retry)

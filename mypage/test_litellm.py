@@ -182,6 +182,14 @@ NEXT[:] = [FakeResp(400, {'error': 'reasoning_effort is not supported for this m
            chat_resp(json.dumps({'desc': 'D'}))]
 d2, code, _d = app._ai_seo_desc(text='x' * 50, title='T', lang='de', model='litellm/gemini-alt')
 check(d2 == 'D' and 'reasoning_effort' not in CALLS[-1]['json'], 'abgelehnt: zweiter Versuch ohne')
+NEXT[:] = [chat_resp('ok')]
+lc.chat(CFG, 'litellm/gemini-4-neon', system='s', prompt='p', max_tokens=0, reasoning='off')
+check(CALLS[-1]['json'].get('reasoning_effort') == 'none' and 'max_tokens' not in CALLS[-1]['json'],
+      'Denkaufwand aus = none, Antwortlänge 0 = keine eigene Grenze')
+NEXT[:] = [chat_resp('ok')]
+lc.chat(CFG, 'litellm/gemini-4-neon', system='s', prompt='p', max_tokens=16384, reasoning='auto')
+check('reasoning_effort' not in CALLS[-1]['json'] and CALLS[-1]['json']['max_tokens'] == 16384,
+      'Modell entscheidet = nichts senden, Antwortlänge aus der Einstellung')
 
 print('app – Modell ohne Schema-Unterstützung')
 NEXT[:] = [chat_resp('```json\n' + json.dumps({'desc': 'Eine Beschreibung'}) + '\n```')]

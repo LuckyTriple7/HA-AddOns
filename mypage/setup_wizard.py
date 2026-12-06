@@ -448,7 +448,7 @@ def api_setup_ai():
     if only == 'services' and not items:
         return jsonify({'error': 'invalid'}), 400
     n = 1 if only else (3 if items else 2)       # Über uns, Kopfbereich, ggf. Angebote
-    if not _app._ai_rate_take(_app._ai_text_times, _app.AI_TEXT_MAX_PER_HOUR, n):
+    if not _app._ai_rate_take(_app._ai_text_times, _app._ai_text_limit(), n):
         return jsonify({'error': 'rate_limited'}), 429
     model = _app._ai_setup_model()
     _entity, voice, _secs = SETUP_AUDIENCES[a['audience']]
@@ -578,7 +578,7 @@ def api_setup_analyze():
     if not _app.ai_text_enabled():
         return jsonify({'error': 'no_api_key'}), 400
     a = _setup_answers(request.get_json(silent=True))
-    if not _app._ai_rate_take(_app._ai_text_times, _app.AI_TEXT_MAX_PER_HOUR):
+    if not _app._ai_rate_take(_app._ai_text_times, _app._ai_text_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     model = _app._ai_setup_model()
     site = _setup_build(_app.load_site(), a)

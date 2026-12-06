@@ -865,8 +865,57 @@ def check_shared_state():
         check(r.status_code == 200 and prompts['model:KI-Seitenanalyse'] == 'gemini-billig-1',
               f"Assistent: eigenes Modell aus den KI-Einstellungen ({prompts['model:KI-Seitenanalyse']})")
         ac.post('/api/ai/settings', json={'setup_model': ''}, **ing4)
+        # Grenzen aus dem Reiter KI: begrenzt gespeichert, Stundenlimit greift
+        ac.post('/api/ai/settings', json={'max_tokens': 999999, 'thinking': 'high', 'text_per_hour': 0,
+                                          'image_per_hour': 'x'}, **ing4)
+        st = ac.get('/api/ai/status', **ing4).get_json()
+        check(st['max_tokens'] == 65536 and st['thinking'] == 'high' and st['text_max'] == 1
+              and st['image_max'] == app.AI_IMAGE_MAX_PER_HOUR, f'KI-Grenzen begrenzt gespeichert ({st["max_tokens"]}, {st["text_max"]})')
+        app._ai_text_times.clear()
+        codes = [ac.post('/api/setup/analyze', json={'improve': True}, **ing4).status_code for _ in range(2)]
+        check(codes == [200, 429], f'Stundenlimit aus der Einstellung ({codes})')
+        app._ai_text_times.clear()
     finally:
         app._ai_call, app.ai_text_enabled, app.gemini_text_enabled = orig
+        s0 = app.load_site()
+        for k in ('max_tokens', 'thinking', 'text_per_hour', 'image_per_hour'):
+            s0.get('ai', {}).pop(k, None)
+        app.save_site(s0)
+
+    # Gemini direkt: Antwortlänge + Denkstufe gehen mit; lehnt das Modell die Stufe ab, ohne wiederholen
+    from google.genai import errors as _gerr
+    seen = []
+    class _FakeModels:
+        def __init__(self, fail_first):
+            self.fail_first = fail_first
+        def generate_content(self, *, model, contents, config):
+            seen.append(config)
+            if self.fail_first and len(seen) == 1:
+                raise _gerr.APIError(400, {'error': {'message': 'thinking_level not supported'}})
+            class R:
+                candidates = []
+                text = '{"x": 1}'
+                usage_metadata = None
+            return R()
+    class _FakeClient:
+        def __init__(self, fail_first):
+            self.models = _FakeModels(fail_first)
+    orig_cl = app._gemini_client
+    try:
+        app._gemini_client = lambda: _FakeClient(False)
+        data, code, _d = app._gemini_call(model='gemini-x', system='s', prompt='p', schema={'type': 'object'},
+                                          image=None, log_ctx='T')
+        c = seen[-1]
+        check(code == '' and c.max_output_tokens == 8192 and c.thinking_config.thinking_level.name == 'LOW',
+              'Gemini direkt: Antwortlänge und Denkstufe gesetzt')
+        seen.clear()
+        app._gemini_client = lambda: _FakeClient(True)
+        data, code, _d = app._gemini_call(model='gemini-x', system='s', prompt='p', schema={'type': 'object'},
+                                          image=None, log_ctx='T')
+        check(code == '' and len(seen) == 2 and seen[1].thinking_config is None,
+              'Gemini direkt: Denkstufe abgelehnt, zweiter Versuch ohne')
+    finally:
+        app._gemini_client = orig_cl
 
     # Wartungsmodus: Admin-Vorschau zeigt trotzdem die Seite, Besucher weiter die Wartungsseite
     s['design']['maintenance'] = True

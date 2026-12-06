@@ -7175,7 +7175,7 @@ def api_translate():
     # KI nur, wenn im KI-Tab ausgewählt UND ein Anbieter eingerichtet ist (der
     # Wert heißt aus Kompatibilität weiter 'gemini'). Scheitert es, übernimmt MyMemory — eine schlechtere Übersetzung ist besser als keine.
     if _ai_translate_provider() == 'gemini' and _ai_rate_take(_ai_text_times,
-                                                             AI_TEXT_MAX_PER_HOUR):
+                                                             _ai_text_limit()):
         try:
             return jsonify({'text': _ai_translate(text, src, dst)})
         except Exception as e:
@@ -8720,6 +8720,11 @@ AI_IMAGE_MAX_PER_HOUR = 20
 _ai_image_times: list[float] = []
 AI_TEXT_TOPIC_MAX = 4000
 AI_TEXT_MAX_PER_HOUR = 60           # Text ist deutlich billiger als ein Bild
+# Im Reiter KI per Regler änderbar; hier stehen nur Vorgaben und erlaubte Spannen
+AI_PER_HOUR_RANGE = (1, 1000)
+AI_MAX_TOKENS_DEFAULT = 8192
+AI_MAX_TOKENS_RANGE = (0, 65536)    # 0 = Vorgabe des Anbieters
+AI_THINKING = ('off', 'low', 'medium', 'high', 'auto')    # auto = das Modell entscheidet
 _ai_text_times: list[float] = []
 AI_STUDIO_MAX_IMAGES = 4            # pro Anfrage; jedes Bild zählt einzeln aufs Limit
 AI_TMP_TTL = 3600                   # Entwürfe verfallen nach einer Stunde
@@ -8843,6 +8848,31 @@ def _ai_settings(site: dict | None = None) -> dict:
     """
     ai = (site if site is not None else load_site()).get('ai')
     return ai if isinstance(ai, dict) else {}
+
+
+def _ai_int_setting(key: str, default: int, lo: int, hi: int) -> int:
+    try:
+        v = int(_ai_settings().get(key, default))
+    except (TypeError, ValueError):
+        return default
+    return max(lo, min(hi, v))
+
+
+def _ai_max_tokens() -> int:
+    return _ai_int_setting('max_tokens', AI_MAX_TOKENS_DEFAULT, *AI_MAX_TOKENS_RANGE)
+
+
+def _ai_thinking() -> str:
+    v = _ai_settings().get('thinking')
+    return v if v in AI_THINKING else 'low'
+
+
+def _ai_text_limit() -> int:
+    return _ai_int_setting('text_per_hour', AI_TEXT_MAX_PER_HOUR, *AI_PER_HOUR_RANGE)
+
+
+def _ai_image_limit() -> int:
+    return _ai_int_setting('image_per_hour', AI_IMAGE_MAX_PER_HOUR, *AI_PER_HOUR_RANGE)
 
 
 def _ai_model_or(candidate: str, fallback: str) -> str:
@@ -9099,7 +9129,7 @@ def api_ai_image():
                         AI_IMAGE_PROMPT_MAX)
     if len(prompt) < 3:
         return jsonify({'error': 'invalid'}), 400
-    if not _ai_rate_take(_ai_image_times, AI_IMAGE_MAX_PER_HOUR):
+    if not _ai_rate_take(_ai_image_times, _ai_image_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     data, _mime, code, detail = _gemini_generate_image(prompt)
     if code:
@@ -9268,11 +9298,12 @@ def api_ai_status():
         'help_model': _clean_str(_ai_settings().get('help_model'), 140),
         'translate_model': _clean_str(_ai_settings().get('translate_model'), 140),
         'setup_model': _clean_str(_ai_settings().get('setup_model'), 140),
+        'max_tokens': _ai_max_tokens(), 'thinking': _ai_thinking(),
         'image_ratio': _gemini_image_ratio(), 'ratios': list(GEMINI_IMAGE_RATIOS),
         'translate_provider': _ai_translate_provider(),
         'instructions': _ai_instructions(),
-        'image_used': img_used, 'image_max': AI_IMAGE_MAX_PER_HOUR,
-        'text_used': txt_used, 'text_max': AI_TEXT_MAX_PER_HOUR,
+        'image_used': img_used, 'image_max': _ai_image_limit(),
+        'text_used': txt_used, 'text_max': _ai_text_limit(),
         'max_images': AI_STUDIO_MAX_IMAGES,
         # Der Logo-Designer rechnet auch ohne Schlüssel — für den Weg über ein
         # eigenes Bild braucht er nur Pillow
@@ -9337,6 +9368,15 @@ def api_ai_settings():
                 ai[key] = ''
             elif _AI_MODEL_RE.match(v) or litellm_client.is_litellm_model(v):
                 ai[key] = v
+    for key, (lo, hi) in (('max_tokens', AI_MAX_TOKENS_RANGE), ('text_per_hour', AI_PER_HOUR_RANGE),
+                          ('image_per_hour', AI_PER_HOUR_RANGE)):
+        if key in raw:
+            try:
+                ai[key] = max(lo, min(hi, int(raw[key])))
+            except (TypeError, ValueError):
+                pass
+    if raw.get('thinking') in AI_THINKING:
+        ai['thinking'] = raw['thinking']
     ratio = _clean_str(raw.get('image_ratio'), 10)
     if ratio in GEMINI_IMAGE_RATIOS:
         ai['image_ratio'] = ratio
@@ -9371,7 +9411,7 @@ def api_ai_studio_image():
     ref = _ai_ref_image(raw.get('ref') or '') if raw.get('ref') else None
     if raw.get('ref') and ref is None:
         return jsonify({'error': 'bad_ref'}), 400
-    if not _ai_rate_take(_ai_image_times, AI_IMAGE_MAX_PER_HOUR, count):
+    if not _ai_rate_take(_ai_image_times, _ai_image_limit(), count):
         return jsonify({'error': 'rate_limited'}), 429
     _ai_tmp_sweep()
     images, last, last_detail = [], 'failed', ''
@@ -9771,7 +9811,7 @@ def api_ai_logo():
     # Der Hintergrund-Hinweis geht immer mit, nicht nur beim Freistellen: ein
     # ruhiger Grund ist auch für ein deckendes Icon die bessere Vorlage.
     full = prompt + ' ' + LOGO_BG_HINT
-    if not _ai_rate_take(_ai_image_times, AI_IMAGE_MAX_PER_HOUR, count):
+    if not _ai_rate_take(_ai_image_times, _ai_image_limit(), count):
         return jsonify({'error': 'rate_limited'}), 429
     _ai_tmp_sweep()
     images, last, last_detail = [], 'failed', ''
@@ -10114,7 +10154,7 @@ def _ai_call(*, model: str, system: str, prompt: str, schema: dict | None = None
 def _litellm_call(*, model, system, prompt, schema, image, log_ctx):
     text, usage, code, detail = litellm_client.chat(
         load_config(), model, system=system, prompt=prompt, schema=schema,
-        image=image, log_ctx=log_ctx)
+        image=image, log_ctx=log_ctx, max_tokens=_ai_max_tokens(), reasoning=_ai_thinking())
     if usage is not None:
         _ai_usage_add(model, usage['in'], usage['out'], cost=usage['cost'])
     if code:
@@ -10141,9 +10181,25 @@ def _gemini_call(*, model, system, prompt, schema, image, log_ctx):
         if schema is not None:
             conf['response_mime_type'] = 'application/json'
             conf['response_schema'] = _genai_schema(schema)
-        resp = client.models.generate_content(
-            model=model, contents=contents,
-            config=genai_types.GenerateContentConfig(**conf))
+        if _ai_max_tokens():
+            conf['max_output_tokens'] = _ai_max_tokens()
+        level = {'off': 'MINIMAL', 'low': 'LOW', 'medium': 'MEDIUM', 'high': 'HIGH'}.get(_ai_thinking())
+        if level:
+            conf['thinking_config'] = genai_types.ThinkingConfig(
+                thinking_level=getattr(genai_types.ThinkingLevel, level))
+        try:
+            resp = client.models.generate_content(
+                model=model, contents=contents,
+                config=genai_types.GenerateContentConfig(**conf))
+        except genai_errors.APIError as e:
+            # Ältere Modelle kennen keine Denkstufe, manche lassen sich nicht abschalten
+            if getattr(e, 'code', None) != 400 or 'thinking_config' not in conf:
+                raise
+            log.warning("%s: %s lehnt die Denkstufe ab — wiederhole ohne", log_ctx, model)
+            conf.pop('thinking_config')
+            resp = client.models.generate_content(
+                model=model, contents=contents,
+                config=genai_types.GenerateContentConfig(**conf))
         _ai_usage_record(model, resp)
         cands = resp.candidates or []
         finish = cands[0].finish_reason if cands else None
@@ -10154,6 +10210,9 @@ def _gemini_call(*, model, system, prompt, schema, image, log_ctx):
         if schema is None:
             out = (resp.text or '').strip()
             return (out, '', '') if out else (None, 'empty', reason)
+        if reason == 'MAX_TOKENS':      # abgeschnittenes JSON ist nicht lesbar
+            log.warning("%s (%s): Antwort am Token-Limit abgeschnitten", log_ctx, model)
+            return None, 'empty', reason
         data = json.loads(resp.text or '')
         if not isinstance(data, dict):
             log.warning("%s (%s): Antwort ohne verwertbaren Inhalt — finish_reason=%s",
@@ -10348,7 +10407,7 @@ def api_ai_text():
             source[lg] = _ai_draft_lang(raw_src.get(lg))
         if not any(d['text'] or d['title'] for d in source.values()):
             return jsonify({'error': 'invalid'}), 400
-    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+    if not _ai_rate_take(_ai_text_times, _ai_text_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     data, code, detail = _ai_generate_text(topic=topic, kind=kind, tone=tone,
                                            length=length, langs=langs, mode=mode,
@@ -10531,7 +10590,7 @@ def api_ai_services():
     tone = raw.get('tone') if raw.get('tone') in AI_SERVICES_TONES else 'sachlich'
     length = raw.get('length') if raw.get('length') in AI_SERVICES_LENGTHS else 'kurz'
     model = _ai_model_or(raw.get('model'), _ai_text_model())
-    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+    if not _ai_rate_take(_ai_text_times, _ai_text_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     data, code, detail = _ai_services(items, tone=tone, length=length, model=model)
     if code:
@@ -10707,7 +10766,7 @@ def api_ai_about():
     else:
         return jsonify({'error': 'invalid'}), 400
     model = _ai_model_or(raw.get('model'), _ai_text_model())
-    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+    if not _ai_rate_take(_ai_text_times, _ai_text_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     data, code, detail = _ai_about(mode=mode, tone=tone, length=length, voice=voice,
                                    model=model, **kw)
@@ -11094,7 +11153,7 @@ def api_help_ask():
     if not ai_text_enabled():
         sources = [{'title': c['title'], 'text': c['text'][:1500]} for c in secs[:4]]
         return jsonify({'ok': True, 'ai': False, 'sections': sources})
-    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+    if not _ai_rate_take(_ai_text_times, _ai_text_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     model = _ai_help_model()
     picked = _ai_help_pick(q, model)
@@ -11140,7 +11199,7 @@ def api_ai_seo():
     if len(text) < 40 and len(title) < 3:
         return jsonify({'error': 'invalid'}), 400
     model = _ai_model_or(raw.get('model'), _ai_text_model())
-    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+    if not _ai_rate_take(_ai_text_times, _ai_text_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     desc, code, detail = _ai_seo_desc(text=text, title=title, lang=lang, model=model)
     if code:
@@ -11877,7 +11936,7 @@ def api_travel_generate(tid: str, did: str):
                 if (d.get('day_number') or 0) < (day.get('day_number') or 0)]
     prompt = tb.build_prompt(trip, day, previous)
     photo_notes = [p for p in (day.get('photos') or []) if p.get('photo_note')]
-    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+    if not _ai_rate_take(_ai_text_times, _ai_text_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     model = _ai_text_model()
     article, err, status = _travel_article_call(
@@ -11924,7 +11983,7 @@ def api_travel_revise(tid: str, did: str):
     # frei erfundener Bericht zurück, genau das, was der Systemprompt verbietet.
     if not any((article.get(lg) or {}).get('body') for lg in langs):
         return jsonify({'error': 'no_article'}), 400
-    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+    if not _ai_rate_take(_ai_text_times, _ai_text_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     photo_notes = [p for p in (day.get('photos') or []) if p.get('photo_note')]
     prompt = tb.build_revise_prompt(
@@ -12054,7 +12113,7 @@ def api_travel_recap(tid: str):
     if not days:
         return jsonify({'error': 'no_days'}), 400
     langs = (trip.get('settings') or {}).get('langs') or ['de']
-    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+    if not _ai_rate_take(_ai_text_times, _ai_text_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     prompt = tb.build_recap_prompt(trip, days)
     model = _ai_text_model()
@@ -12093,7 +12152,7 @@ def api_travel_recap_revise(tid: str):
                                else (trip.get('recap') or {}))
     if not any((recap.get(lg) or {}).get('body') for lg in langs):
         return jsonify({'error': 'no_article'}), 400
-    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+    if not _ai_rate_take(_ai_text_times, _ai_text_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     prompt = tb.build_revise_prompt(
         trip, recap, langs, action, note, recap=True,
@@ -14659,7 +14718,7 @@ def api_ai_alt():
     if ref is None:
         return jsonify({'error': 'bad_ref'}), 400
     model = _ai_model_or((request.get_json(silent=True) or {}).get('model'), _ai_text_model())
-    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+    if not _ai_rate_take(_ai_text_times, _ai_text_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     data, code, detail = _ai_image_alt(ref, model=model)
     if code:
