@@ -144,6 +144,7 @@ SESSIONS_PATH = _DATA + '/sessions.json'
 USERS_PATH    = _DATA + '/users.json'
 AI_USAGE_PATH = _DATA + '/ai_usage.json'   # Gemini-Verbrauch je Monat und Modell
 SETUP_ANALYSES_PATH = _DATA + '/setup_analyses.json'  # gespeicherte KI-Analysen des Seiten-Assistenten
+SETUP_ANSWERS_PATH = _DATA + '/setup_answers.json'    # letzte Eingaben im Seiten-Assistenten
 AI_DRAFTS_PATH = _DATA + '/ai_drafts.json'  # gespeicherte Entwürfe des Text-Studios
 AI_PROMPTS_PATH = _DATA + '/ai_prompts.json'  # Prompt-Bibliothek des Bild-Studios
 UPLOADS_META_PATH = _DATA + '/uploads_meta.json'  # Alternativtexte je Bilddatei
@@ -7914,7 +7915,7 @@ def write_backup_zip(fp) -> None:
                      'dm.json', 'dm.key', 'admin_2fa.json', 'secret.key',
                      'ai_usage.json', 'travel.json', 'ai_drafts.json',
                      'ai_prompts.json', 'uploads_meta.json', 'settings.json',
-                     'setup_analyses.json'):
+                     'setup_analyses.json', 'setup_answers.json'):
             p = Path(_DATA) / name
             if p.is_file():
                 z.write(p, name)
@@ -8289,7 +8290,8 @@ def api_restore():
                               'comments.json', 'audit.json', 'subscribers.json', 'dm.json',
                               'admin_2fa.json', 'ai_usage.json', 'travel.json',
                               'ai_drafts.json', 'ai_prompts.json',
-                              'uploads_meta.json', 'settings.json', 'setup_analyses.json'):
+                              'uploads_meta.json', 'settings.json', 'setup_analyses.json',
+                              'setup_answers.json'):
                     target = safe_under(Path(_DATA), member)
                 elif member in ('dm.key', 'secret.key'):  # Binär-/Text-Schlüssel, kein JSON
                     target = safe_under(Path(_DATA), member)

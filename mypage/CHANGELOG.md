@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.39.1] - 2026-12-06
+- Seiten-Assistent: Die **letzten Eingaben bleiben erhalten** (Zielgruppe, markierte Ziele, Stichworte, „Erzähl kurz von euch“, Tonfall, Ansprache, Stil). Beim nächsten Öffnen ist alles wieder da, auch auf einem anderen Gerät. KI-Vorschläge werden nicht gemerkt, sie passen nur zur damaligen Seite. Gespeichert in `setup_answers.json`, im Backup enthalten
+- Standort: **„Auf Karte öffnen“** nutzt jetzt die eingetragenen Koordinaten, wenn vorhanden. Die Adresssuche von OpenStreetMap findet nicht jede Adresse; sie bleibt nur der Rückfall ohne Koordinaten
+
 ## [0.39.0] - 2026-12-06
 - KI-Reiter, neuer Abschnitt **Grenzen** mit Reglern statt fester Werte im Code: **maximale Antwortlänge** (Vorgabe 8192 Tokens, ganz links = Vorgabe des Anbieters), **Denkaufwand** (aus, niedrig, mittel, hoch, Modell entscheidet; Vorgabe niedrig), **Textaufrufe pro Stunde** (Vorgabe 60) und **Bilder pro Stunde** (Vorgabe 20)
 - Antwortlänge und Denkaufwand gelten jetzt auch für **Gemini direkt** (vorher nur über LiteLLM). Lehnt ein Modell die Denkstufe ab, wird ohne wiederholt

@@ -1430,7 +1430,9 @@
         {% if L.address %}<div class="loc-addr">{{ L.address }}</div>{% endif %}
         {% if loc(L, 'hours') %}<div class="loc-hours">{{ render_md(loc(L, 'hours'))|safe }}</div>{% endif %}
         {% if loc(L, 'area') %}<div class="loc-area"><span class="loc-area-label">{{ t.location_area }}:</span> {{ loc(L, 'area') }}</div>{% endif %}
-        {% if L.address %}<a class="loc-route" href="https://www.openstreetmap.org/search?query={{ L.address|urlencode }}" target="_blank" rel="noopener">🗺 {{ t.location_route }}</a>{% endif %}
+        {# Koordinaten zuerst: die Adresssuche findet nicht jede Adresse #}
+        {% if L.lat and L.lng %}<a class="loc-route" href="https://www.openstreetmap.org/?mlat={{ L.lat }}&amp;mlon={{ L.lng }}#map=17/{{ L.lat }}/{{ L.lng }}" target="_blank" rel="noopener">🗺 {{ t.location_route }}</a>
+        {% elif L.address %}<a class="loc-route" href="https://www.openstreetmap.org/search?query={{ L.address|urlencode }}" target="_blank" rel="noopener">🗺 {{ t.location_route }}</a>{% endif %}
       </div>
       {% if L.show_map and L.lat and L.lng %}
       <div class="loc-map" data-lat="{{ L.lat }}" data-lng="{{ L.lng }}" onclick="loadMap(this)">

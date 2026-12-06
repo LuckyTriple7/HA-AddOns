@@ -410,11 +410,48 @@ def _setup_findings(site: dict) -> list[dict]:
     return out
 
 
+# Letzte Eingaben: bei jeder Vorschau gemerkt, beim nächsten Öffnen wieder da.
+# KI-Vorschläge und Haken gehören nicht dazu — die passen nur zur damaligen Seite.
+_SETUP_KEEP = ('audience', 'goals', 'title', 'skills', 'offers', 'tone', 'address', 'style',
+               'group', 'samples', 'me')
+
+
+def _setup_answers_store(raw, a: dict) -> None:
+    keep = {k: a[k] for k in _SETUP_KEEP}
+    st = raw.get('style') if isinstance(raw, dict) and isinstance(raw.get('style'), dict) else {}
+    keep['style_id'] = _app._clean_str(st.get('id'), 40) if a['style'] else ''
+    try:
+        _app._atomic_write_json(_app.SETUP_ANSWERS_PATH, keep, indent=2)
+    except Exception as e:
+        _app.log.warning("setup_answers.json konnte nicht gespeichert werden: %s", e)
+
+
+def api_setup_answers():
+    err = _app._api_auth()
+    if err:
+        return err
+    try:
+        with open(_app.SETUP_ANSWERS_PATH, encoding='utf-8') as f:
+            raw = json.load(f)
+    except FileNotFoundError:
+        return jsonify({'answers': None})
+    except Exception as e:
+        _app._quarantine_corrupt(_app.SETUP_ANSWERS_PATH, e)
+        return jsonify({'answers': None})
+    a = _setup_answers(raw)       # beim Lesen dieselbe Prüfung wie beim Eingang
+    keep = {k: a[k] for k in _SETUP_KEEP}
+    if keep['style'] and isinstance(raw, dict):
+        keep['style']['id'] = _app._clean_str(raw.get('style_id'), 40)
+    return jsonify({'answers': keep})
+
+
 def api_setup_preview():
     err = _app._api_auth()
     if err:
         return err
-    a = _setup_answers(request.get_json(silent=True))
+    raw = request.get_json(silent=True)
+    a = _setup_answers(raw)
+    _setup_answers_store(raw, a)
     site = _setup_build(_app.load_site(), a)
     hidden = set(site['hidden_sections'])
     visible = [k for k in _app.merge_section_order(site.get('section_order')) if k not in hidden]
@@ -670,6 +707,7 @@ def api_setup_apply():
 
 
 _ROUTES = (
+    ('/api/setup/answers', api_setup_answers, ['GET']),
     ('/api/setup/preview', api_setup_preview, ['POST']),
     ('/api/setup/ai', api_setup_ai, ['POST']),
     ('/api/setup/analyze', api_setup_analyze, ['POST']),

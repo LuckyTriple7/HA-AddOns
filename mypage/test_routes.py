@@ -920,6 +920,30 @@ def check_shared_state():
         finally:
             app._gemini_client = orig_cl
 
+    # Letzte Eingaben bleiben für das nächste Öffnen (ohne KI-Vorschläge)
+    ac.post('/api/setup/preview', json={'audience': 'club', 'goals': ['events', 'quatsch'], 'skills': ['Fußball'],
+                                        'me': 'Verein seit 1965', 'style': {'id': 'p1', 'mode': 'dark'},
+                                        'ai': {'about': {'lead_de': 'X'}}, 'replace': ['about']}, **ing4)
+    sa = (ac.get('/api/setup/answers', **ing4).get_json() or {}).get('answers') or {}
+    check(sa.get('audience') == 'club' and sa.get('goals') == ['events'] and sa.get('skills') == ['Fußball']
+          and sa.get('me') == 'Verein seit 1965' and sa.get('style') == {'mode': 'dark', 'id': 'p1'}
+          and 'ai' not in sa and 'replace' not in sa, f'Assistent merkt sich die letzten Eingaben ({sa})')
+
+    # Karte öffnen: mit Koordinaten direkt dorthin, sonst Adresssuche
+    s1 = app.load_site()
+    keep_loc, keep_hidden = dict(s1['sections'].get('location') or {}), list(s1.get('hidden_sections') or [])
+    s1['hidden_sections'] = [k for k in keep_hidden if k != 'location']
+    s1['sections']['location'] = {**keep_loc, 'address': 'Teststr. 1, 12345 Ort', 'lat': '48.700000', 'lng': '8.700000'}
+    app.save_site(s1)
+    h1 = app.public_app.test_client().get('/').get_data(as_text=True)
+    s1['sections']['location']['lat'] = ''
+    app.save_site(s1)
+    h2 = app.public_app.test_client().get('/').get_data(as_text=True)
+    s1['sections']['location'], s1['hidden_sections'] = keep_loc, keep_hidden
+    app.save_site(s1)
+    check('mlat=48.700000&amp;mlon=8.700000' in h1 and 'search?query=' not in h1 and 'search?query=Teststr' in h2,
+          'Karte öffnen: Koordinaten vor Adresse')
+
     # Wartungsmodus: Admin-Vorschau zeigt trotzdem die Seite, Besucher weiter die Wartungsseite
     s['design']['maintenance'] = True
     app.save_site(s)

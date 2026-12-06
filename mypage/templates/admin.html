@@ -3621,7 +3621,7 @@
             <p class="hint">{{ t.setup_words_hint }}</p>
             <div id="setup-ai-box">
               <label>{{ t.setup_me }}</label>
-              <textarea id="setup-me" rows="4" maxlength="1500" placeholder="{{ t.setup_me_ph }}" oninput="setupAns.me = this.value"></textarea>
+              <textarea id="setup-me" rows="4" maxlength="1500" placeholder="{{ t.setup_me_ph }}" oninput="setupAns.me = this.value; setupChanged()"></textarea>
               <div id="setup-ana-box">
                 <button type="button" class="btn secondary" id="setup-ana-btn" style="margin-top:8px" onclick="setupAnalyze()">{{ ic('search') }}{{ t.setup_ana_btn }}</button>
                 <p class="hint" id="setup-ana-status"></p>
@@ -3633,7 +3633,7 @@
               <div class="row">
                 <div>
                   <label>{{ t.setup_tone }}</label>
-                  <select id="setup-tone" onchange="setupAns.tone = this.value">
+                  <select id="setup-tone" onchange="setupAns.tone = this.value; setupChanged()">
                     <option value="sachlich">{{ t.ai_tone_sachlich }}</option>
                     <option value="locker">{{ t.ai_tone_locker }}</option>
                     <option value="werblich">{{ t.ai_tone_werblich }}</option>
@@ -3641,7 +3641,7 @@
                 </div>
                 <div>
                   <label>{{ t.setup_address }}</label>
-                  <select id="setup-address" onchange="setupAns.address = this.value">
+                  <select id="setup-address" onchange="setupAns.address = this.value; setupChanged()">
                     <option value="sie">{{ t.setup_addr_sie }}</option>
                     <option value="du">{{ t.setup_addr_du }}</option>
                   </select>
@@ -14404,7 +14404,10 @@
     const SETUP_STEPS = 5;
     let setupStep = 1, setupAns = null, setupTimer = null, setupSeq = 0, setupVisible = [];
 
-    function openSetup() {
+    async function openSetup() {
+      // Letzte Eingaben vom Server; ohne sie die Vorgaben wie bisher
+      let saved = null;
+      try { const r = await api('api/setup/answers'); if (r.ok) saved = (await r.json()).answers; } catch (e) { saved = null; }
       const ai = !!(AI_STATUS && AI_STATUS.text);
       const sec = SITE.sections || {}, ab = sec.about || {}, dz = SITE.design || {};
       // Seite mit Inhalt: verbessern statt neu aufsetzen (nichts ausblenden, Alt/Neu zum Annehmen)
@@ -14430,7 +14433,15 @@
       el('setup-ai-lbl').textContent = improve ? T.setup_improve_btn : T.setup_ai_btn;
       setupAns.me = '';
       setupAns.lang = document.documentElement.lang === 'en' ? 'en' : 'de';
-      el('setup-me').value = '';
+      if (saved) {
+        ['audience', 'goals', 'skills', 'offers', 'tone', 'address', 'style', 'me', 'samples']
+          .forEach(k => { if (saved[k] !== undefined) setupAns[k] = saved[k]; });
+        if (saved.title) setupAns.title = saved.title;
+        if (setupAns.group) setupAns.group = !!saved.group;    // nur anbieten, wenn es weiter passt
+        el('setup-group').checked = setupAns.group;
+        el('setup-samples').checked = setupAns.samples !== false;
+      }
+      el('setup-me').value = setupAns.me;
       el('setup-ana-box').style.display = improve ? '' : 'none';
       el('setup-ana-status').textContent = '';
       el('setup-analysis').innerHTML = '';
