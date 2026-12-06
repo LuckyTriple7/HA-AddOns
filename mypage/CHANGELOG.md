@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.34.1] - 2026-12-06
+- KI-Einstellungen: eigenes **Modell für den Seiten-Assistenten** (Texte, Angebotsgruppen, Analyse). Leer heißt wie bisher „wie das Textmodell“; so lässt sich z. B. ein günstiges Modell nur für den Assistenten wählen
+
 ## [0.34.0] - 2026-12-06
 - Neu im Seiten-Assistenten: Freitextfeld **„Erzähl kurz von dir bzw. euch“** (Beruf, Erfahrung, was euch ausmacht). Die KI baut diese Angaben in „Über uns“ und die Angebote ein, beim Neuaufsetzen wie beim Verbessern
 - Neu: **„Seite von der KI analysieren lassen“** (Verbessern-Modus). Die KI liest Kopfbereich, „Über uns“, Angebote und die sichtbaren Abschnitte samt deiner Angaben und gibt 4 bis 8 priorisierte Empfehlungen (wichtig, sinnvoll, optional): was von deinen Angaben auf der Seite fehlt, ob Zielgruppe und Angebot zum Umfang passen, austauschbare Formulierungen, Doppelungen, fehlende Abschnitte wie Kennzahlen, Einsatzgebiet oder Häufige Fragen. Die Analyse bezieht angenommene Vorschläge mit ein

@@ -3801,5 +3801,7 @@
   "setup_ana_busy": "The AI is looking at the site …",
   "setup_prio_hoch": "important",
   "setup_prio_mittel": "worthwhile",
-  "setup_prio_niedrig": "optional"
+  "setup_prio_niedrig": "optional",
+  "ai_setup_model": "Model for the site wizard",
+  "ai_setup_model_hint": "Writes texts, groups services and analyses the site. A low-cost model is enough for the texts; a stronger model gives deeper recommendations in the analysis. Empty = the text model."
 }

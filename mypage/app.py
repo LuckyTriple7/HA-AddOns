@@ -8878,6 +8878,11 @@ def _ai_help_model() -> str:
     return _ai_side_model('help_model')
 
 
+def _ai_setup_model() -> str:
+    """Modell für den Seiten-Assistenten (Texte, Gruppen, Analyse). Leer = Textmodell."""
+    return _ai_side_model('setup_model')
+
+
 def _ai_translate_model() -> str:
     """Modell für die KI-Übersetzung. Leer oder nicht nutzbar = Textmodell."""
     return _ai_side_model('translate_model')
@@ -9258,6 +9263,7 @@ def api_ai_status():
         'image_model': _gemini_image_model(), 'text_model': _ai_text_model(),
         'help_model': _clean_str(_ai_settings().get('help_model'), 140),
         'translate_model': _clean_str(_ai_settings().get('translate_model'), 140),
+        'setup_model': _clean_str(_ai_settings().get('setup_model'), 140),
         'image_ratio': _gemini_image_ratio(), 'ratios': list(GEMINI_IMAGE_RATIOS),
         'translate_provider': _ai_translate_provider(),
         'instructions': _ai_instructions(),
@@ -9320,7 +9326,7 @@ def api_ai_settings():
         ai['text_model'] = v
     # Hilfe- und Übersetzungsmodell: leer heißt „wie das Textmodell“ und ist
     # deshalb erlaubt
-    for key in ('help_model', 'translate_model'):
+    for key in ('help_model', 'translate_model', 'setup_model'):
         if key in raw:
             v = _clean_str(raw.get(key), 140)
             if not v:
@@ -13793,7 +13799,7 @@ def api_setup_ai():
     n = 2 if items else 1
     if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR, n):
         return jsonify({'error': 'rate_limited'}), 429
-    model = _ai_text_model()
+    model = _ai_setup_model()
     _entity, voice, _secs = SETUP_AUDIENCES[a['audience']]
     goals_de = ', '.join(_SETUP_GOALS_DE[g] for g in a['goals'])
     notes = '\n'.join(filter(None, [
@@ -13889,7 +13895,7 @@ def api_setup_analyze():
     a = _setup_answers(request.get_json(silent=True))
     if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
         return jsonify({'error': 'rate_limited'}), 429
-    model = _ai_text_model()
+    model = _ai_setup_model()
     site = _setup_build(load_site(), a)
     sys = (
         "Du bist ein erfahrener Berater für kleine Websites (Selbstständige, Vereine, "

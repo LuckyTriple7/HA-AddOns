@@ -732,6 +732,7 @@ def check_shared_state():
     def fake_ai(*, model, system, prompt, schema, log_ctx):
         calls.append(log_ctx)
         prompts[log_ctx] = prompt
+        prompts['model:' + log_ctx] = model
         if log_ctx == 'KI-Seitenanalyse':
             return {'summary': 'Solide.', 'items': [
                 {'priority': 'low', 'title': 'C', 'text': 't', 'where': 'x'},
@@ -742,8 +743,8 @@ def check_shared_state():
                                 'icon': 'globe', 'members': list(range(1, 9))}]}, '', ''
         return {'lead_de': 'Lead', 'lead_en': 'Lead', 'text_de': 'T', 'text_en': 'T',
                 'highlights': [], 'audience_de': '', 'audience_en': ''}, '', ''
-    orig = (app._ai_call, app.ai_text_enabled)
-    app._ai_call, app.ai_text_enabled = fake_ai, (lambda: True)
+    orig = (app._ai_call, app.ai_text_enabled, app.gemini_text_enabled)
+    app._ai_call, app.ai_text_enabled, app.gemini_text_enabled = fake_ai, (lambda: True), (lambda: True)
     try:
         s = app.load_site()
         s['sections']['services'] = [{'title_de': f'A{i}', 'title_en': '', 'desc_de': '', 'desc_en': '',
@@ -761,8 +762,13 @@ def check_shared_state():
         check(r.status_code == 200 and [x['title'] for x in d['items']] == ['A', 'B', 'C']
               and d['items'][1]['priority'] == 'mittel' and 'A0' in prompts['KI-Seitenanalyse']
               and '20 Jahre Erfahrung' in prompts['KI-Seitenanalyse'], 'Assistent: KI-Analyse sortiert, Seite + Angaben im Prompt')
+        r = ac.post('/api/ai/settings', json={'setup_model': 'gemini-billig-1'}, **ing4)
+        ac.post('/api/setup/analyze', json={'improve': True}, **ing4)
+        check(r.status_code == 200 and prompts['model:KI-Seitenanalyse'] == 'gemini-billig-1',
+              f"Assistent: eigenes Modell aus den KI-Einstellungen ({prompts['model:KI-Seitenanalyse']})")
+        ac.post('/api/ai/settings', json={'setup_model': ''}, **ing4)
     finally:
-        app._ai_call, app.ai_text_enabled = orig
+        app._ai_call, app.ai_text_enabled, app.gemini_text_enabled = orig
 
     # Wartungsmodus: Admin-Vorschau zeigt trotzdem die Seite, Besucher weiter die Wartungsseite
     s['design']['maintenance'] = True

@@ -1683,6 +1683,14 @@
         </div>
         <div class="row">
           <div>
+            <label>{{ t.ai_setup_model }}</label>
+            <select id="ai-setup-model"></select>
+            <p class="hint">{{ t.ai_setup_model_hint }}</p>
+          </div>
+          <div></div>
+        </div>
+        <div class="row">
+          <div>
             <label>{{ t.ai_translate_provider }}</label>
             <select id="ai-translate-provider" onchange="aiTranslateProviderChanged()">
               <option value="mymemory">{{ t.ai_provider_mymemory }}</option>
@@ -12693,6 +12701,7 @@
       aiFillSelect('ai-text-model', m.text, s.text_model);
       aiFillSame('ai-help-model', m.text, s.help_model);
       aiFillSame('ai-translate-model', m.text, s.translate_model);
+      aiFillSame('ai-setup-model', m.text, s.setup_model);
       aiFillSelect('ai-image-model', m.image, s.image_model);
       aiFillSelect('ai-ratio', s.ratios || [], s.image_ratio);
       aiFillSelect('ai-img-ratio', s.ratios || [], s.image_ratio);
@@ -12858,6 +12867,7 @@
         text_model:  el('ai-text-model').value,
         help_model:  el('ai-help-model').value,
         translate_model: el('ai-translate-model').value,
+        setup_model: el('ai-setup-model').value,
         image_model: el('ai-image-model').value,
         image_ratio: el('ai-ratio').value,
         translate_provider: el('ai-translate-provider').value,
