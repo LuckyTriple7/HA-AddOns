@@ -259,6 +259,13 @@
     .setup-grid .ai-chip { font-size: 0.85rem; padding: 6px 12px; }
     .setup-words { margin: 6px 0 4px; }
     .setup-frame { height: 70vh; }
+    .setup-findings { border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
+    .setup-findings ul { margin: 0; padding-left: 18px; font-size: 0.86rem; }
+    .setup-findings li { margin: 4px 0; }
+    .setup-findings .ai-chip { margin-left: 6px; }
+    .setup-cmp { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-top: 10px; font-size: 0.86rem; }
+    .setup-cmp-old { color: var(--muted); text-decoration: line-through; margin-top: 6px; }
+    .setup-cmp-new { margin-top: 6px; }
     @media (max-width: 860px) { .setup-grid { grid-template-columns: 1fr; } .setup-frame { height: 50vh; } }
 
     /* ── Fenstergröße der Bearbeiten-Dialoge ── */
@@ -927,6 +934,7 @@
       </div>
       <div class="sb-group">
         <div class="sb-cap">{{ t.nav_grp_design }}</div>
+        <button class="tab-btn" type="button" onclick="openSetup()"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span class="sb-label">{{ t.setup_title }}</span></button>
         <button class="tab-btn" data-tab="design"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/><path d="M12 21a2 2 0 0 1 0-4h2a3 3 0 0 0 3-3"/></svg><span class="sb-label">{{ t.tab_design }}</span></button>
         <button class="tab-btn" data-tab="legal"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="M5 21h14"/><path d="M5 7h14"/><path d="m5 7-3 7a3 3 0 0 0 6 0z"/><path d="m19 7-3 7a3 3 0 0 0 6 0z"/></svg><span class="sb-label">{{ t.tab_legal }}</span></button>
       </div>
@@ -3530,6 +3538,11 @@
       <h3>{{ t.setup_title }} <span class="hint" id="setup-count"></span></h3>
       <div class="setup-grid">
         <div>
+          <div id="setup-findings-box" class="setup-findings">
+            <p class="hint">{{ t.setup_improve_note }}</p>
+            <h4>{{ t.setup_findings }}</h4>
+            <ul id="setup-findings"></ul>
+          </div>
           <div class="setup-step" data-step="1">
             <h4>{{ t.setup_q_audience }}</h4>
             <div class="ai-chips" id="setup-audience"></div>
@@ -3543,10 +3556,10 @@
             <h4>{{ t.setup_q_words }}</h4>
             <label>{{ t.setup_name }}</label>
             <input type="text" id="setup-title" maxlength="80" oninput="setupAns.title = this.value; setupChanged()">
-            <label>{{ t.setup_offers }}</label>
+            <label id="setup-offers-lbl">{{ t.setup_offers }}</label>
             <input type="text" id="setup-offers-in" maxlength="60" placeholder="{{ t.setup_offers_ph }}" onkeydown="setupWordKey(event, 'offers')">
             <div class="ai-chips setup-words" id="setup-offers"></div>
-            <label>{{ t.setup_skills }}</label>
+            <label id="setup-skills-lbl">{{ t.setup_skills }}</label>
             <input type="text" id="setup-skills-in" maxlength="60" placeholder="{{ t.setup_skills_ph }}" onkeydown="setupWordKey(event, 'skills')">
             <div class="ai-chips setup-words" id="setup-skills"></div>
             <p class="hint">{{ t.setup_words_hint }}</p>
@@ -3568,8 +3581,9 @@
                   </select>
                 </div>
               </div>
-              <button type="button" class="btn" id="setup-ai-btn" style="margin-top:10px" onclick="setupAi()">{{ ic('sparkles') }}{{ t.setup_ai_btn }}</button>
+              <button type="button" class="btn" id="setup-ai-btn" style="margin-top:10px" onclick="setupAi()">{{ ic('sparkles') }}<span id="setup-ai-lbl">{{ t.setup_ai_btn }}</span></button>
               <p class="hint" id="setup-ai-status"></p>
+              <div id="setup-compare"></div>
             </div>
             <p class="hint" id="setup-noai">{{ t.setup_noai }}</p>
           </div>
@@ -5385,9 +5399,9 @@
     }
 
     // ── Tabs ──
-    document.querySelectorAll('.tab-btn').forEach(btn => {
+    document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-btn[data-tab]').forEach(b => b.classList.remove('active'));
         document.querySelectorAll('.tab').forEach(s => s.classList.remove('active'));
         btn.classList.add('active');
         el('tab-' + btn.dataset.tab).classList.add('active');
@@ -14297,9 +14311,22 @@
 
     function openSetup() {
       const ai = !!(AI_STATUS && AI_STATUS.text);
-      setupAns = { audience: 'private', goals: [], title: (SITE.profile || {}).name || '',
-                   skills: [], offers: [], tone: 'sachlich',
-                   address: (SITE.design || {}).ai_address === 'du' ? 'du' : 'sie', style: {}, ai: {} };
+      const sec = SITE.sections || {}, ab = sec.about || {}, dz = SITE.design || {};
+      // Seite mit Inhalt: verbessern statt neu aufsetzen (nichts ausblenden, Alt/Neu zum Annehmen)
+      const improve = !!(ab.lead_de || ab.text_de || (sec.services || []).length || (SITE.profile || {}).bio_de);
+      const ENTITY_AUD = { person: 'freelancer', organization: 'club', localbusiness: 'business' };
+      setupAns = { audience: improve ? (ENTITY_AUD[dz.entity_type] || 'private') : 'private',
+                   goals: [], title: (SITE.profile || {}).name || '',
+                   skills: [], offers: [], tone: 'sachlich', improve, replace: [], fixes: [],
+                   address: dz.ai_address === 'du' ? 'du' : 'sie', style: {}, ai: {} };
+      document.body.classList.remove('sb-open');
+      el('setup-findings-box').style.display = improve ? '' : 'none';
+      el('setup-findings').innerHTML = '';
+      el('setup-compare').innerHTML = '';
+      el('setup-offers-lbl').textContent = improve ? T.setup_offers_improve : T.setup_offers;
+      el('setup-skills-lbl').textContent = improve ? T.setup_skills_improve : T.setup_skills;
+      el('setup-skills-in').placeholder = improve ? T.setup_skills_improve_ph : T.setup_skills_ph;
+      el('setup-ai-lbl').textContent = improve ? T.setup_improve_btn : T.setup_ai_btn;
       setupStep = 1;
       setupChips('setup-audience', SETUP_AUDIENCES, 'setup_aud_', k => setupAns.audience === k,
                  k => { setupAns.audience = k; });
@@ -14341,8 +14368,13 @@
       inp.value = '';
       if (!v || setupAns[key].length >= 20 || setupAns[key].includes(v)) return false;
       setupAns[key].push(v);
-      setupAns.ai = {};      // KI-Texte passen nicht mehr zu den Stichworten
+      setupAiReset();
       return true;
+    }
+    function setupAiReset() {      // KI-Texte passen nicht mehr zu den Stichworten
+      setupAns.ai = {};
+      setupAns.replace = [];
+      el('setup-compare').innerHTML = '';
     }
     function setupFlushWords() {
       const a = setupAddWord('offers', el('setup-offers-in'));
@@ -14363,7 +14395,7 @@
           b.type = 'button';
           b.className = 'ai-chip on';
           b.textContent = w + ' ×';
-          b.onclick = () => { setupAns[key].splice(i, 1); setupAns.ai = {}; setupRenderWords(); setupChanged(); };
+          b.onclick = () => { setupAns[key].splice(i, 1); setupAiReset(); setupRenderWords(); setupChanged(); };
           box.appendChild(b);
         });
       });
@@ -14382,11 +14414,12 @@
       if (seq !== setupSeq || !d) return;     // eine spätere Änderung hat überholt
       setupVisible = d.visible || [];
       el('setup-frame').srcdoc = d.html;
+      setupRenderFindings(d.findings || []);
       if (setupStep === SETUP_STEPS) setupSummary();
     }
     async function setupAi() {
       setupFlushWords();
-      if (!setupAns.offers.length && !setupAns.skills.length) {
+      if (!setupAns.improve && !setupAns.offers.length && !setupAns.skills.length) {
         el('setup-ai-status').textContent = T.setup_ai_need;
         return;
       }
@@ -14398,8 +14431,61 @@
       btn.disabled = false;
       if (!r || !r.ok) { el('setup-ai-status').textContent = aiErrMsg(d.error, d.model, d.detail); return; }
       setupAns.ai = { about: d.about, services: d.services };
-      el('setup-ai-status').textContent = T.setup_ai_done;
+      setupAns.replace = [d.about ? 'about' : '', (d.services || []).length ? 'services' : ''].filter(Boolean);
+      el('setup-ai-status').textContent = setupAns.improve ? T.setup_ai_done_improve : T.setup_ai_done;
+      setupRenderCompare();
       setupPreview();
+    }
+    // Verbessern: je Block Alt ↔ Neu, Haken entscheidet, was übernommen wird (Vorschau zieht mit)
+    function setupRenderCompare() {
+      const box = el('setup-compare');
+      box.innerHTML = '';
+      if (!setupAns.improve) return;
+      const sec = SITE.sections || {}, ai = setupAns.ai;
+      const blocks = [];
+      if (ai.about) blocks.push(['about', T.about_heading, (sec.about || {}).lead_de, ai.about.lead_de]);
+      if ((ai.services || []).length) blocks.push(['services', T.setup_offers_block,
+        (sec.services || []).map(x => x.title_de).join(' · '), ai.services.map(x => x.title_de).join(' · ')]);
+      blocks.forEach(([key, title, oldT, newT]) => {
+        const div = document.createElement('div');
+        div.className = 'setup-cmp';
+        div.innerHTML = '<label><input type="checkbox"> <b></b></label>'
+          + '<div class="setup-cmp-old"></div><div class="setup-cmp-new"></div>';
+        const cb = div.querySelector('input');
+        cb.checked = setupAns.replace.includes(key);
+        cb.onchange = () => {
+          setupAns.replace = setupAns.replace.filter(k => k !== key);
+          if (cb.checked) setupAns.replace.push(key);
+          setupChanged();
+        };
+        div.querySelector('b').textContent = title + ' – ' + T.setup_take;
+        div.querySelector('.setup-cmp-old').textContent = T.setup_old + ': ' + (oldT || '–');
+        div.querySelector('.setup-cmp-new').textContent = T.setup_new + ': ' + (newT || '–');
+        box.appendChild(div);
+      });
+    }
+    function setupRenderFindings(list) {
+      const ul = el('setup-findings');
+      ul.innerHTML = '';
+      if (!setupAns.improve) return;
+      const item = (text, chipText, onClick) => {
+        const li = document.createElement('li');
+        li.textContent = text;
+        if (chipText) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'ai-chip';
+          b.textContent = chipText;
+          b.onclick = onClick;
+          li.appendChild(b);
+        }
+        ul.appendChild(li);
+      };
+      list.forEach(f => item((T['setup_chk_' + f.id] || f.id).replace('{n}', f.n || ''),
+        f.fix ? T.setup_fix : '', () => { setupAns.fixes.push(f.id); setupPreview(); }));
+      setupAns.fixes.forEach(id => item('✓ ' + (T['setup_fixed_' + id] || id), T.setup_undo,
+        () => { setupAns.fixes = setupAns.fixes.filter(x => x !== id); setupPreview(); }));
+      if (!ul.children.length) item(T.setup_findings_none);
     }
     function setupSummary() {
       const box = el('setup-summary');

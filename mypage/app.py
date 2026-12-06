@@ -3608,7 +3608,9 @@ def preview_active() -> bool:
 
 def maintenance_active(site: dict) -> bool:
     """Wartungsmodus fuer diese Anfrage — in der Vorschau ist er aufgehoben."""
-    return bool(site['design'].get('maintenance')) and not preview_active()
+    # Die Admin-Vorschau zeigt die echte Seite, auch im Wartungsmodus (sonst bleibt der Rahmen leer)
+    return (bool(site['design'].get('maintenance')) and not preview_active()
+            and not getattr(_site_override, 'preview', False))
 
 
 def _trusted_cookie_serializer() -> URLSafeTimedSerializer:
@@ -13499,11 +13501,13 @@ def _render_preview(draft: dict | None = None, extra: dict | None = None):
         base = base or port_base
     client = public_app.test_client()
     _site_override.site = draft
+    _site_override.preview = True
     try:
         r = client.get('/', headers={'Accept-Language': request.headers.get('Accept-Language', 'de'),
                                      'X-MyPage-Export': '1'})
     finally:
         _site_override.site = None
+        _site_override.preview = False
     if r.status_code != 200:
         return jsonify({'error': 'render_failed', 'status': r.status_code}), 502
     html = r.get_data(as_text=True)
@@ -13543,6 +13547,8 @@ SETUP_GOALS = {
     'questions': (('faq',), ()),
 }
 SETUP_CHIPS_MAX = 20
+SETUP_FIXES = ('projects_empty',)       # Prüfpunkte, die der Assistent selbst beheben kann
+_ABOUT_AI_KEYS = ('lead_de', 'lead_en', 'text_de', 'text_en', 'highlights', 'audience_de', 'audience_en')
 # Für den KI-Prompt: was die Ziele bedeuten
 _SETUP_GOALS_DE = {
     'customers': 'Kunden gewinnen', 'contact': 'erreichbar sein', 'events': 'Termine ankündigen',
@@ -13579,6 +13585,9 @@ def _setup_answers(raw: dict) -> dict:
         'tone': raw.get('tone') if raw.get('tone') in AI_SERVICES_TONES else 'sachlich',
         'address': 'du' if raw.get('address') == 'du' else 'sie',
         'style': style,
+        'improve': bool(raw.get('improve')),
+        'replace': [k for k in ('about', 'services') if k in (raw.get('replace') or [])],
+        'fixes': [k for k in SETUP_FIXES if k in (raw.get('fixes') or [])],
         'about': clean_about(ai.get('about')) if isinstance(ai.get('about'), dict) else None,
         'services': clean_services(ai.get('services')) if isinstance(ai.get('services'), list) else None,
     }
@@ -13592,7 +13601,9 @@ def _setup_build(site: dict, a: dict) -> dict:
     d['entity_type'] = entity
     d['ai_address'] = a['address']
     d.update(a['style'])
-    chosen = list(secs)
+    # Verbessern: nichts ausblenden, was schon sichtbar ist; die Zielgruppe setzt nur die Art der Seite
+    chosen = ([k for k in SECTION_KEYS if k not in site.get('hidden_sections', [])]
+              if a['improve'] else list(secs))
     for g in a['goals']:
         more, flags = SETUP_GOALS[g]
         chosen += more
@@ -13601,8 +13612,10 @@ def _setup_build(site: dict, a: dict) -> dict:
     # Eingetragene Stichworte sollen sichtbar werden, auch wenn die Zielgruppe den Abschnitt nicht vorsieht
     if a['offers'] or a['services']:
         chosen.append('services')
-    if a['skills']:
+    if a['skills'] and not a['improve']:
         chosen.append('skills')
+    if 'projects_empty' in a['fixes']:
+        chosen = [k for k in chosen if k != 'projects']
     site['hidden_sections'] = [k for k in SECTION_KEYS if k not in chosen]
     if a['title']:
         prof['name'] = prof.get('name') or a['title']
@@ -13611,14 +13624,62 @@ def _setup_build(site: dict, a: dict) -> dict:
     if words and not (prof.get('tagline_de') or prof.get('tagline_en')):
         prof['tagline_de'] = prof['tagline_en'] = ' · '.join(words)
     ab = sec.get('about') or {}
-    if a['about'] and not (ab.get('lead_de') or ab.get('text_de') or ab.get('highlights')):
-        sec['about'] = a['about']
-    if not sec.get('services'):
-        sec['services'] = a['services'] or [{'icon': '', 'title_de': o, 'title_en': o, 'desc_de': '',
-                                             'desc_en': '', 'price': ''} for o in a['offers']]
-    if not sec.get('skills'):
+    if a['about'] and ('about' in a['replace']
+                       or not (ab.get('lead_de') or ab.get('text_de') or ab.get('highlights'))):
+        # Bild, Knopf usw. des Abschnitts bleiben; nur die Texte kommen von der KI
+        sec['about'] = {**ab, **{k: a['about'][k] for k in _ABOUT_AI_KEYS}}
+    plain = [{'icon': '', 'title_de': o, 'title_en': o, 'desc_de': '', 'desc_en': '', 'price': ''}
+             for o in a['offers']]
+    if a['services'] and ('services' in a['replace'] or not sec.get('services')):
+        sec['services'] = a['services']
+    elif not sec.get('services'):
+        sec['services'] = plain
+    elif a['improve']:
+        have = {x.get('title_de', '').lower() for x in sec['services']}
+        sec['services'] = (sec['services'] + [x for x in plain if x['title_de'].lower() not in have])[:40]
+    if not sec.get('skills') and not a['improve']:
         sec['skills'] = a['skills']
     return site
+
+
+def _overlap(short: str, long: str) -> float:
+    """Anteil der Wörter (ab 4 Buchstaben) aus `short`, die auch in `long` stehen."""
+    words = {w for w in re.findall(r'[\wäöüß-]{4,}', (short or '').lower())}
+    if len(words) < 4:
+        return 0.0
+    have = set(re.findall(r'[\wäöüß-]{4,}', (long or '').lower()))
+    return len(words & have) / len(words)
+
+
+def _setup_findings(site: dict) -> list[dict]:
+    """Prüfliste ohne KI: was an einer bestehenden Seite auffällt. `fix` = per Klick behebbar."""
+    d, prof, sec = site['design'], site['profile'], site['sections']
+    hidden = set(site.get('hidden_sections') or [])
+    ab = sec.get('about') or {}
+    about_txt = (ab.get('lead_de') or '') + ' ' + (ab.get('text_de') or '')
+    services = sec.get('services') or []
+    out = []
+    if ('projects' not in hidden and d.get('projects_enabled', True) is not False
+            and not projects_public(site)):
+        out.append({'id': 'projects_empty', 'fix': True})
+    if _overlap(prof.get('tagline_de'), about_txt) >= 0.7 or _overlap(prof.get('bio_de'), about_txt) >= 0.7:
+        out.append({'id': 'dup_text'})
+    if not prof.get('cta'):
+        out.append({'id': 'no_cta'})
+    if not prof.get('avatar'):
+        out.append({'id': 'no_avatar'})
+    if len(services) > 6:
+        out.append({'id': 'many_services', 'n': len(services)})
+    if any(not (x.get('desc_de') or x.get('desc_en')) for x in services):
+        out.append({'id': 'services_nodesc'})
+    if len(ab.get('text_de') or '') > 1200:
+        out.append({'id': 'about_long'})
+    if not d.get('contact_enabled') and not prof.get('email'):
+        out.append({'id': 'no_contact'})
+    loc_block = sec.get('location') or {}
+    if d.get('entity_type') == 'localbusiness' and not (loc_block.get('address') or loc_block.get('area_de')):
+        out.append({'id': 'no_location'})
+    return out
 
 
 @admin_app.route('/api/setup/preview', methods=['POST'])
@@ -13630,7 +13691,7 @@ def api_setup_preview():
     site = _setup_build(load_site(), a)
     hidden = set(site['hidden_sections'])
     visible = [k for k in merge_section_order(site.get('section_order')) if k not in hidden]
-    return _render_preview(site, {'visible': visible})
+    return _render_preview(site, {'visible': visible, 'findings': _setup_findings(site)})
 
 
 @admin_app.route('/api/setup/ai', methods=['POST'])
@@ -13642,9 +13703,19 @@ def api_setup_ai():
     if not ai_text_enabled():
         return jsonify({'error': 'no_api_key'}), 400
     a = _setup_answers(request.get_json(silent=True))
-    if not (a['skills'] or a['offers']):
+    cur = load_site()['sections']
+    old_about = '\n\n'.join(filter(None, [(cur.get('about') or {}).get('lead_de'),
+                                         (cur.get('about') or {}).get('text_de')]))
+    items = [{'title': o, 'notes': '', 'price': '', 'icon': ''} for o in a['offers']]
+    if a['improve']:
+        # Vorhandene Angebote vorn, damit Preise und Symbole erhalten bleiben
+        items = [{'title': _clean_str(x.get('title_de'), 120), 'notes': _clean_str(x.get('desc_de'), 600),
+                  'price': _clean_str(x.get('price'), 60), 'icon': clean_icon_field(x.get('icon'))}
+                 for x in (cur.get('services') or []) if x.get('title_de')] + items
+        items = items[:AI_SERVICES_MAX]
+    if not (a['skills'] or a['offers'] or (a['improve'] and (old_about or items))):
         return jsonify({'error': 'invalid'}), 400
-    n = 2 if a['offers'] else 1
+    n = 2 if items else 1
     if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR, n):
         return jsonify({'error': 'rate_limited'}), 429
     model = _ai_text_model()
@@ -13655,14 +13726,18 @@ def api_setup_ai():
         'Fähigkeiten/Interessen: ' + ', '.join(a['skills']) if a['skills'] else '',
         'Ziele der Website: ' + goals_de if goals_de else '',
     ]))
+    if a['improve'] and old_about:
+        notes = ((('Unbedingt einbauen: ' + ', '.join(a['skills']) + '\n') if a['skills'] else '')
+                 + ('Neue Angebote: ' + ', '.join(a['offers']) + '\n' if a['offers'] else '')
+                 + 'Bisheriger Text – Aussagen übernehmen, aber kürzer, konkreter und ohne '
+                   'Allgemeinplätze; die Stichworte oben einarbeiten:\n' + old_about)[:ABOUT_AI_NOTES_MAX]
     # Die KI-Funktionen lesen Name und Art der Seite über load_site(): den Entwurf unterschieben.
     _site_override.site = _setup_build(load_site(), a)
     try:
         about, code, detail = _ai_about(mode='create', notes=notes, tone=a['tone'],
                                         length='mittel', voice=voice, model=model)
         services = []
-        if not code and a['offers']:
-            items = [{'title': o, 'notes': '', 'price': '', 'icon': ''} for o in a['offers']]
+        if not code and items:
             services, code, detail = _ai_services(items, tone=a['tone'], length='kurz', model=model)
     finally:
         _site_override.site = None

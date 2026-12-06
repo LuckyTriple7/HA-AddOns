@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.32.0] - 2026-12-06
+- Neu: Der Seiten-Assistent **verbessert auch bestehende Seiten**. Hat die Seite schon Inhalte, blendet er nichts aus und zeigt eine **Prüfliste** (z. B. leerer Abschnitt Projekte mit Platzhalter, Kopfbereich und „Über uns“ doppeln sich, kein Knopf im Kopfbereich, kein Profilbild, zu viele Angebote, Angebote ohne Beschreibung, sehr langer Text, keine Kontaktmöglichkeit). Der leere Projekte-Abschnitt lässt sich dort mit einem Klick ausblenden
+- Mit KI überarbeitet „Bestehende Texte verbessern“ „Über uns“ und die Angebote anhand von Stichworten (z. B. „20 Jahre Erfahrung“); Preise und Symbole bleiben. Je Block steht **Bisher ↔ Neu** zum Annehmen, die Live-Vorschau zeigt nur Angenommenes. Das Bild des Abschnitts „Über uns“ bleibt erhalten
+- Der Seiten-Assistent steht jetzt auch links im Menü (Gruppe Gestaltung)
+- Fix: Die Vorschau im Assistenten und im Design-Reiter blieb im **Wartungsmodus** leer (502). Die Admin-Vorschau zeigt jetzt die echte Seite; Besucher sehen weiter die Wartungsseite
+
 ## [0.31.0] - 2026-12-06
 - Neu: **Seiten-Assistent** (Reiter Profil, öffnet sich bei leerer Seite automatisch). Fünf Schritte zum Anklicken: Für wen ist die Seite (Privatperson, Freiberufler, Portfolio, Verein, Familie/Gruppe, kleiner Betrieb), was soll sie können, ein paar Stichworte, Design-Vorlage, Übersicht. Daraus werden passende Abschnitte ein- und die übrigen ausgeblendet. Rechts zeigt eine **Live-Vorschau** bei jeder Änderung, wie die Startseite danach aussieht
 - Mit eingerichteter KI schreibt der Assistent aus den Stichworten „Über uns“ (mit Stärken) und die Angebote; ohne KI werden die Stichworte direkt als Angebote und Fähigkeiten übernommen

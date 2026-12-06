@@ -690,6 +690,40 @@ def check_shared_state():
           'Assistent: zweiter Lauf überschreibt keine Texte')
     check(ac.post('/api/setup/ai', json=ans, **ing4).status_code == 400, 'Assistent: KI ohne Schlüssel abgelehnt')
 
+    # Verbessern-Modus: Prüfliste, nichts ausblenden, Ersetzen nur nach Annahme
+    s = app.load_site()
+    s['hidden_sections'] = [k for k in app.SECTION_KEYS if k not in ('about', 'services', 'projects')]
+    s['projects'] = []
+    s['profile']['tagline_de'] = 'IT-Lösungen, Webdesign und IT-Service für Unternehmen und Vereine'
+    s['sections']['about'] = {'lead_de': 'Wir bieten IT-Lösungen, Webdesign und IT-Service für Unternehmen und Vereine.',
+                              'text_de': 'Alt.', 'image': '/uploads/bild.png'}
+    s['sections']['services'] = [{'title_de': f'A{i}', 'title_en': '', 'desc_de': '', 'desc_en': '',
+                                  'icon': '', 'price': ''} for i in range(8)]
+    app.save_site(s)
+    imp = {'improve': True, 'audience': 'business', 'offers': ['KI-Automatisierung', 'a1'],
+           'ai': {'about': {'lead_de': 'Neu.', 'text_de': 'Neuer Text.'}}}
+    ids = {f['id'] for f in ac.post('/api/setup/preview', json=imp, **ing4).get_json()['findings']}
+    check({'projects_empty', 'dup_text', 'many_services', 'services_nodesc', 'no_cta'} <= ids,
+          f'Assistent: Prüfliste findet die typischen Punkte ({sorted(ids)})')
+    ac.post('/api/setup/apply', json=imp, **ing4)
+    s = app.load_site()
+    check(s['sections']['about']['lead_de'].startswith('Wir bieten') and 'projects' not in s['hidden_sections'],
+          'Assistent verbessern: ohne Annahme bleibt der Text, nichts wird ausgeblendet')
+    check([x['title_de'] for x in s['sections']['services']][-1] == 'KI-Automatisierung'
+          and len(s['sections']['services']) == 9, 'Assistent verbessern: neue Angebote angehängt, Dubletten nicht')
+    ac.post('/api/setup/apply', json=dict(imp, offers=[], replace=['about'], fixes=['projects_empty']), **ing4)
+    s = app.load_site()
+    check(s['sections']['about']['lead_de'] == 'Neu.' and s['sections']['about']['image'] == '/uploads/bild.png'
+          and 'projects' in s['hidden_sections'], 'Assistent verbessern: angenommener Text ersetzt, Bild bleibt, Projekte aus')
+    # Wartungsmodus: Admin-Vorschau zeigt trotzdem die Seite, Besucher weiter die Wartungsseite
+    s['design']['maintenance'] = True
+    app.save_site(s)
+    check(ac.post('/api/setup/preview', json=imp, **ing4).status_code == 200
+          and ac.get('/api/preview', **ing4).status_code == 200
+          and app.public_app.test_client().get('/').status_code != 200, 'Vorschau im Wartungsmodus')
+    s['design']['maintenance'] = False
+    app.save_site(s)
+
     # Jeopardy-Final: Einsatz 0 bis eigener Stand (wie Anzeige und KI)
     import game_jeopardy as gj
     check([gj._clean_final_wager(1000, s) for s in (300, 0, -400)] == [300, 0, 0]
