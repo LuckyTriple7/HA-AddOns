@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.38.3] - 2026-12-06
+- Fix: Die Felder „Eigene Überschrift“ der Abschnitte werden vom Browser nicht mehr automatisch ausgefüllt. Beim Standort landete so die Adresse als Überschrift und damit in der Navigationsleiste
+
 ## [0.38.2] - 2026-12-06
 - Seiten-Assistent: Der Beispieltext im Feld „Erzähl kurz von dir bzw. euch“ ist jetzt allgemein gehalten und passt zu Freiberuflern, Vereinen und Familien
 

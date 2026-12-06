@@ -1045,8 +1045,8 @@
     heißen kann, ohne dass das Modul umbenannt wird. -#}
 {% macro sect_title(key, ph) -%}
         <div class="row">
-          <div><label>{{ t.sect_title_label }} (DE)</label><input type="text" class="sect-title" data-sec="{{ key }}" id="st-{{ key }}_de" maxlength="60" placeholder="{{ ph }}"></div>
-          <div><label>{{ t.sect_title_label }} (EN)</label><input type="text" class="sect-title" data-sec="{{ key }}" id="st-{{ key }}_en" maxlength="60" placeholder="{{ ph }}"></div>
+          <div><label>{{ t.sect_title_label }} (DE)</label><input type="text" class="sect-title" data-sec="{{ key }}" id="st-{{ key }}_de" maxlength="60" autocomplete="off" placeholder="{{ ph }}"></div>
+          <div><label>{{ t.sect_title_label }} (EN)</label><input type="text" class="sect-title" data-sec="{{ key }}" id="st-{{ key }}_en" maxlength="60" autocomplete="off" placeholder="{{ ph }}"></div>
         </div>
 {%- endmacro %}
     <section class="tab" id="tab-content">
