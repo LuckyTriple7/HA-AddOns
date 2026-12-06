@@ -42,7 +42,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from datetime import time as dtime
 from pathlib import Path
-from urllib.parse import urlencode, urlparse, urlsplit, urlunsplit
+from urllib.parse import quote as url_quote, urlencode, urlparse, urlsplit, urlunsplit
 
 import markdown as md_lib
 import markdown.extensions.toc as md_toc_ext
@@ -13825,7 +13825,27 @@ def _setup_samples(site: dict) -> dict:
             (not (cur or {}).get('address') and not (cur or {}).get('area_de')) if key == 'location' else not cur
         if key not in hidden and empty:
             sec[key] = val
+    # Fotos und Projekte liegen außerhalb von `sections`; Bilder als SVG-Daten-URL, damit keine Datei nötig ist
+    if 'photos' not in hidden and not site.get('albums'):
+        site['albums'] = [{'id': f'sample{i:06d}', 'title_de': f'Beispielalbum {i}', 'title_en': f'Example album {i}',
+                           'desc_de': 'Hier erscheinen eure Fotos.', 'desc_en': 'Your photos appear here.',
+                           'images': [_sample_image(f'Beispielfoto {i}.{n}', 200 + 40 * i + 15 * n) for n in (1, 2, 3)],
+                           'visible': True} for i in (1, 2)]
+    if ('projects' not in hidden and site['design'].get('projects_enabled', True) is not False
+            and not projects_public(site)):
+        site['projects'] = [{'id': f'sample{i:06d}', 'title': f'Beispielprojekt {i}',
+                             'desc_de': 'Kurze Beschreibung des Projekts.', 'desc_en': 'Short project description.',
+                             'tags': ['Beispiel'], 'published': True, 'url': '', 'repo': ''} for i in (1, 2, 3)]
     return site
+
+
+def _sample_image(label: str, hue: int) -> str:
+    """Platzhalterbild als SVG-Daten-URL (nur für die Vorschau des Assistenten)."""
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">'
+           f'<rect width="800" height="600" fill="hsl({hue % 360},35%,55%)"/>'
+           f'<text x="400" y="315" font-family="sans-serif" font-size="44" fill="#fff" '
+           f'text-anchor="middle">{escape(label)}</text></svg>')
+    return 'data:image/svg+xml;charset=utf-8,' + url_quote(svg)
 
 
 def _overlap(short: str, long: str) -> float:

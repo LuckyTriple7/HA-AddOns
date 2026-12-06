@@ -725,6 +725,15 @@ def check_shared_state():
     ac.post('/api/setup/apply', json=smp, **ing4)
     check('Beispielfrage' in h_on and 'Beispielfrage' not in h_off and app.load_site()['sections']['faq'] == [],
           'Beispielinhalte: in der Vorschau, abschaltbar, nicht gespeichert')
+    s = app.load_site()
+    s['albums'], s['projects'] = [], []
+    s['hidden_sections'] = [k for k in s['hidden_sections'] if k not in ('photos', 'projects')]
+    s['design']['projects_enabled'] = True
+    app.save_site(s)
+    h = ac.post('/api/setup/preview', json={'improve': True}, **ing4).get_json()['html']
+    s = app.load_site()
+    check('Beispielalbum 1' in h and 'data:image/svg+xml' in h and 'Beispielprojekt 1' in h
+          and s['albums'] == [] and s['projects'] == [], 'Beispielinhalte: Fotos und Projekte, nicht gespeichert')
 
     # Angebote zu Gruppen: nichts geht verloren, Dubletten/ungueltige Nummern zaehlen nicht
     its = [{'title': f'L{i}', 'notes': '', 'price': f'{i} EUR', 'icon': ''} for i in range(1, 9)]

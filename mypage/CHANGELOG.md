@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.36.1] - 2026-12-06
+- Seiten-Assistent: Beispielinhalte in der Vorschau jetzt auch für **Fotos** (zwei Beispielalben mit farbigen Platzhalterbildern, ohne Datei-Upload) und **Projekte** (drei Beispielkarten). Wie die übrigen Beispiele nur in der Vorschau, nie gespeichert
+
 ## [0.36.0] - 2026-12-06
 - Neu im Seiten-Assistenten: **Beispielinhalte für leere Abschnitte** in der Live-Vorschau (Über uns, Angebote, Skills, Kennzahlen, Häufige Fragen, Stimmen, Team, Termine, Meldungen, Zeitleiste, Standort). So sieht man, wie die Seite mit den gewählten Abschnitten aussieht, bevor dort echter Inhalt steht. Die Texte beginnen mit „Beispiel“, lassen sich über einen Haken über der Vorschau ausblenden und werden nie gespeichert
 
