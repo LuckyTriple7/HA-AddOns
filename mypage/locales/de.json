@@ -3715,5 +3715,6 @@
   "setup_prio_mittel": "sinnvoll",
   "setup_prio_niedrig": "optional",
   "ai_setup_model": "Modell für den Seiten-Assistenten",
-  "ai_setup_model_hint": "Schreibt Texte, fasst Angebote zusammen und analysiert die Seite. Ein günstiges Modell reicht für die Texte; für die Analyse liefert ein stärkeres Modell tiefere Empfehlungen. Leer = das Textmodell."
+  "ai_setup_model_hint": "Schreibt Texte, fasst Angebote zusammen und analysiert die Seite. Ein günstiges Modell reicht für die Texte; für die Analyse liefert ein stärkeres Modell tiefere Empfehlungen. Leer = das Textmodell.",
+  "setup_hero_block": "Kopfbereich"
 }

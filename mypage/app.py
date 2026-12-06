@@ -13635,6 +13635,57 @@ _SETUP_GOALS_DE = {
 }
 
 
+def _clean_hero(h) -> dict | None:
+    """KI-Vorschlag für den Kopfbereich: Zeile unter dem Namen + Kurztext."""
+    if not isinstance(h, dict):
+        return None
+    out = {'tagline_de': _clean_str(h.get('tagline_de'), 200), 'tagline_en': _clean_str(h.get('tagline_en'), 200),
+           'bio_de': _clean_str(h.get('bio_de'), 600), 'bio_en': _clean_str(h.get('bio_en'), 600)}
+    return out if out['tagline_de'] else None
+
+
+def _ai_setup_hero(a: dict, about: dict | None, model: str) -> tuple[dict | None, str, str]:
+    """Kopfbereich: kurze, prägnante Zeile unter dem Namen und ein Kurztext, die
+    „Über uns“ nicht wiederholen."""
+    site = load_site()
+    prof = site['profile']
+    who = _AI_ENTITY_DE.get(site['design'].get('entity_type'), _AI_ENTITY_DE['person'])
+    services = ', '.join(x.get('title_de', '') for x in (site['sections'].get('services') or [])[:12])
+    sys = (
+        "Du schreibst den Kopfbereich einer Website (direkt unter dem Namen). Felder: "
+        "'tagline_de'/'tagline_en' = eine prägnante Zeile, höchstens 70 Zeichen, die sagt, "
+        "was hier besonders ist — keine Aufzählung aller Leistungen; 'bio_de'/'bio_en' = "
+        "ein bis zwei Sätze, höchstens 220 Zeichen, mit dem wichtigsten Nutzen für Besucher. "
+        "Beides darf die Einleitung von „Über uns“ nicht wiederholen. Regeln: Nur Aussagen aus "
+        "den Vorgaben, keine erfundenen Zahlen oder Garantien. Kein Markdown, keine "
+        "Anführungszeichen um die Texte. Deutsch und Englisch eigenständig formuliert."
+    )
+    extra = _ai_instructions()
+    if extra:
+        sys += "\n\nZusätzliche Vorgaben für diese Website:\n" + extra
+    sys += _ai_address_note(site)
+    prompt = '\n\n'.join(filter(None, [
+        f"Die Website gehört {who} namens „{_clean_str(site['design'].get('site_title') or prof.get('name'), 80)}“.",
+        f"Tonfall: {_AI_TEXT_TONE_DE.get(a['tone'], _AI_TEXT_TONE_DE['sachlich'])}.",
+        ('Angaben des Betreibers über sich: ' + a['me']) if a['me'] else '',
+        ('Stichworte: ' + ', '.join(a['skills'] + a['offers'])) if (a['skills'] or a['offers']) else '',
+        ('Angebote: ' + services) if services else '',
+        'Bisherige Zeile: ' + (prof.get('tagline_de') or '(leer)'),
+        'Einleitung von „Über uns“ (nicht wiederholen): ' + ((about or {}).get('lead_de')
+                                                            or (site['sections'].get('about') or {}).get('lead_de') or '(leer)'),
+    ]))
+    schema = _json_obj({'tagline_de': _STR, 'tagline_en': _STR, 'bio_de': _STR, 'bio_en': _STR})
+    data, code, detail = _ai_call(model=model, system=sys, prompt=prompt, schema=schema,
+                                  log_ctx='KI-Kopfbereich')
+    if code:
+        return None, code, detail
+    hero = _clean_hero({'tagline_de': _cut_sentences(_clean_str(data.get('tagline_de'), 400), 120),
+                        'tagline_en': _cut_sentences(_clean_str(data.get('tagline_en'), 400), 120),
+                        'bio_de': _cut_sentences(_clean_str(data.get('bio_de'), 1000), 300),
+                        'bio_en': _cut_sentences(_clean_str(data.get('bio_en'), 1000), 300)})
+    return (hero, '', '') if hero else (None, 'empty', '')
+
+
 def _setup_answers(raw: dict) -> dict:
     """Antworten des Assistenten bereinigen (kommen vom Browser)."""
     raw = raw if isinstance(raw, dict) else {}
@@ -13667,10 +13718,11 @@ def _setup_answers(raw: dict) -> dict:
         'me': _clean_str(raw.get('me'), SETUP_ME_MAX),
         'lang': 'en' if raw.get('lang') == 'en' else 'de',
         'group': bool(raw.get('group')),
-        'replace': [k for k in ('about', 'services') if k in (raw.get('replace') or [])],
+        'replace': [k for k in ('about', 'services', 'hero') if k in (raw.get('replace') or [])],
         'fixes': [k for k in SETUP_FIXES if k in (raw.get('fixes') or [])],
         'about': clean_about(ai.get('about')) if isinstance(ai.get('about'), dict) else None,
         'services': clean_services(ai.get('services')) if isinstance(ai.get('services'), list) else None,
+        'hero': _clean_hero(ai.get('hero')),
     }
 
 
@@ -13701,6 +13753,8 @@ def _setup_build(site: dict, a: dict) -> dict:
     if a['title']:
         prof['name'] = prof.get('name') or a['title']
         d['site_title'] = d.get('site_title') or a['title']
+    if a['hero'] and ('hero' in a['replace'] or not (prof.get('tagline_de') or prof.get('tagline_en'))):
+        prof.update(a['hero'])
     words = (a['offers'] + a['skills'])[:4]
     if words and not (prof.get('tagline_de') or prof.get('tagline_en')):
         prof['tagline_de'] = prof['tagline_en'] = ' · '.join(words)
@@ -13796,7 +13850,7 @@ def api_setup_ai():
         items = items[:AI_SERVICES_MAX]
     if not (a['skills'] or a['offers'] or a['me'] or (a['improve'] and (old_about or items))):
         return jsonify({'error': 'invalid'}), 400
-    n = 2 if items else 1
+    n = 3 if items else 2       # Über uns, Kopfbereich, ggf. Angebote
     if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR, n):
         return jsonify({'error': 'rate_limited'}), 429
     model = _ai_setup_model()
@@ -13826,13 +13880,16 @@ def api_setup_ai():
                 services, code, detail = _ai_services_group(items, tone=a['tone'], model=model)
             else:
                 services, code, detail = _ai_services(items, tone=a['tone'], length='kurz', model=model)
+        hero = None
+        if not code:
+            hero, code, detail = _ai_setup_hero(a, about, model)
     finally:
         _site_override.site = None
     if code:
         return jsonify({'error': _AI_ERRORS.get(code, 'ai_failed'), 'detail': detail,
                         'model': model}), 502
     log.info("Seiten-Assistent: KI-Texte erzeugt (%s)", model)
-    return jsonify({'ok': True, 'about': about, 'services': services})
+    return jsonify({'ok': True, 'about': about, 'services': services, 'hero': hero})
 
 
 _SETUP_PRIO = ('hoch', 'mittel', 'niedrig')

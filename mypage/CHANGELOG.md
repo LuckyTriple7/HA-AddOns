@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.35.0] - 2026-12-06
+- Neu im Seiten-Assistenten: Vorschlag für den **Kopfbereich**. Die KI schreibt eine kurze, prägnante Zeile unter dem Namen (statt einer Aufzählung aller Leistungen) und einen Kurztext mit dem wichtigsten Nutzen; beides wiederholt die Einleitung von „Über uns“ nicht. Erscheint wie die anderen Vorschläge als Bisher ↔ Neu zum Annehmen; bei einer neuen Seite ersetzt er die bisher aus den Stichworten gebaute Zeile
+
 ## [0.34.1] - 2026-12-06
 - KI-Einstellungen: eigenes **Modell für den Seiten-Assistenten** (Texte, Angebotsgruppen, Analyse). Leer heißt wie bisher „wie das Textmodell“; so lässt sich z. B. ein günstiges Modell nur für den Assistenten wählen
 

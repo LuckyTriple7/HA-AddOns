@@ -14469,8 +14469,9 @@
       try { r = await apiJson('api/setup/ai', 'POST', setupAns); d = await r.json(); } catch (e) { r = null; }
       btn.disabled = false;
       if (!r || !r.ok) { el('setup-ai-status').textContent = aiErrMsg(d.error, d.model, d.detail); return; }
-      setupAns.ai = { about: d.about, services: d.services };
-      setupAns.replace = [d.about ? 'about' : '', (d.services || []).length ? 'services' : ''].filter(Boolean);
+      setupAns.ai = { about: d.about, services: d.services, hero: d.hero };
+      setupAns.replace = [d.about ? 'about' : '', (d.services || []).length ? 'services' : '',
+                          d.hero ? 'hero' : ''].filter(Boolean);
       el('setup-ai-status').textContent = setupAns.improve ? T.setup_ai_done_improve : T.setup_ai_done;
       setupRenderCompare();
       setupPreview();
@@ -14482,6 +14483,9 @@
       if (!setupAns.improve) return;
       const sec = SITE.sections || {}, ai = setupAns.ai;
       const blocks = [];
+      const prof = SITE.profile || {};
+      if (ai.hero) blocks.push(['hero', T.setup_hero_block, [prof.tagline_de, prof.bio_de].filter(Boolean).join(' — '),
+                                [ai.hero.tagline_de, ai.hero.bio_de].filter(Boolean).join(' — ')]);
       if (ai.about) blocks.push(['about', T.about_heading, (sec.about || {}).lead_de, ai.about.lead_de]);
       if ((ai.services || []).length) blocks.push(['services', T.setup_offers_block,
         (sec.services || []).map(x => x.title_de).join(' · '), ai.services.map(x => x.title_de).join(' · ')]);

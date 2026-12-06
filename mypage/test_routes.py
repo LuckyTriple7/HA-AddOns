@@ -738,6 +738,9 @@ def check_shared_state():
                 {'priority': 'low', 'title': 'C', 'text': 't', 'where': 'x'},
                 {'priority': 'hoch', 'title': 'A', 'text': 't', 'where': 'x'},
                 {'priority': 'quatsch', 'title': 'B', 'text': 't', 'where': 'x'}]}, '', ''
+        if log_ctx == 'KI-Kopfbereich':
+            return {'tagline_de': 'IT mit 20 Jahren Erfahrung', 'tagline_en': 'IT with 20 years',
+                    'bio_de': 'Kurz.', 'bio_en': 'Short.'}, '', ''
         if log_ctx == 'KI-Angebotsgruppen':
             return {'groups': [{'title_de': 'Alles', 'title_en': 'All', 'desc_de': 'd', 'desc_en': 'd',
                                 'icon': 'globe', 'members': list(range(1, 9))}]}, '', ''
@@ -753,10 +756,19 @@ def check_shared_state():
         r = ac.post('/api/setup/ai', json={'improve': True, 'group': True, 'skills': ['Hardware'],
                                            'me': '20 Jahre Erfahrung'}, **ing4)
         d = r.get_json() or {}
-        check(r.status_code == 200 and calls == ['KI-Über-uns', 'KI-Angebotsgruppen']
+        check(r.status_code == 200 and calls == ['KI-Über-uns', 'KI-Angebotsgruppen', 'KI-Kopfbereich']
+              and d['hero']['tagline_de'] == 'IT mit 20 Jahren Erfahrung'
               and [x['title_de'] for x in d.get('services', [])] == ['Alles'] and d['about']['lead_de'] == 'Lead',
               f'Assistent: KI verbessert Texte und fasst Angebote zusammen ({r.status_code}, {calls})')
-        check('20 Jahre Erfahrung' in prompts.get('KI-Über-uns', ''), 'Assistent: Angaben über sich fließen in die Texte')
+        check('20 Jahre Erfahrung' in prompts.get('KI-Über-uns', '') and 'Lead' in prompts.get('KI-Kopfbereich', ''),
+              'Assistent: Angaben über sich fließen in die Texte, Kopfbereich kennt die neue Einleitung')
+        tag_vorher = app.load_site()['profile']['tagline_de']
+        ac.post('/api/setup/apply', json={'improve': True, 'ai': {'hero': d['hero']}}, **ing4)
+        check(app.load_site()['profile']['tagline_de'] == tag_vorher, 'Kopfbereich: ohne Annahme bleibt die Zeile')
+        ac.post('/api/setup/apply', json={'improve': True, 'replace': ['hero'], 'ai': {'hero': d['hero']}}, **ing4)
+        pr = app.load_site()['profile']
+        check(pr['tagline_de'] == 'IT mit 20 Jahren Erfahrung' and pr['bio_de'] == 'Kurz.',
+              'Kopfbereich: angenommener Vorschlag ersetzt Zeile und Kurztext')
         r = ac.post('/api/setup/analyze', json={'improve': True, 'me': '20 Jahre Erfahrung'}, **ing4)
         d = r.get_json() or {}
         check(r.status_code == 200 and [x['title'] for x in d['items']] == ['A', 'B', 'C']
