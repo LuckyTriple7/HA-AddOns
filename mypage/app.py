@@ -13818,6 +13818,14 @@ def _setup_samples(site: dict) -> dict:
         'location': {'name': '', 'address': 'Beispielstraße 1, 12345 Beispielstadt', 'hours_de': 'Beispiel: Mo–Fr nach Vereinbarung',
                      'hours_en': 'Example: Mon–Fri by appointment', 'area_de': 'Beispiel: Stadt und Umgebung',
                      'area_en': 'Example: city and surroundings', 'lat': '', 'lng': '', 'show_map': False},
+        # Videos laufen erst auf Klick, die Adresse muss nur erkennbar sein
+        'videos': [{'url': 'https://youtu.be/beispiel', 'title_de': f'Beispielvideo {i}', 'title_en': f'Example video {i}',
+                    'desc_de': 'Kurze Beschreibung des Videos.', 'desc_en': 'Short video description.'} for i in (1, 2)],
+        'downloads': [{'file': '0' * 32 + '.pdf', 'title_de': t, 'title_en': t.replace('Beispiel', 'Example'),
+                       'desc_de': 'Hier steht, was im Dokument steckt.', 'desc_en': 'What the document contains.',
+                       'size': ''} for t in ('Beispiel: Preisliste', 'Beispiel: Anmeldeformular')],
+        'partners': [{'name': f'Beispielpartner {i}', 'url': '',
+                      'logo': _sample_image(f'Logo {i}', 210, 400, 160, 48)} for i in (1, 2, 3, 4)],
     }
     for key, val in samples.items():
         cur = sec.get(key)
@@ -13839,11 +13847,11 @@ def _setup_samples(site: dict) -> dict:
     return site
 
 
-def _sample_image(label: str, hue: int) -> str:
+def _sample_image(label: str, hue: int, w: int = 800, h: int = 600, fs: int = 44) -> str:
     """Platzhalterbild als SVG-Daten-URL (nur für die Vorschau des Assistenten)."""
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">'
-           f'<rect width="800" height="600" fill="hsl({hue % 360},35%,55%)"/>'
-           f'<text x="400" y="315" font-family="sans-serif" font-size="44" fill="#fff" '
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
+           f'<rect width="{w}" height="{h}" rx="{h // 12}" fill="hsl({hue % 360},35%,55%)"/>'
+           f'<text x="{w // 2}" y="{h // 2 + fs // 3}" font-family="sans-serif" font-size="{fs}" fill="#fff" '
            f'text-anchor="middle">{escape(label)}</text></svg>')
     return 'data:image/svg+xml;charset=utf-8,' + url_quote(svg)
 

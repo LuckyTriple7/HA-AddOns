@@ -734,6 +734,19 @@ def check_shared_state():
     s = app.load_site()
     check('Beispielalbum 1' in h and 'data:image/svg+xml' in h and 'Beispielprojekt 1' in h
           and s['albums'] == [] and s['projects'] == [], 'Beispielinhalte: Fotos und Projekte, nicht gespeichert')
+    h = ac.post('/api/setup/preview', json={'improve': True, 'goals': ['photos', 'knowledge'],
+                                            'audience': 'business'}, **ing4).get_json()['html']
+    s = app.load_site()
+    vis = ac.post('/api/setup/preview', json={'improve': True, 'goals': ['photos', 'knowledge']}, **ing4).get_json()['visible']
+    check({'videos', 'downloads'} <= set(vis) and 'Beispielvideo 1' in h and 'Beispiel: Preisliste' in h
+          and s['sections']['videos'] == [] and s['sections']['downloads'] == [],
+          'Beispielinhalte: Videos und Downloads, nicht gespeichert')
+    s['hidden_sections'] = [k for k in s['hidden_sections'] if k != 'partners']
+    s['sections']['partners'] = []
+    app.save_site(s)
+    h = ac.post('/api/setup/preview', json={'improve': True}, **ing4).get_json()['html']
+    check('alt="Beispielpartner 1"' in h and app.load_site()['sections']['partners'] == [],
+          'Beispielinhalte: Partnerlogos, nicht gespeichert')
 
     # Angebote zu Gruppen: nichts geht verloren, Dubletten/ungueltige Nummern zaehlen nicht
     its = [{'title': f'L{i}', 'notes': '', 'price': f'{i} EUR', 'icon': ''} for i in range(1, 9)]

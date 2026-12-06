@@ -18,8 +18,8 @@ Meta-Voraussetzungen, Rezept über den RSS-Feed).
   (`_ai_about`/`_ai_services` lesen den Namen aus dem Entwurf). Besser: Namen
   nicht mitschicken, sondern Platzhalter, und erst beim Übernehmen einsetzen.
 - Beispielinhalte in der Vorschau (seit v0.36.0) decken nur Abschnitte mit
-  einfachen Listen sowie Fotos (SVG-Platzhalter) und Projekte ab; Videos,
-  Downloads, Partnerlogos, Blog und Bibliothek bekommen keine.
+  einfachen Listen, Fotos, Projekte, Videos, Downloads und Partnerlogos ab;
+  Blog und Bibliothek bekommen keine.
 
 ---
 

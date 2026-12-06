@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.36.2] - 2026-12-06
+- Seiten-Assistent: Beispielinhalte in der Vorschau auch für **Videos** (zwei Beispielvideos mit Abspielfläche), **Downloads** (zwei Beispieldokumente) und **Partnerlogos** (vier Platzhalterlogos). Nur Vorschau, nie gespeichert
+
 ## [0.36.1] - 2026-12-06
 - Seiten-Assistent: Beispielinhalte in der Vorschau jetzt auch für **Fotos** (zwei Beispielalben mit farbigen Platzhalterbildern, ohne Datei-Upload) und **Projekte** (drei Beispielkarten). Wie die übrigen Beispiele nur in der Vorschau, nie gespeichert
 
