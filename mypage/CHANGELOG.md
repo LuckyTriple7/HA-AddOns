@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.38.1] - 2026-12-06
+- Intern: Der Seiten-Assistent liegt jetzt im eigenen Modul `setup_wizard.py` (vorher in `app.py`). Funktion und Leistung unverändert
+
 ## [0.38.0] - 2026-12-06
 - Seiten-Assistent: Die **KI-Analyse öffnet sich in einem eigenen Fenster**, statt die Schrittseite zu verlängern; „Frühere Analysen“ öffnen dasselbe Fenster
 - Empfehlungen, die sich durch Neuschreiben eines Textes umsetzen lassen (Kopfbereich, „Über uns“, Angebote), haben einen Knopf **„Beheben – KI schlägt neuen Text vor“**. Die KI schreibt dann nur diesen Block neu, mit der Empfehlung als Vorgabe; der Vorschlag erscheint bei Bisher ↔ Neu und in der Vorschau

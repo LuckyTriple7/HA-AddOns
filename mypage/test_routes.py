@@ -781,7 +781,7 @@ def check_shared_state():
 
     # Angebote zu Gruppen: nichts geht verloren, Dubletten/ungueltige Nummern zaehlen nicht
     its = [{'title': f'L{i}', 'notes': '', 'price': f'{i} EUR', 'icon': ''} for i in range(1, 9)]
-    grp = app._group_merge(its, [
+    grp = app.setup_wizard._group_merge(its, [
         {'title_de': 'Web', 'members': [1, 2, 3, 99]},
         {'title_de': 'Netz', 'members': [3, 4]},          # 3 schon vergeben
         {'title_de': 'Solo', 'members': [5], 'icon': 'lu:globe'},

@@ -32,6 +32,7 @@ COPY litellm_client.py .
 COPY travelblog.py .
 COPY visitexplorer.py .
 COPY pdfimport.py .
+COPY setup_wizard.py .
 COPY game_66.py .
 COPY game_20ab.py .
 COPY game_schwimmen.py .
