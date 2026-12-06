@@ -3742,5 +3742,8 @@
   "ai_thinking_auto": "Modell entscheidet",
   "ai_thinking_hint": "Wie lange Gemini vor der Antwort „nachdenkt“. Für Texte reicht niedrig; mehr Nachdenken kostet mehr und braucht mehr Antwortlänge. Gilt für Gemini direkt und über LiteLLM.",
   "ai_text_per_hour": "Textaufrufe pro Stunde",
-  "ai_image_per_hour": "Bilder pro Stunde"
+  "ai_image_per_hour": "Bilder pro Stunde",
+  "ana_intro": "Die KI schaut sich deine Seite an wie ein Berater: was fehlt, was austauschbar klingt, was nicht zusammenpasst. Jede Analyse wird gespeichert. „Beheben“ öffnet den Seiten-Assistenten mit einem neuen Textvorschlag, den du dort übernimmst oder verwirfst.",
+  "ana_noai": "Dafür muss im Reiter KI ein Textmodell eingerichtet sein.",
+  "setup_ana_link": "Seite von der KI analysieren lassen → eigener Menüpunkt „KI-Analyse“"
 }

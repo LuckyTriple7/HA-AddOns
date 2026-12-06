@@ -614,7 +614,9 @@ def api_setup_analyze():
         return err
     if not _app.ai_text_enabled():
         return jsonify({'error': 'no_api_key'}), 400
-    a = _setup_answers(request.get_json(silent=True))
+    raw = request.get_json(silent=True)
+    a = _setup_answers(raw)
+    _setup_answers_store(raw, a)       # „Erzähl kurz von euch“ gilt auch im Assistenten
     if not _app._ai_rate_take(_app._ai_text_times, _app._ai_text_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     model = _app._ai_setup_model()

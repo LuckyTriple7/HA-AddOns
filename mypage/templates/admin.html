@@ -274,7 +274,6 @@
     .setup-ana-item .btn { margin-top: 6px; }
     .setup-cmp-redo { display: flex; gap: 6px; margin-top: 6px; }
     .setup-cmp-redo input { flex: 1; }
-    #setup-ana-modal { z-index: 60; }
     .setup-cmp { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-top: 10px; font-size: 0.86rem; }
     .setup-cmp-old { color: var(--muted); text-decoration: line-through; margin-top: 6px; }
     .setup-cmp-new { margin-top: 6px; }
@@ -947,6 +946,7 @@
       <div class="sb-group">
         <div class="sb-cap">{{ t.nav_grp_design }}</div>
         <button class="tab-btn" type="button" onclick="openSetup()"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span class="sb-label">{{ t.setup_title }}</span></button>
+        <button class="tab-btn" data-tab="analysis" id="tab-btn-analysis"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8 11h6"/><path d="M11 8v6"/></svg><span class="sb-label">{{ t.setup_ana_title }}</span></button>
         <button class="tab-btn" data-tab="design"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/><path d="M12 21a2 2 0 0 1 0-4h2a3 3 0 0 0 3-3"/></svg><span class="sb-label">{{ t.tab_design }}</span></button>
         <button class="tab-btn" data-tab="legal"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="M5 21h14"/><path d="M5 7h14"/><path d="m5 7-3 7a3 3 0 0 0 6 0z"/><path d="m19 7-3 7a3 3 0 0 0 6 0z"/></svg><span class="sb-label">{{ t.tab_legal }}</span></button>
       </div>
@@ -2751,6 +2751,27 @@
     </section>
 
     <!-- Rechtliches -->
+    <section class="tab" id="tab-analysis">
+      <div class="panel">
+        <h3>{{ t.setup_ana_title }}</h3>
+        <p class="hint">{{ t.ana_intro }}</p>
+        <p class="hint" id="ana-noai" style="display:none">{{ t.ana_noai }}</p>
+        <div id="ana-box">
+          <label for="ana-me">{{ t.setup_me }}</label>
+          <textarea id="ana-me" rows="3" maxlength="1500" placeholder="{{ t.setup_me_ph }}"></textarea>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px">
+            <button type="button" class="btn" id="setup-ana-btn" onclick="setupAnalyze()">{{ ic('search') }}{{ t.setup_ana_btn }}</button>
+            <span id="setup-ana-hist-row" style="display:none;gap:8px;align-items:center">
+              <select id="setup-ana-hist" onchange="setupShowSaved(this.value)"></select>
+              <button type="button" class="btn secondary small" onclick="setupDeleteSaved()">{{ t.setup_ana_delete }}</button>
+            </span>
+          </div>
+          <p class="hint" id="setup-ana-status"></p>
+          <p class="hint" id="setup-ana-head"></p>
+          <div id="setup-analysis"></div>
+        </div>
+      </div>
+    </section>
     <section class="tab" id="tab-legal">
       <div class="panel">
         <h3>{{ t.legal_impressum }}</h3>
@@ -3583,13 +3604,6 @@
   </div>
 
   <!-- Seiten-Assistent: links die Fragen, rechts die Live-Vorschau -->
-  <div class="modal-bg" id="setup-ana-modal" onclick="if (event.target === this) setupAnaClose()">
-    <div class="modal wide">
-      <h3>{{ t.setup_ana_title }} <span class="hint" id="setup-ana-head"></span></h3>
-      <div id="setup-analysis"></div>
-      <div class="modal-actions"><button type="button" class="btn secondary" onclick="setupAnaClose()">{{ t.aria_close }}</button></div>
-    </div>
-  </div>
   <div class="modal-bg" id="setup-modal">
     <div class="modal wide">
       <h3>{{ t.setup_title }} <span class="hint" id="setup-count"></span></h3>
@@ -3623,14 +3637,7 @@
             <div id="setup-ai-box">
               <label>{{ t.setup_me }}</label>
               <textarea id="setup-me" rows="4" maxlength="1500" placeholder="{{ t.setup_me_ph }}" oninput="setupAns.me = this.value; setupChanged()"></textarea>
-              <div id="setup-ana-box">
-                <button type="button" class="btn secondary" id="setup-ana-btn" style="margin-top:8px" onclick="setupAnalyze()">{{ ic('search') }}{{ t.setup_ana_btn }}</button>
-                <p class="hint" id="setup-ana-status"></p>
-                <div id="setup-ana-hist-row" style="display:none;gap:8px;align-items:center;margin-top:6px">
-                  <select id="setup-ana-hist" onchange="setupShowSaved(this.value)"></select>
-                  <button type="button" class="btn secondary small" onclick="setupDeleteSaved()">{{ t.setup_ana_delete }}</button>
-                </div>
-              </div>
+              <p class="hint" id="setup-ana-link"><a href="#" onclick="setupToAnalysis(); return false">{{ t.setup_ana_link }}</a></p>
               <div class="row">
                 <div>
                   <label>{{ t.setup_tone }}</label>
@@ -5494,6 +5501,7 @@
         if (btn.dataset.tab === 'settings') { loadSettings(); loadKeyState(); initSettingsJump(); }
         if (btn.dataset.tab === 'blog') loadSubscribers();
         if (btn.dataset.tab === 'ai') initAiTab();
+        if (btn.dataset.tab === 'analysis') initAnalysisTab();
         if (btn.dataset.tab === 'travel') loadTravel();
       });
     });
@@ -14443,10 +14451,7 @@
         el('setup-samples').checked = setupAns.samples !== false;
       }
       el('setup-me').value = setupAns.me;
-      el('setup-ana-box').style.display = improve ? '' : 'none';
-      el('setup-ana-status').textContent = '';
-      el('setup-analysis').innerHTML = '';
-      if (improve && ai) setupLoadSaved();
+      el('setup-ana-link').style.display = improve && ai ? '' : 'none';
       setupStep = 1;
       setupChips('setup-audience', SETUP_AUDIENCES, 'setup_aud_', k => setupAns.audience === k,
                  k => { setupAns.audience = k; });
@@ -14612,21 +14617,47 @@
       });
     }
     // KI-Analyse: Empfehlungen wie von einem Berater (was fehlt, was passt nicht)
+    async function initAnalysisTab() {
+      const ai = !!(AI_STATUS && AI_STATUS.text);
+      el('ana-noai').style.display = ai ? 'none' : '';
+      el('ana-box').style.display = ai ? '' : 'none';
+      if (!ai) return;
+      const saved = await setupSavedAnswers();
+      if (!el('ana-me').value) el('ana-me').value = saved.me || '';
+      setupLoadSaved(el('setup-ana-hist').value);
+    }
+    async function setupSavedAnswers() {
+      try { const r = await api('api/setup/answers'); if (r.ok) return (await r.json()).answers || {}; } catch (e) {}
+      return {};
+    }
+    function setupToAnalysis() {
+      el('setup-modal').classList.remove('open');
+      el('tab-btn-analysis').click();
+    }
+    // „Beheben“: Assistent öffnen, beim Schritt mit den Texten, dort Bisher ↔ Neu
+    async function setupFixFromAnalysis(fix, hint) {
+      await openSetup();
+      setupStep = 3;
+      setupShow();
+      setupAi(fix, hint);
+    }
     async function setupAnalyze() {
-      setupFlushWords();
       const btn = el('setup-ana-btn');
       btn.disabled = true;
       el('setup-ana-status').textContent = T.setup_ana_busy;
+      el('setup-ana-head').textContent = '';
       el('setup-analysis').innerHTML = '';
+      const body = Object.assign({}, await setupSavedAnswers(), {
+        improve: true, me: el('ana-me').value,
+        lang: document.documentElement.lang === 'en' ? 'en' : 'de' });
       let r = null, d = {};
-      try { r = await apiJson('api/setup/analyze', 'POST', setupAns); d = await r.json(); } catch (e) { r = null; }
+      try { r = await apiJson('api/setup/analyze', 'POST', body); d = await r.json(); } catch (e) { r = null; }
       btn.disabled = false;
       if (!r || !r.ok) { el('setup-ana-status').textContent = aiErrMsg(d.error, d.model, d.detail); return; }
       el('setup-ana-status').textContent = T.setup_ana_saved;
       setupRenderAnalysis(d);
       setupLoadSaved(d.id);
     }
-    function setupAnaClose() { el('setup-ana-modal').classList.remove('open'); }
     // Gespeicherte Analysen: der Server legt jede automatisch ab (die letzten 20)
     let setupSaved = [];
     async function setupLoadSaved(selectId) {
@@ -14655,7 +14686,8 @@
       const id = el('setup-ana-hist').value;
       if (!id || !confirm(T.setup_ana_confirm_delete)) return;
       await fetch('api/setup/analyses/' + encodeURIComponent(id), { method: 'DELETE', credentials: 'same-origin' });
-      setupAnaClose();
+      el('setup-analysis').innerHTML = '';
+      el('setup-ana-head').textContent = '';
       el('setup-ana-status').textContent = '';
       setupLoadSaved();
     }
@@ -14663,7 +14695,6 @@
       const box = el('setup-analysis');
       box.innerHTML = '';
       el('setup-ana-head').textContent = d.at ? T.setup_ana_from.replace('{at}', d.at).replace('{m}', d.model || '') : '';
-      el('setup-ana-modal').classList.add('open');
       if (d.summary) {
         const p = document.createElement('p');
         p.className = 'setup-ana-sum';
@@ -14686,7 +14717,7 @@
           b.type = 'button';
           b.className = 'btn small';
           b.textContent = T.setup_fix_btn;
-          b.onclick = () => { setupAnaClose(); setupAi(it.fix, it.title + ': ' + it.text); };
+          b.onclick = () => setupFixFromAnalysis(it.fix, it.title + ': ' + it.text);
           div.appendChild(b);
         }
         box.appendChild(div);

@@ -3830,5 +3830,8 @@
   "ai_thinking_auto": "Model decides",
   "ai_thinking_hint": "How long Gemini “thinks” before answering. Low is enough for texts; more thinking costs more and needs a longer answer length. Applies to Gemini directly and via LiteLLM.",
   "ai_text_per_hour": "Text requests per hour",
-  "ai_image_per_hour": "Images per hour"
+  "ai_image_per_hour": "Images per hour",
+  "ana_intro": "The AI looks at your site like a consultant: what is missing, what sounds generic, what does not fit together. Every analysis is saved. “Fix” opens the site assistant with a new text suggestion that you accept or discard there.",
+  "ana_noai": "This needs a text model set up in the AI tab.",
+  "setup_ana_link": "Have the AI analyse the site → separate menu item “AI analysis”"
 }

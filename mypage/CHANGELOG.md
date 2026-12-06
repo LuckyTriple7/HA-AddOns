@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.40.0] - 2026-12-06
+- **KI-Analyse als eigener Menüpunkt** (Gestaltung, unter dem Seiten-Assistenten) statt im Assistenten: Freitext „Erzähl kurz von euch“, Analyse starten, frühere Analysen abrufen und löschen, Ergebnisse direkt auf der Seite statt im Fenster. „Beheben“ öffnet den Assistenten beim Schritt mit den Texten, dort steht der Vorschlag bei Bisher ↔ Neu. Im Assistenten bleibt ein Verweis
+
 ## [0.39.3] - 2026-12-06
 - Fix: Angebote als Aufklappliste: Klappte man eine Karte auf, rutschte auch die Karte in der anderen Spalte nach unten. Die beiden Spalten sind jetzt unabhängig; auf schmalen Bildschirmen bleibt es eine Spalte in der richtigen Reihenfolge
 
