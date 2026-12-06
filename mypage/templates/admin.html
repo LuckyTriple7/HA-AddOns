@@ -263,6 +263,13 @@
     .setup-findings ul { margin: 0; padding-left: 18px; font-size: 0.86rem; }
     .setup-findings li { margin: 4px 0; }
     .setup-findings .ai-chip { margin-left: 6px; }
+    .setup-ana-sum { font-size: 0.9rem; margin: 8px 0; }
+    .setup-ana-item { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; margin-top: 8px; font-size: 0.86rem; }
+    .setup-ana-item b { display: block; margin-bottom: 2px; }
+    .setup-prio { display: inline-block; font-size: 0.72rem; padding: 1px 8px; border-radius: 999px; margin-right: 6px; border: 1px solid var(--border); color: var(--muted); }
+    .setup-prio.hoch { border-color: #e5534b; color: #e5534b; }
+    .setup-prio.mittel { border-color: #d29922; color: #d29922; }
+    .setup-ana-where { color: var(--muted); font-size: 0.78rem; }
     .setup-cmp { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-top: 10px; font-size: 0.86rem; }
     .setup-cmp-old { color: var(--muted); text-decoration: line-through; margin-top: 6px; }
     .setup-cmp-new { margin-top: 6px; }
@@ -3564,6 +3571,13 @@
             <div class="ai-chips setup-words" id="setup-skills"></div>
             <p class="hint">{{ t.setup_words_hint }}</p>
             <div id="setup-ai-box">
+              <label>{{ t.setup_me }}</label>
+              <textarea id="setup-me" rows="4" maxlength="1500" placeholder="{{ t.setup_me_ph }}" oninput="setupAns.me = this.value"></textarea>
+              <div id="setup-ana-box">
+                <button type="button" class="btn secondary" id="setup-ana-btn" style="margin-top:8px" onclick="setupAnalyze()">{{ ic('search') }}{{ t.setup_ana_btn }}</button>
+                <p class="hint" id="setup-ana-status"></p>
+                <div id="setup-analysis"></div>
+              </div>
               <div class="row">
                 <div>
                   <label>{{ t.setup_tone }}</label>
@@ -14336,6 +14350,12 @@
       el('setup-skills-lbl').textContent = improve ? T.setup_skills_improve : T.setup_skills;
       el('setup-skills-in').placeholder = improve ? T.setup_skills_improve_ph : T.setup_skills_ph;
       el('setup-ai-lbl').textContent = improve ? T.setup_improve_btn : T.setup_ai_btn;
+      setupAns.me = '';
+      setupAns.lang = document.documentElement.lang === 'en' ? 'en' : 'de';
+      el('setup-me').value = '';
+      el('setup-ana-box').style.display = improve ? '' : 'none';
+      el('setup-ana-status').textContent = '';
+      el('setup-analysis').innerHTML = '';
       setupStep = 1;
       setupChips('setup-audience', SETUP_AUDIENCES, 'setup_aud_', k => setupAns.audience === k,
                  k => { setupAns.audience = k; });
@@ -14470,6 +14490,39 @@
         div.querySelector('b').textContent = title + ' – ' + T.setup_take;
         div.querySelector('.setup-cmp-old').textContent = T.setup_old + ': ' + (oldT || '–');
         div.querySelector('.setup-cmp-new').textContent = T.setup_new + ': ' + (newT || '–');
+        box.appendChild(div);
+      });
+    }
+    // KI-Analyse: Empfehlungen wie von einem Berater (was fehlt, was passt nicht)
+    async function setupAnalyze() {
+      setupFlushWords();
+      const btn = el('setup-ana-btn');
+      btn.disabled = true;
+      el('setup-ana-status').textContent = T.setup_ana_busy;
+      el('setup-analysis').innerHTML = '';
+      let r = null, d = {};
+      try { r = await apiJson('api/setup/analyze', 'POST', setupAns); d = await r.json(); } catch (e) { r = null; }
+      btn.disabled = false;
+      if (!r || !r.ok) { el('setup-ana-status').textContent = aiErrMsg(d.error, d.model, d.detail); return; }
+      el('setup-ana-status').textContent = '';
+      const box = el('setup-analysis');
+      if (d.summary) {
+        const p = document.createElement('p');
+        p.className = 'setup-ana-sum';
+        p.textContent = d.summary;
+        box.appendChild(p);
+      }
+      (d.items || []).forEach(it => {
+        const div = document.createElement('div');
+        div.className = 'setup-ana-item';
+        div.innerHTML = '<b><span class="setup-prio"></span><span class="t"></span></b>'
+          + '<div class="setup-ana-where"></div><div class="x"></div>';
+        const pr = div.querySelector('.setup-prio');
+        pr.classList.add(it.priority);
+        pr.textContent = T['setup_prio_' + it.priority] || it.priority;
+        div.querySelector('.t').textContent = it.title;
+        div.querySelector('.setup-ana-where').textContent = it.where || '';
+        div.querySelector('.x').textContent = it.text;
         box.appendChild(div);
       });
     }

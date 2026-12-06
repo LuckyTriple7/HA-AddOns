@@ -13618,6 +13618,7 @@ SETUP_GOALS = {
     'questions': (('faq',), ()),
 }
 SETUP_CHIPS_MAX = 20
+SETUP_ME_MAX = 1500                    # Freitext „Erzähl kurz von euch“
 SETUP_FIXES = ('projects_empty',)       # Prüfpunkte, die der Assistent selbst beheben kann
 _ABOUT_AI_KEYS = ('lead_de', 'lead_en', 'text_de', 'text_en', 'highlights', 'audience_de', 'audience_en')
 # Für den KI-Prompt: was die Ziele bedeuten
@@ -13657,6 +13658,8 @@ def _setup_answers(raw: dict) -> dict:
         'address': 'du' if raw.get('address') == 'du' else 'sie',
         'style': style,
         'improve': bool(raw.get('improve')),
+        'me': _clean_str(raw.get('me'), SETUP_ME_MAX),
+        'lang': 'en' if raw.get('lang') == 'en' else 'de',
         'group': bool(raw.get('group')),
         'replace': [k for k in ('about', 'services') if k in (raw.get('replace') or [])],
         'fixes': [k for k in SETUP_FIXES if k in (raw.get('fixes') or [])],
@@ -13785,7 +13788,7 @@ def api_setup_ai():
                   'price': _clean_str(x.get('price'), 60), 'icon': clean_icon_field(x.get('icon'))}
                  for x in (cur.get('services') or []) if x.get('title_de')] + items
         items = items[:AI_SERVICES_MAX]
-    if not (a['skills'] or a['offers'] or (a['improve'] and (old_about or items))):
+    if not (a['skills'] or a['offers'] or a['me'] or (a['improve'] and (old_about or items))):
         return jsonify({'error': 'invalid'}), 400
     n = 2 if items else 1
     if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR, n):
@@ -13797,9 +13800,12 @@ def api_setup_ai():
         'Angebote/Tätigkeiten: ' + ', '.join(a['offers']) if a['offers'] else '',
         'Fähigkeiten/Interessen: ' + ', '.join(a['skills']) if a['skills'] else '',
         'Ziele der Website: ' + goals_de if goals_de else '',
+        'Angaben des Betreibers über sich: ' + a['me'] if a['me'] else '',
     ]))
     if a['improve'] and old_about:
-        notes = ((('Unbedingt einbauen: ' + ', '.join(a['skills']) + '\n') if a['skills'] else '')
+        notes = ((('Angaben des Betreibers über sich (wichtige Fakten davon einbauen): '
+                   + a['me'] + '\n') if a['me'] else '')
+                 + (('Unbedingt einbauen: ' + ', '.join(a['skills']) + '\n') if a['skills'] else '')
                  + ('Neue Angebote: ' + ', '.join(a['offers']) + '\n' if a['offers'] else '')
                  + 'Bisheriger Text – Aussagen übernehmen, aber kürzer, konkreter und ohne '
                    'Allgemeinplätze; die Stichworte oben einarbeiten:\n' + old_about)[:ABOUT_AI_NOTES_MAX]
@@ -13821,6 +13827,118 @@ def api_setup_ai():
                         'model': model}), 502
     log.info("Seiten-Assistent: KI-Texte erzeugt (%s)", model)
     return jsonify({'ok': True, 'about': about, 'services': services})
+
+
+_SETUP_PRIO = ('hoch', 'mittel', 'niedrig')
+
+
+def _setup_section_filled(site: dict, key: str) -> bool:
+    sec = site.get('sections', {})
+    if key == 'projects':
+        return bool(projects_public(site))
+    if key == 'blog':
+        return bool(sorted_posts(site, public_only=True))
+    if key == 'photos':
+        return bool(site.get('albums'))
+    if key == 'library':
+        return bool(_lib_public_entries(site))
+    if key == 'travel':
+        return bool(site.get('design', {}).get('travel_enabled'))
+    return bool(sec.get(key))
+
+
+def _setup_snapshot(site: dict) -> str:
+    """Seite als Text für die KI-Analyse. Nur Seiteninhalte, die ohnehin öffentlich sind."""
+    d, prof, sec = site['design'], site['profile'], site['sections']
+    ab = sec.get('about') or {}
+    hidden = set(site.get('hidden_sections') or [])
+    vis = [k for k in merge_section_order(site.get('section_order')) if k not in hidden]
+    lines = [
+        f"Art der Seite: {_AI_ENTITY_DE.get(d.get('entity_type'), _AI_ENTITY_DE['person'])}",
+        f"Name: {d.get('site_title') or prof.get('name') or '(leer)'}",
+        f"Kopfbereich – Zeile: {prof.get('tagline_de') or '(leer)'}",
+        f"Kopfbereich – Kurztext: {prof.get('bio_de') or '(leer)'}",
+        f"Knopf im Kopfbereich: {'ja' if prof.get('cta') else 'nein'}; Profilbild/Logo: "
+        f"{'ja' if prof.get('avatar') else 'nein'}; Kontaktformular: "
+        f"{'ja' if d.get('contact_enabled') else 'nein'}; E-Mail: {'ja' if prof.get('email') else 'nein'}",
+        f"Über uns – Einleitung: {ab.get('lead_de') or '(leer)'}",
+        f"Über uns – Text: {_cut_sentences(ab.get('text_de') or '', 1500) or '(leer)'}",
+        "Über uns – Stärken: " + (', '.join(h.get('title_de', '') for h in ab.get('highlights') or []) or '(keine)'),
+        f"Über uns – Zielgruppen: {ab.get('audience_de') or '(keine)'}",
+        "Angebote:",
+    ]
+    for x in (sec.get('services') or [])[:20]:
+        lines.append(f"- {x.get('title_de')}" + (f": {_cut_sentences(x.get('desc_de') or '', 200)}"
+                                                 if x.get('desc_de') else ' (ohne Beschreibung)'))
+    if not sec.get('services'):
+        lines.append('(keine)')
+    lines.append('Sichtbare Abschnitte: ' + ', '.join(
+        f"{k} ({'gefüllt' if _setup_section_filled(site, k) else 'leer'})" for k in vis))
+    lines.append('Ausgeblendete Abschnitte: ' + (', '.join(sorted(hidden)) or '(keine)'))
+    return '\n'.join(lines)
+
+
+@admin_app.route('/api/setup/analyze', methods=['POST'])
+def api_setup_analyze():
+    """KI schaut die Seite an wie ein Berater: was fehlt, was passt nicht, was ist austauschbar."""
+    err = _api_auth()
+    if err:
+        return err
+    if not ai_text_enabled():
+        return jsonify({'error': 'no_api_key'}), 400
+    a = _setup_answers(request.get_json(silent=True))
+    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+        return jsonify({'error': 'rate_limited'}), 429
+    model = _ai_text_model()
+    site = _setup_build(load_site(), a)
+    sys = (
+        "Du bist ein erfahrener Berater für kleine Websites (Selbstständige, Vereine, "
+        "kleine Betriebe). Du bekommst den Inhalt einer Website und die Angaben des "
+        "Betreibers über sich. Gib 4 bis 8 konkrete, priorisierte Empfehlungen, was an "
+        "der Seite geändert werden sollte. Achte besonders auf: Angaben des Betreibers, "
+        "die auf der Seite fehlen (z. B. Erfahrung, Qualifikation, Alleinstellungsmerkmale); "
+        "ob Zielgruppe und Angebot zum Umfang passen (z. B. nebenberuflich, kleines Team); "
+        "allgemeine, austauschbare Formulierungen; doppelte Aussagen; fehlende Abschnitte, "
+        "die Vertrauen schaffen (Kennzahlen, Einsatzgebiet/Standort, Ablauf, Häufige Fragen, "
+        "Referenzen); leere sichtbare Abschnitte. Formalien wie fehlendes Profilbild oder "
+        "fehlender Knopf prüft eine andere Stelle — nenne sie nicht. Felder: 'summary' = "
+        "ein bis zwei Sätze Gesamteindruck; je Empfehlung 'priority' = hoch, mittel oder "
+        "niedrig, 'title' = kurze Überschrift, 'text' = ein bis drei Sätze, konkret, gern mit "
+        "Beispielformulierung, 'where' = betroffener Bereich der Seite in zwei bis drei "
+        "Wörtern. Regeln: Keine erfundenen Fakten über den Betreiber, nur was in seinen "
+        "Angaben oder auf der Seite steht. Kein Markdown. Sortiere nach Priorität. "
+        + ("Antworte auf Deutsch." if a['lang'] == 'de' else "Answer in English.")
+    )
+    extra = _ai_instructions()
+    if extra:
+        sys += "\n\nZusätzliche Vorgaben für diese Website:\n" + extra
+    prompt = '\n\n'.join(filter(None, [
+        "Angaben des Betreibers über sich: " + (a['me'] or '(keine)'),
+        ("Ziele der Website: " + ', '.join(_SETUP_GOALS_DE[g] for g in a['goals'])) if a['goals'] else '',
+        "Inhalt der Website:\n" + _setup_snapshot(site),
+    ]))
+    item = _json_obj({'priority': _STR, 'title': _STR, 'text': _STR, 'where': _STR})
+    schema = _json_obj({'summary': _STR, 'items': {'type': 'array', 'items': item}})
+    data, code, detail = _ai_call(model=model, system=sys, prompt=prompt, schema=schema,
+                                  log_ctx='KI-Seitenanalyse')
+    if code:
+        return jsonify({'error': _AI_ERRORS.get(code, 'ai_failed'), 'detail': detail,
+                        'model': model}), 502
+    items = []
+    for it in (data.get('items') if isinstance(data.get('items'), list) else [])[:10]:
+        if not isinstance(it, dict) or not _clean_str(it.get('title'), 120):
+            continue
+        prio = _clean_str(it.get('priority'), 20).lower()
+        prio = {'high': 'hoch', 'medium': 'mittel', 'low': 'niedrig'}.get(prio, prio)
+        items.append({'priority': prio if prio in _SETUP_PRIO else 'mittel',
+                      'title': _clean_str(it.get('title'), 120),
+                      'text': _clean_str(it.get('text'), 800),
+                      'where': _clean_str(it.get('where'), 60)})
+    if not items:
+        return jsonify({'error': 'ai_failed', 'model': model}), 502
+    items.sort(key=lambda x: _SETUP_PRIO.index(x['priority']))
+    log.info("Seiten-Assistent: KI-Analyse (%s, %d Empfehlungen)", model, len(items))
+    return jsonify({'ok': True, 'summary': _clean_str(data.get('summary'), 600), 'items': items})
 
 
 @admin_app.route('/api/setup/apply', methods=['POST'])

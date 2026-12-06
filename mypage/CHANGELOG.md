@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.34.0] - 2026-12-06
+- Neu im Seiten-Assistenten: Freitextfeld **„Erzähl kurz von dir bzw. euch“** (Beruf, Erfahrung, was euch ausmacht). Die KI baut diese Angaben in „Über uns“ und die Angebote ein, beim Neuaufsetzen wie beim Verbessern
+- Neu: **„Seite von der KI analysieren lassen“** (Verbessern-Modus). Die KI liest Kopfbereich, „Über uns“, Angebote und die sichtbaren Abschnitte samt deiner Angaben und gibt 4 bis 8 priorisierte Empfehlungen (wichtig, sinnvoll, optional): was von deinen Angaben auf der Seite fehlt, ob Zielgruppe und Angebot zum Umfang passen, austauschbare Formulierungen, Doppelungen, fehlende Abschnitte wie Kennzahlen, Einsatzgebiet oder Häufige Fragen. Die Analyse bezieht angenommene Vorschläge mit ein
+
 ## [0.33.0] - 2026-12-06
 - Neu: Der Seiten-Assistent fasst im Verbessern-Modus **viele Angebote zu 4 bis 6 Gruppen** zusammen (Haken „Angebote zu Gruppen zusammenfassen“, ab sieben Angeboten vorausgewählt). Die KI ordnet jedes Angebot genau einer Gruppe zu und nennt die enthaltenen Leistungen in der Beschreibung; was sie keiner Gruppe zuordnet, bleibt als eigenes Angebot stehen. Ein Preis bleibt nur bei einer Gruppe mit genau einem Angebot. Wie alle Vorschläge erscheint das Ergebnis als Bisher ↔ Neu zum Annehmen
 

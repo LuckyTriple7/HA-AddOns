@@ -3794,5 +3794,12 @@
   "setup_new": "New",
   "setup_offers_block": "Services",
   "setup_ai_done_improve": "Done – the suggestions are below and in the preview. Untick to keep the current text.",
-  "setup_group": "Combine the {n} services into 4–6 groups"
+  "setup_group": "Combine the {n} services into 4–6 groups",
+  "setup_me": "Tell us briefly about yourself",
+  "setup_me_ph": "e.g. IT systems manager with over 20 years of experience, self-employed part-time as a team of two, strong in hardware and installation, building our own apps, automating processes with AI",
+  "setup_ana_btn": "Let the AI analyse the site",
+  "setup_ana_busy": "The AI is looking at the site …",
+  "setup_prio_hoch": "important",
+  "setup_prio_mittel": "worthwhile",
+  "setup_prio_niedrig": "optional"
 }

@@ -14,7 +14,7 @@ Meta-Voraussetzungen, Rezept über den RSS-Feed).
 - **Mitgliederbereich einrichten**: bewusst ausgelassen. Später als eigener
   Schritt (Registrierung, Kontingent, Mitglieder-Abschnitte) — die Zuordnung
   steht in `SETUP_AUDIENCES`/`SETUP_GOALS` in `app.py`.
-- **Datenschutz bei den KI-Texten**: Heute gehen Name und Stichworte an die KI
+- **Datenschutz bei den KI-Texten**: Heute gehen Name, Stichworte, der Freitext „über euch“ und für die Analyse die Seiteninhalte an die KI
   (`_ai_about`/`_ai_services` lesen den Namen aus dem Entwurf). Besser: Namen
   nicht mitschicken, sondern Platzhalter, und erst beim Übernehmen einsetzen.
 - Verbessern: keine KI-Vorschläge für die Zeile im Kopfbereich (Tagline).

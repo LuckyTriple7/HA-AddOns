@@ -728,9 +728,15 @@ def check_shared_state():
           'Angebotsgruppen: Zuordnung verlustfrei, Preis nur bei Einzelgruppe')
 
     # KI-Weg mit simulierter Antwort: Verbessern + Gruppieren ueber die Route
-    calls = []
+    calls, prompts = [], {}
     def fake_ai(*, model, system, prompt, schema, log_ctx):
         calls.append(log_ctx)
+        prompts[log_ctx] = prompt
+        if log_ctx == 'KI-Seitenanalyse':
+            return {'summary': 'Solide.', 'items': [
+                {'priority': 'low', 'title': 'C', 'text': 't', 'where': 'x'},
+                {'priority': 'hoch', 'title': 'A', 'text': 't', 'where': 'x'},
+                {'priority': 'quatsch', 'title': 'B', 'text': 't', 'where': 'x'}]}, '', ''
         if log_ctx == 'KI-Angebotsgruppen':
             return {'groups': [{'title_de': 'Alles', 'title_en': 'All', 'desc_de': 'd', 'desc_en': 'd',
                                 'icon': 'globe', 'members': list(range(1, 9))}]}, '', ''
@@ -743,11 +749,18 @@ def check_shared_state():
         s['sections']['services'] = [{'title_de': f'A{i}', 'title_en': '', 'desc_de': '', 'desc_en': '',
                                       'icon': '', 'price': ''} for i in range(8)]
         app.save_site(s)
-        r = ac.post('/api/setup/ai', json={'improve': True, 'group': True, 'skills': ['20 Jahre']}, **ing4)
+        r = ac.post('/api/setup/ai', json={'improve': True, 'group': True, 'skills': ['Hardware'],
+                                           'me': '20 Jahre Erfahrung'}, **ing4)
         d = r.get_json() or {}
         check(r.status_code == 200 and calls == ['KI-Über-uns', 'KI-Angebotsgruppen']
               and [x['title_de'] for x in d.get('services', [])] == ['Alles'] and d['about']['lead_de'] == 'Lead',
               f'Assistent: KI verbessert Texte und fasst Angebote zusammen ({r.status_code}, {calls})')
+        check('20 Jahre Erfahrung' in prompts.get('KI-Über-uns', ''), 'Assistent: Angaben über sich fließen in die Texte')
+        r = ac.post('/api/setup/analyze', json={'improve': True, 'me': '20 Jahre Erfahrung'}, **ing4)
+        d = r.get_json() or {}
+        check(r.status_code == 200 and [x['title'] for x in d['items']] == ['A', 'B', 'C']
+              and d['items'][1]['priority'] == 'mittel' and 'A0' in prompts['KI-Seitenanalyse']
+              and '20 Jahre Erfahrung' in prompts['KI-Seitenanalyse'], 'Assistent: KI-Analyse sortiert, Seite + Angaben im Prompt')
     finally:
         app._ai_call, app.ai_text_enabled = orig
 
