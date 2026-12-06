@@ -13567,6 +13567,49 @@ def api_preview():
     return _render_preview()
 
 
+# Eigene Bilder in der Admin-Vorschau: als verkleinerte Daten-URL eingebettet.
+# Über die öffentliche Adresse (<base>) laden sie nicht, solange die Domain nicht
+# erreichbar ist oder der Admin über HA-Ingress läuft — dann fehlte z. B. das Logo.
+_PREVIEW_IMG_RE = re.compile(
+    r'(?<=["\'(])/(?:uploads|img|album-img)/([\w.\-]+\.(?:png|jpe?g|webp|gif|avif))(?:\?[^"\'()\s]*)?(?=["\')])',
+    re.I)
+_PREVIEW_IMG_BUDGET = 8 * 1024 * 1024     # mehr Bilddaten bleiben verlinkt statt eingebettet
+
+
+@functools.lru_cache(maxsize=256)
+def _preview_data_url(name: str, mtime: float) -> str:
+    """Upload als kleine WebP-Daten-URL (max. 960 px). '' wenn nicht lesbar."""
+    path = safe_under(UPLOADS_DIR, name)
+    if path is None or not path.is_file() or not _HAS_PIL:
+        return ''
+    try:
+        with Image.open(path) as im:
+            im.thumbnail((960, 960))
+            buf = io.BytesIO()
+            im.save(buf, 'WEBP', quality=80)
+    except Exception:
+        return ''
+    return 'data:image/webp;base64,' + base64.b64encode(buf.getvalue()).decode('ascii')
+
+
+def _inline_preview_images(html: str) -> str:
+    html = re.sub(r'\ssrcset="[^"]*"', '', html)     # srcset zeigte weiter auf die unerreichbare Adresse
+    used = [0]
+
+    def sub(m):
+        path = safe_under(UPLOADS_DIR, m.group(1))
+        try:
+            mtime = path.stat().st_mtime if path is not None else 0.0
+        except OSError:
+            return m.group(0)
+        url = _preview_data_url(m.group(1), mtime)
+        if not url or used[0] + len(url) > _PREVIEW_IMG_BUDGET:
+            return m.group(0)
+        used[0] += len(url)
+        return url
+    return _PREVIEW_IMG_RE.sub(sub, html)
+
+
 def _render_preview(draft: dict | None = None, extra: dict | None = None):
     """Startseite rendern wie api_preview; mit `draft` statt site.json."""
     base = (load_site()['design'].get('public_url') or '').rstrip('/')
@@ -13587,7 +13630,7 @@ def _render_preview(draft: dict | None = None, extra: dict | None = None):
         _site_override.preview = False
     if r.status_code != 200:
         return jsonify({'error': 'render_failed', 'status': r.status_code}), 502
-    html = r.get_data(as_text=True)
+    html = _inline_preview_images(r.get_data(as_text=True))
     # target="_blank" gehört dazu: im Rahmen geklickte Links liefen sonst genau
     # in die X-Frame-Options-Sperre, wegen der die Vorschau hier gerendert wird.
     tag = f'<base href="{escape(base)}/" target="_blank">' if base else ''
@@ -13844,6 +13887,21 @@ def _setup_samples(site: dict) -> dict:
         site['projects'] = [{'id': f'sample{i:06d}', 'title': f'Beispielprojekt {i}',
                              'desc_de': 'Kurze Beschreibung des Projekts.', 'desc_en': 'Short project description.',
                              'tags': ['Beispiel'], 'published': True, 'url': '', 'repo': ''} for i in (1, 2, 3)]
+    if 'blog' not in hidden and site['design'].get('blog_enabled', True) is not False             and not sorted_posts(site, public_only=True):
+        site['posts'] = [{'id': f'sample{i:06d}', 'date': (date.today() - timedelta(days=7 * i)).isoformat(),
+                          'title_de': f'Beispielbeitrag {i}: So sieht ein Blogeintrag aus',
+                          'title_en': f'Example post {i}: this is what a blog entry looks like',
+                          'text_de': 'Beispieltext.', 'text_en': 'Example text.', 'tags': [], 'published': True,
+                          'members_only': False, 'image': '', 'video': '', 'gallery': [],
+                          'meta_de': '', 'meta_en': ''} for i in (1, 2, 3)]
+    if 'library' not in hidden and site['design'].get('library_enabled', True) is not False             and not _lib_public_entries(site):
+        _library(site)['entries'] = [{'id': f'sample{i:06d}', 'slug': f'beispiel-{i}', 'visible': True,
+                                      'title_de': f'Beispieleintrag {i}', 'title_en': f'Example entry {i}',
+                                      'summary_de': 'Kurze Zusammenfassung, z. B. eine Anleitung oder ein Rezept.',
+                                      'summary_en': 'Short summary, e.g. a guide or a recipe.',
+                                      'body_de': '', 'body_en': '', 'tags': ['Beispiel'],
+                                      'image': _sample_image(f'Beispiel {i}', 120 + 50 * i),
+                                      'updated': date.today().isoformat(), 'pdf_mode': ''} for i in (1, 2, 3)]
     return site
 
 
@@ -13891,7 +13949,8 @@ def _setup_findings(site: dict) -> list[dict]:
     if not d.get('contact_enabled') and not prof.get('email'):
         out.append({'id': 'no_contact'})
     loc_block = sec.get('location') or {}
-    if d.get('entity_type') == 'localbusiness' and not (loc_block.get('address') or loc_block.get('area_de')):
+    if d.get('entity_type') == 'localbusiness' and not any(
+            loc_block.get(k) for k in ('address', 'hours_de', 'hours_en', 'area_de', 'area_en')):
         out.append({'id': 'no_location'})
     return out
 

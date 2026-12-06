@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.36.3] - 2026-12-06
+- Seiten-Assistent: Beispielinhalte in der Vorschau auch für **Blog** (drei Beispielbeiträge) und **Bibliothek** (drei Einträge mit Platzhalterbild). Ist Blog oder Bibliothek in den Einstellungen abgeschaltet, gibt es dafür keine Beispiele. Nur Vorschau, nie gespeichert
+- Fix: In der Admin-Vorschau (Assistent und Design-Reiter) fehlten eigene Bilder wie das **Logo**, wenn der Admin über HA-Ingress läuft oder die öffentliche Domain noch nicht erreichbar ist. Eigene Bilder werden jetzt verkleinert direkt in die Vorschau eingebettet
+- Fix: Die Prüfliste meldete „Kein Standort“, obwohl einer eingetragen war (sie prüfte nur Adresse und Einsatzgebiet, nicht die Öffnungszeiten)
+
 ## [0.36.2] - 2026-12-06
 - Seiten-Assistent: Beispielinhalte in der Vorschau auch für **Videos** (zwei Beispielvideos mit Abspielfläche), **Downloads** (zwei Beispieldokumente) und **Partnerlogos** (vier Platzhalterlogos). Nur Vorschau, nie gespeichert
 

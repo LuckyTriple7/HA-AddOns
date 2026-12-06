@@ -747,6 +747,37 @@ def check_shared_state():
     h = ac.post('/api/setup/preview', json={'improve': True}, **ing4).get_json()['html']
     check('alt="Beispielpartner 1"' in h and app.load_site()['sections']['partners'] == [],
           'Beispielinhalte: Partnerlogos, nicht gespeichert')
+    s = app.load_site()
+    posts_vorher, lib_vorher = s['posts'], s['library']['entries']
+    s['posts'], s['library']['entries'] = [], []
+    s['hidden_sections'] = [k for k in s['hidden_sections'] if k not in ('blog', 'library')]
+    app.save_site(s)
+    h = ac.post('/api/setup/preview', json={'improve': True}, **ing4).get_json()['html']
+    s = app.load_site()
+    check('Beispielbeitrag 1' in h and 'Beispieleintrag 1' in h and s['posts'] == [] and s['library']['entries'] == [],
+          'Beispielinhalte: Blog und Bibliothek, nicht gespeichert')
+    s['design']['blog_enabled'] = False
+    app.save_site(s)
+    h = ac.post('/api/setup/preview', json={'improve': True}, **ing4).get_json()['html']
+    check('Beispielbeitrag 1' not in h, 'Beispielinhalte: abgeschalteter Blog bleibt ohne Beispiele')
+    s['design']['blog_enabled'] = True
+    s['posts'], s['library']['entries'] = posts_vorher, lib_vorher
+    app.save_site(s)
+
+    # Vorschau bettet eigene Bilder ein (Logo fehlte über Ingress / nicht erreichbare Domain)
+    from PIL import Image as _Im
+    _Im.new('RGB', (1200, 400), (10, 120, 200)).save(app.UPLOADS_DIR / 'logo-vorschau.png')
+    s = app.load_site()
+    s['profile']['avatar'] = '/uploads/logo-vorschau.png'
+    s['design']['entity_type'] = 'localbusiness'
+    s['sections']['location'] = {'hours_de': 'Mo-Fr 9-17'}
+    app.save_site(s)
+    d = ac.post('/api/setup/preview', json={'improve': True, 'audience': 'business'}, **ing4).get_json()
+    check('data:image/webp;base64,' in d['html'] and 'src="/uploads/logo-vorschau.png"' not in d['html']
+          and 'srcset=' not in d['html'], 'Vorschau: Logo eingebettet, unabhängig von der öffentlichen Adresse')
+    check('no_location' not in {f['id'] for f in d['findings']}, 'Prüfliste: Standort mit nur Öffnungszeiten zählt')
+    s['profile']['avatar'] = ''
+    app.save_site(s)
 
     # Angebote zu Gruppen: nichts geht verloren, Dubletten/ungueltige Nummern zaehlen nicht
     its = [{'title': f'L{i}', 'notes': '', 'price': f'{i} EUR', 'icon': ''} for i in range(1, 9)]
