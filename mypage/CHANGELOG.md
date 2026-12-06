@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.39.2] - 2026-12-06
+- Admin: Feldbeschriftungen stehen jetzt in voller Textfarbe und halbfett, die Erklärungen darunter bleiben grau und klein. Vorher sahen beide fast gleich aus und verliefen ineinander. Beschriftungen an Häkchen bleiben normal
+
 ## [0.39.1] - 2026-12-06
 - Seiten-Assistent: Die **letzten Eingaben bleiben erhalten** (Zielgruppe, markierte Ziele, Stichworte, „Erzähl kurz von euch“, Tonfall, Ansprache, Stil). Beim nächsten Öffnen ist alles wieder da, auch auf einem anderen Gerät. KI-Vorschläge werden nicht gemerkt, sie passen nur zur damaligen Seite. Gespeichert in `setup_answers.json`, im Backup enthalten
 - Standort: **„Auf Karte öffnen“** nutzt jetzt die eingetragenen Koordinaten, wenn vorhanden. Die Adresssuche von OpenStreetMap findet nicht jede Adresse; sie bleibt nur der Rückfall ohne Koordinaten

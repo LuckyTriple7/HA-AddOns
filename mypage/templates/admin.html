@@ -176,8 +176,9 @@
     .sec-lock { order: 100; margin-left: 4px; background: none; border: none; cursor: pointer; padding: 2px 4px; font-size: 1.05rem; line-height: 0; color: var(--muted); opacity: .6; }
     .sec-lock.on { opacity: 1; color: var(--accent); }
     .sec-lock:hover { opacity: 1; color: var(--text); }
-    label { display: block; font-size: 0.78rem; color: var(--muted); margin: 12px 0 4px; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--text); margin: 12px 0 4px; }
     label:first-of-type { margin-top: 0; }
+    label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) { font-weight: 400; }
     /* color-scheme: sonst zeichnet der Browser Kalender-Symbol und Auswahlfenster
        hell auf dunklem Grund -- das Symbol war praktisch unsichtbar. */
     input[type="date"], input[type="datetime-local"], input[type="time"] { color-scheme: dark; }
