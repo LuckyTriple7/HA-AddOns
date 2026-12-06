@@ -326,7 +326,7 @@ def main():
         h = pub.get('/').get_data(as_text=True)
         check(r.status_code == 200 and marker in h and 'class="svc-grid"' not in h, f'Angebote als {lay}')
     h = pub.get('/').get_data(as_text=True)
-    check('<details class="svc-acc">' in h and 'svc-acc-plain' in h,
+    check('<details class="svc-acc" style="order:' in h and 'svc-acc-plain' in h,
           'Aufklappbar: ohne Beschreibung kein Aufklapp-Element')
     adm.post('/api/sections', json={'services_layout': 'quatsch'}, **_ing)
     # Symbole: Lucide als Inline-SVG, Emoji bleibt Text, Unbekanntes fällt weg
