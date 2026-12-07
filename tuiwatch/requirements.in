@@ -4,7 +4,7 @@ werkzeug==3.1.9
 playwright==1.65.2
 requests==2.34.2
 pdfplumber==0.11.11
-anthropic==2.12.0
+anthropic==2.14.0
 google-genai==3.6.1
 waitress==3.0.2
 # Verschlüsselt die geheimen Felder in settings.json (Fernet, siehe settings.py)
