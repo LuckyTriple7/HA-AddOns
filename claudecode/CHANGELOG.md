@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.4.16] - 2026-12-07
+
+### Changed
+- Rebuild für Claude Code 2.1.332
+
+
 ## [1.4.15] - 2026-12-05
 
 ### Fixed
