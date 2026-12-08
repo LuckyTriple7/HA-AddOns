@@ -8,9 +8,9 @@ LABEL org.opencontainers.image.licenses="MIT"
 RUN apk add --no-cache \
     curl=8.23.0-r0 \
     jq=1.8.2-r0 \
-    nginx=1.30.8-r0 \
+    nginx=1.30.8-r2 \
     font-dejavu=2.37-r6 \
-    ffmpeg=8.1.3-r0
+    ffmpeg=8.1.4-r0
 
 # Remove default nginx config
 RUN rm -f /etc/nginx/http.d/default.conf
