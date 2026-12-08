@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.121.10.1] - 2026-12-08
+
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
 ## [0.121.10] - 2026-12-05
 
 - 🛡️ **Sicherheit:** Am LAN-Port 17794 reichte die Kopfzeile `X-Ingress-Path`, um ohne Anmeldung in TUIWatch zu arbeiten. Im Add-on zählt sie jetzt nur noch, wenn die Anfrage vom Supervisor (172.30.32.2) kommt. `TUIWATCH_TRUST_INGRESS=1` glaubt sie weiterhin von jedem Absender (eigener Reverse-Proxy)

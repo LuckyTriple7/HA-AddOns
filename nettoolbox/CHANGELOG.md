@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.10.6.1] - 2026-12-08
+
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
 ## [0.10.6] - 2026-12-05
 
 - Ungültige Einträge in `trusted_proxies` werden nur noch einmal gemeldet statt bei jeder Anfrage, und ohne den Wert ins Protokoll zu schreiben (CodeQL py/clear-text-logging-sensitive-data)

@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.41.1.1] - 2026-12-08
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
 ## [0.41.1] - 2026-12-06
 - KI-Analyse und Marktanalyse: Knöpfe und Auswahl in der Werkzeugleiste gleich hoch und auf einer Zeile, „Schließen“ steht rechts in derselben Leiste
 
