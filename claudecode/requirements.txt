@@ -36,7 +36,7 @@ hass-mcp==0.6.2
     # via -r requirements.in
 httpcore==1.0.9
     # via httpx
-httpx==0.28.1
+httpx==0.29.0
     # via
     #   hass-mcp
     #   mcp
@@ -115,7 +115,7 @@ typing-inspection==0.4.4
     #   mcp
     #   pydantic
     #   pydantic-settings
-uvicorn==0.54.0
+uvicorn==0.55.0
     # via mcp
 websockets==17.3
     # via hass-mcp
