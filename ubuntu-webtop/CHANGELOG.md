@@ -1,3 +1,12 @@
+## [2.0.13] - 2026-12-09
+
+### Aktualisiert
+
+- VS Code: 1.149.0 → 1.150.0
+- Firefox: 161.0.1 → 162.0
+- Thunderbird: 161.0 → 162.0
+- OpenCode: 2.4.6 → 2.5.0
+
 ## [2.0.12] - 2026-12-08
 
 ### Aktualisiert
