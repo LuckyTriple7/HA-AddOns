@@ -185,16 +185,6 @@ const chatMap = new Map();          // chatId -> { id, name, phone, lastMsg, las
 const lidNumberCache = new Map();   // '<lid>@lid' -> echte Rufnummer (siehe resolveChatNumbers)
 const messagesByChatId = new Map(); // chatId -> Message[]
 const seenIds = new Set();
-// Dieselbe Nachricht kann unter zwei serialisierten IDs ankommen: Die ID enthaelt
-// den Chatpartner ("false_<partner>_<id>") bzw. in Gruppen den Absender
-// ("false_<gruppe>@g.us_<id>_<absender>"), und den liefert WhatsApp mal als @lid,
-// mal als @c.us. Eindeutig ist nur fromMe + die eigentliche Nachrichten-ID;
-// darueber wird zusaetzlich entdoppelt.
-const seenCoreIds = new Set();
-function msgCoreId(id) {
-  const p = String(id || '').split('_');
-  return p.length >= 3 && p[2] ? p[0] + '_' + p[2] : String(id || '');
-}
 
 const CHATS_FILE = '/config/chats.json';
 const MESSAGES_FILE = '/config/messages.json';
@@ -248,28 +238,13 @@ try {
 try {
   if (existsSync(MESSAGES_FILE)) {
     const data = JSON.parse(fs.readFileSync(MESSAGES_FILE, 'utf8'));
-    let total = 0, dupesRemoved = 0;
+    let total = 0;
     for (const [chatId, msgs] of Object.entries(data)) {
-      // Doppelte Eintraege aus aelteren Versionen (siehe msgCoreId) zusammenfassen;
-      // behalten wird der Eintrag mit geladenem Medium
-      const byCore = new Map();
-      for (const m of msgs) {
-        const core = msgCoreId(m.id);
-        const prev = byCore.get(core);
-        if (!prev) byCore.set(core, m);
-        else if (!prev.mediaFile && m.mediaFile) byCore.set(core, m);
-      }
-      const kept = msgs.filter(m => byCore.get(msgCoreId(m.id)) === m);
-      if (kept.length !== msgs.length) {
-        dupesRemoved += msgs.length - kept.length;
-        for (const m of msgs) seenIds.add(m.id); // beide ID-Varianten als bekannt merken
-      }
-      messagesByChatId.set(chatId, kept);
-      for (const m of kept) { seenIds.add(m.id); seenCoreIds.add(msgCoreId(m.id)); applyReactionsToMsg(m); }
-      total += kept.length;
+      messagesByChatId.set(chatId, msgs);
+      for (const m of msgs) { seenIds.add(m.id); applyReactionsToMsg(m); }
+      total += msgs.length;
     }
     console.log(`[INFO] Loaded ${total} messages from disk`);
-    if (dupesRemoved) console.log(`[INFO] Merged ${dupesRemoved} duplicate message entries (same message, different ID)`);
   }
 } catch (e) { console.error('[ERROR] loadMessages:', e.message); }
 
@@ -450,14 +425,12 @@ function upsertChat(chatId, { name, phone, isGroup }) {
 }
 
 function addMsg(chatId, msg) {
-  const core = msgCoreId(msg.id);
-  if (seenIds.has(msg.id) || seenCoreIds.has(core)) {
-    seenIds.add(msg.id);
+  if (seenIds.has(msg.id)) {
     // Bekannte Nachricht — aber der Haken kann inzwischen weiter sein. Beim Start
     // liest der Loader den aktuellen Stand von WhatsApp; den hier uebernehmen,
     // sonst bleibt ein waehrend der Auszeit gelesener Haken fuer immer grau.
     if (typeof msg.ack === 'number' && msg.ack > 0) {
-      const stored = getChatMsgs(chatId).find(m => m.id === msg.id || msgCoreId(m.id) === core);
+      const stored = getChatMsgs(chatId).find(m => m.id === msg.id);
       if (stored && stored.fromMe && msg.ack > (stored.ack || 0)) {
         stored.ack = msg.ack;
         stored.ackUpdatedAt = Date.now();
@@ -469,7 +442,6 @@ function addMsg(chatId, msg) {
     return false;
   }
   seenIds.add(msg.id);
-  seenCoreIds.add(core);
   dbg(`addMsg: chatId=${chatId} fromMe=${msg.fromMe} type=${msg.type} body="${(msg.body||'').slice(0,60)}"`);
   const msgs = getChatMsgs(chatId);
   applyReactionsToMsg(msg);
@@ -855,6 +827,27 @@ client.on('auth_failure', (msg) => {
   console.error(`[ERROR] Auth failed: ${msg}`);
 });
 
+// Diagnose (voruebergehend): HD-Fotos schickt WhatsApp als zweite, verknuepfte
+// Nachricht (HD_IMAGE_DUAL_UPLOAD), die WhatsApp selbst als eine Bubble zeigt.
+// Unter welchem Feld WhatsApp Web die Verknuepfung ablegt, ist nicht dokumentiert —
+// das hier schreibt es ins Log, damit die Entdoppelung auf das echte Feld bauen kann.
+let _mediaKeysLogged = false;
+function logMediaAssociation(msg, where) {
+  try {
+    const d = msg._data || {};
+    if (!_mediaKeysLogged) {
+      _mediaKeysLogged = true;
+      console.log(`[INFO] media-diag: Felder einer Bildnachricht: ${Object.keys(d).sort().join(',')}`);
+    }
+    const hits = Object.keys(d).filter(k => /assoc|parent|hd|dual|child/i.test(k) && d[k] != null && d[k] !== false && d[k] !== '');
+    const show = hits.map(k => {
+      let v; try { v = JSON.stringify(d[k]); } catch (e) { v = String(d[k]); }
+      return `${k}=${String(v).slice(0, 200)}`;
+    });
+    console.log(`[INFO] media-diag ${where}: id=${msg.id?._serialized} t=${msg.timestamp} ${show.length ? show.join(' ') : 'keine Verknuepfungsfelder'}`);
+  } catch (e) { dbg('media-diag: ' + e.message); }
+}
+
 client.on('message', async (msg) => {
   dbg(`Incoming message: type=${msg.type} from=${msg.from} body="${(msg.body||'').slice(0,60)}"`);
   if (msg.isStatus || isFilteredChat(msg.from || '')) { dbg('Skipping status/newsletter update'); return; }
@@ -866,6 +859,7 @@ client.on('message', async (msg) => {
   const isVideo = msg.type === 'video';
   if (!isText && !isImage && !isDocument && !isPtt && !isLocation && !isVideo) { dbg(`Skipping unsupported type: ${msg.type}`); return; }
   if (!msg.body && !isImage && !isDocument && !isPtt && !isLocation && !isVideo) return;
+  if (isImage || isVideo) logMediaAssociation(msg, 'in');
   const chat = await msg.getChat().catch(() => null);
   const chatId = chat ? chat.id._serialized : msg.from;
   if (!chatId || isFilteredChat(chatId)) { dbg(`Skipping filtered chat: ${chatId}`); return; }
@@ -963,6 +957,7 @@ client.on('message_create', async (msg) => {
   const isVideo = msg.type === 'video';
   if (!isText && !isImage && !isDocument && !isVideo) { dbg(`message_create: skipping type=${msg.type}`); return; }
   if (msg.__logged) return;
+  if (isImage || isVideo) logMediaAssociation(msg, 'out');
   const chat = await msg.getChat().catch(() => null);
   if (!chat) return;
   const chatId = chat.id._serialized;

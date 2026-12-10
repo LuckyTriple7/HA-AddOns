@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.8.79] - 2026-12-10
+- Entdoppelung aus 1.8.78 zurückgenommen: Die doppelt angezeigten Bilder haben verschiedene Nachrichten-IDs, die Vermutung (@lid/@c.us) traf nicht zu
+- Diagnose: Bei Fotos und Videos schreibt das Add-on vorübergehend eine Zeile `media-diag` ins Log. Vermutete Ursache der Doppelung sind HD-Fotos, die WhatsApp als zwei verknüpfte Nachrichten verschickt; die Zeile zeigt, unter welchem Feld die Verknüpfung steht
+
 ## [1.8.78] - 2026-12-10
 - Fix: Nachrichten (vor allem mit Bildern) wurden ab und zu doppelt angezeigt. WhatsApp liefert dieselbe Nachricht manchmal unter zwei IDs: Chatpartner bzw. Gruppen-Absender stecken in der ID und kommen mal als Rufnummer (@c.us), mal als verdeckte ID (@lid). Doppelt wird jetzt nach der eigentlichen Nachrichten-ID erkannt
 - Bereits gespeicherte Doppelungen werden beim Start zusammengefasst (behalten wird der Eintrag mit geladenem Bild)
