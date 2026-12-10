@@ -1,3 +1,11 @@
+## [2.0.14] - 2026-12-10
+
+### Aktualisiert
+
+- rclone: 1.76.0 → 1.76.1
+- Claude Desktop: 3.3.22+claude18.35363.2 → 3.3.23+claude18.57950.1
+- OpenCode: 2.5.0 → 2.5.1
+
 ## [2.0.13] - 2026-12-09
 
 ### Aktualisiert
