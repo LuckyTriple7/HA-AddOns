@@ -1,7 +1,7 @@
 # Changelog
 
 ## [1.8.78] - 2026-12-10
-- Fix: Nachrichten (vor allem Bilder in Gruppen) wurden ab und zu doppelt angezeigt. WhatsApp liefert dieselbe Nachricht manchmal unter zwei IDs: Der Absender steckt in der ID und kommt mal als Rufnummer (@c.us), mal als verdeckte ID (@lid). Doppelt wird jetzt nach der eigentlichen Nachrichten-ID erkannt
+- Fix: Nachrichten (vor allem mit Bildern) wurden ab und zu doppelt angezeigt. WhatsApp liefert dieselbe Nachricht manchmal unter zwei IDs: Chatpartner bzw. Gruppen-Absender stecken in der ID und kommen mal als Rufnummer (@c.us), mal als verdeckte ID (@lid). Doppelt wird jetzt nach der eigentlichen Nachrichten-ID erkannt
 - Bereits gespeicherte Doppelungen werden beim Start zusammengefasst (behalten wird der Eintrag mit geladenem Bild)
 
 ## [1.8.77] - 2026-12-04

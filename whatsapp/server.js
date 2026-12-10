@@ -185,10 +185,11 @@ const chatMap = new Map();          // chatId -> { id, name, phone, lastMsg, las
 const lidNumberCache = new Map();   // '<lid>@lid' -> echte Rufnummer (siehe resolveChatNumbers)
 const messagesByChatId = new Map(); // chatId -> Message[]
 const seenIds = new Set();
-// Dieselbe Nachricht kann unter zwei serialisierten IDs ankommen: In Gruppen
-// haengt der Absender an der ID ("false_<gruppe>@g.us_<id>_<absender>"), und den
-// liefert WhatsApp mal als @lid, mal als @c.us. Eindeutig ist nur fromMe + die
-// eigentliche Nachrichten-ID; darueber wird zusaetzlich entdoppelt.
+// Dieselbe Nachricht kann unter zwei serialisierten IDs ankommen: Die ID enthaelt
+// den Chatpartner ("false_<partner>_<id>") bzw. in Gruppen den Absender
+// ("false_<gruppe>@g.us_<id>_<absender>"), und den liefert WhatsApp mal als @lid,
+// mal als @c.us. Eindeutig ist nur fromMe + die eigentliche Nachrichten-ID;
+// darueber wird zusaetzlich entdoppelt.
 const seenCoreIds = new Set();
 function msgCoreId(id) {
   const p = String(id || '').split('_');
