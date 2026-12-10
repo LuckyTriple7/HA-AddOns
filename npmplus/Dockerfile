@@ -11,7 +11,7 @@
 # Bewusst ohne RUN-Layer: dadurch ist der Build reines Kopieren und
 # läuft für amd64 und aarch64 ohne QEMU-Emulation.
 ###############################################################################
-ARG NPMPLUS_VERSION=2026-11-18-r1
+ARG NPMPLUS_VERSION=2026-12-09-r2
 FROM docker.io/zoeyvid/npmplus:${NPMPLUS_VERSION}
 
 LABEL org.opencontainers.image.title="NPMplus for Home Assistant"
