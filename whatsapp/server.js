@@ -185,6 +185,15 @@ const chatMap = new Map();          // chatId -> { id, name, phone, lastMsg, las
 const lidNumberCache = new Map();   // '<lid>@lid' -> echte Rufnummer (siehe resolveChatNumbers)
 const messagesByChatId = new Map(); // chatId -> Message[]
 const seenIds = new Set();
+// Dieselbe Nachricht kann unter zwei serialisierten IDs ankommen: In Gruppen
+// haengt der Absender an der ID ("false_<gruppe>@g.us_<id>_<absender>"), und den
+// liefert WhatsApp mal als @lid, mal als @c.us. Eindeutig ist nur fromMe + die
+// eigentliche Nachrichten-ID; darueber wird zusaetzlich entdoppelt.
+const seenCoreIds = new Set();
+function msgCoreId(id) {
+  const p = String(id || '').split('_');
+  return p.length >= 3 && p[2] ? p[0] + '_' + p[2] : String(id || '');
+}
 
 const CHATS_FILE = '/config/chats.json';
 const MESSAGES_FILE = '/config/messages.json';
@@ -238,13 +247,28 @@ try {
 try {
   if (existsSync(MESSAGES_FILE)) {
     const data = JSON.parse(fs.readFileSync(MESSAGES_FILE, 'utf8'));
-    let total = 0;
+    let total = 0, dupesRemoved = 0;
     for (const [chatId, msgs] of Object.entries(data)) {
-      messagesByChatId.set(chatId, msgs);
-      for (const m of msgs) { seenIds.add(m.id); applyReactionsToMsg(m); }
-      total += msgs.length;
+      // Doppelte Eintraege aus aelteren Versionen (siehe msgCoreId) zusammenfassen;
+      // behalten wird der Eintrag mit geladenem Medium
+      const byCore = new Map();
+      for (const m of msgs) {
+        const core = msgCoreId(m.id);
+        const prev = byCore.get(core);
+        if (!prev) byCore.set(core, m);
+        else if (!prev.mediaFile && m.mediaFile) byCore.set(core, m);
+      }
+      const kept = msgs.filter(m => byCore.get(msgCoreId(m.id)) === m);
+      if (kept.length !== msgs.length) {
+        dupesRemoved += msgs.length - kept.length;
+        for (const m of msgs) seenIds.add(m.id); // beide ID-Varianten als bekannt merken
+      }
+      messagesByChatId.set(chatId, kept);
+      for (const m of kept) { seenIds.add(m.id); seenCoreIds.add(msgCoreId(m.id)); applyReactionsToMsg(m); }
+      total += kept.length;
     }
     console.log(`[INFO] Loaded ${total} messages from disk`);
+    if (dupesRemoved) console.log(`[INFO] Merged ${dupesRemoved} duplicate message entries (same message, different ID)`);
   }
 } catch (e) { console.error('[ERROR] loadMessages:', e.message); }
 
@@ -425,12 +449,14 @@ function upsertChat(chatId, { name, phone, isGroup }) {
 }
 
 function addMsg(chatId, msg) {
-  if (seenIds.has(msg.id)) {
+  const core = msgCoreId(msg.id);
+  if (seenIds.has(msg.id) || seenCoreIds.has(core)) {
+    seenIds.add(msg.id);
     // Bekannte Nachricht — aber der Haken kann inzwischen weiter sein. Beim Start
     // liest der Loader den aktuellen Stand von WhatsApp; den hier uebernehmen,
     // sonst bleibt ein waehrend der Auszeit gelesener Haken fuer immer grau.
     if (typeof msg.ack === 'number' && msg.ack > 0) {
-      const stored = getChatMsgs(chatId).find(m => m.id === msg.id);
+      const stored = getChatMsgs(chatId).find(m => m.id === msg.id || msgCoreId(m.id) === core);
       if (stored && stored.fromMe && msg.ack > (stored.ack || 0)) {
         stored.ack = msg.ack;
         stored.ackUpdatedAt = Date.now();
@@ -442,6 +468,7 @@ function addMsg(chatId, msg) {
     return false;
   }
   seenIds.add(msg.id);
+  seenCoreIds.add(core);
   dbg(`addMsg: chatId=${chatId} fromMe=${msg.fromMe} type=${msg.type} body="${(msg.body||'').slice(0,60)}"`);
   const msgs = getChatMsgs(chatId);
   applyReactionsToMsg(msg);

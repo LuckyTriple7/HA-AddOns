@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.8.78] - 2026-12-10
+- Fix: Nachrichten (vor allem Bilder in Gruppen) wurden ab und zu doppelt angezeigt. WhatsApp liefert dieselbe Nachricht manchmal unter zwei IDs: Der Absender steckt in der ID und kommt mal als Rufnummer (@c.us), mal als verdeckte ID (@lid). Doppelt wird jetzt nach der eigentlichen Nachrichten-ID erkannt
+- Bereits gespeicherte Doppelungen werden beim Start zusammengefasst (behalten wird der Eintrag mit geladenem Bild)
+
 ## [1.8.77] - 2026-12-04
 - Fix: Dokumente (PDF, MP3 und andere Dateien) lassen sich jetzt öffnen bzw. abspielen. Über das Add-on gesendete Dateien werden lokal gespeichert; ältere oder empfangene Dateien lädt ein Tippen auf die Bubble nach (Grenze wie bei Videos: `video_max_mb`)
 - PDFs, Bilder und Videos öffnen im Browser, Audio-Dateien bekommen einen Player, Office- und ZIP-Dateien werden heruntergeladen. Ausgeliefert werden nur bekannte Dateitypen
