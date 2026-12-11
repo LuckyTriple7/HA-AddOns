@@ -1,5 +1,97 @@
 # Changelog
 
+## [0.41.1.1] - 2026-12-08
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
+## [0.41.1] - 2026-12-06
+- KI-Analyse und Marktanalyse: Knöpfe und Auswahl in der Werkzeugleiste gleich hoch und auf einer Zeile, „Schließen“ steht rechts in derselben Leiste
+
+## [0.41.0] - 2026-12-06
+- **Marktanalyse** als neuer Menüpunkt (Gestaltung): Die KI sucht im Netz nach Anbietern mit ähnlichen Leistungen im frei wählbaren Umkreis (5 bis 100 km, Regler) und vergleicht sie mit deinen Angeboten — gefundene Anbieter mit Link, Leistungen und veröffentlichten Preisen, Vergleich je Angebot, Lücken, Alleinstellungsmerkmale, Empfehlungen und Quellen. Gespeichert wie die KI-Analysen (letzte 20, im Backup)
+- Nur mit echter Websuche (Gemini direkt per Google-Suche, LiteLLM per `web_search_options`); kann das Modell nicht suchen, gibt es einen Hinweis statt erfundener Ergebnisse. An die KI gehen nur Ort/PLZ, Umkreis, Art der Seite und die Angebote
+- Eigenes Modell im Reiter KI: „Modell für die Marktanalyse“
+- KI-Analyse: Das Feld „Erzähl kurz von dir bzw. euch“ steht nur noch im Seiten-Assistenten, die Analyse nutzt den Text von dort. Ergebnisse von KI- und Marktanalyse lassen sich schließen
+
+## [0.40.0] - 2026-12-06
+- **KI-Analyse als eigener Menüpunkt** (Gestaltung, unter dem Seiten-Assistenten) statt im Assistenten: Freitext „Erzähl kurz von euch“, Analyse starten, frühere Analysen abrufen und löschen, Ergebnisse direkt auf der Seite statt im Fenster. „Beheben“ öffnet den Assistenten beim Schritt mit den Texten, dort steht der Vorschlag bei Bisher ↔ Neu. Im Assistenten bleibt ein Verweis
+
+## [0.39.3] - 2026-12-06
+- Fix: Angebote als Aufklappliste: Klappte man eine Karte auf, rutschte auch die Karte in der anderen Spalte nach unten. Die beiden Spalten sind jetzt unabhängig; auf schmalen Bildschirmen bleibt es eine Spalte in der richtigen Reihenfolge
+
+## [0.39.2] - 2026-12-06
+- Admin: Feldbeschriftungen stehen jetzt in voller Textfarbe und halbfett, die Erklärungen darunter bleiben grau und klein. Vorher sahen beide fast gleich aus und verliefen ineinander. Beschriftungen an Häkchen bleiben normal
+
+## [0.39.1] - 2026-12-06
+- Seiten-Assistent: Die **letzten Eingaben bleiben erhalten** (Zielgruppe, markierte Ziele, Stichworte, „Erzähl kurz von euch“, Tonfall, Ansprache, Stil). Beim nächsten Öffnen ist alles wieder da, auch auf einem anderen Gerät. KI-Vorschläge werden nicht gemerkt, sie passen nur zur damaligen Seite. Gespeichert in `setup_answers.json`, im Backup enthalten
+- Standort: **„Auf Karte öffnen“** nutzt jetzt die eingetragenen Koordinaten, wenn vorhanden. Die Adresssuche von OpenStreetMap findet nicht jede Adresse; sie bleibt nur der Rückfall ohne Koordinaten
+
+## [0.39.0] - 2026-12-06
+- KI-Reiter, neuer Abschnitt **Grenzen** mit Reglern statt fester Werte im Code: **maximale Antwortlänge** (Vorgabe 8192 Tokens, ganz links = Vorgabe des Anbieters), **Denkaufwand** (aus, niedrig, mittel, hoch, Modell entscheidet; Vorgabe niedrig), **Textaufrufe pro Stunde** (Vorgabe 60) und **Bilder pro Stunde** (Vorgabe 20)
+- Antwortlänge und Denkaufwand gelten jetzt auch für **Gemini direkt** (vorher nur über LiteLLM). Lehnt ein Modell die Denkstufe ab, wird ohne wiederholt
+- Gemini direkt: am Token-Limit abgeschnittene Antworten melden das jetzt verständlich statt als JSON-Fehler
+
+## [0.38.4] - 2026-12-06
+- Fix: KI über LiteLLM mit Gemini-Modellen brach bei längeren Texten mit „length“ ab: Das Modell verbrauchte die Token-Grenze mit Nachdenken, die Antwort kam leer, bezahlt wurde trotzdem. Gemini-Modelle bekommen über LiteLLM jetzt ein begrenztes Denkbudget (`reasoning_effort: low`); lehnt ein Modell das ab, wird ohne wiederholt
+- Fix: Statt der Meldung „Die KI hat kein Bild geliefert …“ erscheint bei abgeschnittenen Antworten jetzt ein passender Hinweis; der Zusatz heißt „Anbieter meldet“ statt „Google meldet“
+- Fix: Klicks auf die Navigationsleiste in der Vorschau (Assistent und Design) öffneten ein neues Fenster; jetzt springt die Vorschau zum Abschnitt
+
+## [0.38.3] - 2026-12-06
+- Fix: Die Felder „Eigene Überschrift“ der Abschnitte werden vom Browser nicht mehr automatisch ausgefüllt. Beim Standort landete so die Adresse als Überschrift und damit in der Navigationsleiste
+
+## [0.38.2] - 2026-12-06
+- Seiten-Assistent: Der Beispieltext im Feld „Erzähl kurz von dir bzw. euch“ ist jetzt allgemein gehalten und passt zu Freiberuflern, Vereinen und Familien
+
+## [0.38.1] - 2026-12-06
+- Intern: Der Seiten-Assistent liegt jetzt im eigenen Modul `setup_wizard.py` (vorher in `app.py`). Funktion und Leistung unverändert
+
+## [0.38.0] - 2026-12-06
+- Seiten-Assistent: Die **KI-Analyse öffnet sich in einem eigenen Fenster**, statt die Schrittseite zu verlängern; „Frühere Analysen“ öffnen dasselbe Fenster
+- Empfehlungen, die sich durch Neuschreiben eines Textes umsetzen lassen (Kopfbereich, „Über uns“, Angebote), haben einen Knopf **„Beheben – KI schlägt neuen Text vor“**. Die KI schreibt dann nur diesen Block neu, mit der Empfehlung als Vorgabe; der Vorschlag erscheint bei Bisher ↔ Neu und in der Vorschau
+- Bei Bisher ↔ Neu lässt sich jeder Vorschlag **nachbessern**: Wunsch eintragen (z. B. „kürzer“) und „Neu vorschlagen“
+- Fix: Die Analyse empfahl, „leere sichtbare Abschnitte“ auszublenden – die zeigt die öffentliche Seite aber ohnehin nicht. Die KI erfährt das jetzt
+
+## [0.37.0] - 2026-12-06
+- Seiten-Assistent: **KI-Analysen werden automatisch gespeichert** (die letzten 20). Unter „Frühere Analysen“ lassen sie sich jederzeit wieder aufrufen und einzeln löschen. Sie liegen in `setup_analyses.json` und sind im Backup enthalten
+
+## [0.36.3] - 2026-12-06
+- Seiten-Assistent: Beispielinhalte in der Vorschau auch für **Blog** (drei Beispielbeiträge) und **Bibliothek** (drei Einträge mit Platzhalterbild). Ist Blog oder Bibliothek in den Einstellungen abgeschaltet, gibt es dafür keine Beispiele. Nur Vorschau, nie gespeichert
+- Fix: In der Admin-Vorschau (Assistent und Design-Reiter) fehlten eigene Bilder wie das **Logo**, wenn der Admin über HA-Ingress läuft oder die öffentliche Domain noch nicht erreichbar ist. Eigene Bilder werden jetzt verkleinert direkt in die Vorschau eingebettet
+- Fix: Die Prüfliste meldete „Kein Standort“, obwohl einer eingetragen war (sie prüfte nur Adresse und Einsatzgebiet, nicht die Öffnungszeiten)
+
+## [0.36.2] - 2026-12-06
+- Seiten-Assistent: Beispielinhalte in der Vorschau auch für **Videos** (zwei Beispielvideos mit Abspielfläche), **Downloads** (zwei Beispieldokumente) und **Partnerlogos** (vier Platzhalterlogos). Nur Vorschau, nie gespeichert
+
+## [0.36.1] - 2026-12-06
+- Seiten-Assistent: Beispielinhalte in der Vorschau jetzt auch für **Fotos** (zwei Beispielalben mit farbigen Platzhalterbildern, ohne Datei-Upload) und **Projekte** (drei Beispielkarten). Wie die übrigen Beispiele nur in der Vorschau, nie gespeichert
+
+## [0.36.0] - 2026-12-06
+- Neu im Seiten-Assistenten: **Beispielinhalte für leere Abschnitte** in der Live-Vorschau (Über uns, Angebote, Skills, Kennzahlen, Häufige Fragen, Stimmen, Team, Termine, Meldungen, Zeitleiste, Standort). So sieht man, wie die Seite mit den gewählten Abschnitten aussieht, bevor dort echter Inhalt steht. Die Texte beginnen mit „Beispiel“, lassen sich über einen Haken über der Vorschau ausblenden und werden nie gespeichert
+
+## [0.35.0] - 2026-12-06
+- Neu im Seiten-Assistenten: Vorschlag für den **Kopfbereich**. Die KI schreibt eine kurze, prägnante Zeile unter dem Namen (statt einer Aufzählung aller Leistungen) und einen Kurztext mit dem wichtigsten Nutzen; beides wiederholt die Einleitung von „Über uns“ nicht. Erscheint wie die anderen Vorschläge als Bisher ↔ Neu zum Annehmen; bei einer neuen Seite ersetzt er die bisher aus den Stichworten gebaute Zeile
+
+## [0.34.1] - 2026-12-06
+- KI-Einstellungen: eigenes **Modell für den Seiten-Assistenten** (Texte, Angebotsgruppen, Analyse). Leer heißt wie bisher „wie das Textmodell“; so lässt sich z. B. ein günstiges Modell nur für den Assistenten wählen
+
+## [0.34.0] - 2026-12-06
+- Neu im Seiten-Assistenten: Freitextfeld **„Erzähl kurz von dir bzw. euch“** (Beruf, Erfahrung, was euch ausmacht). Die KI baut diese Angaben in „Über uns“ und die Angebote ein, beim Neuaufsetzen wie beim Verbessern
+- Neu: **„Seite von der KI analysieren lassen“** (Verbessern-Modus). Die KI liest Kopfbereich, „Über uns“, Angebote und die sichtbaren Abschnitte samt deiner Angaben und gibt 4 bis 8 priorisierte Empfehlungen (wichtig, sinnvoll, optional): was von deinen Angaben auf der Seite fehlt, ob Zielgruppe und Angebot zum Umfang passen, austauschbare Formulierungen, Doppelungen, fehlende Abschnitte wie Kennzahlen, Einsatzgebiet oder Häufige Fragen. Die Analyse bezieht angenommene Vorschläge mit ein
+
+## [0.33.0] - 2026-12-06
+- Neu: Der Seiten-Assistent fasst im Verbessern-Modus **viele Angebote zu 4 bis 6 Gruppen** zusammen (Haken „Angebote zu Gruppen zusammenfassen“, ab sieben Angeboten vorausgewählt). Die KI ordnet jedes Angebot genau einer Gruppe zu und nennt die enthaltenen Leistungen in der Beschreibung; was sie keiner Gruppe zuordnet, bleibt als eigenes Angebot stehen. Ein Preis bleibt nur bei einer Gruppe mit genau einem Angebot. Wie alle Vorschläge erscheint das Ergebnis als Bisher ↔ Neu zum Annehmen
+
+## [0.32.0] - 2026-12-06
+- Neu: Der Seiten-Assistent **verbessert auch bestehende Seiten**. Hat die Seite schon Inhalte, blendet er nichts aus und zeigt eine **Prüfliste** (z. B. leerer Abschnitt Projekte mit Platzhalter, Kopfbereich und „Über uns“ doppeln sich, kein Knopf im Kopfbereich, kein Profilbild, zu viele Angebote, Angebote ohne Beschreibung, sehr langer Text, keine Kontaktmöglichkeit). Der leere Projekte-Abschnitt lässt sich dort mit einem Klick ausblenden
+- Mit KI überarbeitet „Bestehende Texte verbessern“ „Über uns“ und die Angebote anhand von Stichworten (z. B. „20 Jahre Erfahrung“); Preise und Symbole bleiben. Je Block steht **Bisher ↔ Neu** zum Annehmen, die Live-Vorschau zeigt nur Angenommenes. Das Bild des Abschnitts „Über uns“ bleibt erhalten
+- Der Seiten-Assistent steht jetzt auch links im Menü (Gruppe Gestaltung)
+- Fix: Die Vorschau im Assistenten und im Design-Reiter blieb im **Wartungsmodus** leer (502). Die Admin-Vorschau zeigt jetzt die echte Seite; Besucher sehen weiter die Wartungsseite
+
+## [0.31.0] - 2026-12-06
+- Neu: **Seiten-Assistent** (Reiter Profil, öffnet sich bei leerer Seite automatisch). Fünf Schritte zum Anklicken: Für wen ist die Seite (Privatperson, Freiberufler, Portfolio, Verein, Familie/Gruppe, kleiner Betrieb), was soll sie können, ein paar Stichworte, Design-Vorlage, Übersicht. Daraus werden passende Abschnitte ein- und die übrigen ausgeblendet. Rechts zeigt eine **Live-Vorschau** bei jeder Änderung, wie die Startseite danach aussieht
+- Mit eingerichteter KI schreibt der Assistent aus den Stichworten „Über uns“ (mit Stärken) und die Angebote; ohne KI werden die Stichworte direkt als Angebote und Fähigkeiten übernommen
+- Der Assistent füllt nur leere Texte; vorhandene bleiben stehen. Vor dem Übernehmen wird wie bei jedem Speichern eine Revision angelegt
+- Die Admin-Vorschau zeigt Web-Schriften jetzt richtig an (bisher blockierte der Browser sie im Vorschau-Rahmen)
+
 ## [0.30.7] - 2026-12-05
 - Jeopardy: Im Finale lässt sich nur noch bis zum eigenen Punktestand setzen (bei 0 oder weniger: 0), wie es die Anzeige, die Regeln und die KI schon vorsahen. Bisher nahm der Server bis zu 1000 an
 - 20ab: „Nächste Runde“ geht nur noch nach Rundenende, ein neues Spiel als Zug nur nach Spielende; vorher ließ sich mitten in der Runde neu geben

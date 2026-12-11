@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.0.1] - 2026-12-09
+
+### Geändert
+- Rebuild für Firefox ESR 153.9.0esr
+
+
+## [2.0.0.1] - 2026-12-08
+
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
 ## [2.0.0] - 2026-11-24
 
 ### Geändert

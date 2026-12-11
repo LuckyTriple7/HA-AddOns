@@ -827,6 +827,27 @@ client.on('auth_failure', (msg) => {
   console.error(`[ERROR] Auth failed: ${msg}`);
 });
 
+// Diagnose (voruebergehend): HD-Fotos schickt WhatsApp als zweite, verknuepfte
+// Nachricht (HD_IMAGE_DUAL_UPLOAD), die WhatsApp selbst als eine Bubble zeigt.
+// Unter welchem Feld WhatsApp Web die Verknuepfung ablegt, ist nicht dokumentiert —
+// das hier schreibt es ins Log, damit die Entdoppelung auf das echte Feld bauen kann.
+let _mediaKeysLogged = false;
+function logMediaAssociation(msg, where) {
+  try {
+    const d = msg._data || {};
+    if (!_mediaKeysLogged) {
+      _mediaKeysLogged = true;
+      console.log(`[INFO] media-diag: Felder einer Bildnachricht: ${Object.keys(d).sort().join(',')}`);
+    }
+    const hits = Object.keys(d).filter(k => /assoc|parent|hd|dual|child/i.test(k) && d[k] != null && d[k] !== false && d[k] !== '');
+    const show = hits.map(k => {
+      let v; try { v = JSON.stringify(d[k]); } catch (e) { v = String(d[k]); }
+      return `${k}=${String(v).slice(0, 200)}`;
+    });
+    console.log(`[INFO] media-diag ${where}: id=${msg.id?._serialized} t=${msg.timestamp} ${show.length ? show.join(' ') : 'keine Verknuepfungsfelder'}`);
+  } catch (e) { dbg('media-diag: ' + e.message); }
+}
+
 client.on('message', async (msg) => {
   dbg(`Incoming message: type=${msg.type} from=${msg.from} body="${(msg.body||'').slice(0,60)}"`);
   if (msg.isStatus || isFilteredChat(msg.from || '')) { dbg('Skipping status/newsletter update'); return; }
@@ -838,6 +859,7 @@ client.on('message', async (msg) => {
   const isVideo = msg.type === 'video';
   if (!isText && !isImage && !isDocument && !isPtt && !isLocation && !isVideo) { dbg(`Skipping unsupported type: ${msg.type}`); return; }
   if (!msg.body && !isImage && !isDocument && !isPtt && !isLocation && !isVideo) return;
+  if (isImage || isVideo) logMediaAssociation(msg, 'in');
   const chat = await msg.getChat().catch(() => null);
   const chatId = chat ? chat.id._serialized : msg.from;
   if (!chatId || isFilteredChat(chatId)) { dbg(`Skipping filtered chat: ${chatId}`); return; }
@@ -935,6 +957,7 @@ client.on('message_create', async (msg) => {
   const isVideo = msg.type === 'video';
   if (!isText && !isImage && !isDocument && !isVideo) { dbg(`message_create: skipping type=${msg.type}`); return; }
   if (msg.__logged) return;
+  if (isImage || isVideo) logMediaAssociation(msg, 'out');
   const chat = await msg.getChat().catch(() => null);
   if (!chat) return;
   const chatId = chat.id._serialized;

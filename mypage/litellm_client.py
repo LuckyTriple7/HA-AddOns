@@ -57,6 +57,11 @@ _IMAGE_NAME_HINTS = ('image', 'banana', 'dall-e', 'dalle', 'imagen', 'flux', 'ko
 # Ohne Angabe setzen manche Anbieter (Anthropic) eine knappe Vorgabe — ein
 # langer Artikel in zwei Sprachen liefe dann ins Limit.
 _MAX_TOKENS = 8192
+# Gemini denkt ohne Vorgabe frei und verbraucht dabei die Token-Grenze mit: die Antwort
+# kam leer mit finish_reason=length, bezahlt wurde trotzdem. LiteLLM übersetzt
+# reasoning_effort bei Gemini in ein Denkbudget (low = 1024 Tokens). Nur Gemini: bei
+# Anthropic schaltet derselbe Parameter das Nachdenken erst ein.
+_REASONING = {'off': 'none', 'low': 'low', 'medium': 'medium', 'high': 'high'}   # 'auto' = nichts senden
 _MODELS_TTL = 600
 _MODELS_ERR_TTL = 60
 
@@ -276,7 +281,9 @@ def _schema_hint(schema: dict) -> str:
 
 
 def chat(cfg: dict, model: str, *, system: str, prompt: str, schema: dict | None = None,
-         image: tuple[bytes, str] | None = None, log_ctx: str = 'KI'
+         max_tokens: int = _MAX_TOKENS, reasoning: str = 'low',
+         image: tuple[bytes, str] | None = None, log_ctx: str = 'KI',
+         web_search: bool = False, sources: list | None = None
          ) -> tuple[str | None, dict | None, str, str]:
     """Ein Aufruf an `/v1/chat/completions`.
 
@@ -292,12 +299,16 @@ def chat(cfg: dict, model: str, *, system: str, prompt: str, schema: dict | None
     - Der Antwort-Cache von LiteLLM wird übergangen: „Nochmal“ soll wirklich neu
       schreiben, nicht dieselbe gespeicherte Antwort liefern.
     - Kosten liefert LiteLLM im Header `x-litellm-response-cost` — die echte
-      Zahl, ohne eigene Preistabelle für fremde Modelle."""
+      Zahl, ohne eigene Preistabelle für fremde Modelle.
+    - `web_search`: Websuche über `web_search_options` (bei Gemini = Google-Suche).
+      Dann ohne response_format — Suche und JSON-Modus vertragen sich nicht bei
+      jedem Modell —, das Schema steht im Prompt. Gefundene Quellen landen in
+      `sources`, wenn LiteLLM sie als url_citation mitliefert."""
     if not configured(cfg):
         return None, None, 'failed', 'LiteLLM nicht eingerichtet'
     name = strip_prefix(model)
     caps = model_caps(cfg, model) if schema is not None else {}
-    native_schema = schema is not None and caps.get('schema') is not False
+    native_schema = schema is not None and caps.get('schema') is not False and not web_search
     sys_text = system + (_schema_hint(schema) if schema is not None and not native_schema else '')
     if image is not None:
         url = f'data:{image[1]};base64,' + base64.b64encode(image[0]).decode('ascii')
@@ -309,14 +320,20 @@ def chat(cfg: dict, model: str, *, system: str, prompt: str, schema: dict | None
         'model': name,
         'messages': [{'role': 'system', 'content': sys_text},
                      {'role': 'user', 'content': user}],
-        'max_tokens': _MAX_TOKENS,
         'cache': {'no-cache': True, 'no-store': True},
     }
+    if max_tokens:              # 0 = Vorgabe des Anbieters
+        payload['max_tokens'] = max_tokens
+    # shortcut: am Namen erkannt; ein Gemini-Modell unter fremdem Alias denkt weiter frei
+    if _REASONING.get(reasoning) and 'gemini' in name.lower():
+        payload['reasoning_effort'] = _REASONING[reasoning]
+    if web_search:
+        payload['web_search_options'] = {'search_context_size': 'medium'}
     if native_schema:
         payload['response_format'] = {'type': 'json_schema',
                                       'json_schema': {'name': 'mypage_result',
                                                       'schema': schema, 'strict': False}}
-    elif schema is not None:
+    elif schema is not None and not web_search:
         payload['response_format'] = {'type': 'json_object'}
     headers = {**_headers(cfg), 'Content-Type': 'application/json'}
     endpoint = base_url(cfg) + '/v1/chat/completions'
@@ -328,6 +345,10 @@ def chat(cfg: dict, model: str, *, system: str, prompt: str, schema: dict | None
         resp = _post(payload)
         if resp.status_code == 400:
             detail = _error_detail(resp).lower()
+            if web_search and 'web_search' in detail:
+                # Ohne Suche wären die Ergebnisse erfunden — bewusst kein Rückfall
+                log.warning("%s: %s kann nicht im Netz suchen", log_ctx, name)
+                return None, None, 'failed', 'web_search'
             retry = dict(payload)
             if 'response_format' in detail or 'json_schema' in detail:
                 log.warning("%s: %s lehnt response_format ab — wiederhole mit Schema im Prompt",
@@ -337,9 +358,12 @@ def chat(cfg: dict, model: str, *, system: str, prompt: str, schema: dict | None
                     retry['messages'] = [{'role': 'system',
                                           'content': system + _schema_hint(schema)},
                                          {'role': 'user', 'content': user}]
-            elif 'max_tokens' in detail:
+            elif 'reasoning' in detail and 'reasoning_effort' in payload:
+                log.warning("%s: %s lehnt reasoning_effort ab — wiederhole ohne", log_ctx, name)
+                retry.pop('reasoning_effort', None)
+            elif 'max_tokens' in detail and 'max_tokens' in payload:
                 log.warning("%s: %s lehnt max_tokens=%d ab — wiederhole ohne",
-                            log_ctx, name, _MAX_TOKENS)
+                            log_ctx, name, payload['max_tokens'])
                 retry.pop('max_tokens', None)
             if retry != payload:
                 resp = _post(retry)
@@ -370,6 +394,11 @@ def chat(cfg: dict, model: str, *, system: str, prompt: str, schema: dict | None
     u = data.get('usage') if isinstance(data.get('usage'), dict) else {}
     usage = {'in': int(u.get('prompt_tokens') or 0), 'out': int(u.get('completion_tokens') or 0),
              'cost': _reported_cost(resp)}
+    if sources is not None:
+        for a in message.get('annotations') or []:
+            uc = a.get('url_citation') if isinstance(a, dict) else None
+            if isinstance(uc, dict) and uc.get('url'):
+                sources.append({'url': str(uc['url'])[:500], 'title': str(uc.get('title') or '')[:200]})
     if finish == 'content_filter' or message.get('refusal'):
         return None, usage, 'refused', finish or 'refusal'
     content = message.get('content')

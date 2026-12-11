@@ -50,6 +50,13 @@ configuration:
       Allows probes against addresses on your own network (10.x, 192.168.x, 172.16-31.x,
       localhost). Disabled, this stops NetToolbox from being used as an open scanning proxy into
       your LAN. Only enable when deliberately checking your own network.
+  trusted_proxies:
+    name: Trusted proxies
+    description: >-
+      Leave empty if no reverse proxy sits in front of port 17798. NetToolbox only
+      takes the visitor address from X-Forwarded-For when the request comes from an
+      address or network listed here (e.g. 192.168.178.10 or 172.30.32.0/23,
+      comma-separated). Otherwise any client could fake it and dodge the login lockout.
   rate_limit_per_min:
     name: Probes per minute
     description: Upper bound on probes per minute, whether requested through the UI or as a worker. 0 removes the limit.

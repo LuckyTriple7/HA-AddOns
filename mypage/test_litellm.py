@@ -172,6 +172,39 @@ check(sent['response_format']['type'] == 'json_schema'
 check(sent['messages'][0]['role'] == 'system' and 'Redakteur' in sent['messages'][0]['content'],
       'Systemanweisung als system-Nachricht')
 check(sent['cache'] == {'no-cache': True, 'no-store': True}, 'LiteLLM-Cache übergangen')
+check('reasoning_effort' not in sent, 'kein reasoning_effort bei Nicht-Gemini (Claude dächte sonst erst recht)')
+
+print('app – Gemini über LiteLLM: Denkbudget begrenzt')
+NEXT[:] = [chat_resp(json.dumps({'desc': 'D'}))]
+app._ai_seo_desc(text='x' * 50, title='T', lang='de', model='litellm/gemini-4-neon')
+check(CALLS[-1]['json'].get('reasoning_effort') == 'low', 'reasoning_effort=low bei Gemini')
+NEXT[:] = [FakeResp(400, {'error': 'reasoning_effort is not supported for this model'}),
+           chat_resp(json.dumps({'desc': 'D'}))]
+d2, code, _d = app._ai_seo_desc(text='x' * 50, title='T', lang='de', model='litellm/gemini-alt')
+check(d2 == 'D' and 'reasoning_effort' not in CALLS[-1]['json'], 'abgelehnt: zweiter Versuch ohne')
+NEXT[:] = [chat_resp('ok')]
+lc.chat(CFG, 'litellm/gemini-4-neon', system='s', prompt='p', max_tokens=0, reasoning='off')
+check(CALLS[-1]['json'].get('reasoning_effort') == 'none' and 'max_tokens' not in CALLS[-1]['json'],
+      'Denkaufwand aus = none, Antwortlänge 0 = keine eigene Grenze')
+NEXT[:] = [chat_resp('ok')]
+lc.chat(CFG, 'litellm/gemini-4-neon', system='s', prompt='p', max_tokens=16384, reasoning='auto')
+check('reasoning_effort' not in CALLS[-1]['json'] and CALLS[-1]['json']['max_tokens'] == 16384,
+      'Modell entscheidet = nichts senden, Antwortlänge aus der Einstellung')
+
+print('litellm_client – Websuche')
+NEXT[:] = [FakeResp(200, {'choices': [{'message': {'content': '{"a": 1}', 'annotations': [
+    {'type': 'url_citation', 'url_citation': {'url': 'https://fund.example', 'title': 'Fund'}}]},
+    'finish_reason': 'stop'}], 'usage': {}}, {})]
+src = []
+txt, _u, code, _d = lc.chat(CFG, 'litellm/gemini-4-neon', system='s', prompt='p', schema={'type': 'object'},
+                            web_search=True, sources=src)
+sent = CALLS[-1]['json']
+check(code == '' and sent.get('web_search_options') and 'response_format' not in sent
+      and 'JSON-Schema' in sent['messages'][0]['content'], 'Websuche: web_search_options, Schema im Prompt')
+check(src == [{'url': 'https://fund.example', 'title': 'Fund'}], 'Websuche: Quellen aus url_citation')
+NEXT[:] = [FakeResp(400, {'error': 'web_search_options is not supported for this model'})]
+_t, _u, code, detail = lc.chat(CFG, 'litellm/old-llama', system='s', prompt='p', web_search=True)
+check(code == 'failed' and detail == 'web_search' and len(NEXT) == 0, 'Websuche abgelehnt: kein Rückfall ohne Suche')
 
 print('app – Modell ohne Schema-Unterstützung')
 NEXT[:] = [chat_resp('```json\n' + json.dumps({'desc': 'Eine Beschreibung'}) + '\n```')]

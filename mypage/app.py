@@ -26,6 +26,7 @@ import re
 import unicodedata
 import secrets
 import shutil
+import sys
 import signal
 import smtplib
 import subprocess
@@ -42,7 +43,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from datetime import time as dtime
 from pathlib import Path
-from urllib.parse import urlencode, urlparse, urlsplit, urlunsplit
+from urllib.parse import quote as url_quote, urlencode, urlparse, urlsplit, urlunsplit
 
 import markdown as md_lib
 import markdown.extensions.toc as md_toc_ext
@@ -52,6 +53,7 @@ from markupsafe import Markup, escape
 import litellm_client
 import pdfimport
 import settings as settings_store
+import setup_wizard
 import travelblog as tb
 import visitexplorer as vx
 try:
@@ -141,6 +143,9 @@ SUBSCRIBERS_PATH = _DATA + '/subscribers.json'
 SESSIONS_PATH = _DATA + '/sessions.json'
 USERS_PATH    = _DATA + '/users.json'
 AI_USAGE_PATH = _DATA + '/ai_usage.json'   # Gemini-Verbrauch je Monat und Modell
+SETUP_ANALYSES_PATH = _DATA + '/setup_analyses.json'  # gespeicherte KI-Analysen des Seiten-Assistenten
+SETUP_ANSWERS_PATH = _DATA + '/setup_answers.json'    # letzte Eingaben im Seiten-Assistenten
+MARKET_ANALYSES_PATH = _DATA + '/market_analyses.json'  # gespeicherte Marktanalysen
 AI_DRAFTS_PATH = _DATA + '/ai_drafts.json'  # gespeicherte Entwürfe des Text-Studios
 AI_PROMPTS_PATH = _DATA + '/ai_prompts.json'  # Prompt-Bibliothek des Bild-Studios
 UPLOADS_META_PATH = _DATA + '/uploads_meta.json'  # Alternativtexte je Bilddatei
@@ -832,6 +837,19 @@ def about_cta_url(u) -> str:
     if u.startswith('#') and 1 < len(u) <= 61 and all(ch.isalnum() or ch in '-_' for ch in u[1:]):
         return u
     return ''
+
+
+def clean_services(items: list) -> list:
+    """Abschnitt „Angebote“ aus einer Eingabe (Admin oder Assistent) bereinigen."""
+    return [{
+        'icon':     clean_icon_field(e.get('icon')),
+        'title_de': _clean_str(e.get('title_de'), 120),
+        'title_en': _clean_str(e.get('title_en'), 120),
+        'desc_de':  _clean_str(e.get('desc_de'), 600),
+        'desc_en':  _clean_str(e.get('desc_en'), 600),
+        'price':    _clean_str(e.get('price'), 60),
+    } for e in items[:40]
+        if isinstance(e, dict) and (_clean_str(e.get('title_de'), 120) or _clean_str(e.get('title_en'), 120))]
 
 
 def clean_about(a: dict) -> dict:
@@ -2201,7 +2219,16 @@ def set_admin_credentials(username: str, password: str) -> None:
     save_admin_login(d)
 
 
+# Entwurf des Seiten-Assistenten: solange gesetzt, liefert load_site() ihn statt
+# site.json, und save_site() schreibt nichts. Thread-lokal, weil die Vorschau
+# die Startseite per test_client im selben Thread rendert.
+_site_override = threading.local()
+
+
 def load_site() -> dict:
+    ov = getattr(_site_override, 'site', None)
+    if ov is not None:
+        return json.loads(json.dumps(ov))
     with _site_lock:
         try:
             with open(SITE_PATH, encoding='utf-8') as f:
@@ -2369,6 +2396,8 @@ def _snapshot_site(new_data: dict | None = None, *, force: bool = False) -> None
 
 
 def save_site(data: dict) -> None:
+    if getattr(_site_override, 'site', None) is not None:
+        return      # Assistent-Vorschau: der Entwurf darf nie in site.json landen
     with _site_lock:
         try:
             _snapshot_site(data)
@@ -3584,7 +3613,9 @@ def preview_active() -> bool:
 
 def maintenance_active(site: dict) -> bool:
     """Wartungsmodus fuer diese Anfrage — in der Vorschau ist er aufgehoben."""
-    return bool(site['design'].get('maintenance')) and not preview_active()
+    # Die Admin-Vorschau zeigt die echte Seite, auch im Wartungsmodus (sonst bleibt der Rahmen leer)
+    return (bool(site['design'].get('maintenance')) and not preview_active()
+            and not getattr(_site_override, 'preview', False))
 
 
 def _trusted_cookie_serializer() -> URLSafeTimedSerializer:
@@ -7146,7 +7177,7 @@ def api_translate():
     # KI nur, wenn im KI-Tab ausgewählt UND ein Anbieter eingerichtet ist (der
     # Wert heißt aus Kompatibilität weiter 'gemini'). Scheitert es, übernimmt MyMemory — eine schlechtere Übersetzung ist besser als keine.
     if _ai_translate_provider() == 'gemini' and _ai_rate_take(_ai_text_times,
-                                                             AI_TEXT_MAX_PER_HOUR):
+                                                             _ai_text_limit()):
         try:
             return jsonify({'text': _ai_translate(text, src, dst)})
         except Exception as e:
@@ -7387,15 +7418,7 @@ def api_sections():
         valid = {t['id'] for t in out}
         site['tips_stats'] = {k: v for k, v in (site.get('tips_stats') or {}).items() if k in valid}
     if isinstance(raw.get('services'), list):
-        sec['services'] = [{
-            'icon':     clean_icon_field(e.get('icon')),
-            'title_de': _clean_str(e.get('title_de'), 120),
-            'title_en': _clean_str(e.get('title_en'), 120),
-            'desc_de':  _clean_str(e.get('desc_de'), 600),
-            'desc_en':  _clean_str(e.get('desc_en'), 600),
-            'price':    _clean_str(e.get('price'), 60),
-        } for e in raw['services'][:40]
-            if isinstance(e, dict) and (_clean_str(e.get('title_de'), 120) or _clean_str(e.get('title_en'), 120))]
+        sec['services'] = clean_services(raw['services'])
     if isinstance(raw.get('testimonials'), list):
         sec['testimonials'] = [{
             'quote_de': _clean_str(e.get('quote_de'), 800),
@@ -7892,7 +7915,8 @@ def write_backup_zip(fp) -> None:
                      'comments.json', 'audit.json', 'subscribers.json',
                      'dm.json', 'dm.key', 'admin_2fa.json', 'secret.key',
                      'ai_usage.json', 'travel.json', 'ai_drafts.json',
-                     'ai_prompts.json', 'uploads_meta.json', 'settings.json'):
+                     'ai_prompts.json', 'uploads_meta.json', 'settings.json',
+                     'setup_analyses.json', 'setup_answers.json', 'market_analyses.json'):
             p = Path(_DATA) / name
             if p.is_file():
                 z.write(p, name)
@@ -8267,7 +8291,8 @@ def api_restore():
                               'comments.json', 'audit.json', 'subscribers.json', 'dm.json',
                               'admin_2fa.json', 'ai_usage.json', 'travel.json',
                               'ai_drafts.json', 'ai_prompts.json',
-                              'uploads_meta.json', 'settings.json'):
+                              'uploads_meta.json', 'settings.json', 'setup_analyses.json',
+                              'setup_answers.json', 'market_analyses.json'):
                     target = safe_under(Path(_DATA), member)
                 elif member in ('dm.key', 'secret.key'):  # Binär-/Text-Schlüssel, kein JSON
                     target = safe_under(Path(_DATA), member)
@@ -8698,6 +8723,11 @@ AI_IMAGE_MAX_PER_HOUR = 20
 _ai_image_times: list[float] = []
 AI_TEXT_TOPIC_MAX = 4000
 AI_TEXT_MAX_PER_HOUR = 60           # Text ist deutlich billiger als ein Bild
+# Im Reiter KI per Regler änderbar; hier stehen nur Vorgaben und erlaubte Spannen
+AI_PER_HOUR_RANGE = (1, 1000)
+AI_MAX_TOKENS_DEFAULT = 8192
+AI_MAX_TOKENS_RANGE = (0, 65536)    # 0 = Vorgabe des Anbieters
+AI_THINKING = ('off', 'low', 'medium', 'high', 'auto')    # auto = das Modell entscheidet
 _ai_text_times: list[float] = []
 AI_STUDIO_MAX_IMAGES = 4            # pro Anfrage; jedes Bild zählt einzeln aufs Limit
 AI_TMP_TTL = 3600                   # Entwürfe verfallen nach einer Stunde
@@ -8823,6 +8853,31 @@ def _ai_settings(site: dict | None = None) -> dict:
     return ai if isinstance(ai, dict) else {}
 
 
+def _ai_int_setting(key: str, default: int, lo: int, hi: int) -> int:
+    try:
+        v = int(_ai_settings().get(key, default))
+    except (TypeError, ValueError):
+        return default
+    return max(lo, min(hi, v))
+
+
+def _ai_max_tokens() -> int:
+    return _ai_int_setting('max_tokens', AI_MAX_TOKENS_DEFAULT, *AI_MAX_TOKENS_RANGE)
+
+
+def _ai_thinking() -> str:
+    v = _ai_settings().get('thinking')
+    return v if v in AI_THINKING else 'low'
+
+
+def _ai_text_limit() -> int:
+    return _ai_int_setting('text_per_hour', AI_TEXT_MAX_PER_HOUR, *AI_PER_HOUR_RANGE)
+
+
+def _ai_image_limit() -> int:
+    return _ai_int_setting('image_per_hour', AI_IMAGE_MAX_PER_HOUR, *AI_PER_HOUR_RANGE)
+
+
 def _ai_model_or(candidate: str, fallback: str) -> str:
     c = GEMINI_RETIRED_MODELS.get((candidate or '').strip(), (candidate or '').strip())
     if litellm_client.is_litellm_model(c):
@@ -8858,6 +8913,16 @@ def _gemini_image_model() -> str:
 def _ai_help_model() -> str:
     """Modell für die Hilfe in der Suche. Leer oder nicht nutzbar = Textmodell."""
     return _ai_side_model('help_model')
+
+
+def _ai_market_model() -> str:
+    """Modell für die Marktanalyse (Websuche); leer = das Textmodell."""
+    return _ai_side_model('market_model')
+
+
+def _ai_setup_model() -> str:
+    """Modell für den Seiten-Assistenten (Texte, Gruppen, Analyse). Leer = Textmodell."""
+    return _ai_side_model('setup_model')
 
 
 def _ai_translate_model() -> str:
@@ -9072,7 +9137,7 @@ def api_ai_image():
                         AI_IMAGE_PROMPT_MAX)
     if len(prompt) < 3:
         return jsonify({'error': 'invalid'}), 400
-    if not _ai_rate_take(_ai_image_times, AI_IMAGE_MAX_PER_HOUR):
+    if not _ai_rate_take(_ai_image_times, _ai_image_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     data, _mime, code, detail = _gemini_generate_image(prompt)
     if code:
@@ -9240,11 +9305,14 @@ def api_ai_status():
         'image_model': _gemini_image_model(), 'text_model': _ai_text_model(),
         'help_model': _clean_str(_ai_settings().get('help_model'), 140),
         'translate_model': _clean_str(_ai_settings().get('translate_model'), 140),
+        'setup_model': _clean_str(_ai_settings().get('setup_model'), 140),
+        'market_model': _clean_str(_ai_settings().get('market_model'), 140),
+        'max_tokens': _ai_max_tokens(), 'thinking': _ai_thinking(),
         'image_ratio': _gemini_image_ratio(), 'ratios': list(GEMINI_IMAGE_RATIOS),
         'translate_provider': _ai_translate_provider(),
         'instructions': _ai_instructions(),
-        'image_used': img_used, 'image_max': AI_IMAGE_MAX_PER_HOUR,
-        'text_used': txt_used, 'text_max': AI_TEXT_MAX_PER_HOUR,
+        'image_used': img_used, 'image_max': _ai_image_limit(),
+        'text_used': txt_used, 'text_max': _ai_text_limit(),
         'max_images': AI_STUDIO_MAX_IMAGES,
         # Der Logo-Designer rechnet auch ohne Schlüssel — für den Weg über ein
         # eigenes Bild braucht er nur Pillow
@@ -9302,13 +9370,22 @@ def api_ai_settings():
         ai['text_model'] = v
     # Hilfe- und Übersetzungsmodell: leer heißt „wie das Textmodell“ und ist
     # deshalb erlaubt
-    for key in ('help_model', 'translate_model'):
+    for key in ('help_model', 'translate_model', 'setup_model', 'market_model'):
         if key in raw:
             v = _clean_str(raw.get(key), 140)
             if not v:
                 ai[key] = ''
             elif _AI_MODEL_RE.match(v) or litellm_client.is_litellm_model(v):
                 ai[key] = v
+    for key, (lo, hi) in (('max_tokens', AI_MAX_TOKENS_RANGE), ('text_per_hour', AI_PER_HOUR_RANGE),
+                          ('image_per_hour', AI_PER_HOUR_RANGE)):
+        if key in raw:
+            try:
+                ai[key] = max(lo, min(hi, int(raw[key])))
+            except (TypeError, ValueError):
+                pass
+    if raw.get('thinking') in AI_THINKING:
+        ai['thinking'] = raw['thinking']
     ratio = _clean_str(raw.get('image_ratio'), 10)
     if ratio in GEMINI_IMAGE_RATIOS:
         ai['image_ratio'] = ratio
@@ -9343,7 +9420,7 @@ def api_ai_studio_image():
     ref = _ai_ref_image(raw.get('ref') or '') if raw.get('ref') else None
     if raw.get('ref') and ref is None:
         return jsonify({'error': 'bad_ref'}), 400
-    if not _ai_rate_take(_ai_image_times, AI_IMAGE_MAX_PER_HOUR, count):
+    if not _ai_rate_take(_ai_image_times, _ai_image_limit(), count):
         return jsonify({'error': 'rate_limited'}), 429
     _ai_tmp_sweep()
     images, last, last_detail = [], 'failed', ''
@@ -9743,7 +9820,7 @@ def api_ai_logo():
     # Der Hintergrund-Hinweis geht immer mit, nicht nur beim Freistellen: ein
     # ruhiger Grund ist auch für ein deckendes Icon die bessere Vorlage.
     full = prompt + ' ' + LOGO_BG_HINT
-    if not _ai_rate_take(_ai_image_times, AI_IMAGE_MAX_PER_HOUR, count):
+    if not _ai_rate_take(_ai_image_times, _ai_image_limit(), count):
         return jsonify({'error': 'rate_limited'}), 429
     _ai_tmp_sweep()
     images, last, last_detail = [], 'failed', ''
@@ -10069,24 +10146,28 @@ _STR_LIST = {'type': 'array', 'items': {'type': 'string'}}
 
 
 def _ai_call(*, model: str, system: str, prompt: str, schema: dict | None = None,
-             image: tuple[bytes, str] | None = None, log_ctx: str = 'KI-Anfrage'):
+             image: tuple[bytes, str] | None = None, log_ctx: str = 'KI-Anfrage',
+             search: bool = False):
     """Ein Textaufruf beim Anbieter, zu dem `model` gehört.
 
     Rückgabe `(ergebnis, fehlercode, erläuterung)`: mit `schema` ist das Ergebnis
     ein dict, ohne der Text. Codes: 'refused', 'empty', 'model_missing',
     'failed' — '' bei Erfolg. Gebucht wird der Verbrauch hier, für beide Wege.
+    `search` = mit Websuche; gefundene Quellen stehen dann unter `_sources`.
     """
     if litellm_client.is_litellm_model(model):
         return _litellm_call(model=model, system=system, prompt=prompt, schema=schema,
-                             image=image, log_ctx=log_ctx)
+                             image=image, log_ctx=log_ctx, search=search)
     return _gemini_call(model=model, system=system, prompt=prompt, schema=schema,
-                        image=image, log_ctx=log_ctx)
+                        image=image, log_ctx=log_ctx, search=search)
 
 
-def _litellm_call(*, model, system, prompt, schema, image, log_ctx):
+def _litellm_call(*, model, system, prompt, schema, image, log_ctx, search=False):
+    sources: list = []
     text, usage, code, detail = litellm_client.chat(
         load_config(), model, system=system, prompt=prompt, schema=schema,
-        image=image, log_ctx=log_ctx)
+        image=image, log_ctx=log_ctx, max_tokens=_ai_max_tokens(), reasoning=_ai_thinking(),
+        web_search=search, sources=sources)
     if usage is not None:
         _ai_usage_add(model, usage['in'], usage['out'], cost=usage['cost'])
     if code:
@@ -10100,22 +10181,57 @@ def _litellm_call(*, model, system, prompt, schema, image, log_ctx):
         return None, 'empty', 'JSON'
     if not isinstance(data, dict):
         return None, 'empty', 'JSON'
+    if search:
+        data['_sources'] = sources
     return data, '', ''
 
 
-def _gemini_call(*, model, system, prompt, schema, image, log_ctx):
+def _grounding_sources(cand) -> list[dict]:
+    """Fundstellen der Google-Suche aus einer Gemini-Antwort."""
+    gm = getattr(cand, 'grounding_metadata', None)
+    out = []
+    for ch in (getattr(gm, 'grounding_chunks', None) or []):
+        w = getattr(ch, 'web', None)
+        if w is not None and getattr(w, 'uri', None):
+            out.append({'url': str(w.uri)[:500], 'title': str(w.title or w.domain or '')[:200]})
+    return out[:30]
+
+
+def _gemini_call(*, model, system, prompt, schema, image, log_ctx, search=False):
     try:
         client = _gemini_client()
         contents = [prompt] if image is None else [
             genai_types.Part.from_bytes(data=image[0], mime_type=image[1]), prompt]
         conf = {'system_instruction': system,
                 'http_options': genai_types.HttpOptions(timeout=GEMINI_TEXT_TIMEOUT_MS)}
-        if schema is not None:
+        native = schema is not None and not search
+        if native:
             conf['response_mime_type'] = 'application/json'
             conf['response_schema'] = _genai_schema(schema)
-        resp = client.models.generate_content(
-            model=model, contents=contents,
-            config=genai_types.GenerateContentConfig(**conf))
+        if search:
+            # Google-Suche als Werkzeug; das Schema dann im Prompt (JSON-Modus + Werkzeug geht nicht überall)
+            conf['tools'] = [genai_types.Tool(google_search=genai_types.GoogleSearch())]
+            if schema is not None:
+                conf['system_instruction'] = system + litellm_client._schema_hint(schema)
+        if _ai_max_tokens():
+            conf['max_output_tokens'] = _ai_max_tokens()
+        level = {'off': 'MINIMAL', 'low': 'LOW', 'medium': 'MEDIUM', 'high': 'HIGH'}.get(_ai_thinking())
+        if level:
+            conf['thinking_config'] = genai_types.ThinkingConfig(
+                thinking_level=getattr(genai_types.ThinkingLevel, level))
+        try:
+            resp = client.models.generate_content(
+                model=model, contents=contents,
+                config=genai_types.GenerateContentConfig(**conf))
+        except genai_errors.APIError as e:
+            # Ältere Modelle kennen keine Denkstufe, manche lassen sich nicht abschalten
+            if getattr(e, 'code', None) != 400 or 'thinking_config' not in conf:
+                raise
+            log.warning("%s: %s lehnt die Denkstufe ab — wiederhole ohne", log_ctx, model)
+            conf.pop('thinking_config')
+            resp = client.models.generate_content(
+                model=model, contents=contents,
+                config=genai_types.GenerateContentConfig(**conf))
         _ai_usage_record(model, resp)
         cands = resp.candidates or []
         finish = cands[0].finish_reason if cands else None
@@ -10126,11 +10242,17 @@ def _gemini_call(*, model, system, prompt, schema, image, log_ctx):
         if schema is None:
             out = (resp.text or '').strip()
             return (out, '', '') if out else (None, 'empty', reason)
-        data = json.loads(resp.text or '')
+        if reason == 'MAX_TOKENS':      # abgeschnittenes JSON ist nicht lesbar
+            log.warning("%s (%s): Antwort am Token-Limit abgeschnitten", log_ctx, model)
+            return None, 'empty', reason
+        data = (json.loads(resp.text or '') if native
+                else litellm_client.parse_json_text(resp.text or ''))
         if not isinstance(data, dict):
             log.warning("%s (%s): Antwort ohne verwertbaren Inhalt — finish_reason=%s",
                         log_ctx, model, reason or '?')
             return None, 'empty', reason
+        if search:
+            data['_sources'] = _grounding_sources(cands[0]) if cands else []
         return data, '', ''
     except genai_errors.APIError as e:
         # Nur der Statuscode: die SDK-Meldung kann die Anfrage-URL samt Key enthalten
@@ -10320,7 +10442,7 @@ def api_ai_text():
             source[lg] = _ai_draft_lang(raw_src.get(lg))
         if not any(d['text'] or d['title'] for d in source.values()):
             return jsonify({'error': 'invalid'}), 400
-    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+    if not _ai_rate_take(_ai_text_times, _ai_text_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     data, code, detail = _ai_generate_text(topic=topic, kind=kind, tone=tone,
                                            length=length, langs=langs, mode=mode,
@@ -10402,7 +10524,7 @@ _AI_ICON_HINT = ("Name eines passenden Symbols aus der Icon-Bibliothek Lucide (e
                  "server, globe, users, shield-check, lightbulb, heart-handshake)")
 
 
-def _ai_services(items: list[dict], *, tone: str, length: str, model: str
+def _ai_services(items: list[dict], *, tone: str, length: str, model: str, hint: str = ''
                  ) -> tuple[list[dict] | None, str, str]:
     """Leistungen aus Stichpunkten formulieren. Gleiche Anzahl und Reihenfolge
     wie `items`; vorhandene Preise und Symbole bleiben, wie sie sind."""
@@ -10430,6 +10552,8 @@ def _ai_services(items: list[dict], *, tone: str, length: str, model: str
         sys += ("\n\nZusätzliche Vorgaben für diese Website, die immer gelten "
                 "(sie ändern nichts an der Antwortform):\n" + extra)
     sys += _ai_address_note(site)
+    if hint:
+        sys += "\n\nUmzusetzende Empfehlung (gilt für diese Antwort): " + hint
     ctx = f"Die Website gehört {who}"
     if prof.get('name'):
         ctx += f" namens „{_clean_str(prof.get('name'), 80)}“"
@@ -10501,7 +10625,7 @@ def api_ai_services():
     tone = raw.get('tone') if raw.get('tone') in AI_SERVICES_TONES else 'sachlich'
     length = raw.get('length') if raw.get('length') in AI_SERVICES_LENGTHS else 'kurz'
     model = _ai_model_or(raw.get('model'), _ai_text_model())
-    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+    if not _ai_rate_take(_ai_text_times, _ai_text_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     data, code, detail = _ai_services(items, tone=tone, length=length, model=model)
     if code:
@@ -10677,7 +10801,7 @@ def api_ai_about():
     else:
         return jsonify({'error': 'invalid'}), 400
     model = _ai_model_or(raw.get('model'), _ai_text_model())
-    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+    if not _ai_rate_take(_ai_text_times, _ai_text_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     data, code, detail = _ai_about(mode=mode, tone=tone, length=length, voice=voice,
                                    model=model, **kw)
@@ -11064,7 +11188,7 @@ def api_help_ask():
     if not ai_text_enabled():
         sources = [{'title': c['title'], 'text': c['text'][:1500]} for c in secs[:4]]
         return jsonify({'ok': True, 'ai': False, 'sections': sources})
-    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+    if not _ai_rate_take(_ai_text_times, _ai_text_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     model = _ai_help_model()
     picked = _ai_help_pick(q, model)
@@ -11110,7 +11234,7 @@ def api_ai_seo():
     if len(text) < 40 and len(title) < 3:
         return jsonify({'error': 'invalid'}), 400
     model = _ai_model_or(raw.get('model'), _ai_text_model())
-    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+    if not _ai_rate_take(_ai_text_times, _ai_text_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     desc, code, detail = _ai_seo_desc(text=text, title=title, lang=lang, model=model)
     if code:
@@ -11847,7 +11971,7 @@ def api_travel_generate(tid: str, did: str):
                 if (d.get('day_number') or 0) < (day.get('day_number') or 0)]
     prompt = tb.build_prompt(trip, day, previous)
     photo_notes = [p for p in (day.get('photos') or []) if p.get('photo_note')]
-    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+    if not _ai_rate_take(_ai_text_times, _ai_text_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     model = _ai_text_model()
     article, err, status = _travel_article_call(
@@ -11894,7 +12018,7 @@ def api_travel_revise(tid: str, did: str):
     # frei erfundener Bericht zurück, genau das, was der Systemprompt verbietet.
     if not any((article.get(lg) or {}).get('body') for lg in langs):
         return jsonify({'error': 'no_article'}), 400
-    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+    if not _ai_rate_take(_ai_text_times, _ai_text_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     photo_notes = [p for p in (day.get('photos') or []) if p.get('photo_note')]
     prompt = tb.build_revise_prompt(
@@ -12024,7 +12148,7 @@ def api_travel_recap(tid: str):
     if not days:
         return jsonify({'error': 'no_days'}), 400
     langs = (trip.get('settings') or {}).get('langs') or ['de']
-    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+    if not _ai_rate_take(_ai_text_times, _ai_text_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     prompt = tb.build_recap_prompt(trip, days)
     model = _ai_text_model()
@@ -12063,7 +12187,7 @@ def api_travel_recap_revise(tid: str):
                                else (trip.get('recap') or {}))
     if not any((recap.get(lg) or {}).get('body') for lg in langs):
         return jsonify({'error': 'no_article'}), 400
-    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+    if not _ai_rate_take(_ai_text_times, _ai_text_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     prompt = tb.build_revise_prompt(
         trip, recap, langs, action, note, recap=True,
@@ -13469,6 +13593,54 @@ def api_preview():
     err = _api_auth()
     if err:
         return err
+    return _render_preview()
+
+
+# Eigene Bilder in der Admin-Vorschau: als verkleinerte Daten-URL eingebettet.
+# Über die öffentliche Adresse (<base>) laden sie nicht, solange die Domain nicht
+# erreichbar ist oder der Admin über HA-Ingress läuft — dann fehlte z. B. das Logo.
+_PREVIEW_IMG_RE = re.compile(
+    r'(?<=["\'(])/(?:uploads|img|album-img)/([\w.\-]+\.(?:png|jpe?g|webp|gif|avif))(?:\?[^"\'()\s]*)?(?=["\')])',
+    re.I)
+_PREVIEW_IMG_BUDGET = 8 * 1024 * 1024     # mehr Bilddaten bleiben verlinkt statt eingebettet
+
+
+@functools.lru_cache(maxsize=256)
+def _preview_data_url(name: str, mtime: float) -> str:
+    """Upload als kleine WebP-Daten-URL (max. 960 px). '' wenn nicht lesbar."""
+    path = safe_under(UPLOADS_DIR, name)
+    if path is None or not path.is_file() or not _HAS_PIL:
+        return ''
+    try:
+        with Image.open(path) as im:
+            im.thumbnail((960, 960))
+            buf = io.BytesIO()
+            im.save(buf, 'WEBP', quality=80)
+    except Exception:
+        return ''
+    return 'data:image/webp;base64,' + base64.b64encode(buf.getvalue()).decode('ascii')
+
+
+def _inline_preview_images(html: str) -> str:
+    html = re.sub(r'\ssrcset="[^"]*"', '', html)     # srcset zeigte weiter auf die unerreichbare Adresse
+    used = [0]
+
+    def sub(m):
+        path = safe_under(UPLOADS_DIR, m.group(1))
+        try:
+            mtime = path.stat().st_mtime if path is not None else 0.0
+        except OSError:
+            return m.group(0)
+        url = _preview_data_url(m.group(1), mtime)
+        if not url or used[0] + len(url) > _PREVIEW_IMG_BUDGET:
+            return m.group(0)
+        used[0] += len(url)
+        return url
+    return _PREVIEW_IMG_RE.sub(sub, html)
+
+
+def _render_preview(draft: dict | None = None, extra: dict | None = None):
+    """Startseite rendern wie api_preview; mit `draft` statt site.json."""
     base = (load_site()['design'].get('public_url') or '').rstrip('/')
     host = (request.host or '').split(':')[0]
     port_base = f'http://{host}:{PUBLIC_PORT}'
@@ -13477,18 +13649,31 @@ def api_preview():
     else:
         base = base or port_base
     client = public_app.test_client()
-    r = client.get('/', headers={'Accept-Language': request.headers.get('Accept-Language', 'de'),
-                                 'X-MyPage-Export': '1'})
+    _site_override.site = draft
+    _site_override.preview = True
+    try:
+        r = client.get('/', headers={'Accept-Language': request.headers.get('Accept-Language', 'de'),
+                                     'X-MyPage-Export': '1'})
+    finally:
+        _site_override.site = None
+        _site_override.preview = False
     if r.status_code != 200:
         return jsonify({'error': 'render_failed', 'status': r.status_code}), 502
-    html = r.get_data(as_text=True)
+    html = _inline_preview_images(r.get_data(as_text=True))
     # target="_blank" gehört dazu: im Rahmen geklickte Links liefen sonst genau
     # in die X-Frame-Options-Sperre, wegen der die Vorschau hier gerendert wird.
     tag = f'<base href="{escape(base)}/" target="_blank">' if base else ''
+    # Sprungmarken (#ueber-uns) zeigten über <base> auf die öffentliche Adresse und
+    # öffneten ein neues Fenster; about:srcdoc#… bleibt im Dokument und scrollt nur
+    html = html.replace('href="#', 'target="_self" href="about:srcdoc#')
     if tag:
         i = html.lower().find('<head>')
         html = (html[:i + 6] + tag + html[i + 6:]) if i >= 0 else tag + html
-    return jsonify({'html': html, 'base': base})
+    return jsonify({'html': html, 'base': base, **(extra or {})})
+
+
+# ── Seiten-Assistent ── (setup_wizard.py)
+setup_wizard.init(sys.modules[__name__])
 
 
 @admin_app.route('/api/export')
@@ -14568,7 +14753,7 @@ def api_ai_alt():
     if ref is None:
         return jsonify({'error': 'bad_ref'}), 400
     model = _ai_model_or((request.get_json(silent=True) or {}).get('model'), _ai_text_model())
-    if not _ai_rate_take(_ai_text_times, AI_TEXT_MAX_PER_HOUR):
+    if not _ai_rate_take(_ai_text_times, _ai_text_limit()):
         return jsonify({'error': 'rate_limited'}), 429
     data, code, detail = _ai_image_alt(ref, model=model)
     if code:
@@ -15394,7 +15579,10 @@ def public_fonts(filename: str):
     target = safe_under(FONTS_DIR, safe)
     if target is None or not target.is_file():
         abort(404)
-    return send_from_directory(FONTS_DIR, safe, max_age=2592000)  # 30 Tage
+    resp = send_from_directory(FONTS_DIR, safe, max_age=2592000)  # 30 Tage
+    # Die Admin-Vorschau rendert per srcdoc (Herkunft „null“): ohne den Header lädt der Browser die Schrift dort nicht
+    resp.headers['Access-Control-Allow-Origin'] = '*'
+    return resp
 
 
 @admin_app.route('/fonts/<path:filename>')

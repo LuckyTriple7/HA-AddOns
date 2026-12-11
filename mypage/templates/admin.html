@@ -176,8 +176,9 @@
     .sec-lock { order: 100; margin-left: 4px; background: none; border: none; cursor: pointer; padding: 2px 4px; font-size: 1.05rem; line-height: 0; color: var(--muted); opacity: .6; }
     .sec-lock.on { opacity: 1; color: var(--accent); }
     .sec-lock:hover { opacity: 1; color: var(--text); }
-    label { display: block; font-size: 0.78rem; color: var(--muted); margin: 12px 0 4px; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--text); margin: 12px 0 4px; }
     label:first-of-type { margin-top: 0; }
+    label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) { font-weight: 400; }
     /* color-scheme: sonst zeichnet der Browser Kalender-Symbol und Auswahlfenster
        hell auf dunklem Grund -- das Symbol war praktisch unsichtbar. */
     input[type="date"], input[type="datetime-local"], input[type="time"] { color-scheme: dark; }
@@ -252,6 +253,42 @@
     .modal h3 { margin-bottom: 4px; }
     .modal.wide { max-width: min(1180px, 96vw); }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    /* Seiten-Assistent */
+    .setup-teaser { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .setup-grid { display: grid; grid-template-columns: minmax(280px, 400px) 1fr; gap: 18px; margin-top: 12px; }
+    .setup-grid h4 { margin: 0 0 8px; }
+    .setup-grid .ai-chip { font-size: 0.85rem; padding: 6px 12px; }
+    .setup-words { margin: 6px 0 4px; }
+    .setup-frame { height: 70vh; }
+    .setup-findings { border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
+    .setup-findings ul { margin: 0; padding-left: 18px; font-size: 0.86rem; }
+    .setup-findings li { margin: 4px 0; }
+    .setup-findings .ai-chip { margin-left: 6px; }
+    .setup-ana-sum { font-size: 0.9rem; margin: 8px 0; }
+    .setup-ana-item { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; margin-top: 8px; font-size: 0.86rem; }
+    .setup-ana-item b { display: block; margin-bottom: 2px; }
+    .setup-prio { display: inline-block; font-size: 0.72rem; padding: 1px 8px; border-radius: 999px; margin-right: 6px; border: 1px solid var(--border); color: var(--muted); }
+    .setup-prio.hoch { border-color: #e5534b; color: #e5534b; }
+    .setup-prio.mittel { border-color: #d29922; color: #d29922; }
+    .setup-ana-where { color: var(--muted); font-size: 0.78rem; }
+    .setup-ana-item .btn { margin-top: 6px; }
+    #market-result h4 { margin: 18px 0 6px; }
+    /* Werkzeugleiste: Knöpfe und Auswahl gleich hoch und ohne den globalen Abstand von .btn */
+    .tool-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0 8px; }
+    .tool-bar-group { gap: 10px; align-items: center; min-width: 0; }
+    .tool-bar .btn, .tool-bar select { margin: 0; height: 36px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; }
+    .tool-bar select { width: auto; max-width: 460px; min-width: 0; padding-top: 0; padding-bottom: 0; }
+    .tool-bar-end { margin-left: auto !important; }
+    .market-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    .market-table th, .market-table td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+    .market-table th { color: var(--muted); font-weight: 600; }
+    .market-src { font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; }
+    .setup-cmp-redo { display: flex; gap: 6px; margin-top: 6px; }
+    .setup-cmp-redo input { flex: 1; }
+    .setup-cmp { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-top: 10px; font-size: 0.86rem; }
+    .setup-cmp-old { color: var(--muted); text-decoration: line-through; margin-top: 6px; }
+    .setup-cmp-new { margin-top: 6px; }
+    @media (max-width: 860px) { .setup-grid { grid-template-columns: 1fr; } .setup-frame { height: 50vh; } }
 
     /* ── Fenstergröße der Bearbeiten-Dialoge ── */
     /* Lange Formulare (Beitrag, Bibliothek, Reisetag) sind im schmalen Fenster
@@ -919,6 +956,9 @@
       </div>
       <div class="sb-group">
         <div class="sb-cap">{{ t.nav_grp_design }}</div>
+        <button class="tab-btn" type="button" onclick="openSetup()"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span class="sb-label">{{ t.setup_title }}</span></button>
+        <button class="tab-btn" data-tab="analysis" id="tab-btn-analysis"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8 11h6"/><path d="M11 8v6"/></svg><span class="sb-label">{{ t.setup_ana_title }}</span></button>
+        <button class="tab-btn" data-tab="market" id="tab-btn-market"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span class="sb-label">{{ t.market_title }}</span></button>
         <button class="tab-btn" data-tab="design"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/><path d="M12 21a2 2 0 0 1 0-4h2a3 3 0 0 0 3-3"/></svg><span class="sb-label">{{ t.tab_design }}</span></button>
         <button class="tab-btn" data-tab="legal"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="M5 21h14"/><path d="M5 7h14"/><path d="m5 7-3 7a3 3 0 0 0 6 0z"/><path d="m19 7-3 7a3 3 0 0 0 6 0z"/></svg><span class="sb-label">{{ t.tab_legal }}</span></button>
       </div>
@@ -952,6 +992,10 @@
   <main class="wrap">
     <!-- Profil -->
     <section class="tab active" id="tab-profile">
+      <div class="panel setup-teaser">
+        <div><h3>{{ ic('sparkles') }}{{ t.setup_title }}</h3><p class="hint">{{ t.setup_intro }}</p></div>
+        <button type="button" class="btn" onclick="openSetup()">{{ t.setup_btn }}</button>
+      </div>
       <div class="panel">
         <h3>{{ t.profile_heading }}</h3>
         <div class="row">
@@ -1014,8 +1058,8 @@
     heißen kann, ohne dass das Modul umbenannt wird. -#}
 {% macro sect_title(key, ph) -%}
         <div class="row">
-          <div><label>{{ t.sect_title_label }} (DE)</label><input type="text" class="sect-title" data-sec="{{ key }}" id="st-{{ key }}_de" maxlength="60" placeholder="{{ ph }}"></div>
-          <div><label>{{ t.sect_title_label }} (EN)</label><input type="text" class="sect-title" data-sec="{{ key }}" id="st-{{ key }}_en" maxlength="60" placeholder="{{ ph }}"></div>
+          <div><label>{{ t.sect_title_label }} (DE)</label><input type="text" class="sect-title" data-sec="{{ key }}" id="st-{{ key }}_de" maxlength="60" autocomplete="off" placeholder="{{ ph }}"></div>
+          <div><label>{{ t.sect_title_label }} (EN)</label><input type="text" class="sect-title" data-sec="{{ key }}" id="st-{{ key }}_en" maxlength="60" autocomplete="off" placeholder="{{ ph }}"></div>
         </div>
 {%- endmacro %}
     <section class="tab" id="tab-content">
@@ -1652,6 +1696,48 @@
           <div id="ai-ratio-box">
             <label>{{ t.ai_ratio }}</label>
             <select id="ai-ratio" onchange="aiRatioChanged('ai-ratio')"></select>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>{{ t.ai_setup_model }}</label>
+            <select id="ai-setup-model"></select>
+            <p class="hint">{{ t.ai_setup_model_hint }}</p>
+          </div>
+          <div>
+            <label>{{ t.ai_market_model }}</label>
+            <select id="ai-market-model"></select>
+            <p class="hint">{{ t.ai_market_model_hint }}</p>
+          </div>
+        </div>
+        <h4 style="margin-top:18px">{{ t.ai_limits }}</h4>
+        <p class="hint">{{ t.ai_limits_hint }}</p>
+        <div class="row">
+          <div>
+            <label for="ai-max-tokens">{{ t.ai_max_tokens }}: <b id="ai-max-tokens-v"></b></label>
+            <input type="range" id="ai-max-tokens" min="0" max="65536" step="1024" value="8192" oninput="aiLimitsShow()">
+            <p class="hint">{{ t.ai_max_tokens_hint }}</p>
+          </div>
+          <div>
+            <label for="ai-thinking">{{ t.ai_thinking }}</label>
+            <select id="ai-thinking">
+              <option value="off">{{ t.ai_thinking_off }}</option>
+              <option value="low">{{ t.ai_thinking_low }}</option>
+              <option value="medium">{{ t.ai_thinking_medium }}</option>
+              <option value="high">{{ t.ai_thinking_high }}</option>
+              <option value="auto">{{ t.ai_thinking_auto }}</option>
+            </select>
+            <p class="hint">{{ t.ai_thinking_hint }}</p>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="ai-text-ph">{{ t.ai_text_per_hour }}: <b id="ai-text-ph-v"></b></label>
+            <input type="range" id="ai-text-ph" min="10" max="1000" step="10" value="60" oninput="aiLimitsShow()">
+          </div>
+          <div>
+            <label for="ai-image-ph">{{ t.ai_image_per_hour }}: <b id="ai-image-ph-v"></b></label>
+            <input type="range" id="ai-image-ph" min="5" max="500" step="5" value="20" oninput="aiLimitsShow()">
           </div>
         </div>
         <div class="row">
@@ -2681,6 +2767,57 @@
     </section>
 
     <!-- Rechtliches -->
+    <section class="tab" id="tab-analysis">
+      <div class="panel">
+        <h3>{{ t.setup_ana_title }}</h3>
+        <p class="hint">{{ t.ana_intro }}</p>
+        <p class="hint" id="ana-noai" style="display:none">{{ t.ana_noai }}</p>
+        <div id="ana-box">
+          <div class="tool-bar">
+            <button type="button" class="btn" id="setup-ana-btn" onclick="setupAnalyze()">{{ ic('search') }}{{ t.setup_ana_btn }}</button>
+            <span id="setup-ana-hist-row" class="tool-bar-group" style="display:none">
+              <select id="setup-ana-hist" onchange="setupShowSaved(this.value)"></select>
+              <button type="button" class="btn secondary" onclick="setupDeleteSaved()">{{ t.setup_ana_delete }}</button>
+            </span>
+            <button type="button" class="btn secondary tool-bar-end" id="setup-ana-close" style="display:none" onclick="anaClose()">{{ t.aria_close }}</button>
+          </div>
+          <p class="hint" id="setup-ana-status"></p>
+          <p class="hint" id="setup-ana-head"></p>
+          <div id="setup-analysis"></div>
+        </div>
+      </div>
+    </section>
+    <section class="tab" id="tab-market">
+      <div class="panel">
+        <h3>{{ t.market_title }}</h3>
+        <p class="hint">{{ t.market_intro }}</p>
+        <p class="hint">{{ t.market_data_out }}</p>
+        <p class="hint" id="market-noai" style="display:none">{{ t.ana_noai }}</p>
+        <div id="market-box">
+          <div class="row">
+            <div>
+              <label for="market-place">{{ t.market_place }}</label>
+              <input type="text" id="market-place" maxlength="80" placeholder="{{ t.market_place_ph }}">
+            </div>
+            <div>
+              <label for="market-radius">{{ t.market_radius }}: <b id="market-radius-v"></b> km</label>
+              <input type="range" id="market-radius" min="5" max="100" step="5" value="25" oninput="el('market-radius-v').textContent = this.value">
+            </div>
+          </div>
+          <div class="tool-bar">
+            <button type="button" class="btn" id="market-btn" onclick="marketAnalyze()">{{ ic('search') }}{{ t.market_btn }}</button>
+            <span id="market-hist-row" class="tool-bar-group" style="display:none">
+              <select id="market-hist" onchange="marketShowSaved(this.value)"></select>
+              <button type="button" class="btn secondary" onclick="marketDelete()">{{ t.setup_ana_delete }}</button>
+            </span>
+            <button type="button" class="btn secondary tool-bar-end" id="market-close" style="display:none" onclick="marketClose()">{{ t.aria_close }}</button>
+          </div>
+          <p class="hint" id="market-status"></p>
+          <p class="hint" id="market-head"></p>
+          <div id="market-result"></div>
+        </div>
+      </div>
+    </section>
     <section class="tab" id="tab-legal">
       <div class="panel">
         <h3>{{ t.legal_impressum }}</h3>
@@ -3508,6 +3645,97 @@
         <button class="btn secondary" onclick="el('pdfimp-modal').classList.remove('open')">{{ t.cancel }}</button>
         <button class="btn secondary" onclick="applyLegalPdf(true)">{{ t.pdf_import_append }}</button>
         <button class="btn" onclick="applyLegalPdf(false)">{{ t.pdf_import_replace }}</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Seiten-Assistent: links die Fragen, rechts die Live-Vorschau -->
+  <div class="modal-bg" id="setup-modal">
+    <div class="modal wide">
+      <h3>{{ t.setup_title }} <span class="hint" id="setup-count"></span></h3>
+      <div class="setup-grid">
+        <div>
+          <div id="setup-findings-box" class="setup-findings">
+            <p class="hint">{{ t.setup_improve_note }}</p>
+            <h4>{{ t.setup_findings }}</h4>
+            <ul id="setup-findings"></ul>
+          </div>
+          <div class="setup-step" data-step="1">
+            <h4>{{ t.setup_q_audience }}</h4>
+            <div class="ai-chips" id="setup-audience"></div>
+          </div>
+          <div class="setup-step" data-step="2">
+            <h4>{{ t.setup_q_goals }}</h4>
+            <p class="hint">{{ t.setup_goals_hint }}</p>
+            <div class="ai-chips" id="setup-goals"></div>
+          </div>
+          <div class="setup-step" data-step="3">
+            <h4>{{ t.setup_q_words }}</h4>
+            <label>{{ t.setup_name }}</label>
+            <input type="text" id="setup-title" maxlength="80" oninput="setupAns.title = this.value; setupChanged()">
+            <label id="setup-offers-lbl">{{ t.setup_offers }}</label>
+            <input type="text" id="setup-offers-in" maxlength="60" placeholder="{{ t.setup_offers_ph }}" onkeydown="setupWordKey(event, 'offers')">
+            <div class="ai-chips setup-words" id="setup-offers"></div>
+            <label id="setup-skills-lbl">{{ t.setup_skills }}</label>
+            <input type="text" id="setup-skills-in" maxlength="60" placeholder="{{ t.setup_skills_ph }}" onkeydown="setupWordKey(event, 'skills')">
+            <div class="ai-chips setup-words" id="setup-skills"></div>
+            <p class="hint">{{ t.setup_words_hint }}</p>
+            <div id="setup-ai-box">
+              <label>{{ t.setup_me }}</label>
+              <textarea id="setup-me" rows="4" maxlength="1500" placeholder="{{ t.setup_me_ph }}" oninput="setupAns.me = this.value; setupChanged()"></textarea>
+              <p class="hint" id="setup-ana-link"><a href="#" onclick="setupToAnalysis(); return false">{{ t.setup_ana_link }}</a></p>
+              <div class="row">
+                <div>
+                  <label>{{ t.setup_tone }}</label>
+                  <select id="setup-tone" onchange="setupAns.tone = this.value; setupChanged()">
+                    <option value="sachlich">{{ t.ai_tone_sachlich }}</option>
+                    <option value="locker">{{ t.ai_tone_locker }}</option>
+                    <option value="werblich">{{ t.ai_tone_werblich }}</option>
+                  </select>
+                </div>
+                <div>
+                  <label>{{ t.setup_address }}</label>
+                  <select id="setup-address" onchange="setupAns.address = this.value; setupChanged()">
+                    <option value="sie">{{ t.setup_addr_sie }}</option>
+                    <option value="du">{{ t.setup_addr_du }}</option>
+                  </select>
+                </div>
+              </div>
+              <label id="setup-group-row" style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:normal">
+                <input type="checkbox" id="setup-group" style="width:auto" onchange="setupAns.group = this.checked; setupAiReset()">
+                <span id="setup-group-lbl"></span>
+              </label>
+              <button type="button" class="btn" id="setup-ai-btn" style="margin-top:10px" onclick="setupAi()">{{ ic('sparkles') }}<span id="setup-ai-lbl">{{ t.setup_ai_btn }}</span></button>
+              <p class="hint" id="setup-ai-status"></p>
+              <div id="setup-compare"></div>
+            </div>
+            <p class="hint" id="setup-noai">{{ t.setup_noai }}</p>
+          </div>
+          <div class="setup-step" data-step="4">
+            <h4>{{ t.setup_q_style }}</h4>
+            <p class="hint">{{ t.setup_style_hint }}</p>
+            <div class="ai-chips" id="setup-style"></div>
+          </div>
+          <div class="setup-step" data-step="5">
+            <h4>{{ t.setup_q_summary }}</h4>
+            <div class="ai-chips" id="setup-summary"></div>
+            <p class="hint">{{ t.setup_summary_hint }}</p>
+          </div>
+        </div>
+        <div>
+          <label style="display:flex;gap:8px;align-items:center;font-weight:normal;margin:0 0 6px">
+            <input type="checkbox" id="setup-samples" style="width:auto" checked onchange="setupAns.samples = this.checked; setupPreview()">
+            <span>{{ t.setup_samples }}</span>
+          </label>
+          <iframe class="preview-frame setup-frame" id="setup-frame" title="Preview"
+                  sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn secondary" onclick="el('setup-modal').classList.remove('open')">{{ t.cancel }}</button>
+        <button class="btn secondary" id="setup-back" onclick="setupGo(-1)">{{ t.setup_back }}</button>
+        <button class="btn" id="setup-next" onclick="setupGo(1)">{{ t.setup_next }}</button>
+        <button class="btn" id="setup-apply" onclick="setupApply()">{{ t.setup_apply }}</button>
       </div>
     </div>
   </div>
@@ -5301,9 +5529,9 @@
     }
 
     // ── Tabs ──
-    document.querySelectorAll('.tab-btn').forEach(btn => {
+    document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-btn[data-tab]').forEach(b => b.classList.remove('active'));
         document.querySelectorAll('.tab').forEach(s => s.classList.remove('active'));
         btn.classList.add('active');
         el('tab-' + btn.dataset.tab).classList.add('active');
@@ -5319,6 +5547,8 @@
         if (btn.dataset.tab === 'settings') { loadSettings(); loadKeyState(); initSettingsJump(); }
         if (btn.dataset.tab === 'blog') loadSubscribers();
         if (btn.dataset.tab === 'ai') initAiTab();
+        if (btn.dataset.tab === 'analysis') initAnalysisTab();
+        if (btn.dataset.tab === 'market') initMarketTab();
         if (btn.dataset.tab === 'travel') loadTravel();
       });
     });
@@ -12577,6 +12807,13 @@
       aiFillSelect('ai-text-model', m.text, s.text_model);
       aiFillSame('ai-help-model', m.text, s.help_model);
       aiFillSame('ai-translate-model', m.text, s.translate_model);
+      aiFillSame('ai-setup-model', m.text, s.setup_model);
+      aiFillSame('ai-market-model', m.text, s.market_model);
+      el('ai-max-tokens').value = s.max_tokens ?? 8192;
+      el('ai-thinking').value = s.thinking || 'low';
+      el('ai-text-ph').value = s.text_max || 60;
+      el('ai-image-ph').value = s.image_max || 20;
+      aiLimitsShow();
       aiFillSelect('ai-image-model', m.image, s.image_model);
       aiFillSelect('ai-ratio', s.ratios || [], s.image_ratio);
       aiFillSelect('ai-img-ratio', s.ratios || [], s.image_ratio);
@@ -12731,6 +12968,12 @@
       el('ai-usage-hint-gemini').style.display = gem ? '' : 'none';
       el('ai-usage-hint-litellm').style.display = gem ? 'none' : '';
     }
+    function aiLimitsShow() {
+      const mt = +el('ai-max-tokens').value;
+      el('ai-max-tokens-v').textContent = mt ? mt.toLocaleString() : T.ai_max_tokens_provider;
+      el('ai-text-ph-v').textContent = el('ai-text-ph').value;
+      el('ai-image-ph-v').textContent = el('ai-image-ph').value;
+    }
     function renderAiQuota() {
       if (!AI_STATUS) return;
       el('ai-quota').textContent = T.ai_quota
@@ -12742,6 +12985,12 @@
         text_model:  el('ai-text-model').value,
         help_model:  el('ai-help-model').value,
         translate_model: el('ai-translate-model').value,
+        setup_model: el('ai-setup-model').value,
+        market_model: el('ai-market-model').value,
+        max_tokens: +el('ai-max-tokens').value,
+        thinking: el('ai-thinking').value,
+        text_per_hour: +el('ai-text-ph').value,
+        image_per_hour: +el('ai-image-ph').value,
         image_model: el('ai-image-model').value,
         image_ratio: el('ai-ratio').value,
         translate_provider: el('ai-translate-provider').value,
@@ -12952,6 +13201,9 @@
            : code === 'bad_ref'          ? T.ai_err_ref
            : code === 'ai_model_missing' ? T.ai_err_model.replace('{v}', model || '?')
            : T.ai_err_failed;
+      // Am Token-Limit abgeschnitten (LiteLLM: length, Gemini: MAX_TOKENS) — kein Inhaltsproblem
+      if (/^(length|max_tokens)$/i.test(detail || '')) return T.ai_err_length;
+      if (detail === 'web_search') return T.ai_err_search;
       return detail ? base + ' — ' + T.ai_err_detail.replace('{v}', detail) : base;
     }
 
@@ -14203,9 +14455,548 @@
       });
     }
 
-    initAiVisibility();
+    // ── Seiten-Assistent ──
+    // Zuordnung Zielgruppe/Ziele → Abschnitte macht der Server (_setup_build);
+    // jede Änderung rendert rechts die Startseite mit dem Entwurf neu.
+    const SETUP_AUDIENCES = ['private', 'freelancer', 'portfolio', 'club', 'group', 'business'];
+    const SETUP_GOALS = ['customers', 'contact', 'events', 'news', 'photos', 'travel', 'knowledge', 'projects', 'questions'];
+    const SETUP_STEPS = 5;
+    let setupStep = 1, setupAns = null, setupTimer = null, setupSeq = 0, setupVisible = [];
+
+    async function openSetup() {
+      // Letzte Eingaben vom Server; ohne sie die Vorgaben wie bisher
+      let saved = null;
+      try { const r = await api('api/setup/answers'); if (r.ok) saved = (await r.json()).answers; } catch (e) { saved = null; }
+      const ai = !!(AI_STATUS && AI_STATUS.text);
+      const sec = SITE.sections || {}, ab = sec.about || {}, dz = SITE.design || {};
+      // Seite mit Inhalt: verbessern statt neu aufsetzen (nichts ausblenden, Alt/Neu zum Annehmen)
+      const improve = !!(ab.lead_de || ab.text_de || (sec.services || []).length || (SITE.profile || {}).bio_de);
+      const ENTITY_AUD = { person: 'freelancer', organization: 'club', localbusiness: 'business' };
+      setupAns = { audience: improve ? (ENTITY_AUD[dz.entity_type] || 'private') : 'private',
+                   goals: [], title: (SITE.profile || {}).name || '',
+                   skills: [], offers: [], tone: 'sachlich', improve, replace: [], fixes: [],
+                   samples: el('setup-samples').checked,
+                   address: dz.ai_address === 'du' ? 'du' : 'sie', style: {}, ai: {} };
+      document.body.classList.remove('sb-open');
+      const nServices = (sec.services || []).length;
+      setupAns.group = improve && nServices > 6;
+      el('setup-group-row').style.display = setupAns.group ? 'flex' : 'none';
+      el('setup-group').checked = setupAns.group;
+      el('setup-group-lbl').textContent = T.setup_group.replace('{n}', nServices);
+      el('setup-findings-box').style.display = improve ? '' : 'none';
+      el('setup-findings').innerHTML = '';
+      el('setup-compare').innerHTML = '';
+      el('setup-offers-lbl').textContent = improve ? T.setup_offers_improve : T.setup_offers;
+      el('setup-skills-lbl').textContent = improve ? T.setup_skills_improve : T.setup_skills;
+      el('setup-skills-in').placeholder = improve ? T.setup_skills_improve_ph : T.setup_skills_ph;
+      el('setup-ai-lbl').textContent = improve ? T.setup_improve_btn : T.setup_ai_btn;
+      setupAns.me = '';
+      setupAns.lang = document.documentElement.lang === 'en' ? 'en' : 'de';
+      if (saved) {
+        ['audience', 'goals', 'skills', 'offers', 'tone', 'address', 'style', 'me', 'samples']
+          .forEach(k => { if (saved[k] !== undefined) setupAns[k] = saved[k]; });
+        if (saved.title) setupAns.title = saved.title;
+        if (setupAns.group) setupAns.group = !!saved.group;    // nur anbieten, wenn es weiter passt
+        el('setup-group').checked = setupAns.group;
+        el('setup-samples').checked = setupAns.samples !== false;
+      }
+      el('setup-me').value = setupAns.me;
+      el('setup-ana-link').style.display = improve && ai ? '' : 'none';
+      setupStep = 1;
+      setupChips('setup-audience', SETUP_AUDIENCES, 'setup_aud_', k => setupAns.audience === k,
+                 k => { setupAns.audience = k; });
+      setupChips('setup-goals', SETUP_GOALS, 'setup_goal_', k => setupAns.goals.includes(k), k => {
+        const i = setupAns.goals.indexOf(k);
+        if (i < 0) setupAns.goals.push(k); else setupAns.goals.splice(i, 1);
+      });
+      setupChips('setup-style', PRESETS.map(p => p.id), 'preset_', id => setupAns.style.id === id, id => {
+        const p = PRESETS.find(x => x.id === id);
+        setupAns.style = setupAns.style.id === id ? {}
+          : { id, mode: p.mode, accent: p.accent, font: p.font, layout: p.layout };
+      });
+      el('setup-title').value = setupAns.title;
+      el('setup-tone').value = setupAns.tone;
+      el('setup-address').value = setupAns.address;
+      el('setup-ai-box').style.display = ai ? '' : 'none';
+      el('setup-noai').style.display = ai ? 'none' : '';
+      el('setup-ai-status').textContent = '';
+      setupRenderWords();
+      setupShow();
+      el('setup-modal').classList.add('open');
+      try { localStorage.setItem('mypage_setup_seen', '1'); } catch (e) {}
+      setupPreview();
+    }
+    function setupChips(boxId, keys, prefix, isOn, toggle) {
+      const box = el(boxId);
+      box.innerHTML = '';
+      keys.forEach(k => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'ai-chip' + (isOn(k) ? ' on' : '');
+        b.textContent = T[prefix + k] || k;
+        b.onclick = () => { toggle(k); setupChips(boxId, keys, prefix, isOn, toggle); setupChanged(); };
+        box.appendChild(b);
+      });
+    }
+    function setupAddWord(key, inp) {
+      const v = inp.value.replace(/,/g, ' ').trim();
+      inp.value = '';
+      if (!v || setupAns[key].length >= 20 || setupAns[key].includes(v)) return false;
+      setupAns[key].push(v);
+      setupAiReset();
+      return true;
+    }
+    function setupAiReset() {      // KI-Texte passen nicht mehr zu den Stichworten
+      setupAns.ai = {};
+      setupAns.replace = [];
+      el('setup-compare').innerHTML = '';
+    }
+    function setupFlushWords() {
+      const a = setupAddWord('offers', el('setup-offers-in'));
+      const b = setupAddWord('skills', el('setup-skills-in'));
+      if (a || b) { setupRenderWords(); setupChanged(); }
+    }
+    function setupWordKey(e, key) {
+      if (e.key !== 'Enter' && e.key !== ',') return;
+      e.preventDefault();
+      if (setupAddWord(key, e.target)) { setupRenderWords(); setupChanged(); }
+    }
+    function setupRenderWords() {
+      ['offers', 'skills'].forEach(key => {
+        const box = el('setup-' + key);
+        box.innerHTML = '';
+        setupAns[key].forEach((w, i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'ai-chip on';
+          b.textContent = w + ' ×';
+          b.onclick = () => { setupAns[key].splice(i, 1); setupAiReset(); setupRenderWords(); setupChanged(); };
+          box.appendChild(b);
+        });
+      });
+    }
+    function setupChanged() {
+      clearTimeout(setupTimer);
+      setupTimer = setTimeout(setupPreview, 400);
+    }
+    async function setupPreview() {
+      const seq = ++setupSeq;
+      let d = null;
+      try {
+        const r = await apiJson('api/setup/preview', 'POST', setupAns);
+        if (r.ok) d = await r.json();
+      } catch (e) { d = null; }
+      if (seq !== setupSeq || !d) return;     // eine spätere Änderung hat überholt
+      setupVisible = d.visible || [];
+      el('setup-frame').srcdoc = d.html;
+      setupRenderFindings(d.findings || []);
+      if (setupStep === SETUP_STEPS) setupSummary();
+    }
+    async function setupAi(only, hint) {
+      setupFlushWords();
+      only = typeof only === 'string' ? only : '';
+      if (!only && !setupAns.improve && !setupAns.offers.length && !setupAns.skills.length) {
+        el('setup-ai-status').textContent = T.setup_ai_need;
+        return;
+      }
+      const btn = el('setup-ai-btn');
+      btn.disabled = true;
+      el('setup-ai-status').textContent = T.setup_ai_busy;
+      let r = null, d = {};
+      el('setup-ai-status').scrollIntoView({ block: 'nearest' });
+      const body = only ? Object.assign({}, setupAns, { only, hint: hint || '' }) : setupAns;
+      try { r = await apiJson('api/setup/ai', 'POST', body); d = await r.json(); } catch (e) { r = null; }
+      btn.disabled = false;
+      if (!r || !r.ok) { el('setup-ai-status').textContent = aiErrMsg(d.error, d.model, d.detail); return; }
+      if (only) {        // Beheben: nur dieser Block, die übrigen Vorschläge bleiben
+        setupAns.ai = Object.assign({}, setupAns.ai, { [only]: d[only] });
+        setupAns.replace = setupAns.replace.filter(k => k !== only).concat(d[only] ? [only] : []);
+      } else {
+        setupAns.ai = { about: d.about, services: d.services, hero: d.hero };
+        setupAns.replace = [d.about ? 'about' : '', (d.services || []).length ? 'services' : '',
+                            d.hero ? 'hero' : ''].filter(Boolean);
+      }
+      el('setup-ai-status').textContent = setupAns.improve ? T.setup_ai_done_improve : T.setup_ai_done;
+      setupRenderCompare();
+      el('setup-compare').scrollIntoView({ block: 'nearest' });
+      setupPreview();
+    }
+    // Verbessern: je Block Alt ↔ Neu, Haken entscheidet, was übernommen wird (Vorschau zieht mit)
+    function setupRenderCompare() {
+      const box = el('setup-compare');
+      box.innerHTML = '';
+      if (!setupAns.improve) return;
+      const sec = SITE.sections || {}, ai = setupAns.ai;
+      const blocks = [];
+      const prof = SITE.profile || {};
+      if (ai.hero) blocks.push(['hero', T.setup_hero_block, [prof.tagline_de, prof.bio_de].filter(Boolean).join(' — '),
+                                [ai.hero.tagline_de, ai.hero.bio_de].filter(Boolean).join(' — ')]);
+      if (ai.about) blocks.push(['about', T.about_heading, (sec.about || {}).lead_de, ai.about.lead_de]);
+      if ((ai.services || []).length) blocks.push(['services', T.setup_offers_block,
+        (sec.services || []).map(x => x.title_de).join(' · '), ai.services.map(x => x.title_de).join(' · ')]);
+      blocks.forEach(([key, title, oldT, newT]) => {
+        const div = document.createElement('div');
+        div.className = 'setup-cmp';
+        div.innerHTML = '<label><input type="checkbox"> <b></b></label>'
+          + '<div class="setup-cmp-old"></div><div class="setup-cmp-new"></div>';
+        const cb = div.querySelector('input');
+        cb.checked = setupAns.replace.includes(key);
+        cb.onchange = () => {
+          setupAns.replace = setupAns.replace.filter(k => k !== key);
+          if (cb.checked) setupAns.replace.push(key);
+          setupChanged();
+        };
+        div.querySelector('b').textContent = title + ' – ' + T.setup_take;
+        div.querySelector('.setup-cmp-old').textContent = T.setup_old + ': ' + (oldT || '–');
+        div.querySelector('.setup-cmp-new').textContent = T.setup_new + ': ' + (newT || '–');
+        // Passt nicht? Wunsch eintragen, die KI schreibt nur diesen Block neu
+        const row = document.createElement('div');
+        row.className = 'setup-cmp-redo';
+        row.innerHTML = '<input type="text" maxlength="300"><button type="button" class="btn secondary small"></button>';
+        const inp = row.querySelector('input'), rb = row.querySelector('button');
+        inp.placeholder = T.setup_redo_ph;
+        rb.textContent = T.setup_redo_btn;
+        rb.onclick = () => {
+          const wish = inp.value.trim();
+          if (!wish) { inp.focus(); return; }
+          setupAi(key, T.setup_redo_hint.replace('{old}', (newT || '').slice(0, 500)).replace('{wish}', wish));
+        };
+        inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); rb.click(); } };
+        div.appendChild(row);
+        box.appendChild(div);
+      });
+    }
+    // KI-Analyse: Empfehlungen wie von einem Berater (was fehlt, was passt nicht)
+    // ── Marktanalyse ──
+    let marketSaved = [];
+    async function initMarketTab() {
+      const ai = !!(AI_STATUS && AI_STATUS.text);
+      el('market-noai').style.display = ai ? 'none' : '';
+      el('market-box').style.display = ai ? '' : 'none';
+      if (!ai) return;
+      await marketLoadSaved(el('market-hist').value);
+      if (!el('market-place').value) {
+        const last = marketSaved[0];
+        const L = ((SITE || {}).sections || {}).location || {};
+        // PLZ + Ort aus der Adresse, die Straße bleibt hier
+        const m = (L.address || '').match(/\b\d{5}\s+[^,;\n]+/);
+        el('market-place').value = last ? last.place : (m ? m[0].trim() : (L.area_de || ''));
+        if (last) el('market-radius').value = last.radius;
+      }
+      el('market-radius-v').textContent = el('market-radius').value;
+    }
+    async function marketAnalyze() {
+      const place = el('market-place').value.trim();
+      if (!place) { el('market-status').textContent = T.market_need_place; el('market-place').focus(); return; }
+      if (!((SITE.sections || {}).services || []).length) { el('market-status').textContent = T.market_need_services; return; }
+      const btn = el('market-btn');
+      btn.disabled = true;
+      el('market-status').textContent = T.market_busy;
+      el('market-head').textContent = '';
+      el('market-result').innerHTML = '';
+      let r = null, d = {};
+      try {
+        r = await apiJson('api/market/analyze', 'POST', { place, radius: +el('market-radius').value,
+          lang: document.documentElement.lang === 'en' ? 'en' : 'de' });
+        d = await r.json();
+      } catch (e) { r = null; }
+      btn.disabled = false;
+      if (!r || !r.ok) { el('market-status').textContent = aiErrMsg(d.error, d.model, d.detail); return; }
+      el('market-status').textContent = T.setup_ana_saved;
+      marketRender(d);
+      marketLoadSaved(d.id);
+    }
+    async function marketLoadSaved(selectId) {
+      const r = await api('api/market/analyses');
+      marketSaved = r.ok ? ((await r.json()).analyses || []) : [];
+      const sel = el('market-hist');
+      sel.innerHTML = '';
+      const head = document.createElement('option');
+      head.value = '';
+      head.textContent = T.setup_ana_hist.replace('{n}', marketSaved.length);
+      sel.appendChild(head);
+      marketSaved.forEach(x => {
+        const o = document.createElement('option');
+        o.value = x.id;
+        o.textContent = x.at + ' – ' + x.place + ' (' + x.radius + ' km)';
+        sel.appendChild(o);
+      });
+      sel.value = selectId || '';
+      el('market-hist-row').style.display = marketSaved.length ? 'flex' : 'none';
+    }
+    function marketShowSaved(id) {
+      const x = marketSaved.find(a => a.id === id);
+      if (x) marketRender(x);
+    }
+    async function marketDelete() {
+      const id = el('market-hist').value;
+      if (!id || !confirm(T.setup_ana_confirm_delete)) return;
+      await fetch('api/market/analyses/' + encodeURIComponent(id), { method: 'DELETE', credentials: 'same-origin' });
+      el('market-result').innerHTML = '';
+      el('market-head').textContent = '';
+      el('market-status').textContent = '';
+      marketLoadSaved();
+    }
+    function marketLink(url, text) {
+      // Adressen kommen vom Server nur als http(s); trotzdem nie etwas anderes verlinken
+      if (!/^https?:\/\//i.test(url || '')) { const s = document.createElement('span'); s.textContent = text; return s; }
+      const a = document.createElement('a');
+      a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer nofollow';
+      a.textContent = text;
+      return a;
+    }
+    function marketRender(d) {
+      const box = el('market-result');
+      box.innerHTML = '';
+      el('market-close').style.display = '';
+      el('market-head').textContent = T.market_from.replace('{at}', d.at || '').replace('{place}', d.place || '')
+        .replace('{r}', d.radius || '').replace('{m}', d.model || '');
+      const h = text => { const e = document.createElement('h4'); e.textContent = text; box.appendChild(e); };
+      if (d.summary) { const p = document.createElement('p'); p.className = 'setup-ana-sum'; p.textContent = d.summary; box.appendChild(p); }
+      const table = (cols, rows) => {
+        const t = document.createElement('table');
+        t.className = 'market-table';
+        const tr = t.insertRow();
+        cols.forEach(c => { const th = document.createElement('th'); th.textContent = c; tr.appendChild(th); });
+        rows.forEach(r => { const row = t.insertRow(); r.forEach(v => { const td = row.insertCell(); if (v instanceof Node) td.appendChild(v); else td.textContent = v || '–'; }); });
+        const wrap = document.createElement('div');
+        wrap.style.overflowX = 'auto';
+        wrap.appendChild(t);
+        box.appendChild(wrap);
+      };
+      if ((d.competitors || []).length) {
+        h(T.market_competitors.replace('{n}', d.competitors.length));
+        table([T.market_col_name, T.market_col_place, T.market_col_services, T.market_col_prices, T.market_col_note],
+              d.competitors.map(c => [marketLink(c.url, c.name), c.place, (c.services || []).join(', '), c.prices, c.note]));
+      } else {
+        h(T.market_competitors.replace('{n}', 0));
+        const p = document.createElement('p'); p.className = 'hint'; p.textContent = T.market_none; box.appendChild(p);
+      }
+      if ((d.compare || []).length) {
+        h(T.market_compare);
+        table([T.market_col_service, T.market_col_offered, T.market_col_range, T.market_col_note],
+              d.compare.map(c => [c.service, c.offered_by, c.price_range, c.note]));
+      }
+      [['gaps', T.market_gaps], ['usps', T.market_usps]].forEach(([k, title]) => {
+        if (!(d[k] || []).length) return;
+        h(title);
+        const ul = document.createElement('ul');
+        d[k].forEach(x => { const li = document.createElement('li'); li.textContent = x; ul.appendChild(li); });
+        box.appendChild(ul);
+      });
+      if ((d.items || []).length) {
+        h(T.market_recs);
+        d.items.forEach(it => {
+          const div = document.createElement('div');
+          div.className = 'setup-ana-item';
+          div.innerHTML = '<b><span class="setup-prio"></span><span class="t"></span></b><div class="x"></div>';
+          const pr = div.querySelector('.setup-prio');
+          pr.classList.add(it.priority);
+          pr.textContent = T['setup_prio_' + it.priority] || it.priority;
+          div.querySelector('.t').textContent = it.title;
+          div.querySelector('.x').textContent = it.text;
+          box.appendChild(div);
+        });
+      }
+      if ((d.sources || []).length) {
+        h(T.market_sources);
+        const ul = document.createElement('ul');
+        ul.className = 'market-src';
+        d.sources.forEach(s => { const li = document.createElement('li'); li.appendChild(marketLink(s.url, s.title || s.url)); ul.appendChild(li); });
+        box.appendChild(ul);
+      }
+      const note = document.createElement('p');
+      note.className = 'hint';
+      note.textContent = T.market_disclaimer;
+      box.appendChild(note);
+    }
+    async function initAnalysisTab() {
+      const ai = !!(AI_STATUS && AI_STATUS.text);
+      el('ana-noai').style.display = ai ? 'none' : '';
+      el('ana-box').style.display = ai ? '' : 'none';
+      if (!ai) return;
+      await setupLoadSaved(el('setup-ana-hist').value);
+    }
+    function anaClose() {
+      el('setup-analysis').innerHTML = '';
+      el('setup-ana-head').textContent = '';
+      el('setup-ana-close').style.display = 'none';
+      el('setup-ana-hist').value = '';
+    }
+    function marketClose() {
+      el('market-result').innerHTML = '';
+      el('market-head').textContent = '';
+      el('market-close').style.display = 'none';
+      el('market-hist').value = '';
+    }
+    async function setupSavedAnswers() {
+      try { const r = await api('api/setup/answers'); if (r.ok) return (await r.json()).answers || {}; } catch (e) {}
+      return {};
+    }
+    function setupToAnalysis() {
+      el('setup-modal').classList.remove('open');
+      el('tab-btn-analysis').click();
+    }
+    // „Beheben“: Assistent öffnen, beim Schritt mit den Texten, dort Bisher ↔ Neu
+    async function setupFixFromAnalysis(fix, hint) {
+      await openSetup();
+      setupStep = 3;
+      setupShow();
+      setupAi(fix, hint);
+    }
+    async function setupAnalyze() {
+      const btn = el('setup-ana-btn');
+      btn.disabled = true;
+      el('setup-ana-status').textContent = T.setup_ana_busy;
+      el('setup-ana-head').textContent = '';
+      el('setup-analysis').innerHTML = '';
+      const saved = await setupSavedAnswers();
+      const body = Object.assign({}, saved, {
+        improve: true, me: saved.me || ((setupSaved[0] || {}).me) || '',
+        lang: document.documentElement.lang === 'en' ? 'en' : 'de' });
+      let r = null, d = {};
+      try { r = await apiJson('api/setup/analyze', 'POST', body); d = await r.json(); } catch (e) { r = null; }
+      btn.disabled = false;
+      if (!r || !r.ok) { el('setup-ana-status').textContent = aiErrMsg(d.error, d.model, d.detail); return; }
+      el('setup-ana-status').textContent = T.setup_ana_saved;
+      setupRenderAnalysis(d);
+      setupLoadSaved(d.id);
+    }
+    // Gespeicherte Analysen: der Server legt jede automatisch ab (die letzten 20)
+    let setupSaved = [];
+    async function setupLoadSaved(selectId) {
+      const r = await api('api/setup/analyses');
+      setupSaved = r.ok ? ((await r.json()).analyses || []) : [];
+      const sel = el('setup-ana-hist');
+      sel.innerHTML = '';
+      const head = document.createElement('option');
+      head.value = '';
+      head.textContent = T.setup_ana_hist.replace('{n}', setupSaved.length);
+      sel.appendChild(head);
+      setupSaved.forEach(x => {
+        const o = document.createElement('option');
+        o.value = x.id;
+        o.textContent = x.at + ' – ' + (x.summary || '').slice(0, 60);
+        sel.appendChild(o);
+      });
+      sel.value = selectId || '';
+      el('setup-ana-hist-row').style.display = setupSaved.length ? 'flex' : 'none';
+    }
+    function setupShowSaved(id) {
+      const x = setupSaved.find(a => a.id === id);
+      if (x) setupRenderAnalysis(x);
+    }
+    async function setupDeleteSaved() {
+      const id = el('setup-ana-hist').value;
+      if (!id || !confirm(T.setup_ana_confirm_delete)) return;
+      await fetch('api/setup/analyses/' + encodeURIComponent(id), { method: 'DELETE', credentials: 'same-origin' });
+      el('setup-analysis').innerHTML = '';
+      el('setup-ana-head').textContent = '';
+      el('setup-ana-status').textContent = '';
+      setupLoadSaved();
+    }
+    function setupRenderAnalysis(d) {
+      const box = el('setup-analysis');
+      box.innerHTML = '';
+      el('setup-ana-head').textContent = d.at ? T.setup_ana_from.replace('{at}', d.at).replace('{m}', d.model || '') : '';
+      el('setup-ana-close').style.display = '';
+      if (d.summary) {
+        const p = document.createElement('p');
+        p.className = 'setup-ana-sum';
+        p.textContent = d.summary;
+        box.appendChild(p);
+      }
+      (d.items || []).forEach(it => {
+        const div = document.createElement('div');
+        div.className = 'setup-ana-item';
+        div.innerHTML = '<b><span class="setup-prio"></span><span class="t"></span></b>'
+          + '<div class="setup-ana-where"></div><div class="x"></div>';
+        const pr = div.querySelector('.setup-prio');
+        pr.classList.add(it.priority);
+        pr.textContent = T['setup_prio_' + it.priority] || it.priority;
+        div.querySelector('.t').textContent = it.title;
+        div.querySelector('.setup-ana-where').textContent = it.where || '';
+        div.querySelector('.x').textContent = it.text;
+        if (it.fix && AI_STATUS.text) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn small';
+          b.textContent = T.setup_fix_btn;
+          b.onclick = () => setupFixFromAnalysis(it.fix, it.title + ': ' + it.text);
+          div.appendChild(b);
+        }
+        box.appendChild(div);
+      });
+    }
+    function setupRenderFindings(list) {
+      const ul = el('setup-findings');
+      ul.innerHTML = '';
+      if (!setupAns.improve) return;
+      const item = (text, chipText, onClick) => {
+        const li = document.createElement('li');
+        li.textContent = text;
+        if (chipText) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'ai-chip';
+          b.textContent = chipText;
+          b.onclick = onClick;
+          li.appendChild(b);
+        }
+        ul.appendChild(li);
+      };
+      list.forEach(f => item((T['setup_chk_' + f.id] || f.id).replace('{n}', f.n || ''),
+        f.fix ? T.setup_fix : '', () => { setupAns.fixes.push(f.id); setupPreview(); }));
+      setupAns.fixes.forEach(id => item('✓ ' + (T['setup_fixed_' + id] || id), T.setup_undo,
+        () => { setupAns.fixes = setupAns.fixes.filter(x => x !== id); setupPreview(); }));
+      if (!ul.children.length) item(T.setup_findings_none);
+    }
+    function setupSummary() {
+      const box = el('setup-summary');
+      box.innerHTML = '';
+      setupVisible.forEach(k => {
+        const head = document.querySelector('#section-acc .acc[data-key="' + k + '"] .acc-head');
+        const s = document.createElement('span');
+        s.className = 'ai-chip on';
+        s.textContent = head ? head.textContent.replace('⠿', '').trim() : k;
+        box.appendChild(s);
+      });
+    }
+    function setupShow() {
+      document.querySelectorAll('#setup-modal .setup-step').forEach(s => {
+        s.style.display = +s.dataset.step === setupStep ? '' : 'none';
+      });
+      el('setup-count').textContent = T.setup_step.replace('{n}', setupStep).replace('{m}', SETUP_STEPS);
+      el('setup-back').style.visibility = setupStep > 1 ? '' : 'hidden';
+      el('setup-next').style.display = setupStep < SETUP_STEPS ? '' : 'none';
+      el('setup-apply').style.display = setupStep === SETUP_STEPS ? '' : 'none';
+      if (setupStep === SETUP_STEPS) setupSummary();
+    }
+    function setupGo(dir) {
+      setupFlushWords();
+      setupStep = Math.min(SETUP_STEPS, Math.max(1, setupStep + dir));
+      setupShow();
+    }
+    async function setupApply() {
+      setupFlushWords();
+      const r = await apiJson('api/setup/apply', 'POST', setupAns);
+      if (!r.ok) { toast(T.error_save, true); return; }
+      el('setup-modal').classList.remove('open');
+      toast(T.setup_applied);
+      previewLoaded = false;
+      loadSite();
+    }
+    // Leere Seite beim ersten Öffnen: Assistent direkt anbieten (einmal je Browser).
+    function setupAutoOpen() {
+      const p = (SITE && SITE.profile) || {};
+      const ab = ((SITE && SITE.sections) || {}).about || {};
+      let seen = false;
+      try { seen = localStorage.getItem('mypage_setup_seen') === '1'; } catch (e) {}
+      if (!seen && !p.name && !p.bio_de && !ab.lead_de && !(((SITE.sections || {}).services) || []).length) openSetup();
+    }
+
     initModalResize();
-    loadSite();
+    Promise.all([initAiVisibility(), loadSite()]).then(() => { if (SITE) setupAutoOpen(); });
   </script>
 </body>
 </html>

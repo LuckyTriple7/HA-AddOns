@@ -326,7 +326,7 @@ def main():
         h = pub.get('/').get_data(as_text=True)
         check(r.status_code == 200 and marker in h and 'class="svc-grid"' not in h, f'Angebote als {lay}')
     h = pub.get('/').get_data(as_text=True)
-    check('<details class="svc-acc">' in h and 'svc-acc-plain' in h,
+    check('<details class="svc-acc" style="order:' in h and 'svc-acc-plain' in h,
           'Aufklappbar: ohne Beschreibung kein Aufklapp-Element')
     adm.post('/api/sections', json={'services_layout': 'quatsch'}, **_ing)
     # Symbole: Lucide als Inline-SVG, Emoji bleibt Text, Unbekanntes fällt weg
@@ -659,6 +659,346 @@ def check_shared_state():
         content_type='multipart/form-data', **ing3)
     check(r.status_code == 400 and set(os.listdir(app.UPLOADS_DIR)) == vorher,
           f'kaputtes Bild abgelehnt, nichts gespeichert ({r.status_code})')
+
+    # Seiten-Assistent: Vorschau schreibt nichts, Übernehmen füllt nur Leeres
+    ing4 = dict(headers={'X-Ingress-Path': '/x'}, environ_base={'REMOTE_ADDR': '172.30.32.2'})
+    ac = app.admin_app.test_client()
+    s = app.load_site()
+    s['sections'].update(about={}, services=[])
+    app.save_site(s)
+    vorher = Path(app.SITE_PATH).read_text(encoding='utf-8')
+    ans = {'audience': 'club', 'goals': ['events', 'bogus'], 'title': 'Neuer Name',
+           'skills': ['Turnen'], 'offers': ['Kinderturnen', 'Yoga'],
+           'style': {'mode': 'light', 'accent': '#123456', 'font': 'evil', 'layout': 'list'},
+           'ai': {'about': {'lead_de': 'Wir turnen.', 'text_de': '<script>x</script>Text'}}}
+    r = ac.post('/api/setup/preview', json=ans, **ing4)
+    html = (r.get_json() or {}).get('html', '')
+    check(r.status_code == 200 and 'Wir turnen.' in html and '<script>x' not in html,
+          f'Assistent: Vorschau zeigt den Entwurf ({r.status_code})')
+    check(Path(app.SITE_PATH).read_text(encoding='utf-8') == vorher, 'Assistent: Vorschau speichert nichts')
+    r = ac.post('/api/setup/apply', json=ans, **ing4)
+    s = app.load_site()
+    check(r.status_code == 200 and s['design']['entity_type'] == 'organization'
+          and 'events' not in s['hidden_sections'] and 'countdown' not in s['hidden_sections']
+          and 'blog' in s['hidden_sections'], 'Assistent: Abschnitte nach Zielgruppe und Zielen')
+    check(s['profile']['name'] == 'Pruefstand' and s['design']['layout'] == 'list'
+          and s['design']['font'] != 'evil', 'Assistent: vorhandener Name bleibt, Stil geprüft übernommen')
+    check([x['title_de'] for x in s['sections']['services']] == ['Kinderturnen', 'Yoga']
+          and s['sections']['about']['lead_de'] == 'Wir turnen.', 'Assistent: leere Abschnitte gefüllt')
+    ac.post('/api/setup/apply', json=dict(ans, offers=['Anders'], ai={}), **ing4)
+    check([x['title_de'] for x in app.load_site()['sections']['services']] == ['Kinderturnen', 'Yoga'],
+          'Assistent: zweiter Lauf überschreibt keine Texte')
+    check(ac.post('/api/setup/ai', json=ans, **ing4).status_code == 400, 'Assistent: KI ohne Schlüssel abgelehnt')
+
+    # Verbessern-Modus: Prüfliste, nichts ausblenden, Ersetzen nur nach Annahme
+    s = app.load_site()
+    s['hidden_sections'] = [k for k in app.SECTION_KEYS if k not in ('about', 'services', 'projects')]
+    s['projects'] = []
+    s['profile']['tagline_de'] = 'IT-Lösungen, Webdesign und IT-Service für Unternehmen und Vereine'
+    s['sections']['about'] = {'lead_de': 'Wir bieten IT-Lösungen, Webdesign und IT-Service für Unternehmen und Vereine.',
+                              'text_de': 'Alt.', 'image': '/uploads/bild.png'}
+    s['sections']['services'] = [{'title_de': f'A{i}', 'title_en': '', 'desc_de': '', 'desc_en': '',
+                                  'icon': '', 'price': ''} for i in range(8)]
+    app.save_site(s)
+    imp = {'improve': True, 'audience': 'business', 'offers': ['KI-Automatisierung', 'a1'],
+           'ai': {'about': {'lead_de': 'Neu.', 'text_de': 'Neuer Text.'}}}
+    ids = {f['id'] for f in ac.post('/api/setup/preview', json=imp, **ing4).get_json()['findings']}
+    check({'projects_empty', 'dup_text', 'many_services', 'services_nodesc', 'no_cta'} <= ids,
+          f'Assistent: Prüfliste findet die typischen Punkte ({sorted(ids)})')
+    ac.post('/api/setup/apply', json=imp, **ing4)
+    s = app.load_site()
+    check(s['sections']['about']['lead_de'].startswith('Wir bieten') and 'projects' not in s['hidden_sections'],
+          'Assistent verbessern: ohne Annahme bleibt der Text, nichts wird ausgeblendet')
+    check([x['title_de'] for x in s['sections']['services']][-1] == 'KI-Automatisierung'
+          and len(s['sections']['services']) == 9, 'Assistent verbessern: neue Angebote angehängt, Dubletten nicht')
+    ac.post('/api/setup/apply', json=dict(imp, offers=[], replace=['about'], fixes=['projects_empty']), **ing4)
+    s = app.load_site()
+    check(s['sections']['about']['lead_de'] == 'Neu.' and s['sections']['about']['image'] == '/uploads/bild.png'
+          and 'projects' in s['hidden_sections'], 'Assistent verbessern: angenommener Text ersetzt, Bild bleibt, Projekte aus')
+    # Beispielinhalte: nur Vorschau, abschaltbar, nie gespeichert
+    s = app.load_site()
+    s['sections']['faq'] = []
+    app.save_site(s)
+    smp = {'improve': True, 'goals': ['questions']}
+    h_on = ac.post('/api/setup/preview', json=smp, **ing4).get_json()['html']
+    h_off = ac.post('/api/setup/preview', json=dict(smp, samples=False), **ing4).get_json()['html']
+    ac.post('/api/setup/apply', json=smp, **ing4)
+    check('Beispielfrage' in h_on and 'Beispielfrage' not in h_off and app.load_site()['sections']['faq'] == [],
+          'Beispielinhalte: in der Vorschau, abschaltbar, nicht gespeichert')
+    s = app.load_site()
+    s['albums'], s['projects'] = [], []
+    s['hidden_sections'] = [k for k in s['hidden_sections'] if k not in ('photos', 'projects')]
+    s['design']['projects_enabled'] = True
+    app.save_site(s)
+    h = ac.post('/api/setup/preview', json={'improve': True}, **ing4).get_json()['html']
+    s = app.load_site()
+    check('Beispielalbum 1' in h and 'data:image/svg+xml' in h and 'Beispielprojekt 1' in h
+          and s['albums'] == [] and s['projects'] == [], 'Beispielinhalte: Fotos und Projekte, nicht gespeichert')
+    h = ac.post('/api/setup/preview', json={'improve': True, 'goals': ['photos', 'knowledge'],
+                                            'audience': 'business'}, **ing4).get_json()['html']
+    s = app.load_site()
+    vis = ac.post('/api/setup/preview', json={'improve': True, 'goals': ['photos', 'knowledge']}, **ing4).get_json()['visible']
+    check({'videos', 'downloads'} <= set(vis) and 'Beispielvideo 1' in h and 'Beispiel: Preisliste' in h
+          and s['sections']['videos'] == [] and s['sections']['downloads'] == [],
+          'Beispielinhalte: Videos und Downloads, nicht gespeichert')
+    s['hidden_sections'] = [k for k in s['hidden_sections'] if k != 'partners']
+    s['sections']['partners'] = []
+    app.save_site(s)
+    h = ac.post('/api/setup/preview', json={'improve': True}, **ing4).get_json()['html']
+    check('alt="Beispielpartner 1"' in h and app.load_site()['sections']['partners'] == [],
+          'Beispielinhalte: Partnerlogos, nicht gespeichert')
+    s = app.load_site()
+    posts_vorher, lib_vorher = s['posts'], s['library']['entries']
+    s['posts'], s['library']['entries'] = [], []
+    s['hidden_sections'] = [k for k in s['hidden_sections'] if k not in ('blog', 'library')]
+    app.save_site(s)
+    h = ac.post('/api/setup/preview', json={'improve': True}, **ing4).get_json()['html']
+    s = app.load_site()
+    check('Beispielbeitrag 1' in h and 'Beispieleintrag 1' in h and s['posts'] == [] and s['library']['entries'] == [],
+          'Beispielinhalte: Blog und Bibliothek, nicht gespeichert')
+    s['design']['blog_enabled'] = False
+    app.save_site(s)
+    h = ac.post('/api/setup/preview', json={'improve': True}, **ing4).get_json()['html']
+    check('Beispielbeitrag 1' not in h, 'Beispielinhalte: abgeschalteter Blog bleibt ohne Beispiele')
+    s['design']['blog_enabled'] = True
+    s['posts'], s['library']['entries'] = posts_vorher, lib_vorher
+    app.save_site(s)
+
+    # Vorschau bettet eigene Bilder ein (Logo fehlte über Ingress / nicht erreichbare Domain)
+    from PIL import Image as _Im
+    _Im.new('RGB', (1200, 400), (10, 120, 200)).save(app.UPLOADS_DIR / 'logo-vorschau.png')
+    s = app.load_site()
+    s['profile']['avatar'] = '/uploads/logo-vorschau.png'
+    s['design']['entity_type'] = 'localbusiness'
+    s['sections']['location'] = {'hours_de': 'Mo-Fr 9-17'}
+    app.save_site(s)
+    d = ac.post('/api/setup/preview', json={'improve': True, 'audience': 'business'}, **ing4).get_json()
+    check('data:image/webp;base64,' in d['html'] and 'src="/uploads/logo-vorschau.png"' not in d['html']
+          and 'srcset=' not in d['html'], 'Vorschau: Logo eingebettet, unabhängig von der öffentlichen Adresse')
+    check('no_location' not in {f['id'] for f in d['findings']}, 'Prüfliste: Standort mit nur Öffnungszeiten zählt')
+    s['profile']['avatar'] = ''
+    app.save_site(s)
+
+    # Angebote zu Gruppen: nichts geht verloren, Dubletten/ungueltige Nummern zaehlen nicht
+    its = [{'title': f'L{i}', 'notes': '', 'price': f'{i} EUR', 'icon': ''} for i in range(1, 9)]
+    grp = app.setup_wizard._group_merge(its, [
+        {'title_de': 'Web', 'members': [1, 2, 3, 99]},
+        {'title_de': 'Netz', 'members': [3, 4]},          # 3 schon vergeben
+        {'title_de': 'Solo', 'members': [5], 'icon': 'lu:globe'},
+        {'title_de': '', 'members': [6]},                  # ohne Titel verworfen
+        'kaputt'])
+    check([g['title_de'] for g in grp] == ['Web', 'Netz', 'Solo', 'L6', 'L7', 'L8']
+          and grp[0]['price'] == '' and grp[2]['price'] == '5 EUR' and grp[3]['price'] == '6 EUR',
+          'Angebotsgruppen: Zuordnung verlustfrei, Preis nur bei Einzelgruppe')
+
+    # KI-Weg mit simulierter Antwort: Verbessern + Gruppieren ueber die Route
+    calls, prompts = [], {}
+    def fake_ai(*, model, system, prompt, schema, log_ctx, search=False):
+        calls.append(log_ctx)
+        prompts[log_ctx] = prompt
+        prompts['model:' + log_ctx] = model
+        prompts['search:' + log_ctx] = search
+        if log_ctx == 'KI-Marktanalyse':
+            return {'summary': 'Drei Anbieter.', 'competitors': [
+                        {'name': 'IT Muster', 'url': 'https://it-muster.example', 'place': 'Calw',
+                         'services': ['Netzwerk', 'Support'], 'prices': '80 €/h', 'note': ''},
+                        {'name': 'Böse', 'url': 'javascript:alert(1)', 'services': 'kein Array'},
+                        {'name': '', 'url': 'https://leer.example'}],
+                    'compare': [{'service': 'Webdesign', 'offered_by': '2 von 3', 'price_range': 'ab 900 €', 'note': ''}],
+                    'gaps': ['Datenrettung'], 'usps': ['KI-Automatisierung'],
+                    'items': [{'priority': 'low', 'title': 'B', 'text': 't'}, {'priority': 'hoch', 'title': 'A', 'text': 't'}],
+                    '_sources': [{'url': 'https://q.example/1', 'title': 'Q'}, {'url': 'https://q.example/1', 'title': 'doppelt'},
+                                 {'url': 'ftp://x', 'title': 'nein'}]}, '', ''
+        if log_ctx == 'KI-Seitenanalyse':
+            return {'summary': 'Solide.', 'items': [
+                {'priority': 'low', 'title': 'C', 'text': 't', 'where': 'x', 'fix': 'hero'},
+                {'priority': 'hoch', 'title': 'A', 'text': 't', 'where': 'x'},
+                {'priority': 'quatsch', 'title': 'B', 'text': 't', 'where': 'x', 'fix': 'blog'}]}, '', ''
+        if log_ctx == 'KI-Kopfbereich':
+            return {'tagline_de': 'IT mit 20 Jahren Erfahrung', 'tagline_en': 'IT with 20 years',
+                    'bio_de': 'Kurz.', 'bio_en': 'Short.'}, '', ''
+        if log_ctx == 'KI-Angebotsgruppen':
+            return {'groups': [{'title_de': 'Alles', 'title_en': 'All', 'desc_de': 'd', 'desc_en': 'd',
+                                'icon': 'globe', 'members': list(range(1, 9))}]}, '', ''
+        return {'lead_de': 'Lead', 'lead_en': 'Lead', 'text_de': 'T', 'text_en': 'T',
+                'highlights': [], 'audience_de': '', 'audience_en': ''}, '', ''
+    orig = (app._ai_call, app.ai_text_enabled, app.gemini_text_enabled)
+    app._ai_call, app.ai_text_enabled, app.gemini_text_enabled = fake_ai, (lambda: True), (lambda: True)
+    try:
+        s = app.load_site()
+        s['sections']['services'] = [{'title_de': f'A{i}', 'title_en': '', 'desc_de': '', 'desc_en': '',
+                                      'icon': '', 'price': ''} for i in range(8)]
+        app.save_site(s)
+        r = ac.post('/api/setup/ai', json={'improve': True, 'group': True, 'skills': ['Hardware'],
+                                           'me': '20 Jahre Erfahrung'}, **ing4)
+        d = r.get_json() or {}
+        check(r.status_code == 200 and calls == ['KI-Über-uns', 'KI-Angebotsgruppen', 'KI-Kopfbereich']
+              and d['hero']['tagline_de'] == 'IT mit 20 Jahren Erfahrung'
+              and [x['title_de'] for x in d.get('services', [])] == ['Alles'] and d['about']['lead_de'] == 'Lead',
+              f'Assistent: KI verbessert Texte und fasst Angebote zusammen ({r.status_code}, {calls})')
+        check('20 Jahre Erfahrung' in prompts.get('KI-Über-uns', '') and 'Lead' in prompts.get('KI-Kopfbereich', ''),
+              'Assistent: Angaben über sich fließen in die Texte, Kopfbereich kennt die neue Einleitung')
+        tag_vorher = app.load_site()['profile']['tagline_de']
+        ac.post('/api/setup/apply', json={'improve': True, 'ai': {'hero': d['hero']}}, **ing4)
+        check(app.load_site()['profile']['tagline_de'] == tag_vorher, 'Kopfbereich: ohne Annahme bleibt die Zeile')
+        ac.post('/api/setup/apply', json={'improve': True, 'replace': ['hero'], 'ai': {'hero': d['hero']}}, **ing4)
+        pr = app.load_site()['profile']
+        check(pr['tagline_de'] == 'IT mit 20 Jahren Erfahrung' and pr['bio_de'] == 'Kurz.',
+              'Kopfbereich: angenommener Vorschlag ersetzt Zeile und Kurztext')
+        r = ac.post('/api/setup/analyze', json={'improve': True, 'me': '20 Jahre Erfahrung'}, **ing4)
+        d = r.get_json() or {}
+        check(r.status_code == 200 and [x['title'] for x in d['items']] == ['A', 'B', 'C']
+              and d['items'][1]['priority'] == 'mittel' and 'A0' in prompts['KI-Seitenanalyse']
+              and '20 Jahre Erfahrung' in prompts['KI-Seitenanalyse'], 'Assistent: KI-Analyse sortiert, Seite + Angaben im Prompt')
+        check([x['fix'] for x in d['items']] == ['', '', 'hero']
+              and 'ohne Inhalt (für Besucher unsichtbar' in prompts['KI-Seitenanalyse'],
+              'Analyse: Beheben nur für Textblöcke, leere Abschnitte als unsichtbar gemeldet')
+        calls.clear()
+        r = ac.post('/api/setup/ai', json={'improve': True, 'only': 'hero', 'hint': 'Erfahrung nennen'}, **ing4)
+        check(r.status_code == 200 and calls == ['KI-Kopfbereich'] and (r.get_json() or {}).get('hero')
+              and (r.get_json() or {}).get('about') is None,
+              f'Beheben: nur der betroffene Block wird neu geschrieben ({calls})')
+        calls.clear()
+        r = ac.post('/api/setup/ai', json={'improve': True, 'only': 'about', 'hint': 'kürzer bitte'}, **ing4)
+        check(r.status_code == 200 and calls == ['KI-Über-uns'] and 'kürzer bitte' in prompts['KI-Über-uns'],
+              'Neu vorschlagen: Wunsch landet im Prompt')
+        lst = ac.get('/api/setup/analyses', **ing4).get_json()['analyses']
+        check(lst and lst[0]['id'] == d['id'] and lst[0]['me'] == '20 Jahre Erfahrung'
+              and [x['title'] for x in lst[0]['items']] == ['A', 'B', 'C'], 'Analyse automatisch gespeichert')
+        import io as _io, zipfile as _zf
+        buf = _io.BytesIO()
+        app.write_backup_zip(buf)
+        check('setup_analyses.json' in _zf.ZipFile(buf).namelist(), 'Analysen sind im Backup')
+        check(ac.delete(f"/api/setup/analyses/{d['id']}", **ing4).status_code == 200
+              and not any(x['id'] == d['id'] for x in ac.get('/api/setup/analyses', **ing4).get_json()['analyses'])
+              and ac.delete('/api/setup/analyses/gibtsnicht', **ing4).status_code == 404, 'Analyse löschen')
+        r = ac.post('/api/ai/settings', json={'setup_model': 'gemini-billig-1'}, **ing4)
+        ac.post('/api/setup/analyze', json={'improve': True}, **ing4)
+        check(r.status_code == 200 and prompts['model:KI-Seitenanalyse'] == 'gemini-billig-1',
+              f"Assistent: eigenes Modell aus den KI-Einstellungen ({prompts['model:KI-Seitenanalyse']})")
+        ac.post('/api/ai/settings', json={'setup_model': ''}, **ing4)
+        # Grenzen aus dem Reiter KI: begrenzt gespeichert, Stundenlimit greift
+        ac.post('/api/ai/settings', json={'max_tokens': 999999, 'thinking': 'high', 'text_per_hour': 0,
+                                          'image_per_hour': 'x'}, **ing4)
+        st = ac.get('/api/ai/status', **ing4).get_json()
+        check(st['max_tokens'] == 65536 and st['thinking'] == 'high' and st['text_max'] == 1
+              and st['image_max'] == app.AI_IMAGE_MAX_PER_HOUR, f'KI-Grenzen begrenzt gespeichert ({st["max_tokens"]}, {st["text_max"]})')
+        app._ai_text_times.clear()
+        codes = [ac.post('/api/setup/analyze', json={'improve': True}, **ing4).status_code for _ in range(2)]
+        check(codes == [200, 429], f'Stundenlimit aus der Einstellung ({codes})')
+        app._ai_text_times.clear()
+        # Marktanalyse: nur mit Ort und Angeboten, mit Websuche, Links nur http(s)
+        ac.post('/api/ai/settings', json={'text_per_hour': 60}, **ing4)
+        check(ac.post('/api/market/analyze', json={'place': ''}, **ing4).status_code == 400, 'Marktanalyse: ohne Ort abgelehnt')
+        r = ac.post('/api/market/analyze', json={'place': '75378 Bad Liebenzell', 'radius': 500}, **ing4)
+        d = r.get_json() or {}
+        check(r.status_code == 200 and d['radius'] == 100 and prompts['search:KI-Marktanalyse'] is True
+              and '100 km' in prompts['KI-Marktanalyse'] and 'A0' in prompts['KI-Marktanalyse'],
+              f'Marktanalyse: mit Websuche, Umkreis begrenzt ({r.status_code})')
+        check([c['name'] for c in d['competitors']] == ['IT Muster', 'Böse'] and d['competitors'][1]['url'] == ''
+              and d['competitors'][1]['services'] == [] and [x['title'] for x in d['items']] == ['A', 'B']
+              and [x['url'] for x in d['sources']] == ['https://q.example/1'],
+              'Marktanalyse: Links nur http(s), Quellen ohne Doppelte, Empfehlungen sortiert')
+        lst = ac.get('/api/market/analyses', **ing4).get_json()['analyses']
+        buf = _io.BytesIO()
+        app.write_backup_zip(buf)
+        check(lst and lst[0]['id'] == d['id'] and 'market_analyses.json' in _zf.ZipFile(buf).namelist()
+              and ac.delete(f"/api/market/analyses/{d['id']}", **ing4).status_code == 200
+              and ac.delete('/api/market/analyses/x', **ing4).status_code == 404,
+              'Marktanalyse: gespeichert, im Backup, löschbar')
+        ac.post('/api/ai/settings', json={'market_model': 'gemini-stark-1'}, **ing4)
+        ac.post('/api/market/analyze', json={'place': 'Calw'}, **ing4)
+        check(prompts['model:KI-Marktanalyse'] == 'gemini-stark-1', 'Marktanalyse: eigenes Modell')
+        ac.post('/api/ai/settings', json={'market_model': ''}, **ing4)
+        app._ai_text_times.clear()
+    finally:
+        app._ai_call, app.ai_text_enabled, app.gemini_text_enabled = orig
+        s0 = app.load_site()
+        for k in ('max_tokens', 'thinking', 'text_per_hour', 'image_per_hour'):
+            s0.get('ai', {}).pop(k, None)
+        app.save_site(s0)
+
+    # Gemini direkt: Antwortlänge + Denkstufe gehen mit; lehnt das Modell die Stufe ab, ohne wiederholen
+    if not app._HAS_GENAI:
+        print('  --   Gemini direkt: google-genai fehlt, übersprungen')
+    else:
+        from google.genai import errors as _gerr
+        seen = []
+        class _FakeModels:
+            def __init__(self, fail_first):
+                self.fail_first = fail_first
+            def generate_content(self, *, model, contents, config):
+                seen.append(config)
+                if self.fail_first and len(seen) == 1:
+                    raise _gerr.APIError(400, {'error': {'message': 'thinking_level not supported'}})
+                from types import SimpleNamespace as NS
+                class R:
+                    candidates = [NS(finish_reason=None, grounding_metadata=NS(grounding_chunks=[
+                        NS(web=NS(uri='https://fund.example', title='Fund', domain='fund.example'))]))]
+                    text = '{"x": 1}'
+                    usage_metadata = None
+                return R()
+        class _FakeClient:
+            def __init__(self, fail_first):
+                self.models = _FakeModels(fail_first)
+        orig_cl = app._gemini_client
+        try:
+            app._gemini_client = lambda: _FakeClient(False)
+            data, code, _d = app._gemini_call(model='gemini-x', system='s', prompt='p', schema={'type': 'object'},
+                                              image=None, log_ctx='T')
+            c = seen[-1]
+            check(code == '' and c.max_output_tokens == 8192 and c.thinking_config.thinking_level.name == 'LOW',
+                  'Gemini direkt: Antwortlänge und Denkstufe gesetzt')
+            seen.clear()
+            app._gemini_client = lambda: _FakeClient(True)
+            data, code, _d = app._gemini_call(model='gemini-x', system='s', prompt='p', schema={'type': 'object'},
+                                              image=None, log_ctx='T')
+            check(code == '' and len(seen) == 2 and seen[1].thinking_config is None,
+                  'Gemini direkt: Denkstufe abgelehnt, zweiter Versuch ohne')
+            seen.clear()
+            app._gemini_client = lambda: _FakeClient(False)
+            data, code, _d = app._gemini_call(model='gemini-x', system='s', prompt='p', schema={'type': 'object'},
+                                              image=None, log_ctx='T', search=True)
+            c = seen[-1]
+            check(code == '' and data.get('x') == 1 and c.tools and c.tools[0].google_search is not None
+                  and c.response_schema is None and 'JSON-Schema' in c.system_instruction
+                  and data['_sources'] == [{'url': 'https://fund.example', 'title': 'Fund'}],
+                  'Gemini direkt mit Websuche: Werkzeug, Schema im Prompt, Quellen')
+        finally:
+            app._gemini_client = orig_cl
+
+    # Letzte Eingaben bleiben für das nächste Öffnen (ohne KI-Vorschläge)
+    ac.post('/api/setup/preview', json={'audience': 'club', 'goals': ['events', 'quatsch'], 'skills': ['Fußball'],
+                                        'me': 'Verein seit 1965', 'style': {'id': 'p1', 'mode': 'dark'},
+                                        'ai': {'about': {'lead_de': 'X'}}, 'replace': ['about']}, **ing4)
+    sa = (ac.get('/api/setup/answers', **ing4).get_json() or {}).get('answers') or {}
+    check(sa.get('audience') == 'club' and sa.get('goals') == ['events'] and sa.get('skills') == ['Fußball']
+          and sa.get('me') == 'Verein seit 1965' and sa.get('style') == {'mode': 'dark', 'id': 'p1'}
+          and 'ai' not in sa and 'replace' not in sa, f'Assistent merkt sich die letzten Eingaben ({sa})')
+
+    # Karte öffnen: mit Koordinaten direkt dorthin, sonst Adresssuche
+    s1 = app.load_site()
+    keep_loc, keep_hidden = dict(s1['sections'].get('location') or {}), list(s1.get('hidden_sections') or [])
+    s1['hidden_sections'] = [k for k in keep_hidden if k != 'location']
+    s1['sections']['location'] = {**keep_loc, 'address': 'Teststr. 1, 12345 Ort', 'lat': '48.700000', 'lng': '8.700000'}
+    app.save_site(s1)
+    h1 = app.public_app.test_client().get('/').get_data(as_text=True)
+    s1['sections']['location']['lat'] = ''
+    app.save_site(s1)
+    h2 = app.public_app.test_client().get('/').get_data(as_text=True)
+    s1['sections']['location'], s1['hidden_sections'] = keep_loc, keep_hidden
+    app.save_site(s1)
+    check('mlat=48.700000&amp;mlon=8.700000' in h1 and 'search?query=' not in h1 and 'search?query=Teststr' in h2,
+          'Karte öffnen: Koordinaten vor Adresse')
+
+    # Wartungsmodus: Admin-Vorschau zeigt trotzdem die Seite, Besucher weiter die Wartungsseite
+    s['design']['maintenance'] = True
+    app.save_site(s)
+    check(ac.post('/api/setup/preview', json=imp, **ing4).status_code == 200
+          and ac.get('/api/preview', **ing4).status_code == 200
+          and app.public_app.test_client().get('/').status_code != 200, 'Vorschau im Wartungsmodus')
+    s['design']['maintenance'] = False
+    app.save_site(s)
 
     # Jeopardy-Final: Einsatz 0 bis eigener Stand (wie Anzeige und KI)
     import game_jeopardy as gj

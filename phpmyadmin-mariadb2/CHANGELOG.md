@@ -1,5 +1,11 @@
 # Changelog — phpMyAdmin Maria DB 2
 
+## [1.0.8.3] - 2026-12-08
+- Abhängigkeit aktualisiert: ghcr.io/hassio-addons/base docker tag to v21.1.1
+
+## [1.0.8.2] - 2026-12-08
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
 ## [1.0.8.1] - 2026-11-30
 - Abhängigkeit aktualisiert: ghcr.io/hassio-addons/base docker tag to v21.1.0
 

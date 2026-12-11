@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.10.6.1] - 2026-12-08
+
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
+## [0.10.6] - 2026-12-05
+
+- Ungültige Einträge in `trusted_proxies` werden nur noch einmal gemeldet statt bei jeder Anfrage, und ohne den Wert ins Protokoll zu schreiben (CodeQL py/clear-text-logging-sensitive-data)
+- Test-Hilfsroute antwortet mit JSON (CodeQL py/reflective-xss)
+
+## [0.10.5] - 2026-12-05
+
+- **Sicherheit:** Am LAN-Port 17798 reichte die Kopfzeile `X-Ingress-Path`, um ohne Anmeldung als Verwalter zu arbeiten. Sie zählt jetzt nur noch, wenn die Anfrage vom Supervisor (172.30.32.2) kommt
+- **Sicherheit:** `X-Forwarded-For` wird nur noch vom Supervisor und von Adressen aus der neuen Option `trusted_proxies` übernommen. Vorher ließ sich die Login-Sperre mit wechselnden Fantasie-Adressen umgehen
+- Wer einen Reverse Proxy vor Port 17798 betreibt, trägt dessen Adresse in `trusted_proxies` ein, sonst zählt die Login-Sperre die Proxy-Adresse
+- Tests für Ingress-Erkennung und Proxy-Kopfzeilen
+
+## [0.10.4] - 2026-12-05
+
+- Subdomain-Suche sendet jetzt die NetToolbox-Kennung als User-Agent an api.ctlogs.dev statt der Standardkennung von python-requests
+- Tests für die Wartezeit bei 429 und die Fehlerzuordnung (401, 503, sonstige) der CT-Log-Abfrage
+
 ## [0.10.3.5] - 2026-11-30
 
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)

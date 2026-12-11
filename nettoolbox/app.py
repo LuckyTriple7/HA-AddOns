@@ -9,6 +9,7 @@ token and it answers probe requests from another instance.
 
 import concurrent.futures
 import functools
+import ipaddress
 import json
 import collections
 import logging
@@ -110,25 +111,66 @@ app = Flask(__name__, template_folder=_BASE + '/templates',
 app.config['MAX_CONTENT_LENGTH'] = 256 * 1024
 
 
+# Ingress-Anfragen kommen ausschließlich vom Supervisor. X-Ingress-Path und
+# X-Forwarded-* setzt sonst jeder Client selbst -- am LAN-Port wäre das ein
+# Login-Bypass bzw. eine umgehbare Login-Sperre.
+SUPERVISOR_IP = '172.30.32.2'
+
+
+@functools.lru_cache(maxsize=8)
+def trusted_proxies(raw: str) -> tuple:
+    """Netze aus der Option trusted_proxies. Ungültiges und /0 fallen weg.
+    Gecacht je Optionswert, damit eine Fehlermeldung nicht jede Anfrage loggt."""
+    nets = []
+    for part in re.split(r'[\s,;]+', str(raw or '')):
+        if not part:
+            continue
+        try:
+            net = ipaddress.ip_network(part, strict=False)
+        except ValueError:
+            # Den Wert selbst nicht loggen: er stammt aus den Optionen.
+            log.warning("trusted_proxies: an entry is not an IP or CIDR, ignored")
+            continue
+        if net.prefixlen == 0:
+            log.warning("trusted_proxies: a /0 entry would trust everyone, ignored")
+            continue
+        nets.append(net)
+    return tuple(nets)
+
+
+def _peer_trusted(peer: str) -> bool:
+    if peer == SUPERVISOR_IP:
+        return True
+    try:
+        addr = ipaddress.ip_address(peer)
+    except ValueError:
+        return False
+    return any(addr in net for net in trusted_proxies(str(load_config().get('trusted_proxies') or '')))
+
+
 class _IngressMiddleware:
-    """Reads the Supervisor's X-Ingress-Path and sets WSGI SCRIPT_NAME so that
-    url_for() produces correct URLs behind the Ingress proxy."""
+    """Sets SCRIPT_NAME from X-Ingress-Path (only from the Supervisor) and
+    honours X-Forwarded-* only from the Supervisor or a trusted proxy.
+    Runs before ProxyFix, so REMOTE_ADDR is still the real socket peer."""
 
     def __init__(self, wsgi_app):
         self._app = wsgi_app
+        self._proxied = ProxyFix(wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     def __call__(self, environ, start_response):
-        prefix = environ.get('HTTP_X_INGRESS_PATH', '').rstrip('/')
-        if prefix:
+        peer = environ.get('REMOTE_ADDR', '')
+        prefix = environ.pop('HTTP_X_INGRESS_PATH', '').rstrip('/')
+        if prefix and peer == SUPERVISOR_IP:
+            environ['HTTP_X_INGRESS_PATH'] = prefix
             environ['SCRIPT_NAME'] = prefix
             path = environ.get('PATH_INFO', '')
             if path.startswith(prefix):
                 environ['PATH_INFO'] = path[len(prefix):] or '/'
-        return self._app(environ, start_response)
+        handler = self._proxied if _peer_trusted(peer) else self._app
+        return handler(environ, start_response)
 
 
-app.wsgi_app = _IngressMiddleware(ProxyFix(app.wsgi_app, x_for=1, x_proto=1,
-                                           x_host=1))
+app.wsgi_app = _IngressMiddleware(app.wsgi_app)
 
 # ── Configuration ─────────────────────────────────────────────────────────────
 
@@ -146,7 +188,7 @@ _STANDALONE_DEFAULTS = {
     'worker_enabled': False,
     'resolvers': ['9.9.9.9', '1.1.1.1', '8.8.8.8'],
     'dns_timeout': 5, 'http_timeout': 10,
-    'allow_private_targets': False,
+    'allow_private_targets': False, 'trusted_proxies': '',
     'rate_limit_per_min': 60, 'history_size': 200, 'verbose_log': False,
 }
 

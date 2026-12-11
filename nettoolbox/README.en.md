@@ -128,6 +128,9 @@ about your domains leaves your own infrastructure.
 |------|---------|
 | 17798 | NetToolbox web UI (direct, sign-in required) |
 
+If a reverse proxy sits in front of port 17798, put its address into the `trusted_proxies`
+option. Only then does the visitor address from `X-Forwarded-For` count for the login lockout.
+
 ## Do I need the root-server worker?
 
 Short answer: **usually not.** The worker solves exactly one problem, and it is a problem of an

@@ -1310,7 +1310,7 @@ def _sub(monkeypatch, pages, key=''):
     """pages: Liste der Antworten, die nacheinander geliefert werden."""
     seen = []
 
-    def fake_page(domain, cursor, api_key):
+    def fake_page(domain, cursor, api_key, user_agent):
         seen.append((domain, cursor, api_key))
         return pages[len(seen) - 1]
     monkeypatch.setattr(subdomains, '_fetch_page', fake_page)
@@ -1377,6 +1377,50 @@ def test_empty_result_is_an_answer_not_an_error(monkeypatch):
     r, _seen = _sub(monkeypatch, [_page([])])
     assert r['count'] == 0 and r['level'] == 'ok'
     assert [f['code'] for f in r['findings']] == ['sub_none']
+
+
+def _ctlogs_http(monkeypatch, statuses):
+    """Echter _fetch_page gegen eine Folge erfundener HTTP-Antworten."""
+    calls, sleeps = [], []
+
+    class Resp:
+        def __init__(self, status):
+            self.status_code = status
+            self.headers = {'retry-after': '99'} if status == 429 else {}
+
+        def json(self):
+            return _page([_host('a.example.com')])
+
+    def fake_get(url, headers=None, params=None, timeout=None):
+        calls.append(headers)
+        return Resp(statuses[len(calls) - 1])
+    monkeypatch.setattr(subdomains.requests, 'get', fake_get)
+    monkeypatch.setattr(subdomains.time, 'sleep', sleeps.append)
+    return calls, sleeps
+
+
+def test_ctlogs_waits_capped_on_429_and_retries_once(monkeypatch):
+    calls, sleeps = _ctlogs_http(monkeypatch, [429, 200])
+    data = subdomains._fetch_page('example.com', '', '', 'NetToolbox/9')
+    assert data['hosts'][0]['host'] == 'a.example.com'
+    # Retry-After 99 wird auf RETRY_AFTER_MAX gedeckelt.
+    assert sleeps == [subdomains.RETRY_AFTER_MAX]
+    assert calls[0]['User-Agent'] == 'NetToolbox/9'
+
+
+@pytest.mark.parametrize('statuses,code', [
+    ([429, 429], 'ctlogs_rate_limited'),
+    ([401], 'ctlogs_bad_key'),
+    ([503], 'ctlogs_busy'),
+    ([500], 'ctlogs_error'),
+])
+def test_ctlogs_maps_http_errors_to_codes(monkeypatch, statuses, code):
+    calls, _ = _ctlogs_http(monkeypatch, statuses)
+    with pytest.raises(netcore.ProbeError) as exc:
+        subdomains._fetch_page('example.com', '', 'k')
+    assert exc.value.code == code
+    assert len(calls) == len(statuses)
+    assert calls[0]['Authorization'] == 'Bearer k'
 
 
 def test_subdomain_findings_and_errors_are_translated():

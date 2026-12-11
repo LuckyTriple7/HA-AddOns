@@ -40,7 +40,19 @@ def test_header_trusted_with_supervisor_token(tmp_path, monkeypatch):
     monkeypatch.setenv("SUPERVISOR_TOKEN", "dummy")
     m = _load(tmp_path, monkeypatch)
     assert m.TRUST_INGRESS is True
-    assert m.app.test_client().get("/api/offers", headers=ING).status_code == 200
+    sup = {"REMOTE_ADDR": m.SUPERVISOR_IP}
+    assert m.app.test_client().get("/api/offers", headers=ING,
+                                   environ_base=sup).status_code == 200
+
+
+def test_header_from_lan_ignored_inside_addon(tmp_path, monkeypatch):
+    """Port 17794 liegt auch im LAN: dort kommt der Header nicht vom Supervisor."""
+    monkeypatch.delenv("TUIWATCH_TRUST_INGRESS", raising=False)
+    monkeypatch.setenv("SUPERVISOR_TOKEN", "dummy")
+    m = _load(tmp_path, monkeypatch)
+    lan = {"REMOTE_ADDR": "192.168.1.50"}
+    assert m.app.test_client().get("/api/offers", headers=ING,
+                                   environ_base=lan).status_code == 401
 
 
 def test_override_forces_trust(tmp_path, monkeypatch):

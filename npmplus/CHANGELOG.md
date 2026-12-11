@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.49] - 2026-12-11
+
+### Geändert
+- Das eigene Overlay des CrowdSec-Lua-Bouncers (seit 0.1.47) entfällt.
+  NPMplus `2026-12-09-r2` bringt selbst den Stand `26314ef` mit — das ist
+  der bisher überlagerte Stand `92a8617` plus zwei weitere Fixes (#167,
+  #173). Challenge-Modus und gemerktes AppSec-Captcha (#568) bleiben
+  erhalten, an den Optionen ändert sich nichts.
+- 0.1.48 wurde nicht gebaut: Der Build brach wie vorgesehen ab, weil sich
+  der Upstream-Pin des Bouncers geändert hatte.
+
+## [0.1.48] - 2026-12-10
+
+- NPMplus auf Upstream-Version 2026-12-09-r2 aktualisiert
+
 ## [0.1.47] - 2026-12-03
 
 ### Behoben

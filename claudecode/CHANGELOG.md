@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.4.16.1] - 2026-12-08
+
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
+## [1.4.16] - 2026-12-07
+
+### Changed
+- Rebuild für Claude Code 2.1.332
+
+
 ## [1.4.15] - 2026-12-05
 
 ### Fixed
