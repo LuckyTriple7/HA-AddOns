@@ -339,7 +339,7 @@ The page itself can be customised in `/data/crowdsec/captcha.html`; the untouche
 
 From CrowdSec 1.8 on, AppSec can put suspicious browsers through an invisible check (browser fingerprint plus a small proof-of-work) instead of blocking them outright. On high suspicion the captcha from section 7 is shown on top.
 
-The NPMplus release `2026-11-18-r1` ships a CrowdSec Lua bouncer that is too old for this (v1.0.14): it did not know challenges, and it did not remember a solved AppSec captcha — the captcha came back on every request. **Since 0.1.47** the add-on therefore places a newer bouncer over the image (the same revision NPMplus already uses on its development branch). No option changes.
+The NPMplus release `2026-11-18-r1` ships a CrowdSec Lua bouncer that is too old for this (v1.0.14): it did not know challenges, and it did not remember a solved AppSec captcha — the captcha came back on every request. From 0.1.47 to 0.1.48 the add-on therefore placed a newer bouncer over the image. **Since 0.1.49** (NPMplus `2026-12-09-r2`) NPMplus ships a sufficiently recent bouncer itself; the overlay has been dropped. No option changes.
 
 Install the collection in CrowdSec (1.8.1 or later):
 

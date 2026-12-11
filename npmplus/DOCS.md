@@ -344,7 +344,7 @@ Das Aussehen der Seite lässt sich über `/data/crowdsec/captcha.html` anpassen;
 
 Ab CrowdSec 1.8 kann AppSec verdächtige Browser eine unsichtbare Prüfung durchlaufen lassen (Browser-Merkmale und eine kleine Rechenaufgabe), statt sie gleich zu sperren. Bei hohem Verdacht kommt zusätzlich das Captcha aus Abschnitt 7.
 
-Das NPMplus-Release `2026-11-18-r1` bringt dafür einen zu alten CrowdSec-Lua-Bouncer (v1.0.14) mit: Challenges kannte er nicht, und ein gelöstes AppSec-Captcha merkte er sich nicht — das Captcha kam bei jedem Aufruf wieder. **Seit 0.1.47** legt das Add-on deshalb einen neueren Bouncer über das Image (derselbe Stand, den NPMplus im Entwicklungszweig schon nutzt). An den Optionen ändert sich nichts.
+Das NPMplus-Release `2026-11-18-r1` bringt dafür einen zu alten CrowdSec-Lua-Bouncer (v1.0.14) mit: Challenges kannte er nicht, und ein gelöstes AppSec-Captcha merkte er sich nicht — das Captcha kam bei jedem Aufruf wieder. Von 0.1.47 bis 0.1.48 legte das Add-on deshalb einen neueren Bouncer über das Image. **Seit 0.1.49** (NPMplus `2026-12-09-r2`) bringt NPMplus selbst einen ausreichend neuen Bouncer mit; das Overlay ist entfallen. An den Optionen ändert sich nichts.
 
 In CrowdSec (mindestens 1.8.1) die Collection installieren:
 
