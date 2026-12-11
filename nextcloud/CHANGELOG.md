@@ -1,5 +1,8 @@
 # Changelog — Nextcloud
 
+## 1.0.37
+- Nextcloud Base-Image aktualisiert auf linuxserver/nextcloud 35.0.4 (35.0.4-ls7)
+
 ## 1.0.36
 - Nextcloud Base-Image aktualisiert auf linuxserver/nextcloud 35.0.3 (35.0.3-ls1)
 
