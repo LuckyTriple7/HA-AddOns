@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.8.80] - 2026-12-11
+- Sicherheit: `unzipper` per Override auf 0.12.5 angehoben (GHSA-2756-j7rr-9464, Zip Slip). whatsapp-web.js 1.34.8 pinnt noch 0.12.3, deshalb konnte Dependabot kein Update anlegen. Das Add-on nutzt den betroffenen Pfad (RemoteAuth) nicht, die Warnung verschwindet damit trotzdem
+
 ## [1.8.79] - 2026-12-10
 - Entdoppelung aus 1.8.78 zurückgenommen: Die doppelt angezeigten Bilder haben verschiedene Nachrichten-IDs, die Vermutung (@lid/@c.us) traf nicht zu
 - Diagnose: Bei Fotos und Videos schreibt das Add-on vorübergehend eine Zeile `media-diag` ins Log. Vermutete Ursache der Doppelung sind HD-Fotos, die WhatsApp als zwei verknüpfte Nachrichten verschickt; die Zeile zeigt, unter welchem Feld die Verknüpfung steht
