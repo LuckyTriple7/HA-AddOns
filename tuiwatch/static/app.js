@@ -3369,6 +3369,34 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       if(d && d.id) showTripDetail(d.id);
     }
 
+    // Nachname aus „Herr Max Mustermann" bzw. „Frau Eva von der Aue".
+    function tripLastName(name){
+      const m = /(?:\s[a-zäöüß]+)*\s\S+$/.exec(String(name||'').trim());
+      return m ? m[0].trim() : '';
+    }
+    // Buchung auf der TUI-fly-Seite öffnen. Als Formular (POST), damit Buchungsnummer und
+    // Name weder im Browserverlauf noch bei den Trackern der Seite in der URL landen. Die
+    // HA-App gibt nur Links nach draußen weiter, kein POST: dort vorausgefüllte Seite.
+    function openTuiFlight(){
+      const d = (_lastTripDetail||{}).data || {};
+      const url = 'https://www.tui.com/flug/webcheckin/';
+      const f = {'retrieveBooking.recordLocator': d.buchungsnummer,
+                 'retrieveBooking.lastName': tripLastName(((d.reisende||[])[0]||{}).name),
+                 'retrieveBooking.searchType': 'RecordLocator'};
+      if(/Home Assistant\//.test(navigator.userAgent)){
+        const a = document.createElement('a');
+        a.href = url+'?'+new URLSearchParams(f); a.target = '_blank'; a.rel = 'noopener noreferrer';
+        document.body.appendChild(a); a.click(); a.remove();
+        return;
+      }
+      const form = document.createElement('form');
+      form.method = 'post'; form.action = url; form.target = '_blank'; form.rel = 'noopener noreferrer';
+      for(const [k,v] of Object.entries(f)){
+        const i = document.createElement('input');
+        i.type = 'hidden'; i.name = k; i.value = v; form.appendChild(i);
+      }
+      document.body.appendChild(form); form.submit(); form.remove();
+    }
     async function showTripDetail(id){
       let t;
       try { const r = await fetch(api('/api/trips/'+id)); if(!r.ok){ toast('Reise nicht gefunden'); return; } t = await r.json(); }
@@ -3403,7 +3431,9 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const todayIso = new Date().toISOString().slice(0,10);
       const upcomingFl = (d.fluege||[]).some(f=>{ const m=/^(\d{2})\.(\d{2})\.(\d{4})$/.exec(f.datum||''); return m && `${m[3]}-${m[2]}-${m[1]}`>=todayIso; });
       const flBtn = upcomingFl?` <button class="btn sec" style="font-size:.75rem;padding:2px 8px" onclick="checkTripFlights(${id})" title="Flüge jetzt mit dem Flugplan des Heimatflughafens abgleichen (STR, FRA, MUC, FKB)"><svg class="i"><use href="#i-repeat"/></svg> Flugplan prüfen</button>`:'';
-      const fluege = (d.fluege||[]).length?`<div class="dsec">Flüge${flBtn}</div><table class="tdt"><tr><th>Typ</th><th>Datum</th><th>Strecke</th><th>Zeit</th><th>Airline</th>${hasChk?'<th>Flugplan</th>':''}</tr>${
+      const tuiBtn = upcomingFl && d.buchungsnummer && tripLastName(((d.reisende||[])[0]||{}).name)
+        ? ` <button class="btn sec" style="font-size:.75rem;padding:2px 8px" onclick="openTuiFlight()" title="Buchung auf tui.com öffnen: einchecken, Sitzplatz, Gepäck (TUI fly und einige Partner-Airlines)"><svg class="i"><use href="#i-plane"/></svg> Bei TUI fly öffnen</button>` : '';
+      const fluege = (d.fluege||[]).length?`<div class="dsec">Flüge${flBtn}${tuiBtn}</div><table class="tdt"><tr><th>Typ</th><th>Datum</th><th>Strecke</th><th>Zeit</th><th>Airline</th>${hasChk?'<th>Flugplan</th>':''}</tr>${
         d.fluege.map((f,i)=>`<tr><td>${esc(f.typ||'')}</td><td>${esc(f.datum||'')}</td><td>${esc((f.von||'')+' → '+(f.nach||''))}</td><td>${esc((f.abflug_zeit||'')+(f.ankunft_zeit?('–'+f.ankunft_zeit):''))}</td><td>${esc(f.flugnummer||'')}</td>${hasChk?'<td>'+flightCheckCell(fchk[i])+'</td>':''}</tr>`).join('')}</table>`:'';
       const extras = (d.extras||[]).length?`<div class="dsec">Extras</div><table class="tdt"><tr><th>Typ</th><th>Details</th><th>Preis</th></tr>${
         d.extras.map(e=>{ const det=[e.plaetze,e.gewicht,e.strecke,e.details,(e.anzahl?('x'+e.anzahl):'')].filter(Boolean).join(' '); const pr=(e.preis==='inkl.')?'inkl.':((e.preis!=null)?e.preis+' €':''); return `<tr><td>${esc(e.typ||'')}</td><td>${esc(det)}</td><td>${esc(pr)}</td></tr>`; }).join('')}</table>`:'';

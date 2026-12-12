@@ -717,6 +717,11 @@ Preis-Tracking, als dauerhaftes Archiv (Vergangenheit und Zukunft).
   Reisende, aufsummiert = dein persönlicher Anteil) und **Ø €/Nacht pro Person** — gesamt
   **und pro Reisejahr** aufgeschlüsselt. Der €/Nacht-Wert ist durchweg **pro Person**
   (Personen-Nächte = Nächte × Reisende), damit Solo- und Gruppenreisen vergleichbar sind.
+- **Bei TUI fly öffnen** — Knopf über der Flugtabelle, solange noch ein Flug bevorsteht.
+  Öffnet die Buchung auf tui.com mit Buchungsnummer und Nachname des ersten Reisenden
+  (einchecken, Sitzplatz, Gepäck; für TUI fly und einige Partner-Airlines). In der
+  Home-Assistant-App öffnet sich die Seite vorausgefüllt, dort noch auf **„Zu meinem
+  Flug"** tippen; dabei stehen beide Angaben in der Adresse der geöffneten Seite.
 - **✈️ Flugzeiten-Wächter** (`notify_flight_changes`, Standard an, abschaltbar unter
   Zahnrad → Einstellungen → Benachrichtigungen): Einmal am Tag — und gleich nach dem
   Import einer neuen Reise — gleicht TUIWatch die kommenden Flüge mit dem Flugplan des

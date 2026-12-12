@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.127.0] - 2026-12-12
+
+- **Meine Reisen: Knopf „Bei TUI fly öffnen“** über der Flugtabelle, solange ein Flug bevorsteht. Öffnet die Buchung auf tui.com mit Buchungsnummer und Nachname, ohne Abtippen. In der Home-Assistant-App ist die Seite vorausgefüllt, dort noch „Zu meinem Flug“ tippen
+
 ## [0.126.2] - 2026-12-12
 
 - **Behoben: Buchbare Angebote standen auf „Kein Angebot im gewählten Zeitraum“**, wenn der TUI-Link eine Dauer wie `7-` oder `9-12` enthielt. TUI nimmt diese Schreibweise bei der Preisabfrage nicht mehr an
