@@ -1171,11 +1171,17 @@ Woche 3 % gefallen" — die Zahl, die bei der Buchungsentscheidung hilft.
 - **Getrackte Angebote ohne gespeicherte Suche** bekommen ebenfalls eine Messreihe:
   Ziel = Region des Hotels, Termin = Abreisedatum des Angebots (Rückreise minus
   Dauer). Nur wenn dort gar kein Datum steht, greift ersatzweise die konstante
-  Vorlaufzeit `market_basket_lead_days`. Gebündelt wird je **Region, Abreisemonat
-  und Dauer** — fünf Gran-Canaria-Angebote mit Abreise am 3., 7. und 31. Mai sowie
-  7. und 14. Juni ergeben zwei Messreihen („Mai 2027, 11 Nächte" und „Juni 2027,
-  11 Nächte"), nicht fünf. Gesucht wird der ganze Monat; die Suche liefert je Hotel
+  Vorlaufzeit `market_basket_lead_days`. Gebündelt wird je **Region und
+  Abreisemonat** — fünf Gran-Canaria-Angebote mit Abreise am 3., 7. und 31. Mai sowie
+  7. und 14. Juni ergeben zwei Messreihen („Mai 2027, 7 Nächte" und „Juni 2027,
+  7 Nächte"), nicht fünf. Gesucht wird der ganze Monat; die Suche liefert je Hotel
   den günstigsten Termin darin, was für einen Markttrend genau die richtige Zahl ist.
+  - **Gemessen wird immer mit 7 Nächten**, egal wie lang das Angebot ist. Eine Woche gibt
+    es praktisch überall und in jedem Monat, 4 oder 11 Nächte nicht. Preisprüfung und
+    Preiskalender des Angebots nutzen weiter dessen echte Dauer, gespeicherte Suchen die
+    dort eingetragene.
+  - Reihen mit anderer Dauer aus der Zeit vor 0.124.0 stehen als **„📁 abgeschlossen“** in
+    der Tabelle. Ihre Daten bleiben, bis du sie über 🗑 entfernst.
 - **Abgelaufene Reisezeiträume laufen im nächsten Jahr weiter.** Ist der Zeitraum einer
   gespeicherten Suche vorbei, steht ihre Messreihe als **„📁 abgeschlossen“** in der
   Tabelle, und eine neue mit dem Zusatz **„· Saison 2028“** misst denselben Zeitraum ein

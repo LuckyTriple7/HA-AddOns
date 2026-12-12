@@ -368,17 +368,23 @@ def test_offers_in_same_month_share_one_basket(m, mb, monkeypatch):
                        (4, "2027-06-18"), (5, "2027-06-25")):
         _add_offer(m, giata, "Gran Canaria", ret, nights=11)
     keys = [t["key"] for t in mb._basket_targets()]
-    assert keys == ["Gran Canaria (Mai 2027, 11 Nächte)",
-                    "Gran Canaria (Juni 2027, 11 Nächte)"]
+    assert keys == ["Gran Canaria (Mai 2027, 7 Nächte)",
+                    "Gran Canaria (Juni 2027, 7 Nächte)"]
 
 
-def test_different_durations_stay_separate(m, mb, monkeypatch):
-    """Eine Woche und zwei Wochen haben unterschiedliche Preisniveaus — die dürfen
-    nicht in denselben Preisbarometer."""
+def test_offer_series_always_measure_one_week(m, mb, monkeypatch):
+    """4, 7 und 14 Nächte im selben Monat ergeben EINE Reihe mit 7 Nächten. Der
+    Abreisemonat richtet sich weiter nach der echten Dauer des Angebots."""
     monkeypatch.setattr(m, "region_giata_from_breadcrumb", lambda g: 128)
-    _add_offer(m, 1, "Gran Canaria", "2027-05-14", nights=7)
-    _add_offer(m, 2, "Gran Canaria", "2027-05-18", nights=14)
-    assert len(mb._basket_targets()) == 2
+    _add_offer(m, 1, "Gran Canaria", "2027-05-14", nights=4)
+    _add_offer(m, 2, "Gran Canaria", "2027-05-18", nights=7)
+    _add_offer(m, 3, "Gran Canaria", "2027-06-10", nights=14)     # Abreise 27.05.
+    targets = mb._basket_targets()
+    assert [t["key"] for t in targets] == ["Gran Canaria (Mai 2027, 7 Nächte)"]
+    assert targets[0]["payload"]["dur"] == 7
+    with m.db() as con:
+        for o in con.execute("SELECT url, region, return_date FROM offers").fetchall():
+            assert mb.basket_key_for_offer(con, *o) == targets[0]["key"]
 
 
 def test_old_single_date_offer_keys_are_cleaned_up(m, mb):

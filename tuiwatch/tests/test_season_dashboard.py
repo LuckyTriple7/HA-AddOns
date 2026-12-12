@@ -162,7 +162,8 @@ def test_rolled_series_never_displace_current_ones(m, mb, monkeypatch):
     assert [t["key"] for t in mb._basket_targets()] == ["Neu"]
 
 
-def test_archived_offer_continues_only_if_it_was_measured(m, mb):
+@pytest.mark.parametrize("nights", ["7 Nächte", "11 Nächte"])     # 11: Reihe von vor 0.124.0
+def test_archived_offer_continues_only_if_it_was_measured(m, mb, nights):
     ret = date.today() - timedelta(days=60)
     _offer(m, 11, ret=ret.isoformat(), archived=1)
     m._meta_set("basket_region_map", json.dumps({"11": 5}))
@@ -170,9 +171,9 @@ def test_archived_offer_continues_only_if_it_was_measured(m, mb):
     dep = ret - timedelta(days=7)
     with m.db() as con:
         con.execute("INSERT INTO basket_levels (ts, day, basket, n_hotels) VALUES (1,?,?,9)",
-                    (_iso(-70), mb._offer_key("Kreta", dep, 7)))
+                    (_iso(-70), mb._offer_key("Kreta", dep).replace("7 Nächte", nights)))
     t = mb._basket_targets()
-    assert [x["key"] for x in t] == [mb._offer_key("Kreta", mb._add_years(dep, 1), 7)]
+    assert [x["key"] for x in t] == [mb._offer_key("Kreta", mb._add_years(dep, 1))]
     with m.db() as con:
         assert mb._active_keys(con) == {t[0]["key"]}
 

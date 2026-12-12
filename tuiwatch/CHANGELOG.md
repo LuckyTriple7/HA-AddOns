@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.124.0] - 2026-12-12
+
+- **Messreihen aus getrackten Angeboten messen jetzt immer 7 Nächte**, egal wie lang das Angebot ist. Dadurch sind mehr Hotels vergleichbar, und Angebote mit verschiedener Dauer teilen sich eine Messreihe je Region und Abreisemonat. Gespeicherte Suchen behalten ihre eingetragene Dauer
+- Bisherige Messreihen mit anderer Dauer bleiben als „abgeschlossen“ mit allen Daten stehen. Gibt es noch keine Reihe mit 7 Nächten, beginnt eine neue; Trend und Ampel brauchen dort einige Tage
+
 ## [0.123.0] - 2026-12-12
 
 - **Backup enthält jetzt eine Kopie der kompletten Datenbank** statt einer JSON-Datei. Damit ist alles gesichert, auch Preiskalender, Messreihen-Rohdaten und Benachrichtigungs-Protokoll

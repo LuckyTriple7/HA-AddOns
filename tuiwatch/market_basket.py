@@ -56,7 +56,7 @@ import issues
 bp = Blueprint('market_basket', __name__)
 
 BASKET_LEAD_DAYS_DEFAULT = 91   # nur Rückfallebene, siehe _offer_targets
-BASKET_NIGHTS = 7               # dito: Dauer, wenn kein eigener Wert ermittelbar ist
+BASKET_NIGHTS = 7               # Dauer aller Angebots-Messreihen; bei Suchen nur Ersatzwert
 BASKET_TRAVELLERS = 2
 BASKET_PAGE_SIZE = 50           # entspricht resultsPerPage der Such-API
 BASKET_MAX_PAGES = 20           # Reißleine (1000 Hotels); normal endet die Schleife an `total`
@@ -353,8 +353,8 @@ def _measured_keys(con) -> set:
         'SELECT DISTINCT basket FROM basket_levels').fetchall()}
 
 
-def _offer_key(label: str, dep: date, nights: int) -> str:
-    return f"{label} ({_MONTHS_DE[dep.month - 1]} {dep.year}, {nights} Nächte)"
+def _offer_key(label: str, dep: date) -> str:
+    return f"{label} ({_MONTHS_DE[dep.month - 1]} {dep.year}, {BASKET_NIGHTS} Nächte)"
 
 
 def _offer_season(o, rg: int, measured: set) -> dict | None:
@@ -363,14 +363,15 @@ def _offer_season(o, rg: int, measured: set) -> dict | None:
     Ein abgereistes Angebot (auch archiviert) läuft im selben Monat des nächsten
     Jahres weiter — aber nur, wenn seine Reihe überhaupt gemessen wurde. Sonst holte
     jedes alte Archiv-Angebot ungefragt eine neue tägliche Suche ins Programm. Wer
-    die alte Reihe löscht, beendet damit auch die Fortsetzung."""
-    nights = A.duration_from_url(o['url']) or BASKET_NIGHTS
-    dep = _offer_departure(o['return_date'], nights)
+    die alte Reihe löscht, beendet damit auch die Fortsetzung. Bis 0.123.0 trugen die
+    Reihen die Dauer des Angebots; auch eine solche zählt als gemessen."""
+    dep = _offer_departure(o['return_date'], A.duration_from_url(o['url']) or BASKET_NIGHTS)
     label = (o['region'] or '').strip() or str(rg)
-    base = _offer_key(label, dep, nights)
+    base = _offer_key(label, dep)
     rolled = dep < date.today()
     if rolled:
-        if base not in measured:
+        month = base[:base.rindex(',') + 1]     # „Kreta (Mai 2027,"
+        if not any(k.startswith(month) for k in measured):
             return None
         n = 1
         while _add_years(dep, n) < date.today():
@@ -378,8 +379,8 @@ def _offer_season(o, rg: int, measured: set) -> dict | None:
         dep = _add_years(dep, n)
     elif o['archived']:
         return None
-    return {'key': _offer_key(label, dep, nights), 'base': base, 'label': label,
-            'dep': dep, 'nights': nights, 'rolled': rolled}
+    return {'key': _offer_key(label, dep), 'base': base, 'label': label,
+            'dep': dep, 'rolled': rolled}
 
 
 def _basket_targets() -> list:
@@ -455,13 +456,17 @@ def _offer_targets(seen: set) -> list:
     = Rückreisedatum minus Dauer aus der URL); nur wenn dort nichts steht, greift
     ersatzweise die konstante Vorlaufzeit `market_basket_lead_days`.
 
-    Gebündelt wird je **Region, Abreisemonat und Dauer**, nicht je Einzeltermin.
+    Gebündelt wird je **Region und Abreisemonat**, nicht je Einzeltermin.
     Fünf getrackte Gran-Canaria-Angebote mit Abreise am 3., 7., 31. Mai sowie 7. und
     14. Juni ergaben sonst fünf Messreihen à ~220 Hotels und fünf Ergebnisseiten —
     25 Abrufe täglich für praktisch denselben Markt. Als Zeitraum dient der ganze
     Monat; die Suche liefert je Hotel den günstigsten Termin darin, was für einen
-    Markttrend genau die richtige Zahl ist. Die Dauer bleibt im Schlüssel, weil eine
-    Woche und zwei Wochen unterschiedliche Preisniveaus haben.
+    Markttrend genau die richtige Zahl ist.
+
+    Gesucht wird immer mit `BASKET_NIGHTS`, nicht mit der Dauer des Angebots: eine Woche
+    verkauft praktisch jedes Hotel in jedem Monat, 4 oder 11 Nächte nicht — solche
+    Reihen hatten oft zu wenige vergleichbare Hotels. Die Dauer steht im Schlüssel, damit
+    ältere Reihen mit anderer Dauer nicht mit den heutigen verkettet werden.
 
     Die Zuordnung Hotel→Region geht über die Breadcrumb-API (ein Aufruf je Hotel)
     und wird dauerhaft in `meta` gecacht — Hotels wechseln die Region nicht."""
@@ -494,22 +499,22 @@ def _offer_targets(seen: set) -> list:
         season = _offer_season(o, rg, measured)
         if not season:
             continue
-        dep, nights, label = season['dep'], season['nights'], season['label']
-        group = (int(rg), dep.year, dep.month, nights)
+        dep, label = season['dep'], season['label']
+        group = (int(rg), dep.year, dep.month)
         if group in grouped:
             continue
         grouped.add(group)
-        vom, bis = _month_window(dep, nights)
+        vom, bis = _month_window(dep, BASKET_NIGHTS)
         key = season['key']
         if key in seen:
             continue
         seen.add(key)
         payload = {'dest': {'giata': int(rg), 'label': label},
                    'vom': vom.isoformat(), 'bis': bis.isoformat(),
-                   'dur': nights, 'trav': BASKET_TRAVELLERS}
+                   'dur': BASKET_NIGHTS, 'trav': BASKET_TRAVELLERS}
         # Angezeigt wird der Abreise-Bereich, nicht das Suchfenster — dessen Ende ist
         # um die Reisedauer verschoben (Rückreise-Rand) und läse sich sonst falsch.
-        last_dep = bis - timedelta(days=nights)
+        last_dep = bis - timedelta(days=BASKET_NIGHTS)
         out.append({'key': key, 'base': season['base'], 'rolled': season['rolled'],
                     'giata': int(rg), 'payload': payload, 'source': 'offer',
                     'period': f"Abreise {vom.strftime('%d.%m.')} – "
@@ -1389,8 +1394,7 @@ def basket_key_for_offer(con, url: str, region: str, return_date: str) -> str | 
     rg = cache.get(hotel_giata)
     if not rg:
         return None
-    nights = A.duration_from_url(url) or BASKET_NIGHTS
-    dep = _offer_departure(return_date, nights)
+    dep = _offer_departure(return_date, A.duration_from_url(url) or BASKET_NIGHTS)
     for r in con.execute('SELECT name, payload FROM saved_searches ORDER BY id').fetchall():
         try:
             payload = json.loads(r['payload']) or {}
@@ -1403,7 +1407,7 @@ def basket_key_for_offer(con, url: str, region: str, return_date: str) -> str | 
             continue
         if vom <= dep <= bis:
             return key
-    return _offer_key((region or '').strip() or str(rg), dep, nights)
+    return _offer_key((region or '').strip() or str(rg), dep)
 
 
 def _active_keys(con) -> set:
