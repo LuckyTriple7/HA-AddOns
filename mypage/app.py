@@ -8709,6 +8709,7 @@ SEO_DESC_MIN, SEO_DESC_MAX = 120, 160
 SEO_WORDS_MIN, SEO_WORDS_GOOD = 150, 300
 _MD_IMG_RE = re.compile(r'!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)')
 _MD_H1_RE = re.compile(r'^\s{0,3}#(?!#)\s+\S', re.M)
+_MD_FENCE_RE = re.compile(r'^\s{0,3}(```|~~~).*?^\s{0,3}\1', re.M | re.S)
 _MD_H2_RE = re.compile(r'^\s{0,3}#{2,6}\s+\S|<h[2-6]\b', re.M | re.I)
 
 
@@ -8754,9 +8755,10 @@ def seo_check_post(p: dict, alts: dict | None = None) -> dict:
         res.append({'id': 'words',
                     'level': 'good' if words >= SEO_WORDS_GOOD
                     else 'warn' if words >= SEO_WORDS_MIN else 'bad', 'n': words})
-        if _MD_H1_RE.search(text):
+        prose = _MD_FENCE_RE.sub('', text)      # „# Kommentar“ im Codeblock ist keine Überschrift
+        if _MD_H1_RE.search(prose):
             res.append({'id': 'h1', 'level': 'warn'})
-        if _MD_H2_RE.search(text):
+        if _MD_H2_RE.search(prose):
             res.append({'id': 'headings', 'level': 'good'})
         elif words >= SEO_WORDS_GOOD:
             res.append({'id': 'headings', 'level': 'warn'})

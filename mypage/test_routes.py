@@ -442,6 +442,10 @@ def main():
                              'meta_de': 'kurz', 'image': '', 'gallery': []}, alts={})
     check(_lv(ck['de'], 'headings') == 'warn' and _lv(ck['de'], 'desc_short') == 'warn'
           and _lv(ck['de'], 'alts') is None, 'langer Text ohne ## gelb, ohne Bilder keine Alt-Prüfung')
+    ck = app.seo_check_post({'title_de': 'Titel lang genug hier', 'image': '', 'gallery': [],
+                             'text_de': '## Echt\n\n```bash\n# Kommentar\nls\n```\n\n' + 'Wort ' * 400}, alts={})
+    check(_lv(ck['de'], 'h1') is None and _lv(ck['de'], 'headings') == 'good',
+          '# im Codeblock gilt nicht als Überschrift')
     ing2 = dict(headers={'X-Ingress-Path': '/x'}, environ_base={'REMOTE_ADDR': '172.30.32.2'})
     ac = app.admin_app.test_client()
     r = ac.post('/api/seo/post-check', json={'title_de': 'Hallo', 'text_de': 'kurz'}, **ing2)

@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.44.3] - 2026-12-12
+- **SEO-Check**: Kommentare in Codeblöcken (`# …`) gelten nicht mehr als Überschrift. Beiträge mit Befehlsbeispielen blieben dadurch grundlos gelb
+
 ## [0.44.2] - 2026-12-12
 - **Seiten-Assistent**: Auch vor jedem Übernehmen aus dem Assistenten entsteht jetzt immer ein eigener früherer Stand. Bisher fehlte er, wenn in den 90 Sekunden davor schon etwas gespeichert wurde
 
