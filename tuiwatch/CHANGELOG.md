@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.121.12] - 2026-12-12
+
+- Hotelsuche: neues Dropdown **Weitere Ketten** neben „Hotelmarke“ mit gut 70 Hotelketten inklusive Fernzielen (z. B. Iberostar, Barceló, H10, Hipotels, Rixos, Constance), mehrere wählbar und mit den Marken kombinierbar
+
 ## [0.121.11] - 2026-12-12
 
 - Hotelsuche: neuer Filter **Hotelmarke** (RIU, ROBINSON, TUI MAGIC LIFE, TUI BLUE, TUI KIDS CLUB, TIME TO SMILE, TUI SUNEO, Grupotel, Atlantica). Mehrere Marken sind kombinierbar; gespeicherte Suchen und Suchabos merken sich die Auswahl

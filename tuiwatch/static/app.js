@@ -1540,6 +1540,16 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       sum.textContent = sel.length ? (sel.length+' gewählt') : 'alle';
       sum.classList.toggle('set', sel.length>0);
     }
+    // Hotelmarken-Häkchen und „Weitere Ketten" sind für die Suche dieselbe Liste.
+    function setBrands(names){
+      document.querySelectorAll('.srch-brand').forEach(c=>{ c.checked = names.includes(c.value); });
+      updateChainSummary();
+    }
+    function updateChainSummary(){
+      const n = document.querySelectorAll('.srch-chain:checked').length, sum = $('#srch-chain-sum');
+      sum.textContent = n ? ('Weitere Ketten: '+n+' gewählt') : 'Weitere Ketten';
+      sum.classList.toggle('set', n>0);
+    }
     function setSearchMode(mode){     // 'mask' | 'offer'
       const off = (mode==='offer');
       $('#srch-favbar').style.display = off?'none':'';
@@ -1583,7 +1593,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       document.querySelectorAll('.srch-board').forEach(c=>{ c.checked = bt.includes(c.value.toUpperCase()); });
       const la = (urlParam(o.url,'locationAttributes')||'').split(/[;,]/).map(s=>s.trim()).filter(Boolean);
       document.querySelectorAll('.srch-loc').forEach(c=>{ c.checked = la.includes(c.value); });
-      document.querySelectorAll('.srch-brand').forEach(c=>{ c.checked=false; });
+      setBrands([]);
       $('#srch-direct').checked = (urlParam(o.url,'maxStopOvers')==='0');
       $('#srch-adults').checked = (urlParam(o.url,'facilityAttributes')||'').split(/[;,]/).includes('13');
       $('#srch-transfer').checked = (urlParam(o.url,'transferIncluded')!=='false');
@@ -1616,7 +1626,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       $('#srch-tui').checked=true; $('#srch-direct').checked=false; $('#srch-adults').checked=false;
       $('#srch-transfer').checked=true;
       document.querySelectorAll('.srch-board').forEach(c=>{ c.checked=false; });
-      document.querySelectorAll('.srch-loc, .srch-brand').forEach(c=>{ c.checked=false; });
+      document.querySelectorAll('.srch-loc').forEach(c=>{ c.checked=false; });
+      setBrands([]);
       $('#srch-stars').value=3; $('#srch-rec').value=80; $('#srch-url').value='';
       $('#srch-maxprice').value='';
       $('#srch-qual-off').checked=false; toggleQualFilter();
@@ -3966,7 +3977,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       $('#srch-transfer').checked=f.transfer_included!==false;
       document.querySelectorAll('.srch-board').forEach(c=>{ c.checked=(f.boards||[]).includes(c.value); });
       document.querySelectorAll('.srch-loc').forEach(c=>{ c.checked=(f.location||[]).includes(+c.value); });
-      document.querySelectorAll('.srch-brand').forEach(c=>{ c.checked=(f.brands||[]).includes(c.value); });
+      setBrands(f.brands||[]);
       ensureAirlines().then(()=>setAirlines(f.airlines||[]));
       $('#srch-stars').value=f.stars||''; $('#srch-rec').value=f.rec||'';
       $('#srch-maxprice').value=f.max_price||'';

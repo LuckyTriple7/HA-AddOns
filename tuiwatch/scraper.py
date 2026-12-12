@@ -520,11 +520,94 @@ _BRAND_ATTRS: dict[str, str] = {
     "Atlantica": "GT12-ATLN",
 }
 
+# Weitere Hotelketten (Dropdown „Weitere Ketten"). tui.com bietet sie nicht als Filter an und
+# die API liefert nur Codes ohne Namen: Die Namen sind aus den Hotelnamen von rund 16.000
+# Treffern abgeleitet (Stand 12/2026, ab 4 Hotels), jeder Code live als Filter geprüft.
+# Codes, hinter denen mehrere Ketten gemischt liegen, fehlen bewusst.
+_CHAIN_ATTRS: dict[str, str] = {
+    "Adaaran / Heritance": "GT12-AISP",
+    "Address Hotels": "GT12#TUI-G0195",
+    "AMResorts (Dreams, Secrets, Alua)": "GT12-AMRE",
+    "Anantara": "GT12-ANAN",
+    "Bahia Principe": "GT12-BAPI",
+    "Banyan Tree / Angsana": "GT12-BATR",
+    "Barceló / Occidental": "GT12-BARC",
+    "Barut": "GT12-BARU",
+    "Beachcomber": "GT12-BEAC",
+    "BG Hotels": "GT12-BGHO",
+    "Bluesun": "GT12#TUI-G0207",
+    "Bull Hotels": "GT12-BULL",
+    "Centara": "GT12-CENT",
+    "Constance": "GT12-CONS",
+    "Constantinou Bros": "GT12#TUI-G0213",
+    "Cordial": "GT12-COCA",
+    "Dunas": "GT12-DUNA",
+    "Dusit Thani": "GT12-DUSI",
+    "Elba": "GT12#TUI-G0221",
+    "Esperos / Esperia": "GT12-ESPR",
+    "Fairmont": "GT12-FAIM",
+    "Falkensteiner": "GT12-FALK",
+    "Four Seasons": "GT12-FOSE",
+    "Garden Hotels": "GT12-GARD",
+    "Globales": "GT12-GLOB",
+    "Grecotel": "GT12-GREC",
+    "H10": "GT12-H10H",
+    "Hilton": "GT12-HILT",
+    "Hipotels": "GT12-HIPO",
+    "HL Hotels": "GT12#TUI-G0231",
+    "HSM": "GT12#TUI-G0230",
+    "Hyatt": "GT12-HYAT",
+    "Iberostar": "GT12-IBER",
+    "Insotel": "GT12-INSO",
+    "InterContinental": "GT12-INCO",
+    "Inturotel": "GT12-INTO",
+    "JAZ / Iberotel": "GT12-JAZH",
+    "Jumeirah": "GT12-JUME",
+    "Karisma": "GT12#TUI-G0876",
+    "Kempinski": "GT12-KEMP",
+    "Kirman": "GT12#TUI-G0456",
+    "Le Méridien": "GT12-MERI",
+    "Louis Hotels": "GT12-LOUI",
+    "Marriott": "GT12-MARR",
+    "Mitsis": "GT12-MITS",
+    "Mövenpick": "GT12-MOEV",
+    "NH / Tivoli": "GT12-NHHO",
+    "Novotel": "GT12-NOVO",
+    "Palladium / Bless": "GT12-FIES",
+    "Pestana": "GT12-PEST",
+    "Pickalbatros": "GT12-PICK",
+    "PortoBay": "GT12-POBA",
+    "Princess": "GT12-PRIN",
+    "Protur": "GT12#TUI-G0247",
+    "R2 Hotels": "GT12-R2HO",
+    "Radisson": "GT12-RADI",
+    "Ritz-Carlton": "GT12-RICA",
+    "Rixos": "GT12-RIXO",
+    "Rotana": "GT12-ROTA",
+    "SBH": "GT12#TUI-G0261",
+    "Seaside": "GT12-SEAS",
+    "Sheraton": "GT12-ARAB",
+    "Sofitel": "GT12-SOFI",
+    "St. Regis": "GT12-STRE",
+    "Steigenberger": "GT12-STEI",
+    "THB": "GT12#TUI-G0468",
+    "Universal": "GT12-UNIV",
+    "Valamar": "GT12#TUI-G0269",
+    "Valentin": "GT12-VALE",
+    "Vibra": "GT12-PLAY",
+    "Vila Galé": "GT12#TUI-G0224",
+    "Viva (Balearen)": "GT12#TUI-G0270",
+    "Viva by Wyndham": "GT12-VIWY",
+    "Westin": "GT12-WEST",
+}
+HOTEL_CHAINS = list(_CHAIN_ATTRS)
+
 
 def _brand_expression(brands: list) -> str:
-    """Baut aus den Hotelmarken den `logicalExpression`-String für die Such-API.
+    """Baut aus den Hotelmarken und -ketten den `logicalExpression`-String für die Such-API.
     Unbekannte Marken werden ignoriert (kein Fehler)."""
-    parts = [_BRAND_ATTRS[b] for b in brands if b in _BRAND_ATTRS]
+    codes = _BRAND_ATTRS | _CHAIN_ATTRS
+    parts = [codes[b] for b in brands if b in codes]
     return f"( {' | '.join(parts)} )" if parts else ""
 
 

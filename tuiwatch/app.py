@@ -47,7 +47,7 @@ from waitress import serve
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.utils import safe_join
 
-from scraper import (_giata_from_url, _valid_img_url, api_healthcheck,
+from scraper import (HOTEL_CHAINS, _giata_from_url, _valid_img_url, api_healthcheck,
                      build_destination_index,
                      duration_from_url, fetch_airlines, fetch_airports,
                      fetch_calendar, fetch_destinations, fetch_giata_image_urls,
@@ -102,7 +102,7 @@ class _BufferHandler(logging.Handler):
 
 logging.getLogger().addHandler(_BufferHandler())
 
-APP_VERSION = "0.121.11"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
+APP_VERSION = "0.121.12"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
 
 # ── Pfade / Flask ──────────────────────────────────────────────────────────────
 _BASE = os.environ.get('TUIWATCH_BASE', '/app')
@@ -4366,7 +4366,7 @@ def index():
         check24_enabled=ui['check24'], str_flights_enabled=ui['strFlights'],
         fra_flights_enabled=ui['fraFlights'], muc_flights_enabled=ui['mucFlights'],
         fkb_flights_enabled=ui['fkbFlights'], share_enabled=ui['share'],
-        app_version=APP_VERSION))
+        hotel_chains=HOTEL_CHAINS, app_version=APP_VERSION))
 
 
 # ── Routen: API ────────────────────────────────────────────────────────────────

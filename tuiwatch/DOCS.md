@@ -118,7 +118,8 @@ Im Einstellungen-Dialog ganz unten. Der Export verpackt `settings.key` mit einer
   (Direkt am Strand, Sandstrand, Strand < 500m, Meerseite, Ruhig, Außerhalb —
   Mehrfachauswahl, schränkt weiter ein), **Hotelmarke** (RIU, ROBINSON, TUI MAGIC LIFE,
   TUI BLUE, TUI KIDS CLUB, TIME TO SMILE, TUI SUNEO, Grupotel, Atlantica —
-  Mehrfachauswahl, zeigt Hotels einer dieser Marken), **Sterne ≥** (Standard 3),
+  Mehrfachauswahl, zeigt Hotels einer dieser Marken) samt Dropdown **Weitere Ketten**
+  (gut 70 Hotelketten weltweit, z. B. Iberostar, Barceló, Hipotels, Rixos), **Sterne ≥** (Standard 3),
   **Weiterempfehlung ≥ %** (Standard 80) → **Suchen**.
 - **Gespeicherte Suchen:** die kompletten Eingaben unter einem Namen speichern
   („★ Speichern") und später aus dem Dropdown wieder laden — für wiederkehrende Suchen.

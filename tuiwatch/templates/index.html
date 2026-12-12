@@ -708,6 +708,7 @@
     .srch-dest.set { border-color:var(--accent); color:var(--text); font-weight:500; }
     .srch-field .opt { color:var(--muted); font-weight:400; }
     .airline-dd { position:relative; }
+    .brand-dd { display:inline-block; margin-left:8px; vertical-align:middle; }
     .airline-dd > summary { list-style:none; cursor:pointer; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:8px 10px; border-radius:var(--r-ui); font-size:var(--fs-sm); min-width:180px; }
     .airline-dd > summary::-webkit-details-marker { display:none; }
     .airline-dd[open] > summary { border-color:var(--accent); }
@@ -1481,6 +1482,13 @@
           <label><input type="checkbox" class="srch-brand" value="TUI SUNEO"> TUI SUNEO</label>
           <label><input type="checkbox" class="srch-brand" value="Grupotel"> Grupotel</label>
           <label><input type="checkbox" class="srch-brand" value="Atlantica"> Atlantica</label>
+          <details class="airline-dd brand-dd">
+            <summary id="srch-chain-sum">Weitere Ketten</summary>
+            <div class="airline-list">
+              {% for c in hotel_chains %}<label><input type="checkbox" class="srch-brand srch-chain" value="{{ c }}" onchange="updateChainSummary()"> {{ c }}</label>
+              {% endfor %}
+            </div>
+          </details>
         </span>
         <label class="srch-num">Sterne ≥ <input type="number" id="srch-stars" min="0" max="5" step="1" value="3" placeholder="0" style="width:54px"></label>
         <label class="srch-num">Weiterempfehlung ≥ <input type="number" id="srch-rec" min="0" max="100" step="5" value="80" placeholder="0" style="width:60px">%</label>

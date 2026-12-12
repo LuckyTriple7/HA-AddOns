@@ -191,6 +191,7 @@ def test_facility_expression_and_payload():
 def test_brand_expression_and_payload():
     assert scraper._brand_expression(["RIU"]) == "( GT12-RIUU )"
     assert scraper._brand_expression(["RIU", "ROBINSON"]) == "( GT12-RIUU | GT12-ROBI )"
+    assert scraper._brand_expression(["RIU", "Hipotels"]) == "( GT12-RIUU | GT12-HIPO )"
     assert scraper._brand_expression(["gibtsnicht"]) == ""   # unbekannt -> ignoriert
     # Marken untereinander ODER, zu den übrigen Filtern UND
     payload = scraper._build_search_payload(
@@ -202,6 +203,8 @@ def test_brand_expression_and_payload():
 def test_brand_checkboxes_match_known_brands():
     html = (Path(__file__).parent.parent / "templates" / "index.html").read_text(encoding="utf-8")
     assert re.findall(r'class="srch-brand" value="([^"]+)"', html) == list(scraper._BRAND_ATTRS)
+    # gleicher Name in beiden Listen würde den Code der Marke still überschreiben
+    assert not scraper._BRAND_ATTRS.keys() & scraper._CHAIN_ATTRS.keys()
 
 
 def test_search_params_from_url_adults_only():
