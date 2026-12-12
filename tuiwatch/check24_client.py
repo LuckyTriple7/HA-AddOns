@@ -121,11 +121,11 @@ def search_hotel(query: str, *, verbose: bool = False) -> list[dict] | None:
 
     out = []
     for grp in data.get('data') or []:
-        if grp.get('group') != 'hotel':
-            continue
         for item in grp.get('data') or []:
+            # Am Eintrag filtern, nicht an der Gruppe: seit Dez. 2026 kommen Orte und
+            # Hotels gemeinsam in der Gruppe "mixed" statt getrennt.
             hotel_id = item.get('id')
-            if not hotel_id:
+            if item.get('type') != 'hotel' or not hotel_id:
                 continue
             location = ', '.join(x for x in (item.get('regionName'), item.get('countryName')) if x)
             out.append({'hotel_id': str(hotel_id), 'name': item.get('label') or '', 'location': location})
@@ -143,6 +143,7 @@ def search_hotel(query: str, *, verbose: bool = False) -> list[dict] | None:
     out.sort(key=lambda o: o['_score'], reverse=True)
     if out and out[0]['_score'] >= 0.92 and (len(out) == 1 or out[0]['_score'] - out[1]['_score'] >= 0.08):
         out = out[:1]
+    out = out[:10]  # "mixed" liefert bis zu 40 Einträge, hinten nur noch kaum Verwandtes
     for o in out:
         del o['_score']
     if not out:

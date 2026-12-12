@@ -230,3 +230,17 @@ def test_fetch_offers_no_items_at_all(monkeypatch):
     res = c24.fetch_offers('240', '2026-12-06', '2026-12-13', 'STR')
     assert res['rows'] == []
     assert res['note'] == 'no_offers_parsed'
+
+
+def test_search_hotel_reads_mixed_group(monkeypatch, fake_resp):
+    """Seit Dez. 2026: Orte und Hotels gemeinsam in der Gruppe "mixed"."""
+    items = [{"label": "Gran Canaria", "id": 551, "type": "region"}] + [
+        {"label": f"Hotel Riu {i}", "id": 100 + i, "type": "hotel"} for i in range(20)] + [
+        {"label": "Hotel Riu Gran Canaria", "id": 8176, "type": "hotel",
+         "regionName": "Gran Canaria", "countryName": "Spanien"}]
+    monkeypatch.setattr(requests, "get", lambda *a, **k: fake_resp(
+        {"data": [{"group": "mixed", "data": items}]}))
+    out = c24.search_hotel("Riu Gran Canaria")
+    assert out[0] == {"hotel_id": "8176", "name": "Hotel Riu Gran Canaria",
+                      "location": "Gran Canaria, Spanien"}
+    assert len(out) == 10 and "551" not in [o["hotel_id"] for o in out]

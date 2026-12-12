@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.121.20] - 2026-12-12
+
+- Bildlaufleisten sind im dunklen Design jetzt ebenfalls dunkel
+- Check24-Vergleich findet wieder Hotels: Check24 hat die Antwort seiner Hotelsuche umgebaut, dadurch kam immer „Kein passendes Hotel bei Check24 gefunden“. Bei mehreren Treffern werden die zehn ähnlichsten angezeigt
+
 ## [0.121.19] - 2026-12-12
 
 - Hotelsuche: Ein Klick auf „Suchen“ schließt aufgeklappte Listen (Hotelketten, Fluggesellschaften)
