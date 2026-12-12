@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.45.5] - 2026-12-12
+- Fix: Die Suche erschien dunkel, obwohl die Seite hell eingestellt war
+- Fix: Projekt-, Bibliotheks-, Reiseblog-, Formular- und eigene Seiten sowie Impressum, Datenschutz und Wartungsseite beachten jetzt auch die Einstellung „automatisch“ für Hell/Dunkel
+
 ## [0.45.4] - 2026-12-12
 - Die Navigationsleiste der Startseite nutzt jetzt die ganze Fensterbreite und bricht erst um, wenn wirklich kein Platz mehr ist
 

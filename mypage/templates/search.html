@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="{{ lang }}" data-theme="{{ 'light' if site.design.mode == 'light' else 'dark' }}">
 <head>
+  {% include '_theme.html' %}
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ t.search_heading }} – {{ site.design.site_title or site.profile.name or 'MyPage' }}</title>
@@ -98,8 +99,5 @@
   <footer>
     <div class="wrap">© {{ year }} {{ site.design.site_title or site.profile.name or 'MyPage' }}</div>
   </footer>
-  <script>
-    (function(){ try { var th = localStorage.getItem('theme'); if (th) document.documentElement.setAttribute('data-theme', th); } catch(e){} })();
-  </script>
 </body>
 </html>

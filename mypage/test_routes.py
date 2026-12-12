@@ -1047,6 +1047,13 @@ def check_shared_state():
           f'Sterne: Repo-Link genuegt, Unterordner zaehlt nicht ({asked})')
     check(pr[0]['title'] == 'Inzwischen geaendert', 'Sterne: parallel Gespeichertes bleibt')
 
+    # Hell/Dunkel: jede Seite mit data-theme kennt die Wahl des Besuchers und "automatisch"
+    bad = [f.name for f in (HERE / 'templates').glob('*.html')
+           for txt in [f.read_text(encoding='utf-8')] if 'data-theme="{{' in txt
+           and "include '_theme.html'" not in txt
+           and not ('mp-public-theme' in txt and "=== 'auto'" in txt)]
+    check(not bad, f'Hell/Dunkel auf allen Seiten gleich ({bad})')
+
     # 20ab: naechste Runde / neues Spiel nicht mitten im Spiel per Zug
     import game_20ab as g20
     st = g20.new_game('easy', seed=1)
