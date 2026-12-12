@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.45.4] - 2026-12-12
+- Die Navigationsleiste der Startseite nutzt jetzt die ganze Fensterbreite und bricht erst um, wenn wirklich kein Platz mehr ist
+
 ## [0.45.3] - 2026-12-12
 - Fix: Einträge am Ende einer langen Navigationsleiste waren nicht zu sehen. Auf der Startseite bricht die Leiste am PC jetzt in eine zweite Zeile um; auf dem Handy und auf Unterseiten zeigt ein weicher Rand, dass sie sich seitlich schieben lässt
 
