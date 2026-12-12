@@ -254,3 +254,24 @@ def test_notes_url_keeps_password_only_on_same_server(app_mod):
     assert st.load()["nc_app_password"] == "pw"
     assert "nc_app_password" in st.save({"nc_notes_url": "https://boese.example/x"})
     assert not st.load().get("nc_app_password")
+
+
+def test_destination_note_route(app_mod, monkeypatch):
+    c = app_mod.app.test_client()
+    with app_mod.db() as con:
+        for table in ("climate", "guide"):
+            con.execute(f"INSERT INTO {table} (giata,label,ts,model,data) "
+                        "VALUES (133,'Mallorca',1790000000,'claude-opus-5-5','{}')")
+    dav = _Dav()
+    monkeypatch.setattr(nextcloud.requests, "request", dav)
+    monkeypatch.setattr(app_mod, "load_config", lambda: {
+        "nc_notes_url": _NOTES, "nc_user": "gerald", "nc_app_password": "pw"})
+    body = {"markdown": "# Klimatabelle Mallorca\n"}
+    d = c.post("/api/climate/133/note", headers=ING, json=body).get_json()
+    assert d["name"].endswith(" Klimatabelle Mallorca.md")
+    d = c.post("/api/guide/133/note", headers=ING, json=body).get_json()
+    assert d["name"].endswith(" Reiseführer Mallorca.md")
+    assert all('modell: "Claude (claude-opus-5-5)"' in t for t in dav.files.values())
+    assert c.post("/api/guide/1/note", headers=ING, json=body).status_code == 404
+    assert c.post("/api/guide/133/note", headers=ING, json={}).status_code == 400
+    assert c.post("/api/trips/133/note", headers=ING, json=body).status_code in (404, 405)

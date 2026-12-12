@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.121.15] - 2026-12-12
+
+- Klimatabelle und Reiseführer haben jetzt ebenfalls den Knopf **Obsidian** und lassen sich als Notiz in den Nextcloud-Ordner legen
+
 ## [0.121.14] - 2026-12-12
 
 - KI: Neuer Knopf **Obsidian** bei KI-Ergebnissen und im KI-Verlauf legt die Antwort samt Folgefragen als Markdown-Notiz in einen Nextcloud-Ordner. Aktiv, sobald in den Einstellungen unter „Nextcloud & Obsidian“ der Notizen-Ordner eingetragen ist. Vorhandene Notizen werden nie überschrieben

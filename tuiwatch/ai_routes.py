@@ -3395,20 +3395,29 @@ _AI_KIND_LABELS = {
 }
 
 
-def _ai_note(row) -> tuple[str, str]:
-    """(Dateiname ohne Endung, Markdown mit Frontmatter) für eine gespeicherte Analyse."""
-    kind = _AI_KIND_LABELS.get(row['kind'], 'Fazit')
-    when = datetime.fromtimestamp(row['ts'])
-    title = ' '.join((row['title'] or '').split())
-    # Eintrag 0 ist der Prompt, 1 die Antwort, danach Folgefragen und ihre Antworten
-    parts = [('## Frage\n\n' if m.get('role') == 'user' else '') + (m.get('content') or '')
-             for m in _ai_followup_messages(row)[1:]]
+def _save_note(kind: str, title: str, ts: int, model: str, body: str):
+    """Markdown mit Frontmatter in den Notizen-Ordner legen → fertige Route-Antwort."""
+    if not A.nc_notes_configured():
+        return jsonify({'error': 'not_configured'}), 400
+    when = datetime.fromtimestamp(ts)
     # json.dumps: gültiger YAML-String, egal welche Sonderzeichen im Modellnamen stehen
     head = (f"---\ncreated: {when:%Y-%m-%d %H:%M}\ntags:\n  - tuiwatch\n"
             f"art: {json.dumps(kind, ensure_ascii=False)}\n"
-            f"modell: {json.dumps(_ai_model_label(row['model']), ensure_ascii=False)}\n---\n")
-    return (f"{when:%Y-%m-%d} {kind} {title}",
-            f"{head}# {kind}: {title}\n\n" + '\n\n'.join(p.strip() for p in parts) + '\n')
+            f"modell: {json.dumps(_ai_model_label(model) if model else '', ensure_ascii=False)}\n---\n")
+    cfg = A.load_config()
+    ok, detail = nextcloud.save_note(
+        cfg['nc_notes_url'].strip(), cfg['nc_user'].strip(), cfg['nc_app_password'].strip(),
+        f"{when:%Y-%m-%d} {kind} {title}", f"{head}{body.strip()}\n")
+    if not ok:
+        return jsonify({'error': 'save_failed', 'note': detail}), 502
+    return jsonify({'saved': True, 'name': detail})
+
+
+def _ai_note_body(row, kind: str, title: str) -> str:
+    # Eintrag 0 ist der Prompt, 1 die Antwort, danach Folgefragen und ihre Antworten
+    parts = [('## Frage\n\n' if m.get('role') == 'user' else '') + (m.get('content') or '')
+             for m in _ai_followup_messages(row)[1:]]
+    return f"# {kind}: {title}\n\n" + '\n\n'.join(p.strip() for p in parts)
 
 
 @bp.route('/api/ai/history/<int:aid>/note', methods=['POST'])
@@ -3417,22 +3426,32 @@ def api_ai_history_note(aid: int):
     (`nc_notes_url`, z. B. ein Obsidian-Vault) legen."""
     if (err := A._require_api()):
         return err
-    if not A.nc_notes_configured():
-        return jsonify({'error': 'not_configured'}), 400
     with A.db() as con:
         row = con.execute('SELECT * FROM ai_analyses WHERE id=?', (aid,)).fetchone()
     if not row:
         return jsonify({'error': 'not_found'}), 404
     if row['kind'] in _AI_FOLLOWUP_UNSUPPORTED_KINDS:
         return jsonify({'error': 'unsupported_kind'}), 400
-    cfg = A.load_config()
-    ok, detail = nextcloud.save_note(
-        cfg['nc_notes_url'].strip(), cfg['nc_user'].strip(),
-        (cfg.get('nc_app_password') or '').strip(), *_ai_note(row))
-    if not ok:
-        return jsonify({'error': 'save_failed', 'note': detail}), 502
-    A.log.info("KI-Analyse #%s als Notiz abgelegt", aid)
-    return jsonify({'saved': True, 'name': detail})
+    kind = _AI_KIND_LABELS.get(row['kind'], 'Fazit')
+    title = ' '.join((row['title'] or '').split())
+    return _save_note(kind, title, row['ts'], row['model'], _ai_note_body(row, kind, title))
+
+
+@bp.route('/api/<any(climate, guide):what>/<int:giata>/note', methods=['POST'])
+def api_destination_note(what: str, giata: int):
+    """Klimatabelle bzw. Reiseführer als Notiz ablegen. Den Markdown-Text schickt die
+    Oberfläche mit (climateMarkdown/guideMarkdown in app.js), Ziel, Datum und Modell
+    kommen aus der Datenbank."""
+    if (err := A._require_api()):
+        return err
+    md = (request.get_json(silent=True) or {}).get('markdown')
+    if not isinstance(md, str) or not md.strip() or len(md) > 200_000:
+        return jsonify({'error': 'invalid'}), 400
+    got = _climate_load(giata) if what == 'climate' else _guide_load(giata)
+    if not got:
+        return jsonify({'error': 'not_found'}), 404
+    return _save_note('Klimatabelle' if what == 'climate' else 'Reiseführer',
+                      got['label'], got['ts'], got.get('model') or '', md)
 
 
 @bp.route('/api/ai/history/<int:aid>/followup', methods=['POST'])

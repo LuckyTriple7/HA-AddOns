@@ -1664,7 +1664,7 @@
         <button class="btn sec" onclick="exportAiPdf()"><svg class="i"><use href="#i-doc"/></svg> PDF exportieren</button>
         <button class="btn sec" onclick="copyAiMd()"
                 title="Antwort als Markdown in die Zwischenablage — zum Einfügen in eine Notiz-/Wissenssammlung oder auf einer Webseite"><svg class="i"><use href="#i-clipboard"/></svg> Markdown</button>
-        <button class="btn sec notes-feature" id="ai-note-btn" onclick="saveAiNote()"
+        <button class="btn sec notes-feature" id="ai-note-btn" onclick="saveAiNote(this)"
                 title="Antwort samt Folgefragen als Notiz in den Obsidian-Ordner in Nextcloud legen"><svg class="i"><use href="#i-save"/></svg> Obsidian</button>
       </div>
     </div>
@@ -2171,6 +2171,8 @@
         <span class="hint" style="flex:1;min-width:220px" id="climate-stand"></span>
         <button class="btn sec" onclick="copyClimateMd()"
                 title="Klimatabelle als Markdown in die Zwischenablage — zum Einfügen in eine Notiz-/Wissenssammlung"><svg class="i"><use href="#i-clipboard"/></svg> Markdown</button>
+        <button class="btn sec notes-feature" onclick="saveClimateNote(this)"
+                title="Klimatabelle als Notiz in den Obsidian-Ordner in Nextcloud legen"><svg class="i"><use href="#i-save"/></svg> Obsidian</button>
         <button class="btn sec" onclick="openClimateEmailModal()"
                 title="Klimatabelle per E-Mail verschicken (kein KI-Aufruf)"><svg class="i"><use href="#i-mail"/></svg> Als E-Mail</button>
         <button class="btn sec" onclick="refreshClimate()"
@@ -2195,6 +2197,8 @@
                 title="Reiseführer ausdrucken oder als PDF speichern"><svg class="i"><use href="#i-print"/></svg> Drucken</button>
         <button class="btn sec" onclick="copyGuideMd()"
                 title="Reiseführer als Markdown in die Zwischenablage — zum Einfügen in eine Notiz-/Wissenssammlung"><svg class="i"><use href="#i-clipboard"/></svg> Markdown</button>
+        <button class="btn sec notes-feature" onclick="saveGuideNote(this)"
+                title="Reiseführer als Notiz in den Obsidian-Ordner in Nextcloud legen"><svg class="i"><use href="#i-save"/></svg> Obsidian</button>
         <button class="btn sec" onclick="openGuideEmailModal()"
                 title="Reiseführer per E-Mail verschicken (kein KI-Aufruf)"><svg class="i"><use href="#i-mail"/></svg> Als E-Mail</button>
         <button class="btn sec" onclick="refreshGuide()"

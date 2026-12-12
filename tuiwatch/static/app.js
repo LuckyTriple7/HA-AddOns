@@ -5769,11 +5769,23 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       copyText(md, 'Als Markdown kopiert');
     }
 
-    async function saveAiNote(){
+    function saveAiNote(btn){
       if(aiCurrentId == null){ toast('Diese Analyse kann nicht als Notiz abgelegt werden'); return; }
-      const btn = $('#ai-note-btn'); btn.disabled = true;   // sonst legt ein Doppelklick zwei Notizen an
+      saveNote(btn, '/api/ai/history/'+aiCurrentId+'/note');
+    }
+    function saveClimateNote(btn){
+      if(!climateData || !((climateData.data||{}).months||[]).length){ toast('Keine Klimatabelle geladen'); return; }
+      saveNote(btn, '/api/climate/'+climateData.giata+'/note', climateMarkdown(climateData));
+    }
+    function saveGuideNote(btn){
+      if(!guideData || !((guideData.data||{}).sections||[]).length){ toast('Kein Reiseführer geladen'); return; }
+      saveNote(btn, '/api/guide/'+guideData.giata+'/note', guideMarkdown(guideData));
+    }
+    async function saveNote(btn, path, markdown){
+      btn.disabled = true;   // sonst legt ein Doppelklick zwei Notizen an
       try {
-        const r = await fetch(api('/api/ai/history/'+aiCurrentId+'/note'), {method:'POST'});
+        const r = await fetch(api(path), {method:'POST',
+          headers:{'Content-Type':'application/json'}, body: JSON.stringify({markdown})});
         const d = await r.json().catch(()=>({}));
         toast(r.ok ? 'Notiz abgelegt: '+d.name : 'Notiz nicht abgelegt'+(d.note ? ': '+d.note : ''));
       } catch(e){ toast('Notiz nicht abgelegt'); }
