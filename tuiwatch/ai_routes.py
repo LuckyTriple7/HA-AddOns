@@ -17,6 +17,7 @@ from flask import Blueprint, jsonify, request
 
 import app as A
 import litellm_client
+import nextcloud
 import trippilot_questions as TQ
 
 bp = Blueprint('ai_routes', __name__)
@@ -3384,6 +3385,54 @@ def _ai_followup_messages(row) -> list[dict]:
         conv = [{"role": "user", "content": row['prompt']},
                 {"role": "assistant", "content": row['summary']}]
     return conv
+
+
+# Wie aiKindLabel() in app.js; nicht aufgeführte Arten (Hotel-Fazit) heißen „Fazit“.
+_AI_KIND_LABELS = {
+    'compare': 'Vergleich', 'ask': 'Portfolio-Frage', 'ask_general': 'Reisefrage',
+    'search_advice': 'Reisezeit-Check', 'advisor': 'TripPilot',
+    'region_compare': 'Regionen-Vergleich', 'calendar_outlook': 'Kalender-Analyse',
+}
+
+
+def _ai_note(row) -> tuple[str, str]:
+    """(Dateiname ohne Endung, Markdown mit Frontmatter) für eine gespeicherte Analyse."""
+    kind = _AI_KIND_LABELS.get(row['kind'], 'Fazit')
+    when = datetime.fromtimestamp(row['ts'])
+    title = ' '.join((row['title'] or '').split())
+    # Eintrag 0 ist der Prompt, 1 die Antwort, danach Folgefragen und ihre Antworten
+    parts = [('## Frage\n\n' if m.get('role') == 'user' else '') + (m.get('content') or '')
+             for m in _ai_followup_messages(row)[1:]]
+    # json.dumps: gültiger YAML-String, egal welche Sonderzeichen im Modellnamen stehen
+    head = (f"---\ncreated: {when:%Y-%m-%d %H:%M}\ntags:\n  - tuiwatch\n"
+            f"art: {json.dumps(kind, ensure_ascii=False)}\n"
+            f"modell: {json.dumps(_ai_model_label(row['model']), ensure_ascii=False)}\n---\n")
+    return (f"{when:%Y-%m-%d} {kind} {title}",
+            f"{head}# {kind}: {title}\n\n" + '\n\n'.join(p.strip() for p in parts) + '\n')
+
+
+@bp.route('/api/ai/history/<int:aid>/note', methods=['POST'])
+def api_ai_history_note(aid: int):
+    """Gespeicherte Analyse samt Folgefragen als Markdown-Notiz in den Nextcloud-Ordner
+    (`nc_notes_url`, z. B. ein Obsidian-Vault) legen."""
+    if (err := A._require_api()):
+        return err
+    if not A.nc_notes_configured():
+        return jsonify({'error': 'not_configured'}), 400
+    with A.db() as con:
+        row = con.execute('SELECT * FROM ai_analyses WHERE id=?', (aid,)).fetchone()
+    if not row:
+        return jsonify({'error': 'not_found'}), 404
+    if row['kind'] in _AI_FOLLOWUP_UNSUPPORTED_KINDS:
+        return jsonify({'error': 'unsupported_kind'}), 400
+    cfg = A.load_config()
+    ok, detail = nextcloud.save_note(
+        cfg['nc_notes_url'].strip(), cfg['nc_user'].strip(),
+        (cfg.get('nc_app_password') or '').strip(), *_ai_note(row))
+    if not ok:
+        return jsonify({'error': 'save_failed', 'note': detail}), 502
+    A.log.info("KI-Analyse #%s als Notiz abgelegt", aid)
+    return jsonify({'saved': True, 'name': detail})
 
 
 @bp.route('/api/ai/history/<int:aid>/followup', methods=['POST'])

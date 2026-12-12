@@ -500,6 +500,12 @@ Anbieter, den du dort wählst.
   Untertitel plus Datum, z. B. `regionen-vergleich-mauritius-malediven-20260829.md`.
   Steht überall dort zur Verfügung, wo auch PDF-Export und E-Mail angeboten werden
   — inklusive der Detailansicht im KI-Verlauf.
+- **Knopf „Obsidian“** — legt die Antwort samt Folgefragen als Markdown-Notiz in einen
+  Nextcloud-Ordner (z. B. einen Obsidian-Vault), auch aus dem KI-Verlauf heraus. Dazu in
+  den Einstellungen unter „Nextcloud & Obsidian" Benutzername, App-Passwort und
+  **Notizen-Ordner** (`nc_notes_url`, volle WebDAV-URL mit der Benutzer-ID, nicht der
+  E-Mail-Adresse) eintragen. Vorhandene Notizen werden nie überschrieben: bei gleichem
+  Namen kommt die Uhrzeit dazu. Nicht für Buchungsscore und Region-Ausblick.
 - **🤖 KI-Verlauf** (Button oben neben „Alle prüfen") — alle bisherigen Fazits/
   Vergleiche bleiben **dauerhaft** gespeichert (unabhängig vom 24h-Cache, bis zu
   300 Einträge), anklickbar zum erneuten Anzeigen, einzeln löschbar (löscht auch

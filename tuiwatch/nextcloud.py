@@ -1,4 +1,6 @@
-"""Kontakte aus einem Nextcloud-Adressbuch (CardDAV) auslesen — nur Name + E-Mail,
+"""Nextcloud: Kontakte lesen (CardDAV) und Markdown-Notizen ablegen (WebDAV).
+
+Aus dem Adressbuch nur Name + E-Mail,
 keine volle vCard-Fidelity, daher kein `vobject`/`caldav`, nur `requests` + Stdlib-XML.
 
 Die Adressbuch-URL kommt komplett vom Nutzer (Nextcloud zeigt sie in der Kontakte-App
@@ -7,6 +9,8 @@ zum Kopieren an) — kein Zusammenbauen aus Server/Nutzername/Adressbuchname hie
 import logging
 import re
 import xml.etree.ElementTree as ET
+from datetime import datetime
+from urllib.parse import quote
 
 import requests
 
@@ -112,3 +116,50 @@ def check_addressbook(addressbook_url: str, user: str, app_password: str,
     except Exception:
         pass
     return True, (f'Adressbuch „{name}"' if name else "erreichbar")
+
+
+def note_filename(name: str) -> str:
+    """Dateiname ohne Endung: Zeichen raus, die Windows oder Obsidian-Links stören."""
+    name = re.sub(r'[\\/:*?"<>|#^\[\]\x00-\x1f]+', " ", name)
+    return re.sub(r"\s+", " ", name).strip(" .")[:120].strip(" .") or "Notiz"
+
+
+def save_note(folder_url: str, user: str, app_password: str, name: str, text: str) -> tuple[bool, str]:
+    """Legt `text` als neue .md-Datei im Ordner ab. Überschreibt nie: `If-None-Match: *`
+    lässt den Server bei vorhandener Datei ablehnen, dann kommt die Uhrzeit an den Namen.
+    Fehlt der Ordner, wird er (nur die letzte Ebene) angelegt.
+
+    Rückgabe (ok, Dateiname bzw. Fehlertext) — wirft nie."""
+    if not re.match(r"https?://", folder_url or ""):
+        return False, "ungültige Ordner-URL"
+    folder = folder_url.rstrip("/")
+    auth = (user, app_password)
+
+    def call(method, url, **kw):      # Zugangsdaten nie an ein Umleitungsziel
+        return requests.request(method, url, auth=auth, timeout=20,
+                                allow_redirects=False, **kw).status_code
+
+    def put(fname):
+        return call("PUT", f"{folder}/{quote(fname)}", data=text.encode("utf-8"),
+                    headers={"Content-Type": "text/markdown; charset=utf-8",
+                             "If-None-Match": "*"})
+    base = note_filename(name)
+    fname = base + ".md"
+    try:
+        status = put(fname)
+        if status in (404, 409):      # Ordner fehlt
+            made = call("MKCOL", folder)
+            if made != 201:
+                return False, f"Ordner nicht gefunden (HTTP {made})"
+            status = put(fname)
+        if status == 412:
+            fname = f"{base} {datetime.now():%H-%M-%S}.md"
+            status = put(fname)
+    except requests.RequestException as e:
+        log.warning("Nextcloud-Notiz: %s", type(e).__name__)
+        return False, "Nextcloud nicht erreichbar"
+    if status not in (200, 201, 204):
+        log.warning("Nextcloud-Notiz: HTTP %s", status)
+        return False, ("Zugangsdaten abgelehnt oder App-Passwort ohne Dateizugriff"
+                       if status in (401, 403) else f"HTTP {status}")
+    return True, fname

@@ -5769,6 +5769,17 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       copyText(md, 'Als Markdown kopiert');
     }
 
+    async function saveAiNote(){
+      if(aiCurrentId == null){ toast('Diese Analyse kann nicht als Notiz abgelegt werden'); return; }
+      const btn = $('#ai-note-btn'); btn.disabled = true;   // sonst legt ein Doppelklick zwei Notizen an
+      try {
+        const r = await fetch(api('/api/ai/history/'+aiCurrentId+'/note'), {method:'POST'});
+        const d = await r.json().catch(()=>({}));
+        toast(r.ok ? 'Notiz abgelegt: '+d.name : 'Notiz nicht abgelegt'+(d.note ? ': '+d.note : ''));
+      } catch(e){ toast('Notiz nicht abgelegt'); }
+      btn.disabled = false;
+    }
+
     function exportAiPdf(){
       const w = window.open('', '_blank');
       if(!w){ toast('Pop-up blockiert – bitte für TUIWatch erlauben'); return; }
@@ -6642,6 +6653,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       document.body.classList.toggle('check24-disabled', !G.check24);
       document.body.classList.toggle('flights-disabled', !G.strFlights && !G.fraFlights && !G.mucFlights && !G.fkbFlights);
       document.body.classList.toggle('share-disabled', !G.share);
+      document.body.classList.toggle('notes-disabled', !G.notes);
       if(G.ai){
         if(aiWasOff) loadAiUsageFooter();
         _aiNames = null; _aiProviderLoadPromise = null;   // Anbieter evtl. neu

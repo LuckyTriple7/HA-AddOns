@@ -5,6 +5,7 @@
 Test für die `/api/contacts`-Route inkl. Cache.
 """
 import importlib
+import json
 
 import pytest
 
@@ -170,3 +171,86 @@ def test_api_contacts_cached(app_mod, monkeypatch):
     assert len(calls) == 2   # ?refresh=1 erzwingt Neuladen
 
     assert c.get("/api/contacts").status_code == 401   # ohne Ingress: Auth nötig
+
+
+# ── Notizen (WebDAV) ────────────────────────────────────────────────────────
+
+class _Dav:
+    """Kleiner WebDAV-Ersatz: Ordner muss existieren, If-None-Match: * wird beachtet."""
+    def __init__(self, folder_exists=True, parent_exists=True):
+        self.folder, self.parent, self.files = folder_exists, parent_exists, {}
+
+    def __call__(self, method, url, auth=None, data=None, headers=None, **kw):
+        assert auth == ("gerald", "pw") and kw["allow_redirects"] is False
+        if method == "MKCOL":
+            self.folder = self.parent
+            code = 201 if self.parent else 409
+        elif not self.folder:
+            code = 404
+        elif url in self.files and (headers or {}).get("If-None-Match") == "*":
+            code = 412
+        else:
+            self.files[url] = data.decode("utf-8")
+            code = 201
+        return type("R", (), {"status_code": code})()
+
+
+_NOTES = "https://nc.example.com/remote.php/dav/files/g/Obsidian/Reisen/TUIWatch"
+
+
+def test_save_note_creates_folder_and_never_overwrites(monkeypatch):
+    dav = _Dav(folder_exists=False)
+    monkeypatch.setattr(nextcloud.requests, "request", dav)
+    ok, name = nextcloud.save_note(_NOTES + "/", "gerald", "pw", "Fazit: A/B [x]", "eins")
+    assert (ok, name) == (True, "Fazit A B x.md")
+    ok, second = nextcloud.save_note(_NOTES, "gerald", "pw", "Fazit: A/B [x]", "zwei")
+    assert ok and second != name
+    assert sorted(dav.files.values()) == ["eins", "zwei"]
+    assert all(u.startswith(_NOTES + "/Fazit%20A%20B%20x") for u in dav.files)
+
+
+def test_save_note_reports_missing_parent_and_bad_login(monkeypatch):
+    monkeypatch.setattr(nextcloud.requests, "request", _Dav(False, parent_exists=False))
+    assert nextcloud.save_note(_NOTES, "gerald", "pw", "x", "y") == (
+        False, "Ordner nicht gefunden (HTTP 409)")
+    monkeypatch.setattr(nextcloud.requests, "request",
+                        lambda *a, **k: type("R", (), {"status_code": 401})())
+    assert nextcloud.save_note(_NOTES, "gerald", "pw", "x", "y")[0] is False
+    assert nextcloud.save_note("file:///etc", "gerald", "pw", "x", "y")[0] is False
+
+
+def test_note_route_exports_answer_and_followups_without_prompt(app_mod, monkeypatch):
+    c = app_mod.app.test_client()
+    with app_mod.db() as con:
+        aid = con.execute(
+            "INSERT INTO ai_analyses (kind,title,model,summary,ts,prompt,conversation) "
+            "VALUES ('compare','A vs. B','claude-opus-5-5','zuletzt',1790000000,'GEHEIMER PROMPT',?)",
+            (json.dumps([{"role": "user", "content": "GEHEIMER PROMPT"},
+                         {"role": "assistant", "content": "Antwort"},
+                         {"role": "user", "content": "Und der Pool?"},
+                         {"role": "assistant", "content": "zuletzt"}]),)).lastrowid
+    monkeypatch.setattr(app_mod, "load_config", lambda: {})
+    assert c.post(f"/api/ai/history/{aid}/note", headers=ING).get_json()["error"] == "not_configured"
+
+    dav = _Dav()
+    monkeypatch.setattr(nextcloud.requests, "request", dav)
+    monkeypatch.setattr(app_mod, "load_config", lambda: {
+        "nc_notes_url": _NOTES, "nc_user": "gerald", "nc_app_password": "pw"})
+    d = c.post(f"/api/ai/history/{aid}/note", headers=ING).get_json()
+    assert d["saved"] and d["name"].endswith(" Vergleich A vs. B.md")
+    md, = dav.files.values()
+    assert md.startswith("---\ncreated: ") and 'modell: "Claude (claude-opus-5-5)"' in md
+    assert "# Vergleich: A vs. B\n\nAntwort\n\n## Frage\n\nUnd der Pool?\n\nzuletzt\n" in md
+    assert "GEHEIMER PROMPT" not in md
+    assert c.post("/api/ai/history/99999/note", headers=ING).status_code == 404
+
+
+def test_notes_url_keeps_password_only_on_same_server(app_mod):
+    st = app_mod.settings_store
+    if not st.crypto_ready():
+        pytest.skip("cryptography fehlt")
+    st.save({"nc_addressbook_url": "https://nc.example.com/x/", "nc_app_password": "pw"})
+    st.save({"nc_notes_url": _NOTES})
+    assert st.load()["nc_app_password"] == "pw"
+    assert "nc_app_password" in st.save({"nc_notes_url": "https://boese.example/x"})
+    assert not st.load().get("nc_app_password")

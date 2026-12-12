@@ -102,7 +102,7 @@ class _BufferHandler(logging.Handler):
 
 logging.getLogger().addHandler(_BufferHandler())
 
-APP_VERSION = "0.121.13"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
+APP_VERSION = "0.121.14"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
 
 # ── Pfade / Flask ──────────────────────────────────────────────────────────────
 _BASE = os.environ.get('TUIWATCH_BASE', '/app')
@@ -1717,6 +1717,12 @@ def nc_configured() -> bool:
     cfg = load_config()
     return bool((cfg.get('nc_addressbook_url') or '').strip()
                 and (cfg.get('nc_user') or '').strip())
+
+
+def nc_notes_configured() -> bool:
+    cfg = load_config()
+    return all((cfg.get(k) or '').strip()
+               for k in ('nc_notes_url', 'nc_user', 'nc_app_password'))
 
 
 def smtp_probe() -> tuple[bool, str]:
@@ -3911,8 +3917,8 @@ def api_settings_save():
         _meta_set('ai_provider_active', '')
     restart = any(k in settings_store.RESTART_KEYS for k in changed)
     # Wegen geänderter Adresse verworfene Geheimnisse (siehe settings.save)
-    cleared = [s for _u, s in settings_store.BOUND_SECRETS
-               if s in changed and not values.get(s)]
+    cleared = sorted({s for _u, s in settings_store.BOUND_SECRETS
+                      if s in changed and not values.get(s)})
     if changed:
         # Nur Namen normaler Felder ins Log, aus der festen Feldliste statt aus
         # der Anfrage abgeleitet; Zugangsdaten nur als Anzahl (CodeQL: clear-text
@@ -4350,6 +4356,7 @@ def _ui_flags(cfg: dict) -> dict:
         'mucFlights': bool(cfg.get('enable_muc_flights', False)),
         'fkbFlights': bool(cfg.get('enable_fkb_flights', False)),
         'share': bool(cfg.get('enable_public_share', False)),
+        'notes': nc_notes_configured(),
     }
 
 
@@ -4366,6 +4373,7 @@ def index():
         check24_enabled=ui['check24'], str_flights_enabled=ui['strFlights'],
         fra_flights_enabled=ui['fraFlights'], muc_flights_enabled=ui['mucFlights'],
         fkb_flights_enabled=ui['fkbFlights'], share_enabled=ui['share'],
+        notes_enabled=ui['notes'],
         hotel_chains=HOTEL_CHAINS, app_version=APP_VERSION))
 
 

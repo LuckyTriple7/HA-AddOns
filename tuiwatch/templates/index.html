@@ -588,6 +588,7 @@
     /* Auf schmalen Displays lieber zwei Reihen als vier Schnipsel. */
     @media (max-width:560px) { .fpick-opt { flex:1 1 45%; } }
     body.share-disabled .share-feature { display:none !important; }
+    body.notes-disabled .notes-feature { display:none !important; }
     .shr-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:8px 0; }
     .shr-row label { font-size:var(--fs-sm); }
     .shr-link { display:flex; gap:8px; align-items:center; margin-top:12px; }
@@ -1658,11 +1659,13 @@
       <div class="sub" id="ai-sub"></div>
       <div id="ai-body"></div>
       <div id="ai-foot" class="cmp-foot" style="display:none">
-        <span class="hint" style="flex:1;min-width:180px">Öffnet die Druckansicht — dort „Als PDF speichern" wählen.</span>
+        <span class="hint" style="flex:1 1 100%">PDF: öffnet die Druckansicht — dort „Als PDF speichern" wählen.</span>
         <button class="btn sec" onclick="openAiEmailModal()"><svg class="i"><use href="#i-mail"/></svg> E-Mail senden</button>
         <button class="btn sec" onclick="exportAiPdf()"><svg class="i"><use href="#i-doc"/></svg> PDF exportieren</button>
         <button class="btn sec" onclick="copyAiMd()"
                 title="Antwort als Markdown in die Zwischenablage — zum Einfügen in eine Notiz-/Wissenssammlung oder auf einer Webseite"><svg class="i"><use href="#i-clipboard"/></svg> Markdown</button>
+        <button class="btn sec notes-feature" id="ai-note-btn" onclick="saveAiNote()"
+                title="Antwort samt Folgefragen als Notiz in den Obsidian-Ordner in Nextcloud legen"><svg class="i"><use href="#i-save"/></svg> Obsidian</button>
       </div>
     </div>
   </div>
@@ -2475,13 +2478,14 @@
     const G = { base: {{ (script_root or '')|tojson }}, iv: {{ poll_interval|tojson }}, ai: {{ ai_enabled|tojson }},
                 homeLoc: {{ trippilot_home_location|tojson }}, check24: {{ check24_enabled|tojson }},
                 strFlights: {{ str_flights_enabled|tojson }}, share: {{ share_enabled|tojson }},
-                fraFlights: {{ fra_flights_enabled|tojson }},
+                fraFlights: {{ fra_flights_enabled|tojson }}, notes: {{ notes_enabled|tojson }},
                 mucFlights: {{ muc_flights_enabled|tojson }},
                 fkbFlights: {{ fkb_flights_enabled|tojson }} };
     document.body.classList.toggle('ai-disabled', !G.ai);
     document.body.classList.toggle('check24-disabled', !G.check24);
     document.body.classList.toggle('flights-disabled', !G.strFlights && !G.fraFlights && !G.mucFlights && !G.fkbFlights);
     document.body.classList.toggle('share-disabled', !G.share);
+    document.body.classList.toggle('notes-disabled', !G.notes);
     window.G = G;  // auch für den Konsolen-Script-Block (Ingress-Pfad) erreichbar
   </script>
   <script src="{{ (script_root or '') }}/static/aimd.js?v={{ app_version }}"></script>

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.121.14] - 2026-12-12
+
+- KI: Neuer Knopf **Obsidian** bei KI-Ergebnissen und im KI-Verlauf legt die Antwort samt Folgefragen als Markdown-Notiz in einen Nextcloud-Ordner. Aktiv, sobald in den Einstellungen unter „Nextcloud & Obsidian“ der Notizen-Ordner eingetragen ist. Vorhandene Notizen werden nie überschrieben
+
 ## [0.121.13] - 2026-12-12
 
 - KI: Der Ladetext nennt jetzt auch das Modell, z. B. „LiteLLM (qwen-flash) vergleicht 3 Hotels…“
