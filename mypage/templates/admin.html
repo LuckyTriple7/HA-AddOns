@@ -4654,7 +4654,8 @@
       list.forEach(c => {
         const row = document.createElement('div');
         row.className = 'setup-cmp';
-        const act = c.create ? T.mcp_act_create : c.tool.startsWith('delete_') ? T.mcp_act_delete : T.mcp_act_change;
+        const act = c.create ? T.mcp_act_create : c.tool.startsWith('delete_') ? T.mcp_act_delete
+          : c.tool === 'restore_version' ? T.mcp_act_restore : T.mcp_act_change;
         const head = add(row, '', act + ': ' + (c.title ? c.title + ' (' + c.target + ')' : c.target)
           + ' · ' + new Date(c.ts * 1000).toLocaleString());
         head.style.fontWeight = '600';

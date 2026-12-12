@@ -32,6 +32,12 @@ def _fields(strings: str = '', bools: str = '', lists: str = '', dicts: str = ''
             **dict.fromkeys(ints.split(), 'int')}
 
 
+def _normalize_trip(raw: dict) -> dict:
+    """Reise samt Rückblick, den die Admin-API getrennt speichert."""
+    return {**tb.normalize_trip(raw), 'recap': tb.normalize_recap(raw.get('recap')),
+            'recap_published': bool(raw.get('recap_published'))}
+
+
 # Je Inhaltsart: API-Adresse, Ablage in site.json (Reiseblog: travel.json), öffentliche Adresse, erlaubte
 # Felder und die Vorgaben für Neues (sichtbar wird nur, was ausdrücklich so gewollt ist).
 KINDS = {
@@ -63,9 +69,9 @@ KINDS = {
                                'enabled nav notify', 'fields'),
              'new': {'enabled': False}},
     'trip': {'api': 'api/travel/trips', 'url': '/reiseblog/{slug}',
-             'fields': _fields('slug name destination hotel travel_start travel_end', 'members_only',
-                               dicts='settings'),
-             'new': {}, 'normalize': tb.normalize_trip},
+             'fields': _fields('slug name destination hotel travel_start travel_end',
+                               'members_only recap_published', dicts='settings recap'),
+             'new': {}, 'normalize': _normalize_trip},
     'travel_day': {'api': 'api/travel/trips/{trip}/days', 'url': '/reiseblog/{trip_slug}/{slug}',
                    'fields': _fields('trip date location hotel additional_notes important exclude',
                                      'published',
@@ -130,7 +136,8 @@ TRAVEL_HOW = (
     'natural questions; never list field names. Only day_number and date are required: accept "skip" '
     'and leave out what is unknown. Ask for further experiences and meals until there are none. Offer '
     'the listed choices and store them exactly as written, in German. Take several answers from one '
-    'message if the user simply tells the story. Do not ask for full names, booking numbers or private '
+    'message if the user simply tells the story. If weather_available is true, offer travel_weather '
+    'for the weather step. Do not ask for full names, booking numbers or private '
     'addresses. After the notes, write the report following "report_rules" and the settings of the trip '
     '(language versions, style, length; no prices, practical info or ratings if switched off; no weather '
     'unless mention is true), show it and change it until the user is happy. Then save everything once '
@@ -145,14 +152,25 @@ PARTS = {
         'banner_enabled banner_dismissible banner_text_de banner_text_en banner_link_url '
         'banner_link_label_de banner_link_label_en show_nav show_counter share_enabled '
         'search_enabled blog_enabled library_enabled projects_enabled forms_enabled '
-        'booking_url booking_label support_url support_label default_lang allow_indexing').split()},
+        'booking_url booking_label support_url support_label default_lang allow_indexing '
+        'maintenance maintenance_text_de maintenance_text_en travel_enabled contact_enabled '
+        'contact_collapsed comments_enabled feed_lang feed_projects feed_library indexnow '
+        'entity_type icon_accent mini_games easter_eggs egg_message egg_tagline').split()},
     'sections': {'api': 'api/sections', 'keys': (
         'about skills timeline section_titles news links faq services events facts partners '
-        'videos downloads tips countdown freetext').split(),
-        'top': 'section_order hidden_sections services_layout tips_rotation'.split()},
+        'videos downloads tips countdown freetext poll').split(),
+        'top': ('section_order hidden_sections members_sections services_layout tips_rotation '
+                'tips_random album_protect watermark_text').split()},
     'library': {'api': 'api/library/settings',
                 'keys': 'label_de label_en intro_de intro_en nav layout'.split()},
+    'redirects': {'api': 'api/redirects', 'keys': [], 'top': ['redirects']},
 }
+
+# Adresse zum Sortieren. Beiträge ordnet das Datum, Reisetage die Tagesnummer.
+REORDER = {'page': 'api/pages/reorder', 'project': 'api/projects/reorder', 'album': 'api/albums/reorder',
+           'form': 'api/forms/reorder', 'library_entry': 'api/library/entries/reorder',
+           'library_category': 'api/library/categories/reorder'}
+REPORTS = ('health', 'seo', 'broken_links', 'versions', 'backups')
 
 INSTRUCTIONS = (
     'Tools for editing a MyPage website (German/English homepage builder). Text fields ending in '
@@ -220,7 +238,9 @@ TOOLS = [
          'checkbox), label_de, label_en, placeholder_de, placeholder_en, required, options. '
          'The result lists under "adjusted" every field the server stored differently, for '
          'example because it was too long. Objects (dict) are merged, so send only the parts to '
-         'change. For trip and travel_day get the shape of the fields from travel_interview.'),
+         'change. For trip and travel_day get the shape of the fields from travel_interview. The recap '
+         'of a trip ({de: {title, teaser, body}, en, tags}) sums up the whole journey from its finished '
+         'reports and is public only with recap_published.'),
      'inputSchema': _schema({'kind': _KIND, 'id': _ID,
                              'fields': {'type': 'object', 'additionalProperties': True}},
                             ('kind', 'fields'))},
@@ -231,18 +251,50 @@ TOOLS = [
                     'the rules for the report.',
      'inputSchema': _schema({'trip': {'type': 'string', 'description': 'id of the trip'}}),
      'annotations': {'readOnlyHint': True}},
+    {'name': 'travel_weather',
+     'description': 'Weather of a travel day from Home Assistant, at most about ten days back.',
+     'inputSchema': _schema({'trip': _STR, 'date': {'type': 'string', 'description': 'YYYY-MM-DD'}},
+                            ('trip', 'date')),
+     'annotations': {'readOnlyHint': True}},
+    {'name': 'reorder_content',
+     'description': 'Set the order in which items are shown. ids: all ids of the kind in the new '
+                    'order. Posts are sorted by date instead.',
+     'inputSchema': _schema({'kind': {'type': 'string', 'enum': list(REORDER)},
+                             'ids': {'type': 'array', 'items': _STR}}, ('kind', 'ids'))},
+    {'name': 'site_report',
+     'description': 'health: state of the installation (backup, disk, mail, AI ...) and open tasks such '
+                    'as missing image texts. seo: search snippet of every page; change it with '
+                    'save_content meta_de/meta_en. broken_links: addresses that were not found; repair '
+                    'with part redirects. versions: earlier versions of the site and what changed '
+                    'afterwards. backups: automatic backups.',
+     'inputSchema': _schema({'report': {'type': 'string', 'enum': list(REPORTS)}}, ('report',)),
+     'annotations': {'readOnlyHint': True}},
+    {'name': 'restore_version',
+     'description': 'Bring back an earlier version (name from site_report versions). Replaces ALL site '
+                    'content and settings with that state, so every later change is gone, also those '
+                    'made by the owner. Only when the user asks for it. Files, travel blog and members '
+                    'are not affected.',
+     'inputSchema': _schema({'version': _STR}, ('version',)),
+     'annotations': {'destructiveHint': True}},
+    {'name': 'create_backup',
+     'description': 'Create the backup of today, replacing an earlier one of today. Useful before '
+                    'large changes; only when the user agrees.',
+     'inputSchema': _schema({})},
     {'name': 'delete_content', 'description': 'Delete one item. Only when the user asked for it.',
      'inputSchema': _schema({'kind': _KIND, 'id': _ID}, ('kind', 'id')),
      'annotations': {'destructiveHint': True}},
     {'name': 'get_site_part',
      'description': 'Read site-wide content: profile (tagline, bio), design (colours, banner, '
                     'modules), sections (start page blocks such as about, services, faq, news, '
-                    'events, and their order) or library (heading and layout).',
+                    'events, poll, and their order), library (heading and layout) or redirects (old '
+                    'address to new one). design also holds the switches of the modules and '
+                    'maintenance (maintenance mode) with maintenance_text_de/_en.',
      'inputSchema': _schema({'part': _PART, 'keys': {
          'type': 'array', 'items': _STR, 'description': 'Only these keys; omit for all.'}}, ('part',)),
      'annotations': {'readOnlyHint': True}},
     {'name': 'update_site_part',
-     'description': 'Change site-wide content. This is live at once. Send only the keys to change, '
+     'description': 'Change site-wide content or switches, e.g. part design, values {"maintenance": '
+                    'true} closes the site for visitors. This is live at once. Send only the keys to change, '
                     'in the shape get_site_part returns. Lists and objects are replaced as a whole, '
                     'so read them first and send back every entry that should stay. "adjusted" in '
                     'the result lists values the server stored differently.',
@@ -287,7 +339,8 @@ TOOLS = [
 _TOOL_SCHEMA = {t['name']: t['inputSchema'] for t in TOOLS}
 # Was auf Wunsch erst nach Freigabe im Admin-Panel geschieht. Das Hochladen gehört
 # nicht dazu: Eine Datei, die nirgends eingebunden ist, ändert an der Website nichts.
-CHANGES = ('save_content', 'delete_content', 'update_site_part', 'update_image', 'delete_media')
+CHANGES = ('save_content', 'delete_content', 'update_site_part', 'update_image', 'delete_media',
+           'reorder_content', 'restore_version')
 PENDING_MAX = 100
 
 
@@ -396,7 +449,7 @@ class Server:
 
     def _apply(self, name: str, args: dict) -> dict:
         data = getattr(self, '_t_' + name)(**args)
-        what = ' '.join(str(args[k]) for k in ('kind', 'part', 'id', 'url', 'name') if k in args)
+        what = ' '.join(str(args[k]) for k in ('kind', 'part', 'id', 'url', 'name', 'version') if k in args)
         self._audit(f'{name} {what}')
         return data
 
@@ -449,6 +502,12 @@ class Server:
                 old = self._part(args['part'])
             elif c['tool'] == 'update_image':
                 new = {k: v for k, v in args.items() if k != 'url'}
+            elif c['tool'] == 'reorder_content':
+                items = self._items(args['kind'])
+                names = {e.get('id'): next((e[k] for k in ('title_de', 'title_en', 'title', 'name_de',
+                                           'name_en') if e.get(k)), e.get('id')) for e in items}
+                new = {'order': [names.get(i, i) for i in args['ids']]}
+                old = {'order': list(names.values())}
             title = next((str(v) for src in (item, new) for k in ('title_de', 'title_en', 'title',
                           'name_de', 'name_en', 'name') if (v := src.get(k))), '')
             if args.get('kind') == 'travel_day':
@@ -457,7 +516,8 @@ class Server:
                 title = f'{trip.get("name", "")} · {day.get("day_number", "")}'
             out.append({'id': c['id'], 'ts': c['ts'], 'tool': c['tool'],
                         'create': c['tool'] == 'save_content' and not args.get('id'),
-                        'target': args.get('kind') or args.get('part') or args.get('url') or args.get('name'),
+                        'target': args.get('kind') or args.get('part') or args.get('url') or args.get('name')
+                        or args.get('version'),
                         'title': title,
                         'changes': [{'field': k, 'old': old.get(k), 'new': v} for k, v in new.items()]})
         return out
@@ -497,6 +557,13 @@ class Server:
                     raise ToolError(f'unknown key for {part}: {k}; allowed: {", ".join(cur)}')
                 if cur[k] is not None and not isinstance(v, type(cur[k])):
                     raise ToolError(f'{k} must be of type {type(cur[k]).__name__}')
+        elif name == 'reorder_content':
+            known = {e.get('id') for e in self._items(args['kind'])}
+            if set(map(str, args['ids'])) != known or len(args['ids']) != len(known):
+                raise ToolError('ids must hold every id of this kind exactly once; use list_content')
+        elif name == 'restore_version':
+            if args['version'] not in [r['name'] for r in self._request('GET', 'api/revisions')['revisions']]:
+                raise ToolError('no such version; use site_report versions')
         elif name == 'update_image' and ('alt_de' in args) != ('alt_en' in args):
             raise ToolError('send alt_de and alt_en together')
 
@@ -605,6 +672,9 @@ class Server:
                 new['date'] = date.today().isoformat()
             self._request('POST', spec['api'].format(trip=fields.get('trip')), {**new, **fields})
             id = next((e['id'] for e in self._items(kind) if e.get('id') not in before), '')      # noqa: A001
+        if 'recap' in fields or 'recap_published' in fields:
+            self._request('PUT', f'api/travel/trips/{id}/recap', {
+                k: _merge(self._item(kind, id), fields).get(k) for k in ('recap', 'recap_published')})
         item = self._item(kind, id)
         out = {'ok': True, 'id': id, 'address': self._address(self._load_site(), kind, item),
                'adjusted': [k for k, v in fields.items() if _differs(v, item.get(k))]}
@@ -631,6 +701,7 @@ class Server:
         s = item.get('settings') or {}
         return {
             'public': enabled, 'trip': self._view('trip', item),
+            'weather_available': bool(s.get('weather_entity')),
             'next_day': {'day_number': max((d.get('day_number') or 0 for d in days), default=0) + 1,
                          'date': (date.fromisoformat(last) + timedelta(days=1)).isoformat() if last
                          else item.get('travel_start', '')},
@@ -646,6 +717,51 @@ class Server:
                 'rules': tb.SYSTEM_PROMPT.replace(
                     '- Antworte ausschließlich im vorgegebenen JSON-Schema.\n', ''),
                 'note': 'NICHT ERWÄHNEN is the field exclude. Do not repeat earlier days.'}}
+
+    def _t_travel_weather(self, trip: str, date: str) -> dict:
+        entity = (self._item('trip', trip).get('settings') or {}).get('weather_entity')
+        if not entity or not date or tb._date(date) != date:
+            raise ToolError('no weather source for this trip, or date is not YYYY-MM-DD; ask the user')
+        w = self._request('GET', f'api/travel/ha/weather?entity={entity}&date={date}')
+        return {'condition': w['condition'] or None, 'wind': w['wind'] or None,
+                'temperature': None if w['temperature'] is None else round(w['temperature'])}
+
+    def _t_reorder_content(self, kind: str, ids: list) -> dict:
+        self._request('POST', REORDER[kind], {'order': ids})
+        return {'ok': True}
+
+    def _t_restore_version(self, version: str) -> dict:
+        self._request('POST', f'api/revisions/{version}/restore')
+        return {'ok': True}
+
+    def _t_create_backup(self) -> dict:
+        return self._request('POST', 'api/backups/run')
+
+    def _t_site_report(self, report: str) -> dict:
+        def pick(rows, keys):
+            return [{k: r.get(k) for k in keys.split()} for r in rows]
+        if report == 'health':
+            d = self._request('GET', 'api/health')
+            # Ohne `msg`: In Fehlertexten des Mailversands stehen Adressen.
+            return {'checks': pick(d['checks'], 'id level detail'), 'counts': d['counts']}
+        if report == 'seo':
+            rows = self._request('GET', 'api/seo/list')['items']
+            # Auf der Startseite können Titel und Ersatztext der Name aus dem Profil sein.
+            return {'pages': [{**{k: r[k] for k in ('id', 'url', 'visible', 'meta_de', 'meta_en')},
+                               'kind': 'library_entry' if r['kind'] == 'library' else r['kind'],
+                               **({} if r['kind'] == 'home' else {
+                                   'title': r['label'], 'shown_de': r['eff_de'], 'shown_en': r['eff_en']})}
+                              for r in rows],
+                    'note': 'shown_* is used when meta_* is empty. home: part design, meta_description_*.'}
+        if report == 'broken_links':
+            # Ohne Adressen, Länder und Herkunft der Aufrufe.
+            rows = [r for r in self._request('GET', 'api/stats/notfound')['rows']
+                    if not r['bot'] and not r['probe'] and not r['path'].startswith('/bereich')]
+            return {'total': len(rows), 'links': pick(rows[:50], 'path n internal')}
+        if report == 'versions':
+            return {'versions': pick(self._request('GET', 'api/revisions')['revisions'],
+                                     'name ts changed pinned')}
+        return {'backups': self._request('GET', 'api/backups')['backups']}
 
     def _part(self, part: str) -> dict:
         site = self._load_site()

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.44.0] - 2026-12-12
+- **KI-Zugang (MCP) kann mehr**: Wartungsmodus mit Text ein- und ausschalten, Module wie Reiseblog, Kontaktformular und Kommentare schalten, Umfrage pflegen, Weiterleitungen einrichten, Reihenfolge von Projekten, Seiten, Alben, Formularen und Bibliothek ändern, einen früheren Stand zurückholen, ein Backup anlegen
+- **Berichte für das KI-Programm**: Systemzustand, Suchmaschinen-Texte aller Seiten, ins Leere laufende Adressen, frühere Stände und Backups. Ohne IP-Adressen, Herkunft und Fehlertexte
+- **Reiseblog**: Das Interview kann das Wetter aus Home Assistant holen, und der Rückblick auf die ganze Reise lässt sich mitschreiben
+- Fix: „Wetter aus Home Assistant holen“ und die Auswahl der Wetter-Entität im Reiseblog gingen seit 0.12.0 nicht mehr
+
 ## [0.43.0] - 2026-12-12
 - **Reiseblog über den KI-Zugang (MCP)**: „Schreiben wir den Reiseblog“ genügt, dann fragt das KI-Programm den Reisetag Schritt für Schritt ab wie der Dialog im Admin, schreibt daraus den Bericht nach den Vorgaben der Reise und speichert den Tag als Entwurf. Reisen und Tage lassen sich auch anlegen, ändern und löschen. Reisen mit Tagen löscht nur der Admin
 - Dafür liest das KI-Modell jetzt auch Reisen, Reisenotizen und Berichte mit

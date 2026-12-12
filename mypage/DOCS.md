@@ -874,18 +874,25 @@ mcp_servers:
 | `site_overview` | Adresse, aktive Module, Anzahl der Inhalte |
 | `list_content`, `get_content`, `save_content`, `delete_content` | Beiträge, Seiten, Projekte, Bibliothek-Einträge und -Kategorien, Alben, Formulare, Reisen und Reisetage |
 | `travel_interview` | Fragen, Auswahlwerte und Schreibregeln für einen Reisetag |
-| `get_site_part`, `update_site_part` | Profiltexte, Aussehen, Abschnitte der Startseite, Bibliothek-Überschrift |
+| `get_site_part`, `update_site_part` | Profiltexte, Aussehen, Wartungsmodus und Modul-Schalter, Abschnitte der Startseite samt Umfrage, Bibliothek-Überschrift, Weiterleitungen |
+| `reorder_content` | Reihenfolge von Projekten, Seiten, Alben, Formularen, Bibliothek-Einträgen und -Kategorien |
+| `site_report` | Systemzustand, Suchmaschinen-Texte, ins Leere laufende Adressen, frühere Stände, Backups |
+| `restore_version` | Früheren Stand der Website zurückholen |
+| `create_backup` | Backup des heutigen Tages anlegen (ersetzt eines vom selben Tag) |
+| `travel_weather` | Wetter eines Reisetags aus Home Assistant |
 | `create_upload_link` | Einmal-Adresse (10 Minuten) für ein Bild oder PDF; OpenCode schickt die Datei mit `curl` |
 | `list_media`, `update_image`, `delete_media` | Medien ansehen, Alternativtexte, Etiketten und Ordner setzen, Unbenutztes löschen |
 | `check_post_seo` | SEO-Ampel eines Beitrags |
 | `list_pending_changes`, `withdraw_change` | Wartende Änderungen ansehen und zurückziehen |
 | `visitor_stats` | Besucherzahlen und meistbesuchte Seiten |
 
-- **Reiseblog im Gespräch:** „Schreiben wir den Reiseblog“ startet ein Interview. Das KI-Programm fragt, welche Reise es ist, geht dann die Schritte des Dialogs durch (Tag & Ort, Wetter, Erlebnisse, Essen, Eindrücke, Momente & Ausgaben, Fotos & Notizen), schreibt den Bericht im Stil der Reise und speichert alles zusammen als Entwurf. Überspringen ist erlaubt, Pflicht sind nur Reisetag und Datum. Den Bericht schreibt das Modell im KI-Programm, nicht das in MyPage eingestellte. Eine neue Reise zuerst bestätigen, dann den Tag dazu schreiben lassen. Wetter aus Home Assistant und den Rückblick gibt es nur im Admin-Panel. Reisen mit Tagen löscht nur der Admin.
+- **Reiseblog im Gespräch:** „Schreiben wir den Reiseblog“ startet ein Interview. Das KI-Programm fragt, welche Reise es ist, geht dann die Schritte des Dialogs durch (Tag & Ort, Wetter, Erlebnisse, Essen, Eindrücke, Momente & Ausgaben, Fotos & Notizen), schreibt den Bericht im Stil der Reise und speichert alles zusammen als Entwurf. Überspringen ist erlaubt, Pflicht sind nur Reisetag und Datum. Den Bericht schreibt das Modell im KI-Programm, nicht das in MyPage eingestellte. Eine neue Reise zuerst bestätigen, dann den Tag dazu schreiben lassen. Ist bei der Reise eine Wetter-Entität gewählt, holt das KI-Programm das Wetter auf Wunsch selbst. Auch den Rückblick auf die ganze Reise kann es schreiben. Reisen mit Tagen löscht nur der Admin.
 - **Änderungen bestätigen** (ab Werk an): Was das KI-Programm anlegt, ändert oder löscht, wartet unter **System → Zugang → „KI-Zugang (MCP)“** mit „Bisher“ und „Neu“ auf **Übernehmen** oder **Verwerfen**. Die Zahl am Menüpunkt System zeigt, wie viel wartet (höchstens 100). Die Kennung eines neuen Eintrags gibt es erst nach dem Übernehmen; eine neue Kategorie also zuerst bestätigen, dann den Eintrag dazu anlegen lassen. Mit dem Häkchen „Änderungen erst nach meiner Bestätigung übernehmen“ lässt sich das abschalten. Hochgeladene Dateien liegen immer sofort in der Ablage.
+- **Früherer Stand:** `restore_version` ersetzt alle Inhalte und Einstellungen der Website, auch deine eigenen späteren Änderungen. Der Stand davor wird vorher gesichert.
 - **Neue Inhalte sind Entwürfe**, bis du das Veröffentlichen verlangst. Alben und Kategorien kennen keinen Entwurf. Änderungen an Profil, Aussehen und Startseite gelten mit dem Übernehmen (ohne Bestätigung: sofort).
 - **Rückgängig:** Vor Änderungen legt MyPage wie beim Speichern im Admin einen früheren Stand an (System → Datensicherung). Schnell aufeinanderfolgende Änderungen teilen sich einen Stand. Gelöschte Dateien kommen so nicht zurück, und der Reiseblog hat keine früheren Stände.
 - **Protokoll:** Jede Änderung steht im Admin-Protokoll.
+- **Nur im Admin-Panel:** Mitgliederbereich, Registrierung, Newsletter-Versand, Besucher-Archiv, Vorschau-Links, Speicher- und KI-Einstellungen.
 - **Nicht erreichbar für die KI:** Mitglieder, Nachrichten, Kommentare, Abonnenten, Formular-Eingänge, einzelne Besucher, Rechtstexte, Einstellungen mit Zugangsdaten, Name und E-Mail im Profil sowie Team, Kundenstimmen und Standort. Namen, die in Beiträgen, Seiten oder Reisenotizen stehen, liest das Modell mit.
 - **Sicherheit:** Gespeichert wird nur ein Hash des Tokens (`mcp.json`, nicht im Backup). „Zugang schließen“ oder ein neues Token macht das alte sofort ungültig. Das Token ersetzt Passwort und 2FA für diese Werkzeuge. Port 17761 nicht unverschlüsselt ins Internet stellen.
 

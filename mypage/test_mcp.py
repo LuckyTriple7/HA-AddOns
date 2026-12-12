@@ -205,6 +205,17 @@ def main():
     s = app.load_travel()['trips'][0]
     check(s['settings']['weather_entity'] == 'weather.geheim' and s['settings']['length'] == 'kurz' and s['days'],
           'Reise aendern laesst Tage und uebrige Vorgaben stehen')
+    res, err = tool('save_content', kind='trip', id=tid, fields={'recap': {'de': {'title': 'R', 'body': 'Schoen'}}})
+    res, err = tool('save_content', kind='trip', id=tid, fields={'recap_published': True})
+    s = app.load_travel()['trips'][0]
+    check(not err and s['recap']['de']['body'] == 'Schoen' and s['recap_published'] and s['days'], f'Rueckblick {err}')
+    app.SUPERVISOR_TOKEN, old_get = 'x', app.http.get
+    app.http.get = lambda *a, **k: type('R', (), {'status_code': 200, 'raise_for_status': lambda self: None, 'json': lambda self: {
+        'state': 'sunny', 'attributes': {'temperature': 23.6, 'wind_speed': 10}}})()
+    w, err = tool('travel_weather', trip=tid, date=app.date.today().isoformat())
+    app.SUPERVISOR_TOKEN, app.http.get = '', old_get
+    check(w == {'condition': 'sonnig', 'wind': 'leicht', 'temperature': 24}, f'Wetter aus Home Assistant {err}')
+    check('date is not' in tool('travel_weather', trip=tid, date='2026-01-01&entity=x')[1], 'Datum geprueft')
     adm.post('/api/mcp/settings', json={'review': True}, **ing)
     tool('save_content', kind='travel_day', fields={'trip': tid, 'day_number': 2, 'date': '2026-09-02'})
     w = waiting()
@@ -217,6 +228,45 @@ def main():
         tool('delete_content', kind='travel_day', id=d['id'])
     check(tool('delete_content', kind='trip', id=tid)[0] == {'ok': True} and not app.load_travel()['trips'],
           'Tage und leere Reise geloescht')
+
+    print('Betrieb')
+    res, err = tool('update_site_part', part='design', values={'maintenance': True, 'maintenance_text_de': 'Gleich zurueck'})
+    check(not err and not res['adjusted'] and 'Gleich zurueck' in pub.get('/').get_data(as_text=True), f'Wartungsmodus an {err}')
+    tool('update_site_part', part='design', values={'maintenance': False})
+    check('Gleich zurueck' not in pub.get('/').get_data(as_text=True), 'Wartungsmodus aus')
+    for key in ('registration_enabled', 'newsletter_enabled', 'public_url', 'visit_archive'):
+        check('unknown key' in tool('update_site_part', part='design', values={key: True})[1], f'{key} gesperrt')
+    res, err = tool('update_site_part', part='redirects', values={'redirects': [{'from': '/alt', 'to': '/neu'}]})
+    check(not err and not res['adjusted'] and pub.get('/alt').status_code in (301, 308), f'Weiterleitung {err}')
+    tool('update_site_part', part='sections', values={'poll': {
+        'question_de': 'Tee?', 'options': [{'label_de': 'Ja'}, {'label_de': 'Nein'}]}})
+    check(len(app.load_site()['sections']['poll']['options']) == 2, 'Umfrage')
+    for kind, field in (('project', 'title'), ('page', 'title_de'), ('album', 'title_de'), ('form', 'title_de'),
+                        ('library_category', 'name_de'), ('library_entry', 'title_de')):
+        for n in 'AB':
+            tool('save_content', kind=kind, fields={field: n})
+        ids = [e['id'] for e in tool('list_content', kind=kind)[0]]
+        res, err = tool('reorder_content', kind=kind, ids=ids[::-1])
+        check(not err and [e['id'] for e in tool('list_content', kind=kind)[0]] == ids[::-1], f'{kind} sortiert {err}')
+        check('exactly once' in tool('reorder_content', kind=kind, ids=ids[:1])[1], f'{kind}: unvollstaendige Liste abgelehnt')
+        for i in ids:
+            tool('delete_content', kind=kind, id=i)
+    pub.get('/gibtsnicht-xyz', environ_base={'REMOTE_ADDR': '93.184.216.34'}, headers={'User-Agent': 'Mozilla/5.0 Firefox/130'})
+    reps = {r: tool('site_report', report=r) for r in ('health', 'seo', 'broken_links', 'versions', 'backups')}
+    check(not any(e for _, e in reps.values()), f'Berichte {[e for _, e in reps.values()]}')
+    check('93.184' not in json.dumps(reps) and reps['broken_links'][0]['links'], 'Fehlende Adressen ohne Besucher-IP')
+    check(tool('create_backup')[0]['ok'] and tool('site_report', report='backups')[0]['backups'], 'Backup')
+    app._snapshot_site(force=True)
+    ver = tool('site_report', report='versions')[0]['versions'][0]['name']
+    tool('update_site_part', part='profile', values={'tagline_de': 'Verklickt'})
+    check('no such version' in tool('restore_version', version='../site.json')[1], 'fremder Stand abgelehnt')
+    adm.post('/api/mcp/settings', json={'review': True}, **ing)
+    tool('restore_version', version=ver)
+    ids = [e['id'] for e in tool('list_content', kind='post')[0]]
+    check(waiting()[0]['target'] == ver and app.load_site()['profile']['tagline_de'] == 'Verklickt', 'Zurueckholen wartet')
+    check(adm.post('/api/mcp/pending/' + waiting()[0]['id'], **ing).status_code == 200
+          and app.load_site()['profile']['tagline_de'] != 'Verklickt', 'frueherer Stand zurueck')
+    adm.post('/api/mcp/settings', json={'review': False}, **ing)
 
     print('Mehrere Instanzen')
     site = app.load_site()
@@ -282,7 +332,8 @@ def main():
           'Bibliothek: Teilaenderung laesst den Rest stehen')
     check('type' in tool('update_site_part', part='design', values={'blog_enabled': 'false'})[1], 'Typ geprueft')
     every = [tool('site_overview'), tool('visitor_stats')]
-    every += [tool('get_site_part', part=p) for p in ('profile', 'design', 'sections', 'library')]
+    every += [tool('get_site_part', part=p) for p in ('profile', 'design', 'sections', 'library', 'redirects')]
+    every += [tool('site_report', report=r) for r in ('health', 'seo', 'versions')]
     check(not any(e for _, e in every) and 'GEHEIM' not in json.dumps(every), 'keine gesperrten Felder in den Antworten')
     log = [a['detail'] for a in adm.get('/api/audit', **ing).get_json()['audit'] if a['action'] == 'mcp']
     check(any(d.startswith('save_content post') for d in log) and not any('list_' in d for d in log),

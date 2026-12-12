@@ -8635,6 +8635,21 @@ def api_project_edit(pid: str):
     return jsonify({'ok': True})
 
 
+@admin_app.route('/api/<any(projects, albums):coll>/reorder', methods=['POST'])
+def api_collection_reorder(coll: str):
+    err = _api_auth()
+    if err:
+        return err
+    order = (request.get_json(silent=True) or {}).get('order') or []
+    if not isinstance(order, list):
+        return jsonify({'error': 'invalid'}), 400
+    site = load_site()
+    pos = {iid: i for i, iid in enumerate(order)}
+    site.setdefault(coll, []).sort(key=lambda e: pos.get(e.get('id'), len(pos)))
+    save_site(site)
+    return jsonify({'ok': True})
+
+
 @admin_app.route('/api/projects/<pid>/move', methods=['POST'])
 def api_project_move(pid: str):
     err = _api_auth()
@@ -11974,6 +11989,40 @@ def _travel_article_schema(langs: list[str], photos: int):
         props['captions'] = {'type': 'array',
                              'items': _json_obj({lg: _STR for lg in langs})}
     return _json_obj(props, list(langs) + ['tags'])
+
+
+# ── Wetter aus Home Assistant ─────────────────────────────────────────────────
+#
+# Das Wetter von Hand einzutippen ist unterwegs die lästigste Stelle des
+# Formulars — und das Add-on läuft in Home Assistant, das den Wert kennt. Es
+# gilt aber eine Einschränkung, die nicht wegzudiskutieren ist: eine
+# Wetter-Entität misst dort, wo sie eingerichtet wurde, meist also zu Hause.
+# Für eine Reise nach Kreta muss in HA eine Entität für das Reiseziel
+# angelegt werden. Deshalb wird die Entität je Reise gewählt und nichts
+# automatisch geraten.
+#
+# Ohne Supervisor-Token (MyPage unter Docker, ohne HA) gibt es diese Funktion
+# nicht: dann fehlen die Knöpfe in der Oberfläche ganz, statt eine Meldung
+# anzubieten, aus der niemand einen Ausweg hat.
+
+_HA_STATES = 'http://supervisor/core/api/states'
+_HA_HISTORY = 'http://supervisor/core/api/history/period'
+_HA_ENTITY_RE = re.compile(r'^weather\.[a-z0-9_]{1,64}$')
+
+# Home Assistant kennt mehr Zustände als das Formular Auswahlpunkte hat. Was
+# sich nicht sinnvoll zuordnen lässt, bleibt bewusst leer — ein falsch geratenes
+# Wetter wäre schlimmer als ein leeres Feld, das nachfragt.
+_HA_CONDITIONS = {
+    'sunny': 'sonnig', 'clear-night': 'sonnig',
+    'partlycloudy': 'leicht bewölkt',
+    'cloudy': 'bewölkt',
+    'fog': 'neblig',
+    'rainy': 'regnerisch', 'pouring': 'regnerisch', 'snowy-rainy': 'regnerisch',
+    'snowy': 'Schneefall',
+    'hail': 'stürmisch', 'lightning': 'stürmisch', 'lightning-rainy': 'stürmisch',
+    'windy': 'stürmisch', 'windy-variant': 'stürmisch',
+    'exceptional': 'wechselhaft',
+}
 
 
 def _ha_wind_label(speed, unit: str) -> str:
