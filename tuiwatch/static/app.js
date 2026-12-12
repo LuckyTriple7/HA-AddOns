@@ -674,7 +674,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       bulkRun(id=>fetch(api('/api/offers/'+id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({archived:true})}), ids_msg('werden archiviert…'));
     }
     function bulkDelete(){
-      if(!confirm(selected.size+' Angebot(e) inklusive Verlauf unwiderruflich löschen?')) return;
+      if(!confirm(selected.size+' Angebot(e) inklusive Verlauf unwiderruflich löschen?' + DEL_HINT
+        + ' Wenn du die Daten behalten willst, archiviere sie stattdessen.')) return;
       bulkRun(id=>fetch(api('/api/offers/'+id),{method:'DELETE'}), ids_msg('werden gelöscht…'));
     }
     function bulkForeign(){
@@ -8759,8 +8760,13 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       toast('Hinzugefügt – wird geprüft…');
       loadOffers();
     }
+    // Archivieren behält die Daten, Löschen nicht — das steht genau da, wo man es braucht.
+    const DEL_HINT = '\n\nDamit gehen auch der gesammelte Preiskalender und die Auswertung im Saison-Dashboard verloren.';
     async function delOffer(id){
-      if(!confirm('Dieses Angebot inklusive Verlauf löschen?')) return;
+      const o = (curOffers||[]).find(x=>x.id===id) || {};
+      if(!confirm('Dieses Angebot inklusive Verlauf unwiderruflich löschen?' + DEL_HINT
+        + (o.archived ? ' Solange es im Archiv bleibt, sammelt es weiter Preise.'
+                      : ' Wenn du die Daten behalten willst, archiviere es stattdessen.'))) return;
       await fetch(api('/api/offers/'+id), {method:'DELETE'});
       loadOffers();
     }
@@ -8846,7 +8852,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       } catch(e){ toast('Export fehlgeschlagen'); }
     }
     async function resetOffer(id){
-      if(!confirm('Alle bisher getrackten Preise dieses Angebots löschen und neu bei null beginnen?')) return;
+      if(!confirm('Alle bisher getrackten Preise dieses Angebots löschen und neu bei null beginnen?' + DEL_HINT)) return;
       await fetch(api('/api/reset/'+id), {method:'POST'});
       toast('Zurückgesetzt – wird neu geprüft…');
       loadOffers();

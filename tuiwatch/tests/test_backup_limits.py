@@ -65,6 +65,17 @@ def test_restore_rejects_oversized_data_json(app_mod, monkeypatch):
     assert r.get_json()["error"] == "too_large"
 
 
+def test_large_real_backup_is_accepted(app_mod):
+    """Ein echtes Backup darf an keiner der Schranken hängen bleiben: über 16 MB
+    Upload (viele Reise-PDFs) und über 32 MB data.json (gewachsene Datenbank)."""
+    import os
+    blob = _zip({"data.json": b" " * (33 * 1024 * 1024) + b'{"offers": []}',
+                 "trips/a.pdf": b"%PDF-" + os.urandom(9 * 1024 * 1024),
+                 "trips/b.pdf": b"%PDF-" + os.urandom(9 * 1024 * 1024)})
+    assert len(blob) > 16 * 1024 * 1024
+    assert _restore(app_mod.app.test_client(), blob).status_code == 200
+
+
 def test_restore_rejects_too_many_members(app_mod, monkeypatch):
     backup_routes = importlib.import_module("backup_routes")
     monkeypatch.setattr(backup_routes, "_RESTORE_MAX_MEMBERS", 5)

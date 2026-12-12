@@ -257,11 +257,13 @@ def api_backup_with_key():
 # nur die **komprimierte** Uploadgröße — ein stark komprimiertes ZIP im erlaubten
 # Rahmen kann sich beim Entpacken auf ein Vielfaches aufblähen und den Add-on-
 # Container über den Speicher abschießen. Die Werte sind großzügig gegenüber einem
-# echten Backup (dessen Inhalt ist selbst unkomprimiert nur wenige zehn MB, weil
-# schon der Upload bei 16 MB gedeckelt ist) und trotzdem eine harte Schranke.
+# echten Backup und trotzdem eine harte Schranke.
+_RESTORE_MAX_UPLOAD_BYTES = 128 * 1024 * 1024   # das ZIP selbst, samt aller Reise-PDFs
 _RESTORE_MAX_MEMBERS = 2000                     # Dateien im Archiv
 _RESTORE_MAX_TOTAL_BYTES = 256 * 1024 * 1024    # entpackt, über alle Mitglieder
-_RESTORE_MAX_JSON_BYTES = 32 * 1024 * 1024      # data.json bzw. settings.json einzeln
+# data.json ist rund doppelt so groß wie die Datenbank: mit den früheren 32 MB ließ sich
+# schon das eigene Backup einer 16-MB-Datenbank nicht mehr einspielen.
+_RESTORE_MAX_JSON_BYTES = 192 * 1024 * 1024     # data.json bzw. settings.json einzeln
 _RESTORE_MAX_KEY_BYTES = 64 * 1024              # settings.key.json (real: wenige hundert Byte)
 
 
@@ -439,6 +441,8 @@ def api_restore():
     fehlende werden ergänzt (Upsert per URL / Buchungsnummer / Name)."""
     if (err := A._require_api()):
         return err
+    # Der allgemeine Upload-Deckel gilt einer einzelnen PDF, hier kommen alle auf einmal.
+    request.max_content_length = _RESTORE_MAX_UPLOAD_BYTES
     up = request.files.get('file')
     raw = up.read() if up is not None else None
     pdfs: dict[str, bytes] = {}

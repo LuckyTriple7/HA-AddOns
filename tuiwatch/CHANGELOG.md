@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.122.1] - 2026-12-12
+
+- Beim Löschen und Zurücksetzen eines Angebots weist TUIWatch jetzt darauf hin, dass auch der Preiskalender und die Auswertung im Saison-Dashboard verloren gehen, und empfiehlt beim Löschen das Archivieren
+- Wiederherstellung großer Backups repariert: Ab etwa 16 MB Datenbankgröße oder bei vielen Reise-PDFs wurde das eigene Backup als zu groß abgelehnt. Vorhandene Backups sind in Ordnung und lassen sich mit dieser Version einspielen
+
 ## [0.122.0] - 2026-12-12
 
 - Neu: **Saison-Dashboard** (Menü „Mehr“ und Markttrend-Fenster). Es zeigt grafisch den günstigsten und teuersten Reisemonat, über alle Hotels und je Hotel, aus den gesammelten Preiskalendern. Archivierte Angebote und bereits abgereiste Monate zählen mit
