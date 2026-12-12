@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.43.0] - 2026-12-12
+- **Reiseblog über den KI-Zugang (MCP)**: „Schreiben wir den Reiseblog“ genügt, dann fragt das KI-Programm den Reisetag Schritt für Schritt ab wie der Dialog im Admin, schreibt daraus den Bericht nach den Vorgaben der Reise und speichert den Tag als Entwurf. Reisen und Tage lassen sich auch anlegen, ändern und löschen. Reisen mit Tagen löscht nur der Admin
+- Dafür liest das KI-Modell jetzt auch Reisen, Reisenotizen und Berichte mit
+
 ## [0.42.1] - 2026-12-12
 - Fix: Das Image zu 0.42.0 ließ sich nicht bauen, weil Alpine das Paket `libffi` aktualisiert hat. Inhaltlich gleich mit 0.42.0
 

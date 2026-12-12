@@ -6,30 +6,33 @@ PDF-Erzeugung und Revisionen dieselben sind wie beim Speichern im Admin-Panel.
 
 Datenschutz: Was an das KI-Modell geht, steht als Erlaubnisliste in KINDS, PARTS
 und den Rückgaben der einzelnen Werkzeuge. Bewusst NICHT erreichbar: Mitglieder,
-Nachrichten, Kommentare, Abonnenten, Formular-Eingänge, Besucherdaten, Reiseblog,
-Rechtstexte, Einstellungen mit Zugangsdaten, dazu Name und E-Mail im Profil sowie
-die Abschnitte Team, Kundenstimmen und Standort.
+Nachrichten, Kommentare, Abonnenten, Formular-Eingänge, Besucherdaten, Rechtstexte, Einstellungen mit Zugangsdaten, dazu Name und E-Mail im Profil sowie
+die Abschnitte Team, Kundenstimmen und Standort. Der Reiseblog ist auf Wunsch des
+Betreibers dabei; im Admin gehen dieselben Angaben schon an die KI für den Bericht.
 """
 import json
 import secrets
 import threading
 import time
-from datetime import date
+from datetime import date, timedelta
+
+import travelblog as tb
 
 # 2025-03-26 fehlt absichtlich: Diese Fassung verlangt Sammelanfragen (Batch).
 # Clients mit 2026-07-28 fallen laut Spezifikation auf `initialize` zurück, wenn
 # die Antwort auf ihren ersten Versuch ein 400 ohne Rumpf ist.
 PROTOCOLS = ('2025-11-25', '2025-06-18')
 
-_TYPES = {'str': str, 'bool': bool, 'list': list}
+_TYPES = {'str': str, 'bool': bool, 'list': list, 'dict': dict, 'int': int}
 
 
-def _fields(strings: str = '', bools: str = '', lists: str = '') -> dict:
+def _fields(strings: str = '', bools: str = '', lists: str = '', dicts: str = '', ints: str = '') -> dict:
     return {**dict.fromkeys(strings.split(), 'str'), **dict.fromkeys(bools.split(), 'bool'),
-            **dict.fromkeys(lists.split(), 'list')}
+            **dict.fromkeys(lists.split(), 'list'), **dict.fromkeys(dicts.split(), 'dict'),
+            **dict.fromkeys(ints.split(), 'int')}
 
 
-# Je Inhaltsart: API-Adresse, Ablage in site.json, öffentliche Adresse, erlaubte
+# Je Inhaltsart: API-Adresse, Ablage in site.json (Reiseblog: travel.json), öffentliche Adresse, erlaubte
 # Felder und die Vorgaben für Neues (sichtbar wird nur, was ausdrücklich so gewollt ist).
 KINDS = {
     'post': {'api': 'api/posts', 'path': ('posts',), 'url': '/blog/{id}',
@@ -59,7 +62,79 @@ KINDS = {
              'fields': _fields('slug title_de title_en intro_de intro_en success_de success_en',
                                'enabled nav notify', 'fields'),
              'new': {'enabled': False}},
+    'trip': {'api': 'api/travel/trips', 'url': '/reiseblog/{slug}',
+             'fields': _fields('slug name destination hotel travel_start travel_end', 'members_only',
+                               dicts='settings'),
+             'new': {}, 'normalize': tb.normalize_trip},
+    'travel_day': {'api': 'api/travel/trips/{trip}/days', 'url': '/reiseblog/{trip_slug}/{slug}',
+                   'fields': _fields('trip date location hotel additional_notes important exclude',
+                                     'published',
+                                     'experiences meals special_moments expenses photos',
+                                     'weather personal article', 'day_number'),
+                   'new': {'published': False}, 'normalize': tb.normalize_day},
 }
+
+# Das Interview zum Reisetag: dieselben Schritte und Felder wie der Dialog im Admin.
+_MONEY = {'currency': tb.CURRENCIES}
+_RATING = 'integer 1-5'
+TRAVEL_STEPS = [
+    {'step': 'Tag & Ort', 'fields': {
+        'day_number': 'Reisetag (required)', 'date': 'Datum, YYYY-MM-DD (required)',
+        'location': 'Ort / Standort', 'hotel': 'Übernachtung heute'}},
+    {'step': 'Wetter', 'fields': {'weather': {
+        'mention': 'Wetter war erwähnenswert (bool); false keeps it out of the report',
+        'condition': tb.WEATHER_CONDITIONS, 'temperature': 'whole °C', 'wind': tb.WIND_STRENGTHS,
+        'comment': 'Persönlicher Eindruck'}}},
+    {'step': 'Erlebnisse', 'fields': {'experiences': [{
+        'type': tb.EXPERIENCE_TYPES, 'title': 'Titel / Ort', 'start_time': 'HH:MM', 'end_time': 'HH:MM',
+        'description': 'Was passierte?', 'rating': _RATING, 'positive': 'Was war schön?',
+        'negative': 'Was war nicht so gut?', 'highlight': 'Highlight',
+        'recommendation': tb.RECOMMENDATIONS, 'entry_fee': 'Eintritt, number, 0 = free', **_MONEY,
+        'transport': tb.TRANSPORTS, 'travel_time': 'Fahrzeit, whole minutes', 'distance': 'km',
+        'opening_hours': 'Öffnungszeiten', 'practical_info': 'Sonstige Infos'}]}},
+    {'step': 'Essen', 'fields': {'meals': [{
+        'meal_type': tb.MEAL_TYPES, 'restaurant': 'Restaurant / Lokal', 'location': 'Ort',
+        'food': 'Was gegessen?', 'drinks': 'Was getrunken?', 'price': 'number', **_MONEY,
+        'rating': _RATING, 'taste': 'Geschmack', 'comment': 'Besonderheit'}]}},
+    {'step': 'Eindrücke', 'fields': {'personal': {
+        'day_highlight': 'Highlight des Tages', 'day_positive': 'Was hat besonders gefallen?',
+        'day_negative': 'Was hat nicht gefallen?', 'funny_moment': 'Etwas Lustiges oder Kurioses?',
+        'unexpected': 'Etwas Unerwartetes?', 'day_summary': 'Der Tag in einem Satz',
+        'overall_rating': _RATING}}},
+    {'step': 'Momente & Ausgaben', 'fields': {
+        'special_moments': [{'category': tb.MOMENT_CATEGORIES, 'time': 'HH:MM', 'title': 'Titel',
+                             'description': 'Was passierte?'}],
+        'expenses': [{'category': tb.EXPENSE_CATEGORIES, 'description': 'Wofür?', 'amount': 'number',
+                      **_MONEY}]}},
+    {'step': 'Fotos & Notizen', 'fields': {
+        'photos': [{'url': '/uploads/... from create_upload_link', 'photo_note': 'Was ist darauf zu sehen?',
+                    'caption_de': 'own caption, optional', 'caption_en': 'own caption, optional'}],
+        'additional_notes': 'Gibt es noch etwas zu erzählen?',
+        'important': 'Was soll besonders hervorgehoben werden?',
+        'exclude': 'Was soll nicht erwähnt werden?'}},
+    {'step': 'Bericht', 'fields': {
+        'article': {'de': {'title': '', 'teaser': '', 'body': 'Markdown'}, 'en': 'same shape',
+                    'tags': ['3-5'], 'captions': [{'de': '', 'en': ''}]},
+        'published': 'bool'}},
+]
+TRIP_FIELDS = {
+    'name': 'Name der Reise (required)', 'destination': 'Reiseziel', 'hotel': 'Unterkunft',
+    'travel_start': 'YYYY-MM-DD', 'travel_end': 'YYYY-MM-DD', 'members_only': 'bool',
+    'settings': {'writing_style': tb.WRITING_STYLES, 'perspective': tb.PERSPECTIVES,
+                 'length': {k: f'{n} words' for k, n in tb.LENGTHS.items()}, 'humor': 'bool',
+                 'include_prices': 'bool', 'include_practical_info': 'bool', 'include_ratings': 'bool',
+                 'langs': ['de', 'en']}}
+TRAVEL_HOW = (
+    'Interview the user about the day, in their language. Ask one step per message, in this order, '
+    'with a question tool if you have one, and wait for the answer. Turn the fields into two to four '
+    'natural questions; never list field names. Only day_number and date are required: accept "skip" '
+    'and leave out what is unknown. Ask for further experiences and meals until there are none. Offer '
+    'the listed choices and store them exactly as written, in German. Take several answers from one '
+    'message if the user simply tells the story. Do not ask for full names, booking numbers or private '
+    'addresses. After the notes, write the report following "report_rules" and the settings of the trip '
+    '(language versions, style, length; no prices, practical info or ratings if switched off; no weather '
+    'unless mention is true), show it and change it until the user is happy. Then save everything once '
+    'with save_content, kind travel_day. Publish only if the user says so.')
 
 # Bereiche ohne eigene Kennung. `top`: Schlüssel, die in site.json ganz oben liegen.
 PARTS = {
@@ -85,7 +160,8 @@ INSTRUCTIONS = (
     'says otherwise. Long texts are Markdown. New content is created as a hidden draft: publish '
     'only when the user asks for it (published/visible = true). Read an item before changing it. '
     'Images and PDFs: call create_upload_link, send the file to that URL, then use the returned '
-    'value. Every change can be undone in the admin panel under System, earlier versions. '
+    'value. Changes can be undone in the admin panel under System, earlier versions; this does not '
+    'cover the travel blog (trip, travel_day). To write a travel day call travel_interview first. '
     'The owner may require approval: then a change returns "pending": true and takes effect only '
     'after they confirm it in the admin panel. Say so, do not repeat the change, and to correct it '
     'use withdraw_change first.')
@@ -143,10 +219,18 @@ TOOLS = [
          'form fields: objects with type (text, textarea, email, tel, number, date, select, radio, '
          'checkbox), label_de, label_en, placeholder_de, placeholder_en, required, options. '
          'The result lists under "adjusted" every field the server stored differently, for '
-         'example because it was too long.'),
+         'example because it was too long. Objects (dict) are merged, so send only the parts to '
+         'change. For trip and travel_day get the shape of the fields from travel_interview.'),
      'inputSchema': _schema({'kind': _KIND, 'id': _ID,
                              'fields': {'type': 'object', 'additionalProperties': True}},
                             ('kind', 'fields'))},
+    {'name': 'travel_interview',
+     'description': 'Start here when the user wants to write the travel blog ("Reiseblog", '
+                    '"Reisetag"). Without trip: the trips and the fields of a new one. With trip: the '
+                    'questions to ask the user step by step, the next day number, the days so far and '
+                    'the rules for the report.',
+     'inputSchema': _schema({'trip': {'type': 'string', 'description': 'id of the trip'}}),
+     'annotations': {'readOnlyHint': True}},
     {'name': 'delete_content', 'description': 'Delete one item. Only when the user asked for it.',
      'inputSchema': _schema({'kind': _KIND, 'id': _ID}, ('kind', 'id')),
      'annotations': {'destructiveHint': True}},
@@ -207,21 +291,32 @@ CHANGES = ('save_content', 'delete_content', 'update_site_part', 'update_image',
 PENDING_MAX = 100
 
 
+def _diff(sent, stored, path: str = ''):
+    """Die Stellen, an denen der Server einen Wert gekürzt, verworfen oder ersetzt hat."""
+    if isinstance(sent, list) and isinstance(stored, list) and len(sent) == len(stored):
+        for i, (a, b) in enumerate(zip(sent, stored)):
+            yield from _diff(a, b, f'{path}[{i}]')
+    elif isinstance(sent, dict) and isinstance(stored, dict):
+        for k, v in sent.items():
+            yield from _diff(v, stored.get(k), f'{path}.{k}' if path else str(k))
+    elif (sent.strip() != (stored or '')) if isinstance(sent, str) else (sent != stored):
+        yield path
+
+
 def _differs(sent, stored) -> bool:
-    """Hat der Server einen Wert gekürzt, verworfen oder ersetzt?"""
-    if isinstance(sent, list):
-        return (not isinstance(stored, list) or len(sent) != len(stored)
-                or any(_differs(a, b) for a, b in zip(sent, stored)))
-    if isinstance(sent, dict):
-        return not isinstance(stored, dict) or any(_differs(v, stored.get(k)) for k, v in sent.items())
-    if isinstance(sent, str):
-        return sent.strip() != (stored or '')
-    return sent != stored
+    return next(_diff(sent, stored), None) is not None
+
+
+def _merge(old: dict, new: dict) -> dict:
+    """Objekte zusammenführen: Wer nur den deutschen Bericht schickt, behält den englischen."""
+    return {**old, **{k: _merge(old[k], v) if isinstance(v, dict) and isinstance(old.get(k), dict) else v
+                      for k, v in new.items()}}
 
 
 class Server:
-    def __init__(self, *, load_site, api, upload_link, review, load_pending, save_pending, audit):
+    def __init__(self, *, load_site, load_travel, api, upload_link, review, load_pending, save_pending, audit):
         self._load_site, self._api, self._upload_link = load_site, api, upload_link
+        self._load_travel = load_travel
         self._review, self._audit = review, audit
         self._load_pending, self._save_pending = load_pending, save_pending
         # Agenten rufen Werkzeuge gern gleichzeitig auf. Jede Änderung liest
@@ -355,7 +450,11 @@ class Server:
             elif c['tool'] == 'update_image':
                 new = {k: v for k, v in args.items() if k != 'url'}
             title = next((str(v) for src in (item, new) for k in ('title_de', 'title_en', 'title',
-                          'name_de', 'name_en') if (v := src.get(k))), '')
+                          'name_de', 'name_en', 'name') if (v := src.get(k))), '')
+            if args.get('kind') == 'travel_day':
+                day = {**item, **new}
+                trip = next((t for t in self._items('trip') if t.get('id') == day.get('trip')), {})
+                title = f'{trip.get("name", "")} · {day.get("day_number", "")}'
             out.append({'id': c['id'], 'ts': c['ts'], 'tool': c['tool'],
                         'create': c['tool'] == 'save_content' and not args.get('id'),
                         'target': args.get('kind') or args.get('part') or args.get('url') or args.get('name'),
@@ -380,9 +479,15 @@ class Server:
             if args.get('id'):
                 self._item(kind, args['id'])
             elif not any(str(v).strip() for k, v in fields.items() if k.startswith(('title', 'name'))):
-                raise ToolError('a new item needs a title (or name)')
+                if kind != 'travel_day':
+                    raise ToolError('a new item needs a title (or name)')
+            if 'normalize' in KINDS[kind]:
+                self._check_travel(kind, args.get('id', ''), fields)
         elif name == 'delete_content':
-            self._item(args['kind'], args['id'])   # nur bekannte Kennungen kommen in die Adresse
+            item = self._item(args['kind'], args['id'])   # nur bekannte Kennungen kommen in die Adresse
+            # travel.json kennt keine früheren Stände: Eine Reise samt Tagen wäre endgültig weg.
+            if args['kind'] == 'trip' and item.get('days'):
+                raise ToolError('this trip still has days; the owner can delete it in the admin panel')
         elif name == 'update_site_part':
             part, values, cur = args['part'], args['values'], self._part(args['part'])
             if not values:
@@ -395,6 +500,28 @@ class Server:
         elif name == 'update_image' and ('alt_de' in args) != ('alt_en' in args):
             raise ToolError('send alt_de and alt_en together')
 
+    def _check_travel(self, kind: str, item_id: str, fields: dict) -> None:
+        """Verschachtelte Angaben prüfen. Die Admin-API ersetzt Unbekanntes still durch
+        Vorgaben — aus einer falsch geschriebenen Art würde ein „Ausflug“."""
+        old = self._item(kind, item_id) if item_id else {}
+        merged = _merge(old, fields)
+        bad = list(_diff({k: v for k, v in fields.items() if k != 'trip'},
+                         KINDS[kind]['normalize'](merged)))
+        if bad:
+            raise ToolError(f'not accepted (unknown, not a listed choice, wrong format or too long): '
+                            f'{", ".join(bad)}; see travel_interview')
+        if kind == 'trip':
+            return
+        if item_id:
+            if merged['trip'] != old['trip']:
+                raise ToolError('a day cannot be moved to another trip')
+        else:
+            trip = self._item('trip', fields.get('trip', ''))
+            if any(d.get('day_number') == fields.get('day_number') for d in trip.get('days') or []):
+                raise ToolError('this trip already has a day with this day_number; change that one')
+        if not merged.get('date') or not merged.get('day_number'):
+            raise ToolError('a travel day needs trip, day_number and date')
+
     # ── Hilfen ──
 
     def _request(self, method: str, path: str, body=None) -> dict:
@@ -405,6 +532,11 @@ class Server:
         return data
 
     def _items(self, kind: str, site: dict | None = None) -> list:
+        if kind in ('trip', 'travel_day'):
+            trips = self._load_travel()['trips']
+            return trips if kind == 'trip' else [
+                {**d, 'trip': t.get('id'), 'trip_slug': t.get('slug', '')}
+                for t in trips for d in t.get('days') or []]
         node = site or self._load_site()
         for key in KINDS[kind]['path']:
             node = node.get(key) or {}
@@ -421,11 +553,14 @@ class Server:
         if not tpl:
             return ''
         return ((site.get('design') or {}).get('public_url') or '') + tpl.format(
-            id=item.get('id', ''), slug=item.get('slug', ''))
+            id=item.get('id', ''), slug=item.get('slug', ''), trip_slug=item.get('trip_slug', ''))
 
     def _view(self, kind: str, item: dict) -> dict:
-        return {'id': item.get('id'), 'address': self._address(self._load_site(), kind, item),
-                **{k: item.get(k) for k in KINDS[kind]['fields']}}
+        out = {'id': item.get('id'), 'address': self._address(self._load_site(), kind, item),
+               **{k: item.get(k) for k in KINDS[kind]['fields']}}
+        if kind == 'trip':
+            out['settings'] = {k: v for k, v in (out['settings'] or {}).items() if k in TRIP_FIELDS['settings']}
+        return out
 
     # ── Werkzeuge ──
 
@@ -435,8 +570,9 @@ class Server:
         return {'public_url': design.get('public_url', ''),
                 'site_title': design.get('site_title', ''),
                 'default_lang': design.get('default_lang', 'de'),
-                'enabled': {k: bool(design.get(k + '_enabled', True))
-                            for k in ('blog', 'library', 'projects', 'forms')},
+                'enabled': {**{k: bool(design.get(k + '_enabled', True))
+                               for k in ('blog', 'library', 'projects', 'forms')},
+                            'travel': bool(design.get('travel_enabled'))},
                 'maintenance': bool(design.get('maintenance')),
                 'counts': {k: len(self._items(k, site)) for k in KINDS}}
 
@@ -445,7 +581,8 @@ class Server:
         out = []
         for e in self._items(kind, site):
             row = {'id': e.get('id'), 'address': self._address(site, kind, e)}
-            for k in ('title', 'title_de', 'title_en', 'name_de', 'name_en', 'date', 'tags', 'cat',
+            for k in ('title', 'title_de', 'title_en', 'name_de', 'name_en', 'name', 'destination',
+                      'travel_start', 'travel_end', 'trip', 'day_number', 'location', 'date', 'tags', 'cat',
                       'published', 'visible', 'enabled', 'members_only', 'updated'):
                 if e.get(k) not in (None, '', []):
                     row[k] = e[k]
@@ -459,13 +596,14 @@ class Server:
         spec = KINDS[kind]
         if id:
             # Die API ersetzt einen Eintrag ganz; fehlende Felder wären danach leer.
-            self._request('PUT', f'{spec["api"]}/{id}', {**self._item(kind, id), **fields})
+            item = self._item(kind, id)
+            self._request('PUT', f'{spec["api"].format(trip=item.get("trip"))}/{id}', _merge(item, fields))
         else:
             before = {e.get('id') for e in self._items(kind)}
             new = dict(spec['new'])
             if kind == 'post':
                 new['date'] = date.today().isoformat()
-            self._request('POST', spec['api'], {**new, **fields})
+            self._request('POST', spec['api'].format(trip=fields.get('trip')), {**new, **fields})
             id = next((e['id'] for e in self._items(kind) if e.get('id') not in before), '')      # noqa: A001
         item = self._item(kind, id)
         out = {'ok': True, 'id': id, 'address': self._address(self._load_site(), kind, item),
@@ -476,8 +614,38 @@ class Server:
         return out
 
     def _t_delete_content(self, kind: str, id: str) -> dict:      # noqa: A002
-        self._request('DELETE', f'{KINDS[kind]["api"]}/{id}')
+        api = KINDS[kind]['api'].format(trip=self._item(kind, id).get('trip'))
+        self._request('DELETE', f'{api}/{id}')
         return {'ok': True}
+
+    def _t_travel_interview(self, trip: str = '') -> dict:
+        enabled = bool((self._load_site().get('design') or {}).get('travel_enabled'))
+        if not trip:
+            return {'public': enabled, 'trips': self._t_list_content('trip'), 'new_trip': TRIP_FIELDS,
+                    'next': 'Ask which trip it is, then call again with its id. For a new trip ask for '
+                            'these fields and save it with save_content, kind trip. If that returns '
+                            '"pending", the owner must approve it before days can be added.'}
+        item = self._item('trip', trip)
+        days = item.get('days') or []
+        last = max((d['date'] for d in days if d.get('date')), default='')
+        s = item.get('settings') or {}
+        return {
+            'public': enabled, 'trip': self._view('trip', item),
+            'next_day': {'day_number': max((d.get('day_number') or 0 for d in days), default=0) + 1,
+                         'date': (date.fromisoformat(last) + timedelta(days=1)).isoformat() if last
+                         else item.get('travel_start', '')},
+            'days': [{'id': d.get('id'), 'day_number': d.get('day_number'), 'date': d.get('date'),
+                      'location': d.get('location'), 'published': bool(d.get('published')),
+                      'title': ((d.get('article') or {}).get('de') or {}).get('title', ''),
+                      'summary': (d.get('personal') or {}).get('day_summary', '')} for d in days],
+            'how': TRAVEL_HOW, 'steps': TRAVEL_STEPS,
+            'report_rules': {
+                'style': tb.WRITING_STYLES.get(s.get('writing_style'), ''),
+                'perspective': tb.PERSPECTIVES.get(s.get('perspective'), ''),
+                'words': tb.LENGTHS.get(s.get('length')),
+                'rules': tb.SYSTEM_PROMPT.replace(
+                    '- Antworte ausschließlich im vorgegebenen JSON-Schema.\n', ''),
+                'note': 'NICHT ERWÄHNEN is the field exclude. Do not repeat earlier days.'}}
 
     def _part(self, part: str) -> dict:
         site = self._load_site()

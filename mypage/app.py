@@ -7011,7 +7011,8 @@ def _mcp_pending() -> list:
 
 
 _mcp = mcp_server.Server(
-    load_site=load_site, api=_mcp_api, upload_link=_mcp_upload_link, review=_mcp_review,
+    load_site=load_site, load_travel=lambda: load_travel(), api=_mcp_api,
+    upload_link=_mcp_upload_link, review=_mcp_review,
     load_pending=_mcp_pending,
     save_pending=lambda items: _json_save(MCP_PENDING_PATH, _mcp_lock, items, mode=0o600),
     audit=lambda detail: log_audit('mcp', detail))

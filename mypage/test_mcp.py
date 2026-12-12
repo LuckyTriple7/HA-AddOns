@@ -145,6 +145,79 @@ def main():
         list(ex.map(lambda i: tool('save_content', kind='post', fields={'title_de': f'P{i}'}), range(12)))
     check(len(tool('list_content', kind='post')[0]) == 13, 'gleichzeitige Aufrufe verlieren nichts')
 
+    print('Reiseblog')
+    res, err = tool('save_content', kind='trip', fields={
+        'name': 'Kreta 2026', 'travel_start': '2026-09-01', 'settings': {'langs': ['de', 'en'], 'length': 'kurz'}})
+    tid = res and res['id']
+    check(not err and not res['adjusted'], f'Reise angelegt {err}')
+    data = app.load_travel()
+    data['trips'][0]['settings']['weather_entity'] = 'weather.geheim'
+    app.save_travel(data)
+    check(tool('travel_interview')[0]['trips'][0]['id'] == tid, 'Interview nennt die Reisen')
+    iv, err = tool('travel_interview', trip=tid)
+    check(not err and iv['next_day'] == {'day_number': 1, 'date': '2026-09-01'} and len(iv['steps']) == 8,
+          f'Interview: erster Tag und acht Schritte {err}')
+    check('weather.geheim' not in json.dumps(iv), 'Wetter-Entitaet bleibt hier')
+    check(iv['report_rules']['words'] == 350 and 'JSON' not in iv['report_rules']['rules'], 'Schreibregeln der Reise')
+    # Jedes Feld und jede Auswahl, die das Interview nennt, muss auch gespeichert werden.
+    def fill(node, key=''):
+        if isinstance(node, dict):
+            return {k: fill(v, k) for k, v in node.items()}
+        if isinstance(node, list) and isinstance(node[0], dict):
+            return [fill(node[0])]
+        if isinstance(node, list):
+            return node[-1]
+        return (True if key == 'mention' else '09:30' if 'time' in key and key != 'travel_time'
+                else 4 if 'rating' in key or node.startswith(('number', 'whole', 'Eintritt', 'Fahrzeit')) or node == 'km'
+                else 'Text')
+    day = {}
+    for s in iv['steps'][1:7]:
+        day.update(fill(s['fields']))
+    day.update(trip=tid, **iv['next_day'],
+               article={'de': {'title': 'Ankunft', 'teaser': 'T', 'body': '## A\n\nB'},
+                        'en': {'title': 'Arrival', 'teaser': 'T', 'body': 'C'}, 'tags': ['Meer']})
+    res, err = tool('save_content', kind='travel_day', fields=day)
+    did = res and res['id']
+    check(not err and not res['adjusted'] and not res['published'], f'Reisetag vollstaendig gespeichert, Entwurf {err}')
+    addr = '/reiseblog/kreta-2026/tag-1'
+    check(res and res['address'].endswith(addr), 'Adresse des Tages')
+    site = app.load_site()
+    site['design']['travel_enabled'] = True
+    app.save_site(site)
+    check(pub.get(addr).status_code == 404, 'Entwurf oeffentlich nicht erreichbar')
+    check(tool('travel_interview', trip=tid)[0]['next_day'] == {'day_number': 2, 'date': '2026-09-02'}, 'naechster Tag')
+    res, err = tool('save_content', kind='travel_day', id=did, fields={
+        'published': True, 'article': {'de': {'title': 'Neu'}}, 'weather': {'wind': 'stark'}})
+    got, _ = tool('get_content', kind='travel_day', id=did)
+    check(not err and got['article']['de'] == {'title': 'Neu', 'teaser': 'T', 'body': '## A\n\nB'}
+          and got['article']['en']['title'] == 'Arrival' and got['weather']['condition'] and got['meals'],
+          f'Teilaenderung laesst den Rest des Tages stehen {err}')
+    check(pub.get(addr).status_code == 200, 'Tag veroeffentlicht')
+    for bad, path in (({'experiences': [{'type': 'Tauchen'}]}, 'experiences[0].type'),
+                      ({'meals': [{'essen': 'x'}]}, 'meals[0].essen'), ({'date': '1.9.2026'}, 'date'),
+                      ({'date': ''}, 'date'), ({'personal': {'overall_rating': 9}}, 'personal.overall_rating')):
+        check(path in tool('save_content', kind='travel_day', id=did, fields=bad)[1], f'{path} abgelehnt')
+    check('already has' in tool('save_content', kind='travel_day', fields={
+        'trip': tid, 'day_number': 1, 'date': '2026-09-01'})[1], 'Reisetag nicht doppelt')
+    check('no trip' in tool('save_content', kind='travel_day', fields={
+        'trip': '../x', 'day_number': 1, 'date': '2026-09-01'})[1], 'unbekannte Reise abgelehnt')
+    tool('save_content', kind='trip', id=tid, fields={'settings': {'humor': True}})
+    s = app.load_travel()['trips'][0]
+    check(s['settings']['weather_entity'] == 'weather.geheim' and s['settings']['length'] == 'kurz' and s['days'],
+          'Reise aendern laesst Tage und uebrige Vorgaben stehen')
+    adm.post('/api/mcp/settings', json={'review': True}, **ing)
+    tool('save_content', kind='travel_day', fields={'trip': tid, 'day_number': 2, 'date': '2026-09-02'})
+    w = waiting()
+    check(w[0]['title'] == 'Kreta 2026 · 2', 'wartender Tag nennt Reise und Tag')
+    check(adm.post('/api/mcp/pending/' + w[0]['id'], **ing).status_code == 200
+          and len(app.load_travel()['trips'][0]['days']) == 2, 'Tag uebernommen')
+    adm.post('/api/mcp/settings', json={'review': False}, **ing)
+    check('still has days' in tool('delete_content', kind='trip', id=tid)[1], 'Reise mit Tagen geschuetzt')
+    for d in tool('list_content', kind='travel_day')[0]:
+        tool('delete_content', kind='travel_day', id=d['id'])
+    check(tool('delete_content', kind='trip', id=tid)[0] == {'ok': True} and not app.load_travel()['trips'],
+          'Tage und leere Reise geloescht')
+
     print('Mehrere Instanzen')
     site = app.load_site()
     site['design']['public_url'] = 'https://mein-verein.example'
