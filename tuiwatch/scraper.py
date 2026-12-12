@@ -520,7 +520,7 @@ _BRAND_ATTRS: dict[str, str] = {
     "Atlantica": "GT12-ATLN",
 }
 
-# Weitere Hotelketten (Dropdown „Weitere Ketten"). tui.com bietet sie nicht als Filter an und
+# Weitere Hotelketten (Feld „Hotelketten", Gruppe „Weitere Ketten"). tui.com bietet sie nicht als Filter an und
 # die API liefert nur Codes ohne Namen: Die Namen sind aus den Hotelnamen von rund 16.000
 # Treffern abgeleitet (Stand 12/2026, ab 4 Hotels), jeder Code live als Filter geprüft.
 # Codes, hinter denen mehrere Ketten gemischt liegen, fehlen bewusst.

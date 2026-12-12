@@ -1540,15 +1540,15 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       sum.textContent = sel.length ? (sel.length+' gewählt') : 'alle';
       sum.classList.toggle('set', sel.length>0);
     }
-    // Hotelmarken-Häkchen und „Weitere Ketten" sind für die Suche dieselbe Liste.
+    // TUI-Marken und „Weitere Ketten" im Feld „Hotelketten" sind für die Suche dieselbe Liste.
     function setBrands(names){
       document.querySelectorAll('.srch-brand').forEach(c=>{ c.checked = names.includes(c.value); });
       updateChainSummary();
     }
     function updateChainSummary(){
-      const n = document.querySelectorAll('.srch-chain:checked').length, sum = $('#srch-chain-sum');
-      sum.textContent = n ? ('Weitere Ketten: '+n+' gewählt') : 'Weitere Ketten';
-      sum.classList.toggle('set', n>0);
+      const sel = [...document.querySelectorAll('.srch-brand:checked')].map(c=>c.value), sum = $('#srch-chain-sum');
+      sum.textContent = !sel.length ? 'alle' : sel.length===1 ? sel[0] : sel.length+' gewählt';
+      sum.classList.toggle('set', sel.length>0);
     }
     function setSearchMode(mode){     // 'mask' | 'offer'
       const off = (mode==='offer');

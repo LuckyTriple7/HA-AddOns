@@ -112,14 +112,15 @@ Im Einstellungen-Dialog ganz unten. Der Export verpackt `settings.key` mit einer
 - **Fluggesellschaften** (optional): Dropdown mit Mehrfachauswahl — leer = alle. Die
   Auswahl fließt in die Suche **und** in das getrackte Angebot (Preis nur mit diesen
   Airlines).
+- **Hotelketten** (optional): Dropdown mit Mehrfachauswahl — leer = alle, sonst Hotels
+  einer der gewählten Ketten. Oben die **TUI-Marken** (RIU, ROBINSON, TUI MAGIC LIFE,
+  TUI BLUE, TUI KIDS CLUB, TIME TO SMILE, TUI SUNEO, Grupotel, Atlantica), darunter
+  **Weitere Ketten** (gut 70 weltweit, z. B. Iberostar, Barceló, Hipotels, Rixos).
 - Filter: **TUI** (nur Veranstalter TUI Deutschland; aus = alle), **Nur Direktflug**,
   **Nur Erwachsene** (Adults-Only-Hotels), **Verpflegung** (AI/HP/VP/Frühstück/Ohne —
   Mehrfachauswahl, jeweils inkl. „Plus"-Variante bzw. „laut Programm"), **Lage**
   (Direkt am Strand, Sandstrand, Strand < 500m, Meerseite, Ruhig, Außerhalb —
-  Mehrfachauswahl, schränkt weiter ein), **Hotelmarke** (RIU, ROBINSON, TUI MAGIC LIFE,
-  TUI BLUE, TUI KIDS CLUB, TIME TO SMILE, TUI SUNEO, Grupotel, Atlantica —
-  Mehrfachauswahl, zeigt Hotels einer dieser Marken) samt Dropdown **Weitere Ketten**
-  (gut 70 Hotelketten weltweit, z. B. Iberostar, Barceló, Hipotels, Rixos), **Sterne ≥** (Standard 3),
+  Mehrfachauswahl, schränkt weiter ein), **Sterne ≥** (Standard 3),
   **Weiterempfehlung ≥ %** (Standard 80) → **Suchen**.
 - **Gespeicherte Suchen:** die kompletten Eingaben unter einem Namen speichern
   („★ Speichern") und später aus dem Dropdown wieder laden — für wiederkehrende Suchen.

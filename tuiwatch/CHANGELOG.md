@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.121.18] - 2026-12-12
+
+- Hotelsuche aufgeräumt: Hotelmarken und „Weitere Ketten“ stecken jetzt gemeinsam im Feld **Hotelketten** neben „Fluggesellschaften“, die Knöpfe stehen in einer eigenen Zeile mit „Suchen“ ganz rechts (auf dem Handy über die volle Breite)
+- Hotelsuche: Aufgeklappte Listen werden am Fensterrand nicht mehr abgeschnitten, und es ist immer nur eine Liste offen
+
 ## [0.121.17] - 2026-12-12
 
 - KI-Ergebnisse: Knöpfe kürzer beschriftet („E-Mail“, „PDF“), damit die Leiste in eine Zeile passt

@@ -710,7 +710,9 @@
     .srch-dest.set { border-color:var(--accent); color:var(--text); font-weight:500; }
     .srch-field .opt { color:var(--muted); font-weight:400; }
     .airline-dd { position:relative; }
-    .brand-dd { display:inline-block; margin-left:8px; vertical-align:middle; }
+    .dd-head { position:sticky; top:-6px; background:var(--surf); padding:8px 6px 4px; font-size:var(--fs-xs); color:var(--muted); }
+    .srch-actions { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+    @media (max-width:640px){ .srch-actions > * { flex:1 1 auto; margin-left:0 !important; } }
     .airline-dd > summary { list-style:none; cursor:pointer; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:8px 10px; border-radius:var(--r-ui); font-size:var(--fs-sm); min-width:180px; }
     .airline-dd > summary::-webkit-details-marker { display:none; }
     .airline-dd[open] > summary { border-color:var(--accent); }
@@ -1444,9 +1446,30 @@
         </div>
         <div class="srch-field">
           <label>Fluggesellschaften <span class="opt">(optional)</span></label>
-          <details class="airline-dd" id="srch-airline-dd">
+          <details class="airline-dd" name="srch-dd" ontoggle="if(this.open)this.lastElementChild.scrollIntoView({block:'nearest'})" id="srch-airline-dd">
             <summary id="srch-airline-sum">alle</summary>
             <div class="airline-list" id="srch-airline-list"></div>
+          </details>
+        </div>
+        <div class="srch-field">
+          <label>Hotelketten <span class="opt">(optional)</span></label>
+          <details class="airline-dd" name="srch-dd" ontoggle="if(this.open)this.lastElementChild.scrollIntoView({block:'nearest'})">
+            <summary id="srch-chain-sum" title="Mehrere Ketten = Hotels einer dieser Ketten">alle</summary>
+            <div class="airline-list">
+              <div class="dd-head">TUI-Marken</div>
+              <label><input type="checkbox" class="srch-brand" value="RIU" onchange="updateChainSummary()"> RIU</label>
+              <label><input type="checkbox" class="srch-brand" value="ROBINSON" onchange="updateChainSummary()"> ROBINSON</label>
+              <label><input type="checkbox" class="srch-brand" value="TUI MAGIC LIFE" onchange="updateChainSummary()"> TUI MAGIC LIFE</label>
+              <label><input type="checkbox" class="srch-brand" value="TUI BLUE" onchange="updateChainSummary()"> TUI BLUE</label>
+              <label><input type="checkbox" class="srch-brand" value="TUI KIDS CLUB" onchange="updateChainSummary()"> TUI KIDS CLUB</label>
+              <label><input type="checkbox" class="srch-brand" value="TIME TO SMILE" onchange="updateChainSummary()"> TIME TO SMILE</label>
+              <label><input type="checkbox" class="srch-brand" value="TUI SUNEO" onchange="updateChainSummary()"> TUI SUNEO</label>
+              <label><input type="checkbox" class="srch-brand" value="Grupotel" onchange="updateChainSummary()"> Grupotel</label>
+              <label><input type="checkbox" class="srch-brand" value="Atlantica" onchange="updateChainSummary()"> Atlantica</label>
+              <div class="dd-head">Weitere Ketten</div>
+              {% for c in hotel_chains %}<label><input type="checkbox" class="srch-brand srch-chain" value="{{ c }}" onchange="updateChainSummary()"> {{ c }}</label>
+              {% endfor %}
+            </div>
           </details>
         </div>
         <div class="srch-field srch-sm">
@@ -1475,34 +1498,18 @@
           <label><input type="checkbox" class="srch-loc" value="14"> Ruhig</label>
           <label><input type="checkbox" class="srch-loc" value="12"> Außerhalb</label>
         </span>
-        <span class="srch-locs" title="Mehrere Marken = Hotels einer dieser Marken">Hotelmarke:
-          <label><input type="checkbox" class="srch-brand" value="RIU"> RIU</label>
-          <label><input type="checkbox" class="srch-brand" value="ROBINSON"> ROBINSON</label>
-          <label><input type="checkbox" class="srch-brand" value="TUI MAGIC LIFE"> TUI MAGIC LIFE</label>
-          <label><input type="checkbox" class="srch-brand" value="TUI BLUE"> TUI BLUE</label>
-          <label><input type="checkbox" class="srch-brand" value="TUI KIDS CLUB"> TUI KIDS CLUB</label>
-          <label><input type="checkbox" class="srch-brand" value="TIME TO SMILE"> TIME TO SMILE</label>
-          <label><input type="checkbox" class="srch-brand" value="TUI SUNEO"> TUI SUNEO</label>
-          <label><input type="checkbox" class="srch-brand" value="Grupotel"> Grupotel</label>
-          <label><input type="checkbox" class="srch-brand" value="Atlantica"> Atlantica</label>
-          <details class="airline-dd brand-dd">
-            <summary id="srch-chain-sum">Weitere Ketten</summary>
-            <div class="airline-list">
-              {% for c in hotel_chains %}<label><input type="checkbox" class="srch-brand srch-chain" value="{{ c }}" onchange="updateChainSummary()"> {{ c }}</label>
-              {% endfor %}
-            </div>
-          </details>
-        </span>
         <label class="srch-num">Sterne ≥ <input type="number" id="srch-stars" min="0" max="5" step="1" value="3" placeholder="0" style="width:54px"></label>
         <label class="srch-num">Weiterempfehlung ≥ <input type="number" id="srch-rec" min="0" max="100" step="5" value="80" placeholder="0" style="width:60px">%</label>
         <label class="srch-chk" title="Sterne- und Weiterempfehlungs-Filter ignorieren"><input type="checkbox" id="srch-qual-off" onchange="toggleQualFilter()"> Egal</label>
-        <button class="btn sec" onclick="resetSearch()" style="margin-left:auto" title="Eingaben auf Standard zurücksetzen">Zurücksetzen</button>
+      </div>
+      <div class="srch-actions">
         <button class="btn sec ai-feature" onclick="openClimate()"
                 title="Klimatabelle des Reiseziels: Temperaturen, Wassertemperatur, Sonnenstunden und Regentage für alle zwölf Monate"><svg class="i"><use href="#i-climate"/></svg> Klima</button>
         <button class="btn sec ai-feature" onclick="openGuide()"
                 title="Reiseführer zum Reiseziel: Einreise, Gesundheit, Geld, Mobilität, Sicherheit, Kultur, Don't Dos und Insider-Tipps — inklusive Klimatabelle"><svg class="i"><use href="#i-compass"/></svg> Reiseführer</button>
         <button class="btn sec ai-feature" onclick="askSearchAdvice()"
                 title="KI prüft den gewählten Reisezeitraum (Regenzeit, Temperaturen, Haupt-/Nebensaison, Schnäppchenmonate) und schlägt ähnliche Ziele vor"><svg class="i"><use href="#i-ai"/></svg> Reisezeit-Check</button>
+        <button class="btn sec" onclick="resetSearch()" style="margin-left:auto" title="Eingaben auf Standard zurücksetzen">Zurücksetzen</button>
         <button class="btn" onclick="runSearch()">Suchen</button>
       </div>
       <div id="srch-nights-warn" class="srch-warn" style="display:none"></div>
