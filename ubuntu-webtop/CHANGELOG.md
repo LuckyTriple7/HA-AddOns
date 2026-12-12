@@ -1,3 +1,10 @@
+## [2.0.16] - 2026-12-12
+
+### Aktualisiert
+
+- Claude Desktop: 3.3.25+claude19.9903.0 → 3.3.25+claude19.9903.1
+- Tailscale: 1.106.4 → 1.106.5
+
 ## [2.0.15] - 2026-12-11
 
 ### Aktualisiert
