@@ -17,6 +17,7 @@ Server-Roundtrip wie zuvor angenommen. Details/Beispiele: SCRAPING_CHECK24.md.
 import logging
 import time
 import uuid
+from datetime import date, timedelta
 from difflib import SequenceMatcher
 from urllib.parse import parse_qs, urlencode, urlparse
 
@@ -208,7 +209,8 @@ def fetch_offers(hotel_id: str, departure_date: str, return_date: str,
         if verbose:
             log.info("Check24: Hotel %s an gewünschten Terminen nicht verfügbar (status=%s)",
                      hotel_id, data.get('status'))
-        return {'ok': True, 'rows': [], 'note': 'not_available_exact_dates', 'offer_url': search_url}
+        return {'ok': True, 'rows': [], 'note': 'not_available_exact_dates', 'offer_url': search_url,
+                'status': data['status']}
 
     # Für den Board-Filter unten wird der rohe Check24-mealType parallel zur Zeile
     # mitgeführt (nicht im Rückgabe-dict) -- ein Textvergleich auf dem übersetzten
@@ -261,3 +263,38 @@ def fetch_offers(hotel_id: str, departure_date: str, return_date: str,
         note = 'no_offers_for_board' if (board_hint and rows_before_board) else 'no_offers_parsed'
         return {'ok': True, 'rows': [], 'note': note, 'offer_url': search_url}
     return {'ok': True, 'rows': rows, 'note': '', 'offer_url': search_url}
+
+
+# Referenz-Hotel für den Selbsttest (Hotel Riu Gran Canaria).
+_HC_HOTEL = ('Riu Gran Canaria', '8176')
+
+
+def check_search() -> tuple[bool, str]:
+    """Selbsttest der Hotelsuche: liefert sie das Referenz-Hotel mit bekannter ID?"""
+    name, hotel_id = _HC_HOTEL
+    found = search_hotel(name)
+    if found is None:
+        return False, 'nicht erreichbar oder Antwort nicht lesbar'
+    if hotel_id not in [h['hotel_id'] for h in found]:
+        return False, f'„{name}" nicht gefunden (Antwortform geändert?)'
+    return True, f'{len(found)} Treffer'
+
+
+def check_offers() -> tuple[bool, str]:
+    """Selbsttest der Preisabfrage: eine Woche fürs Referenz-Hotel, bei „ausgebucht"
+    eine zweite. Beide leer ist kein Fehler, unlesbare Preise schon."""
+    refused = 0
+    for days in (60, 150):
+        start = date.today() + timedelta(days=days)
+        res = fetch_offers(_HC_HOTEL[1], start.isoformat(),
+                           (start + timedelta(days=7)).isoformat(), 'FRA')
+        if res is None:
+            return False, 'nicht erreichbar oder Antwort nicht lesbar'
+        if res['rows']:
+            return True, f"{len(res['rows'])} Angebote, ab {res['rows'][0]['price']:.0f} €"
+        if res['note'] == 'no_offers_parsed':
+            return False, 'Angebote ohne lesbaren Preis (Antwortform geändert?)'
+        refused += res.get('status') == 'Error'
+    if refused == 2:
+        return False, 'Check24 lehnt die Abfrage ab'
+    return True, 'antwortet, Testhotel derzeit ausgebucht'

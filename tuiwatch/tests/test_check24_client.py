@@ -2,6 +2,7 @@
 gemockt (kein echter Check24-Zugriff im Testlauf) — anders als bis v0.55.4 ist das
 jetzt möglich, weil fetch_offers()/search_hotel() reine JSON-HTTP-Aufrufe sind
 (kein Playwright/Browser mehr nötig, siehe check24_client.py-Moduldocstring)."""
+import pytest
 import requests
 
 import check24_client as c24
@@ -244,3 +245,34 @@ def test_search_hotel_reads_mixed_group(monkeypatch, fake_resp):
     assert out[0] == {"hotel_id": "8176", "name": "Hotel Riu Gran Canaria",
                       "location": "Gran Canaria, Spanien"}
     assert len(out) == 10 and "551" not in [o["hotel_id"] for o in out]
+
+
+@pytest.mark.parametrize("found, ok", [
+    (None, False), ([], False),
+    ([{"hotel_id": "1"}], False),
+    ([{"hotel_id": "1"}, {"hotel_id": "8176"}], True),
+])
+def test_check_search(monkeypatch, found, ok):
+    monkeypatch.setattr(c24, "search_hotel", lambda q: found)
+    assert c24.check_search()[0] is ok
+
+
+_HC_OFFERS = {"rows": [{"price": 999.0}], "note": ""}
+_HC_EMPTY = {"rows": [], "note": "not_available_exact_dates", "status": "Empty"}
+_HC_ERROR = dict(_HC_EMPTY, status="Error")
+_HC_UNREADABLE = {"rows": [], "note": "no_offers_parsed"}
+
+
+@pytest.mark.parametrize("answers, ok", [
+    ([_HC_OFFERS], True),
+    ([_HC_EMPTY, _HC_OFFERS], True),
+    ([_HC_EMPTY, _HC_EMPTY], True),      # ausgebucht ist kein Ausfall
+    ([_HC_ERROR, _HC_ERROR], False),
+    ([_HC_UNREADABLE], False),
+    ([None], False),
+])
+def test_check_offers(monkeypatch, answers, ok):
+    left = list(answers)
+    monkeypatch.setattr(c24, "fetch_offers", lambda *a, **k: left.pop(0))
+    assert c24.check_offers()[0] is ok
+    assert not left

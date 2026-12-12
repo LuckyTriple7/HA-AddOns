@@ -1529,6 +1529,13 @@ alle Kontakte. Beide gelten als **unkritisch**: sie färben die Ampel gelb, zieh
 weder den Sensor `binary_sensor.tuiwatch_api_available` auf „off" noch lösen sie den
 API-Alarm aus — die Preisverfolgung läuft ja weiter.
 
+Ist der **Check24-Vergleich** eingeschaltet, kommen zwei ebenfalls unkritische Prüfungen
+dazu: **Check24-Hotelsuche** sucht ein bekanntes Hotel und erwartet genau dieses als
+Treffer, **Check24-Preise** fragt dafür eine Woche ab und erwartet ein Angebot mit
+lesbarem Preis. Ist das Testhotel ausgebucht, wird eine zweite Woche probiert; bleibt
+auch die leer, gilt das nicht als Fehler. Der Selbsttest dauert dadurch einige Sekunden
+länger.
+
 Läuft eine dieser Prüfungen in eine **Zeitüberschreitung**, obwohl der Server im
 Browser normal erreichbar ist, steckt oft ein **AAAA-Eintrag (IPv6)** dahinter, der ins
 Leere zeigt: Der Aufruf probiert zuerst IPv6 und wartet den vollen Timeout ab, statt

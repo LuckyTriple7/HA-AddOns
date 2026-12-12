@@ -102,7 +102,7 @@ class _BufferHandler(logging.Handler):
 
 logging.getLogger().addHandler(_BufferHandler())
 
-APP_VERSION = "0.121.20"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
+APP_VERSION = "0.121.21"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
 
 # ── Pfade / Flask ──────────────────────────────────────────────────────────────
 _BASE = os.environ.get('TUIWATCH_BASE', '/app')
@@ -3575,7 +3575,7 @@ def _flight_healthchecks() -> list[dict]:
 
 def _integration_healthchecks() -> list[dict]:
     """Selbsttest für die angebundenen Fremddienste: Mailserver und Nextcloud-
-    Adressbuch. Nur wenn konfiguriert — wer keine Mail verschickt, soll dafür keine
+    Adressbuch, dazu der Check24-Vergleich. Nur wenn konfiguriert — wer keine Mail verschickt, soll dafür keine
     Zeile im API-Status sehen.
 
     Wie die Flugplan-Checks bewusst nicht `critical`: fällt der Mailserver aus, ist
@@ -3605,6 +3605,15 @@ def _integration_healthchecks() -> list[dict]:
             ok, detail = False, type(e).__name__
         checks.append({'name': 'Nextcloud-Adressbuch', 'ok': ok, 'detail': detail,
                        'critical': False})
+    if load_config().get('enable_check24_compare', False):
+        for name, probe in (('Check24-Hotelsuche', check24_client.check_search),
+                            ('Check24-Preise', check24_client.check_offers)):
+            try:
+                with _check24_scrape_lock:
+                    ok, detail = probe()
+            except Exception as e:                  # noqa: BLE001
+                ok, detail = False, type(e).__name__
+            checks.append({'name': name, 'ok': ok, 'detail': detail, 'critical': False})
     return checks
 
 

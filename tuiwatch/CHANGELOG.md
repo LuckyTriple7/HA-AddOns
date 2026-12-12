@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.121.21] - 2026-12-12
+
+- API-Status: Ist der Check24-Vergleich eingeschaltet, prüft der Selbsttest jetzt auch **Check24-Hotelsuche** und **Check24-Preise**. Ändert Check24 seine Antworten, wird die Ampel gelb. Es gibt dafür keine Benachrichtigung, und der HA-Sensor bleibt unverändert
+
 ## [0.121.20] - 2026-12-12
 
 - Bildlaufleisten sind im dunklen Design jetzt ebenfalls dunkel

@@ -33,6 +33,13 @@ zeigt sich:
 Playwright bleibt im Add-on installiert, weil `scraper.py` es für den TUI-
 Browser-Fallback weiterhin braucht.
 
+## Selbsttest
+
+`check_search()` und `check_offers()` in `check24_client.py` laufen im API-Selbsttest mit
+(nur bei `enable_check24_compare`), Referenz-Hotel `_HC_HOTEL`. Schlägt die Hotelsuche
+fehl, zuerst Gruppen und `type` der Autocomplete-Antwort ansehen; nimmt Check24 das
+Hotel aus dem Programm, `_HC_HOTEL` austauschen.
+
 ## `/suche/json/dynamic/offer` — Angebots-API
 
 ```

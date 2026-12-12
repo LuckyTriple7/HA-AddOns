@@ -285,3 +285,15 @@ def test_force_ipv4_switches_urllib3_family(m, monkeypatch):
     monkeypatch.setattr(m, "load_config", lambda: {"force_ipv4": False})
     m._apply_ipv4_pref()
     assert conn.HAS_IPV6 is True
+
+
+def test_check24_only_checked_when_enabled(m, monkeypatch):
+    monkeypatch.setattr(m.check24_client, "check_search", lambda: (False, "kaputt"))
+    monkeypatch.setattr(m.check24_client, "check_offers", lambda: (True, "25 Angebote"))
+    monkeypatch.setattr(m, "load_config", lambda: {})
+    assert m._integration_healthchecks() == []
+
+    monkeypatch.setattr(m, "load_config", lambda: {"enable_check24_compare": True})
+    checks = m._integration_healthchecks()
+    assert [(c["name"], c["ok"], c["critical"]) for c in checks] == [
+        ("Check24-Hotelsuche", False, False), ("Check24-Preise", True, False)]
