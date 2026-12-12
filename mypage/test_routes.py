@@ -1025,6 +1025,28 @@ def check_shared_state():
     check([gj._clean_final_wager(1000, s) for s in (300, 0, -400)] == [300, 0, 0]
           and gj._clean_wager(1000, 300) == 1000, 'Jeopardy: Final bis Stand, Daily Double bis 1000')
 
+    # Sterne: auch ohne Import, und ohne zwischendurch Gespeichertes zu ueberschreiben
+    from types import SimpleNamespace as NS
+    from unittest import mock
+    s = app.load_site()
+    s['projects'] = [{'id': 'st1', 'title': 'Hand', 'repo_url': 'https://github.com/wer/was/'},
+                     {'id': 'st2', 'title': 'Ordner', 'repo_url': 'https://github.com/wer/was/tree/dev/x'}]
+    app.save_site(s)
+    asked = []
+
+    def gh(url, **kw):
+        asked.append(url.split('/repos/')[1])
+        cur = app.load_site()
+        cur['projects'][0]['title'] = 'Inzwischen geaendert'
+        app.save_site(cur)
+        return NS(status_code=200, json=lambda: {'stargazers_count': 3, 'pushed_at': '2026-12-01T00:00:00Z'})
+    with mock.patch.object(app.http, 'get', gh), mock.patch.object(app.time, 'sleep'):
+        app._refresh_stars_once()
+    pr = app.load_site()['projects']
+    check(asked == ['wer/was'] and pr[0].get('stars') == 3 and not pr[1].get('stars'),
+          f'Sterne: Repo-Link genuegt, Unterordner zaehlt nicht ({asked})')
+    check(pr[0]['title'] == 'Inzwischen geaendert', 'Sterne: parallel Gespeichertes bleibt')
+
     # 20ab: naechste Runde / neues Spiel nicht mitten im Spiel per Zug
     import game_20ab as g20
     st = g20.new_game('easy', seed=1)

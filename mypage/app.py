@@ -6214,40 +6214,54 @@ def check_github_token(force: bool = False) -> dict:
     return res
 
 
+def _project_repo(p: dict) -> str:
+    """owner/name des GitHub-Repos: vom Import, sonst aus dem Repo-Link.
+
+    Links auf einen Unterordner zählen nicht, die Sterne gehören dort dem ganzen Repo."""
+    m = re.fullmatch(r'https?://(?:www\.)?github\.com/([^/?#]+/[^/?#]+?)(?:\.git)?/?',
+                     p.get('repo_url') or '', re.IGNORECASE)
+    repo = p.get('repo_full_name') or (m.group(1) if m else '')
+    return repo if _GH_REPO_RE.match(repo) else ''
+
+
+def _refresh_stars_once() -> None:
+    found = {}
+    for repo in dict.fromkeys(filter(None, map(_project_repo, load_site()['projects']))):
+        r = http.get(f'{GITHUB_API}/repos/{repo}', headers=_gh_headers(), timeout=15)
+        if r.status_code in (401, 403):
+            log.warning("Sterne-Update abgelehnt (HTTP %d) — GitHub-Token "
+                        "prüfen (Admin → System)", r.status_code)
+            health_note('github', f'HTTP {r.status_code}')
+            break
+        if r.status_code == 200:
+            health_note('github', ok=True)
+            found[repo] = r.json()
+        time.sleep(1)
+    # Erst jetzt frisch laden: Die Abfragen dauern Sekunden, und was der Admin
+    # währenddessen speichert, darf der alte Stand nicht überschreiben.
+    site = load_site()
+    changed = False
+    for p in site['projects']:
+        data = found.get(_project_repo(p))
+        if not data:
+            continue
+        # Das Push-Datum liefert dem Feed das <pubDate> und füllt sich so auch
+        # für Projekte, die ohne Import angelegt wurden
+        new = {'stars': data.get('stargazers_count', p.get('stars', 0)),
+               'repo_pushed': (data.get('pushed_at') or '')[:10] or p.get('repo_pushed')}
+        if any(p.get(k) != v for k, v in new.items()):
+            p.update(new)
+            changed = True
+    if changed:
+        save_site(site)
+        log.info("Projekt-Sterne aktualisiert")
+
+
 def refresh_project_stars() -> None:
-    """Aktualisiert Sterne-Zahlen importierter Projekte (1×/Stunde)."""
+    """Aktualisiert die Sterne-Zahlen der Projekte mit GitHub-Repo (1×/Stunde)."""
     while True:
         try:
-            site = load_site()
-            changed = False
-            for p in site['projects']:
-                repo = p.get('repo_full_name', '')
-                if not repo or not _GH_REPO_RE.match(repo):
-                    continue
-                r = http.get(f'{GITHUB_API}/repos/{repo}', headers=_gh_headers(), timeout=15)
-                if r.status_code in (401, 403):
-                    log.warning("Sterne-Update abgelehnt (HTTP %d) — GitHub-Token "
-                                "prüfen (Admin → System)", r.status_code)
-                    health_note('github', f'HTTP {r.status_code}')
-                    break
-                if r.status_code == 200:
-                    health_note('github', ok=True)
-                    data = r.json()
-                    new_stars = data.get('stargazers_count', p.get('stars', 0))
-                    if new_stars != p.get('stars'):
-                        p['stars'] = new_stars
-                        changed = True
-                    # Beim selben Durchlauf das Push-Datum nachziehen: es liefert
-                    # dem Feed das <pubDate> und füllt sich so auch für Projekte,
-                    # die vor dieser Version importiert wurden
-                    pushed = (data.get('pushed_at') or '')[:10]
-                    if pushed and pushed != p.get('repo_pushed'):
-                        p['repo_pushed'] = pushed
-                        changed = True
-                time.sleep(1)
-            if changed:
-                save_site(site)
-                log.info("Projekt-Sterne aktualisiert")
+            _refresh_stars_once()
         except Exception as e:
             log.warning("Sterne-Update fehlgeschlagen: %s", e)
         time.sleep(3600)

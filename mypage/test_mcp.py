@@ -126,6 +126,10 @@ def main():
         if kind != 'post':
             check(tool('delete_content', kind=kind, id=res['id'])[0] == {'ok': True}
                   and tool('list_content', kind=kind)[0] == [], f'{kind} geloescht')
+    site = app.load_site()
+    app.save_site({**site, 'projects': [{'id': 'alt1', 'title': 'Alt'}]})
+    check(tool('list_content', kind='project')[0][0].get('published') is True, 'altes Projekt ohne Status gilt als oeffentlich')
+    app.save_site(site)
     pid = tool('list_content', kind='post')[0][0]['id']
     check(pub.get('/blog/' + pid).status_code == 404, 'Entwurf oeffentlich nicht erreichbar')
     tool('save_content', kind='post', id=pid, fields={'text_de': 'Langer Text', 'tags': ['a', 'b']})

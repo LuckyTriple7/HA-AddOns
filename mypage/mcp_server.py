@@ -608,6 +608,8 @@ class Server:
         node = site or self._load_site()
         for key in KINDS[kind]['path']:
             node = node.get(key) or {}
+        if kind == 'project':       # ältere Projekte ohne Status sind öffentlich (project_visible)
+            return [{'published': True, **e} for e in node or []]
         return node or []
 
     def _item(self, kind: str, item_id: str) -> dict:

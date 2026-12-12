@@ -223,7 +223,7 @@ Unter den Freitext-Feldern (Reiter Inhalte → Freitext) stehen zwei Knöpfe, di
 Die Vorlagen sind Markdown in einem `<div class="md-cta" markdown="1">` bzw. `md-cards`/`md-card`. Texte und Links einfach überschreiben; eine Karte entfernen oder ergänzen geht mit den Zeilen von `<div class="md-card" markdown="1">` bis zum zugehörigen `</div>`. Die Leerzeilen innerhalb der Blöcke müssen bleiben. Dieselben Blöcke funktionieren auch in eigenen Seiten und Bibliothek-Einträgen, wenn man sie dort hineinkopiert. Die Live-Vorschau im großen Editor zeigt die Kästen vereinfacht an.
 
 ### Projekte
-- **GitHub-Import**: Benutzernamen eingeben → „Repos laden" → Repos anhaken → importieren. Forks werden ausgeblendet, bereits importierte Repos sind ausgegraut. Sterne-Zahlen importierter Projekte werden stündlich automatisch aktualisiert.
+- **GitHub-Import**: Benutzernamen eingeben → „Repos laden" → Repos anhaken → importieren. Forks werden ausgeblendet, bereits importierte Repos sind ausgegraut. Sterne-Zahlen werden beim Start und danach stündlich automatisch aktualisiert, auch bei selbst angelegten Projekten, wenn der GitHub-Link direkt auf ein Repo zeigt (nicht auf einen Unterordner).
 - **Manuell**: Projekte mit Titel, Beschreibung (DE/EN), Bild, Demo-Link, GitHub-Link, Tags und Sprache anlegen.
 - **Detailseiten**: Mit Detailtext (Markdown) oder Galerie-Bildern bekommt ein Projekt eine eigene Unterseite (`/p/<id>`), die automatisch von der Karte verlinkt wird.
 - Reihenfolge per ↑/↓-Buttons ändern.

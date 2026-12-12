@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.45.2] - 2026-12-12
+- Fix: GitHub-Sterne erscheinen jetzt auch bei Projekten, die von Hand oder über den KI-Zugang angelegt wurden. Der GitHub-Link muss dafür direkt auf ein Repo zeigen
+- Fix: Das stündliche Sterne-Update konnte Änderungen überschreiben, die genau währenddessen gespeichert wurden
+- Fix: Der KI-Zugang meldet ältere Projekte ohne gespeicherten Status jetzt als veröffentlicht, so wie sie auf der Seite stehen
+
 ## [0.45.1] - 2026-12-12
 - **KI-Analyse**: berücksichtigt jetzt auch Werdegang (Jahr und Titel), Fähigkeiten und Projekttitel, sofern sie öffentlich sichtbar sind. Bisher empfahl sie Angaben, die dort längst standen
 - **KI-Analyse**: private Seiten ohne Angebote bekommen keine Empfehlungen mehr für Zielgruppen, Kennzahlen oder Referenzen, und es gibt keine Mindestzahl an Empfehlungen mehr
