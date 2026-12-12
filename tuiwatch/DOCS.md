@@ -1180,11 +1180,11 @@ Woche 3 % gefallen" — die Zahl, die bei der Buchungsentscheidung hilft.
     es praktisch überall und in jedem Monat, 4 oder 11 Nächte nicht. Preisprüfung und
     Preiskalender des Angebots nutzen weiter dessen echte Dauer, gespeicherte Suchen die
     dort eingetragene.
-  - Reihen mit anderer Dauer aus der Zeit vor 0.124.0 stehen als **„📁 abgeschlossen“** in
-    der Tabelle. Ihre Daten bleiben, bis du sie über 🗑 entfernst.
+  - Reihen mit anderer Dauer aus der Zeit vor 0.124.0 stehen unter **„Abgeschlossene
+    Messreihen“**. Ihre Daten bleiben, bis du sie über 🗑 entfernst.
 - **Abgelaufene Reisezeiträume laufen im nächsten Jahr weiter.** Ist der Zeitraum einer
-  gespeicherten Suche vorbei, steht ihre Messreihe als **„📁 abgeschlossen“** in der
-  Tabelle, und eine neue mit dem Zusatz **„· Saison 2028“** misst denselben Zeitraum ein
+  gespeicherten Suche vorbei, steht ihre Messreihe in der zugeklappten Liste
+  **„Abgeschlossene Messreihen“**, und eine neue mit dem Zusatz **„· Saison 2028“** misst denselben Zeitraum ein
   Jahr später. Getrennt sind sie, weil zwischen beiden fast ein Jahr Vorlauf liegt: in
   einer gemeinsamen Kette vermischten Index, Tiefpunkt und Ampel zwei Reisejahre. Lässt
   das Fenster weniger als eine Woche Spielraum, bleibt der Wochentag der Anreise erhalten.

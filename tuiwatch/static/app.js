@@ -2780,6 +2780,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       }
       loadBasket();
     }
+    let _basketClosedOpen = false;     // überlebt das Neuzeichnen während eines Laufs
     function renderBasket(b){
       if(!b || !b.enabled){
         $('#basket-body').innerHTML = '<div class="cmp-load">Das Preisbarometer ist in den Add-on-Einstellungen abgeschaltet.</div>';
@@ -2790,19 +2791,25 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       // umbenannt) bleiben stehen — ihr Index und ihr Beitrag zur Booking-Kurve sind
       // weiter wertvoll. Ohne Kennzeichnung sähen sie aber wie eine kaputte aktive
       // Reihe aus: leerer Zeitraum, „keine Daten" beim Trend, und niemand wüsste warum.
-      const rows = (b.by_region||[]).map(r=>{
+      const row = r=>{
         const when = r.closed
           ? `<div class="hint"><svg class="i"><use href="#i-archive"/></svg> abgeschlossen${r.last_day?` · zuletzt ${fmtD(r.last_day)}`:''}</div>`
           : `<div class="hint">${esc(r.period||'')}</div>`;
         return `<tr${r.closed?' style="opacity:.7"':''}><td>${esc(r.region)}${when}</td>`
         + `<td>${marketTrendBadge(r.trend)}${marketIndexLine(r.index)}</td>`
-        + (bk.enabled ? `<td>${ampelBadge(r.signal)}</td>` : '')
+        + (bk.enabled && !r.closed ? `<td>${ampelBadge(r.signal)}</td>` : '')
         + `<td>${troughCell(r.trough)}</td>`
         + `<td>${(r.trend||{}).hotels||''}</td>`
         + `<td><button class="btn sec" onclick="resetBasketRegion(${esc(JSON.stringify(r.region))})" title="${r.closed
             ? 'Diese abgeschlossene Messreihe endgültig entfernen'
             : 'Barometer-Daten dieser Suche löschen und neu beginnen'}"><svg class="i"><use href="#i-trash"/></svg></button></td></tr>`;
-      }).join('');
+      };
+      const table = (list, ampel) =>
+        `<table class="hist"><tr><th>Messreihe / Reisezeitraum</th><th>Trend (14 Tage) / Index (gesamt)</th>`
+        + (ampel ? '<th>Buchen?</th>' : '')
+        + `<th title="Vorlauf beim bisher günstigsten Stand, in Klammern die Bewegung seither">Tiefpunkt</th>`
+        + `<th>Hotels</th><th></th></tr>${list.map(row).join('')}</table>`;
+      const active = (b.by_region||[]).filter(r=>!r.closed), closed = (b.by_region||[]).filter(r=>r.closed);
       // Messreihen ohne zwei vergleichbare Tage stehen nicht in der Tabelle — ohne
       // diese Liste sähe es so aus, als würden sie gar nicht erfasst.
       const waiting = (b.baskets||[]).filter(x => !(b.by_region||[]).some(r=>r.region===x.key));
@@ -2810,11 +2817,10 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         `<li>${esc(x.key)}${x.period ? ` <span class="hint">(${esc(x.period)})</span>` : ''}</li>`).join('');
       $('#basket-body').innerHTML =
         `<div class="trend-global"><b>Gesamt:</b> ${marketTrendBadge(b.global.trend)}${marketIndexLine(b.global.index)}</div>`
-        + (rows ? `<table class="hist"><tr><th>Gespeicherte Suche / Reisezeitraum</th><th>Trend (14 Tage) / Index (gesamt)</th>`
-                + (bk.enabled ? '<th>Buchen?</th>' : '')
-                + `<th title="Vorlauf beim bisher günstigsten Stand, in Klammern die Bewegung seither">Tiefpunkt</th>`
-                + `<th>Hotels</th><th></th></tr>${rows}</table>`
-                : '<div class="cmp-load">Noch keine Suche mit zwei vergleichbaren Barometer-Tagen.</div>')
+        + (active.length ? table(active, bk.enabled)
+                : '<div class="cmp-load">Noch keine laufende Messreihe mit zwei vergleichbaren Barometer-Tagen.</div>')
+        + (closed.length ? `<details class="cal-moves" style="margin-top:10px" ${_basketClosedOpen?'open':''} ontoggle="_basketClosedOpen=this.open">`
+            + `<summary class="hint"><b>Abgeschlossene Messreihen</b> (${closed.length})</summary>${table(closed, false)}</details>` : '')
         + bookingCurveTable(bk)
         + troughSection(b)
         + (waitRows ? `<h3 style="margin:16px 0 4px;font-size:15px">Sammelt noch</h3>`

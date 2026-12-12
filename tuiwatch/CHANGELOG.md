@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.126.1] - 2026-12-12
+
+- Preisbarometer: Abgeschlossene Messreihen stehen jetzt zusammengeklappt in einer eigenen Liste unter den laufenden
+
 ## [0.126.0] - 2026-12-12
 
 - **KI-Buchungsscore zeigt jetzt seine Trefferquote:** Frühere Erwartungen für 7 und 30 Tage werden mit dem später gemessenen Preis verglichen, über alle Angebote. Daneben steht, wie oft „immer gleich“ richtig gewesen wäre. Bereits gespeicherte Scores zählen mit
