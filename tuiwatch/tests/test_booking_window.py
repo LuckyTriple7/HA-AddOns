@@ -431,3 +431,18 @@ def test_closed_series_still_feeds_the_curve(m, mb):
     _series(m, "Vorbei B", pct=-0.3, days=12, dte=100)
     b = _bucket(_curve(m, mb), "120–91")
     assert b["rate"] is not None and b["n_series"] == 2
+
+
+def test_offer_series_stays_active_next_to_matching_search(m, mb):
+    """Passt eine gespeicherte Suche zum Angebot, wird die Angebots-Reihe trotzdem
+    gemessen — sie darf nicht als abgeschlossen gelten."""
+    _saved_search(m, "Meine Suche", _day(10), _day(80))
+    with m.db() as con:
+        con.execute("INSERT INTO offers (url, label, region, return_date, created) VALUES (?,?,?,?,?)",
+                    ("https://www.tui.com/pauschalreisen/angebote/h/999/?duration=7", "A",
+                     "Ziel", _day(47), int(time.time())))
+    m._meta_set("basket_region_map", json.dumps({"999": 777}))
+    targets = {t["key"] for t in mb._basket_targets()}
+    assert len(targets) == 2
+    with m.db() as con:
+        assert mb._active_keys(con) == targets

@@ -1368,6 +1368,11 @@ auch die der archivierten Angebote.
   zur Abreise, eine Linie je Reisejahr (die drei neuesten). Das ist der rohe Medianpreis;
   wechselt die Hotelauswahl, bewegt er sich mit. Für den reinen Preistrend gilt weiter der
   Index im Preisbarometer.
+  **„Neue Messreihe"** öffnet die leere Suche; unter einem Namen gespeichert, wird sie ab
+  dem nächsten Lauf täglich gemessen. **„Bearbeiten"** öffnet die gespeicherte Suche der
+  gewählten Reihe. Für Reihen aus getrackten Angeboten gibt es das nicht. Ändert sich beim
+  Speichern, was gemessen wird (Ziel, Termine, Dauer, Filter), fragt TUIWatch, ob die
+  Messreihe neu beginnen soll. Das löscht ihre bisherigen Werte, der Tiefpunkt bleibt.
 - Ein gelöschtes Angebot nimmt seinen Kalender mit. Wer die Daten behalten will,
   archiviert es stattdessen.
 

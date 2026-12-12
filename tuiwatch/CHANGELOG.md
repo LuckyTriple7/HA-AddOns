@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.128.0] - 2026-12-12
+
+- **Saison-Dashboard: Messreihen anlegen und bearbeiten.** „Neue Messreihe“ öffnet die leere Suche, „Bearbeiten“ die gespeicherte Suche der gewählten Reihe
+- Werden Termine, Dauer oder Filter einer gespeicherten Suche geändert, fragt TUIWatch, ob ihre Messreihe neu beginnen soll
+- Behoben: Ließ sich die Flughafenliste nicht laden, ging beim Speichern einer Suche der Abflughafen verloren
+- Behoben: Messreihen aus Angeboten galten in der Ampel-Auswertung als abgeschlossen, wenn auch eine gespeicherte Suche zu Ziel und Termin passte
+
 ## [0.127.0] - 2026-12-12
 
 - **Meine Reisen: Knopf „Bei TUI fly öffnen“** über der Flugtabelle, solange ein Flug bevorsteht. Öffnet die Buchung auf tui.com mit Buchungsnummer und Nachname, ohne Abtippen. In der Home-Assistant-App ist die Seite vorausgefüllt, dort noch „Zu meinem Flug“ tippen

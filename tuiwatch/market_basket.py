@@ -1473,7 +1473,7 @@ def _active_keys(con) -> set:
 
     Bewusst OHNE Netzzugriff, denn diese Funktion hängt über `_signal_map` am
     5-Sekunden-Poll der Angebotsliste: die gespeicherten Suchen kommen aus der DB,
-    die Angebots-Messreihen über `basket_key_for_offer` (nur `meta`-Cache). Deshalb
+    die Angebots-Messreihen über `_offer_season` (nur `meta`-Cache). Deshalb
     hier eine eigene, schlanke Ermittlung statt `_basket_targets()`, das für
     unbekannte Hotels Breadcrumb-Abrufe auslösen würde. Dass beide Wege denselben
     Schlüssel bilden, sichert `test_active_keys_match_targets` ab."""
@@ -1497,12 +1497,11 @@ def _active_keys(con) -> set:
             season = _offer_season(o, rg, measured) if rg else None
             if not season:
                 continue
-            k = (season['key'] if season['rolled'] else
-                 basket_key_for_offer(con, o['url'], o['region'], o['return_date']))
         except Exception:
             continue
-        if k:
-            keys.add(k)
+        # Nicht basket_key_for_offer: das liefert die gespeicherte Suche, wenn eine
+        # passt — gemessen wird die Angebots-Reihe aber trotzdem (_offer_targets).
+        keys.add(season['key'])
     return keys
 
 

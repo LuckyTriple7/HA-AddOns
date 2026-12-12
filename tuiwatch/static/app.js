@@ -1569,13 +1569,15 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     }
     function openSearch(){            // Maske (Toolbar)
       srchOfferId = null;
-      setSearchMode('mask'); ensureAirports(); ensureAirlines(); renderFavs();
+      setSearchMode('mask'); ensureAirports(); ensureAirlines();
+      const favs = renderFavs();
       $('#srch-vom').min = isoPlus(0);
       if(!$('#srch-vom').value) $('#srch-vom').value = isoPlus(21);
       if(!$('#srch-bis').value) $('#srch-bis').value = isoPlus(51);
       syncBisMin();
       updateNightsHint();
       $('#srch-bg').classList.add('show');
+      return favs;
     }
     function openSearchFromOffer(id){ // Region-Modus (aus Angebot)
       const o = (curOffers||[]).find(x=>x.id===id) || {};
@@ -2852,7 +2854,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     }));
     async function loadSeason(){
       try {
-        const r = await fetch(api('/api/season-dashboard'));
+        const [r] = await Promise.all([fetch(api('/api/season-dashboard')), renderFavs()]);
         if(!r.ok) throw new Error(r.status);
         _season = await r.json();
       } catch(e){ $('#season-body').innerHTML = '<div class="cmp-load" style="color:var(--amber)"><svg class="i"><use href="#i-warn"/></svg> Laden fehlgeschlagen</div>'; return; }
@@ -3013,17 +3015,52 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     // Messreihen: gleiche Suche, verschiedene Reisejahre, übereinandergelegt nach Vorlauf.
     function seasonSeriesHtml(){
       const s = _season.series || [];
-      if(!s.length) return '';
+      const add = `<button class="btn sec" onclick="newSeries()" title="Neue Suche anlegen — gespeichert wird sie täglich gemessen"><svg class="i"><use href="#i-search"/></svg> Neue Messreihe</button>`;
+      if(!s.length) return `<div class="sea-sec"><h3>Messreihen im Jahresvergleich</h3><div class="hint" style="margin-bottom:6px">Noch keine Messreihe. Eine gespeicherte Suche wird ab dem nächsten Lauf täglich gemessen.</div>${add}</div>`;
       if(_seasonSeries >= s.length) _seasonSeries = 0;
       return `<div class="sea-sec"><h3>Messreihen im Jahresvergleich</h3>`
         + `<div class="hint">Mittlerer Preis aller Hotels einer gespeicherten Suche, je näher die Abreise rückt. Jedes Reisejahr ist eine Linie. Nach Ablauf läuft die Suche automatisch für das nächste Jahr weiter.</div>`
         + `<select id="season-series" aria-label="Messreihe" onchange="_seasonSeries=+this.value; drawSeasonSeries()">`
         + s.map((x,i)=>`<option value="${i}"${i===_seasonSeries?' selected':''}>${esc(x.name)}${x.seasons.length>1?` (${x.seasons.length} Reisejahre)`:''}</option>`).join('')
-        + `</select><div id="season-lines"></div></div>`;
+        + `</select> <button class="btn sec" id="season-edit" onclick="editSeries()"><svg class="i"><use href="#i-pencil"/></svg> Bearbeiten</button> ${add}`
+        + `<div id="season-lines"></div></div>`;
+    }
+    // Bearbeiten lassen sich nur Messreihen aus gespeicherten Suchen; ihr Name ist der
+    // der Suche. Reihen aus getrackten Angeboten legt TUIWatch selbst an.
+    const seriesFav = () => srchFavs.find(f=>f.name===((_season.series||[])[_seasonSeries]||{}).name);
+    function newSeries(){ closeSeason(); resetSearch(); openSearch(); }
+    async function editSeries(){
+      const fav = seriesFav(); if(!fav) return;
+      closeSeason();
+      await openSearch();
+      $('#srch-favsel').value = fav.id;
+      loadFav();
+    }
+    // Misst die Suche nach dem Ändern etwas anderes? Nur Felder, die der tägliche Lauf
+    // auswertet (watch._search_from_fav_payload).
+    function seriesChanged(a, b){
+      const list = v => (v||[]).map(String).sort().join(',');
+      const key = p => JSON.stringify([+(p.dest||{}).giata, p.vom||'', p.bis||'', p.exact?'exact':+(p.dur||7),
+        +(p.trav||2), p.airport||'', p.tui!==false, !!p.direct, !!p.adults_only, list(p.boards),
+        list(p.airlines), list(p.location), list(p.brands), +(p.stars||0), +(p.rec||0)]);
+      return key(a) !== key(b);
+    }
+    async function askSeriesReset(name){
+      let b;
+      try { b = await fetch(api('/api/market-basket')).then(r=>r.json()); } catch(e){ return; }
+      const key = (b.baskets||[]).map(x=>x.key).find(k=>k===name || k.startsWith(name+' · Saison '));
+      const measured = (b.by_region||[]).some(r=>r.region===key) || (b.pending||[]).includes(key);
+      if(b.enabled && key && measured)
+        resetBasketRegion(key, 'Die Suche ist gespeichert und misst jetzt etwas anderes. Alte und neue Preise '
+          + 'vermischen sich, wenn die Messreihe nicht neu beginnt.\n\n');
     }
     function drawSeasonSeries(){
       const s = (_season.series||[])[_seasonSeries], box = $('#season-lines');
       if(!s || !box) return;
+      const ed = $('#season-edit');
+      ed.disabled = !seriesFav();
+      ed.title = ed.disabled ? 'Keine gespeicherte Suche dazu: Die Reihe stammt aus einem getrackten Angebot, oder die Suche wurde gelöscht'
+        : 'Gespeicherte Suche dieser Messreihe öffnen';
       // Höchstens drei Linien (neueste Jahre); die Farbe hängt am Jahr, nicht an der
       // Position — sonst färbte sich 2027 um, sobald 2028 dazukommt.
       const shown = s.seasons.slice(-3).map(x=>({name:String(x.year), color:`var(--viz-${x.year%3+1})`,
@@ -3092,8 +3129,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         startBasketPoll();
       } catch(e){ toast('Barometer-Lauf fehlgeschlagen'); }
     }
-    async function resetBasketRegion(region){
-      if(!confirm(`Barometer-Daten für „${region}" löschen und neu beginnen?\n`
+    async function resetBasketRegion(region, intro=''){
+      if(!confirm(intro+`Barometer-Daten für „${region}" löschen und neu beginnen?\n`
         + `Die Messreihe wird beim nächsten Lauf neu erfasst, Trend und Index beginnen von vorn.\n`
         + `Der aufgezeichnete Tiefpunkt bleibt erhalten.`)) return;
       try {
@@ -4198,13 +4235,15 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       if(id===''){ toast('Keine gespeicherte Suche gewählt'); return; }
       if(!srchDest){ toast('Bitte zuerst ein Reiseziel wählen'); return; }
       const fav = srchFavs.find(x=>String(x.id)===String(id)); if(!fav) return;
+      const payload = curFav();
       let ok=false;
       try {
         const r = await fetch(api('/api/searches'), {method:'POST', headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({name: fav.name, payload: curFav()})});
+          body: JSON.stringify({name: fav.name, payload})});
         ok = r.ok;
       } catch(e){}
-      if(ok){ await renderFavs(); $('#srch-favsel').value=id; favBtnState(); toast('Änderungen gespeichert'); }
+      if(ok){ await renderFavs(); $('#srch-favsel').value=id; favBtnState(); toast('Änderungen gespeichert');
+        if(seriesChanged(fav.payload||{}, payload)) askSeriesReset(fav.name); }
       else { toast('Speichern fehlgeschlagen'); }
     }
     function loadFav(){
@@ -4213,7 +4252,11 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const fav = srchFavs.find(x=>String(x.id)===String(id)); if(!fav) return;
       const f = fav.payload||{};
       if(f.dest){ srchDest=f.dest; const b=$('#srch-dest'); b.textContent=f.dest.label; b.classList.add('set'); }
-      if(f.airport){ ensureAirports().then(()=>{ $('#srch-airport').value=f.airport; }); }
+      if(f.airport){ ensureAirports().then(()=>{
+        const a = $('#srch-airport'); a.value = f.airport;
+        // Liste nicht geladen oder ohne diesen Code: sonst ginge er beim Speichern verloren
+        if(a.value!==f.airport){ a.add(new Option(f.airport, f.airport)); a.value = f.airport; }
+      }); }
       $('#srch-vom').value=f.vom||''; $('#srch-bis').value=f.bis||''; syncBisMin();
       $('#srch-dur').value=f.dur||7; $('#srch-exact').checked=!!f.exact; applyExact();
       $('#srch-trav').value=f.trav||2;
