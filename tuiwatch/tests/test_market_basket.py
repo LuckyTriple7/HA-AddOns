@@ -12,6 +12,8 @@ from datetime import date, timedelta
 
 import pytest
 
+from legacy_backup import legacy_zip   # noqa: E402
+
 pytest.importorskip("flask")
 
 
@@ -504,7 +506,7 @@ def test_backup_roundtrip_keeps_basket_moves(m, mb, monkeypatch):
     import zipfile
     _write_moves(m, "Kanaren", [-1.0, -1.0])
     c = _client(m, monkeypatch)
-    blob = c.get("/api/backup").data
+    blob = legacy_zip(m)
     with zipfile.ZipFile(io.BytesIO(blob)) as z:
         data = json.loads(z.read("data.json"))
     assert len(data["basket_moves"]) == 2

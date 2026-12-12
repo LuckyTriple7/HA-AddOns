@@ -318,7 +318,7 @@ FIELDS: dict = {
     # ── backup ──
     "auto_backup": ("bool", True, None, "backup",
         "Automatisches Backup",
-        "Wöchentlich ein vollständiges Backup (Angebote inkl. Verlauf, Reisen inkl. PDF, gespeicherte Suchen) als ZIP unter /addon_config/backups ablegen — übersteht eine Neuinstallation des Add-ons. Standard an."),
+        "Wöchentlich ein vollständiges Backup (gesamte Datenbank, Reise-PDFs, Einstellungen) als ZIP unter /addon_config/backups ablegen — übersteht eine Neuinstallation des Add-ons. Standard an."),
     "auto_backup_keep": ("int", 5, (0, 60), "backup",
         "Auto-Backups behalten (Anzahl)",
         "Wie viele automatische Backups aufbewahrt werden; ältere werden gelöscht. Standard 5."),

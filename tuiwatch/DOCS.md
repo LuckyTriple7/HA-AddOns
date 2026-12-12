@@ -949,8 +949,7 @@ für die Heatmap; der Tagesverlauf bleibt über das 📈-Symbol erreichbar.
 
 Diese Trend-Historie zählt zu den echten, nicht rekonstruierbaren Nutzdaten (wie der
 Preisverlauf) und wird beim Zurücksetzen/Löschen eines Angebots mitgelöscht sowie im
-Backup/Restore mitgesichert — anders als der reine Kalender-Snapshot (`calendar_cache`),
-der weiterhin nicht gesichert wird, da er sich jederzeit neu abrufen lässt.
+Backup mitgesichert.
 
 ## TUI-Aktionscodes
 
@@ -1431,49 +1430,40 @@ landen dauerhaft im **KI-Verlauf**.
   öffnet den KI-Verlauf. Gedacht für die gründlichen Perplexity-Stufen, die
   minutenlang recherchieren — man sieht so auch dann, dass noch etwas läuft, wenn
   man das KI-Fenster zwischenzeitlich geschlossen hat.
-- **Backup / Wiederherstellen** — **komplettes** Backup als **ZIP** (Formatversion 9).
-  Enthalten ist alles, was du selbst angelegt oder was TUIWatch dauerhaft erhoben hat:
+- **Backup / Wiederherstellen** — **komplettes** Backup als **ZIP**. Darin liegen:
 
-  - alle getrackten **Angebote inkl. Preisverlauf** (mit **Preis-Split** Hotel/Hin-/
-    Rückflug und dem Ergebnis der Verfügbarkeitsprüfung) und Diagramm-Markern,
-  - **„Meine Reisen" inkl. der Original-PDFs**, **Zusatz-Anhänge und Packlisten** —
-    auch bei Reisen **ohne Buchungsnummer**,
-  - die **gespeicherten Suchen inkl. Suchabo** (beobachten ja/nein, Schwellenpreis,
-    bereits gemeldete Hotels, letzte Treffer),
-  - der **dauerhafte KI-Verlauf** (Fazits/Vergleiche/TripPilot-Ergebnisse) **samt der
-    Zuordnung zum jeweiligen Angebot**, Grundlage des Buchungsscore-Verlaufs,
-  - die **Klimatabellen** und **Reiseführer** je Reiseziel — KI-Ergebnisse, deren
-    Neuerzeugung beim Anbieter Geld kostet,
-  - die **öffentlichen Angebots-Links** samt **Besucherkommentaren** (der Token steckt
-    in bereits verschickten Links und lässt sich nicht neu erzeugen),
-  - die **KI-Einstellungen** (Reise-DNA, kumulierte Kosten-Zähler heute/Monat/gesamt,
-    eigene KI-Prompt-Vorlagen),
-  - die **Markttrend-Datenpunkte** samt der **Barometer-Tagesbewegungen**, Preisniveaus
-    und Tiefpunkte (überleben so
-    einen Umzug auf ein anderes Add-on, auch wenn die ursprünglichen Angebote dort nicht
-    mehr existieren).
-  - die **Aktionscode-Historie** (welche Aktion wann lief) — sie entsteht nur durch
-    die eigene Beobachtung über Monate und lässt sich nirgends nachträglich abrufen.
+  - `tuiwatch.db`: eine Kopie der **gesamten Datenbank**, also Angebote mit Preisverlauf
+    und Preiskalendern, Reisen mit Packlisten, gespeicherte Suchen mit Suchabo,
+    KI-Verlauf und KI-Einstellungen, Klimatabellen und Reiseführer, öffentliche
+    Angebots-Links mit Kommentaren, Markttrend, Barometer und Aktionscode-Historie,
+  - `trips/` und `attachments/`: die **Original-PDFs** der Reisen und ihre Anhänge,
+  - `settings.json`: die Einstellungen. Der Schlüssel `settings.key` ist nur beim
+    „Backup mit Schlüssel“ dabei (siehe oben).
 
-  **Bewusst nicht gesichert** — alles, was sich beim nächsten Abruf von selbst wieder
-  füllt: Vergleichs-, Kalender- und Nächte-Cache, die Roh-Snapshots der
-  Barometer-Messreihe (entstehen täglich neu und werden nach 120 Tagen ohnehin
-  verworfen), Melde-Zustände und das Benachrichtigungs-Protokoll. Ausnahme: die
-  Kalender-**Trend-Historie** je Angebot ist kein Cache und wandert mit, siehe Abschnitt
-  „Preiskalender". Ebenfalls nicht im ZIP: der Schlüssel `settings.key` (siehe oben).
+  **Wiederherstellen ersetzt den kompletten Stand.** Was nach dem Backup dazukam, ist
+  danach nicht mehr da. TUIWatch fragt deshalb vorher nach und sichert den jetzigen
+  Stand automatisch als `tuiwatch-vor-restore-<Datum>-<Uhrzeit>.zip` in denselben Ordner wie das
+  automatische Backup (`/addon_config/backups/`, die letzten 5 bleiben liegen). Klappt
+  diese Sicherung nicht, wird nichts geändert. Um zurückzukehren, spielst du genau diese
+  Datei wieder ein.
 
-  Die Wiederherstellung liest die ZIP (ältere Backup-Versionen und das alte reine JSON
-  werden weiterhin akzeptiert) und arbeitet **nicht-destruktiv**: Fehlendes wird ergänzt,
-  Bestehendes bleibt erhalten (Abgleich per URL, Buchungsnummer bzw. Name; KI-Einstellungen/
-  Kosten-Zähler werden nur gesetzt, wenn lokal noch nichts hinterlegt ist — laufende Zähler
-  werden nie durch ältere Backup-Werte zurückgesetzt). Ein hier bereits **laufendes Suchabo**
-  bleibt aus demselben Grund unangetastet: sonst würden längst gemeldete Hotels erneut
-  gemeldet. Nichts wird gelöscht oder doppelt angelegt.
+  - Die Datei wird vor dem Einspielen geprüft und auf den heutigen Stand gebracht. Ist
+    sie beschädigt oder kein TUIWatch-Backup, bleibt alles, wie es war. Angebote mit
+    einer Adresse außerhalb von tui.com werden verworfen.
+  - Läuft gerade eine Preisprüfung oder ein Vergleich, lehnt TUIWatch das Einspielen ab;
+    eine Minute später noch einmal versuchen.
+  - Vorhandene **Einstellungen** und ein vorhandener **Schlüssel** werden nur nach
+    eigener Rückfrage ersetzt.
+  - Das ZIP enthält nichts, was an Home Assistant oder Docker gebunden ist. Es eignet sich
+    deshalb auch für den **Umzug** zwischen Add-on und Docker-Stack.
 
-  Beim Einspielen wird die **entpackte** Größe des Archivs begrenzt (Dateianzahl,
-  Einzel- und Gesamtgröße). Das Upload-Limit greift nur auf die komprimierte Datei — ein
-  stark komprimiertes ZIP darunter kann sich sonst auf ein Vielfaches aufblähen. Eine
-  einzelne zu große Datei wird übersprungen, ein insgesamt aufgeblähtes Archiv abgelehnt.
+  **Ältere Backups** (bis Version 0.122.1, mit `data.json`, und das noch ältere reine
+  JSON) lassen sich weiterhin einspielen. Sie **ergänzen** wie bisher nur, was fehlt:
+  Bestehendes bleibt erhalten, abgeglichen per Adresse, Buchungsnummer bzw. Name, und
+  nichts wird gelöscht. Umgekehrt können Versionen bis 0.122.1 die neuen Backups nicht lesen.
+
+  Größengrenzen beim Einspielen: 128 MB für das ZIP, entpackt 2 GB für die Datenbank und
+  256 MB für alles Übrige. Das schützt vor Archiven, die sich beim Entpacken aufblähen.
 - **Gebuchter Preis** — pro Angebot den **tatsächlich gezahlten Preis** hinterlegen
   (Feld „📌 Gebuchter Preis"). Das Tracking läuft weiter; angezeigt wird „seit Buchung
   ±X €" und im Diagramm eine eigene Linie. Fällt der Preis deutlich darunter, kommt
@@ -1717,8 +1707,8 @@ Neustarts erhalten — Größe der Datei steht im **Footer** (aktualisiert alle
 Arbeitsspeicher und geht bei einem Neustart verloren.
 
 **Automatisches Backup:** Ist `auto_backup` aktiv (Standard), legt TUIWatch einmal
-pro Woche ein vollständiges Backup-ZIP (Angebote inkl. Preisverlauf und Marker,
-Reisen inkl. PDF, gespeicherte Suchen) unter `/addon_config/backups/` ab — im
+pro Woche ein vollständiges Backup-ZIP (gesamte Datenbank, Reise-PDFs,
+Einstellungen) unter `/addon_config/backups/` ab — im
 Dateisystem von Home Assistant unter `addon_configs/<slug>_tuiwatch/backups/`.
 Es werden die letzten `auto_backup_keep` (Standard 5) Dateien behalten. Anders als
 `/data` bleibt dieser Ordner auch bei einer **Neuinstallation** des Add-ons bestehen;

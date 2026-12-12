@@ -10,6 +10,8 @@ from datetime import date, timedelta
 
 import pytest
 
+from legacy_backup import legacy_zip   # noqa: E402
+
 pytest.importorskip("flask")
 
 ING = {"X-Ingress-Path": "/test"}
@@ -318,9 +320,8 @@ def test_backup_zip_contains_calendar_history_per_offer(m):
         m._store_calendar_snapshot(con, oid, _cal([("2027-05-01", 500)]))
         m._store_calendar_snapshot(con, oid, _cal([("2027-05-01", 520)]))
     c = m.app.test_client()
-    b = c.get("/api/backup", headers=ING)
-    assert b.status_code == 200
-    data = json.loads(zipfile.ZipFile(io.BytesIO(b.data)).read("data.json"))
+    b = legacy_zip(m)
+    data = json.loads(zipfile.ZipFile(io.BytesIO(b)).read("data.json"))
     offer = next(o for o in data["offers"] if o["url"] == "https://example.invalid/o?duration=7")
     assert len(offer["calendar_history"]) == 2
     assert [h["price"] for h in offer["calendar_history"]] == [500, 520]
@@ -333,14 +334,14 @@ def test_restore_reimports_calendar_history(m):
         m._store_calendar_snapshot(con, oid, _cal([("2027-05-01", 500)]))
         m._store_calendar_snapshot(con, oid, _cal([("2027-05-01", 520)]))
     c = m.app.test_client()
-    b = c.get("/api/backup", headers=ING)
+    b = legacy_zip(m)
 
     with m.db() as con:
         con.execute("DELETE FROM offers")   # simuliert Restore auf frischem System
         con.execute("DELETE FROM calendar_history")
 
     rr = c.post("/api/restore", headers=ING,
-                data={"file": (io.BytesIO(b.data), "backup.zip")},
+                data={"file": (io.BytesIO(b), "backup.zip")},
                 content_type="multipart/form-data")
     assert rr.status_code == 200
     with m.db() as con:

@@ -7,6 +7,8 @@ import json
 
 import pytest
 
+from legacy_backup import legacy_zip   # noqa: E402
+
 pytest.importorskip("flask")
 
 ING = {"X-Ingress-Path": "/test"}
@@ -128,6 +130,6 @@ def test_backup_includes_packing_template(m):
     import zipfile
     m._meta_set("packing_template", json.dumps({"Kat": ["Item"]}))
     c = m.app.test_client()
-    b = c.get("/api/backup", headers=ING)
-    data = json.loads(zipfile.ZipFile(io.BytesIO(b.data)).read("data.json"))
+    b = legacy_zip(m)
+    data = json.loads(zipfile.ZipFile(io.BytesIO(b)).read("data.json"))
     assert json.loads(data["meta"]["packing_template"]) == {"Kat": ["Item"]}

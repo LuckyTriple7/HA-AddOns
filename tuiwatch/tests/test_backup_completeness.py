@@ -20,6 +20,8 @@ import zipfile
 
 import pytest
 
+from legacy_backup import legacy_zip   # noqa: E402
+
 pytest.importorskip("flask")
 
 ING = {"X-Ingress-Path": "/test"}
@@ -163,7 +165,7 @@ def _snapshot(m):
 def test_roundtrip_preserves_every_user_managed_table(source, tmp_path, monkeypatch):
     _fill(source)
     before = _snapshot(source)
-    blob = source.app.test_client().get("/api/backup", headers=ING).data
+    blob = legacy_zip(source)
     assert zipfile.ZipFile(io.BytesIO(blob)).read("data.json")
 
     target = _make_app(tmp_path, monkeypatch, "dst")
@@ -178,22 +180,12 @@ def test_roundtrip_preserves_every_user_managed_table(source, tmp_path, monkeypa
         assert after[table] == before[table], f"{table} kam nicht unverändert zurück"
 
 
-def test_backup_declares_the_new_schema_version(source):
-    """Ein Backup mit den zusätzlichen Tabellen muss sich auch als solches ausweisen,
-    sonst kann ein künftiger Restore die Formate nicht auseinanderhalten."""
-    blob = source.app.test_client().get("/api/backup", headers=ING).data
-    data = json.loads(zipfile.ZipFile(io.BytesIO(blob)).read("data.json"))
-    assert data["tuiwatch_backup"] == 10
-    for key in ("climate", "guide", "shares", "share_comments", "aktionscodes"):
-        assert key in data, f"{key} fehlt im Backup"
-
-
 def test_restore_keeps_a_running_watch_untouched(source, tmp_path, monkeypatch):
     """Nicht-destruktiv: ein hier bereits laufendes Abo darf sein `seen` nicht aus
     einem älteren Backup überschrieben bekommen — sonst meldet es längst gemeldete
     Hotels erneut."""
     _fill(source)
-    blob = source.app.test_client().get("/api/backup", headers=ING).data
+    blob = legacy_zip(source)
 
     target = _make_app(tmp_path, monkeypatch, "dst2")
     with target.db() as con:
@@ -215,7 +207,7 @@ def test_restore_adopts_the_watch_when_none_is_running(source, tmp_path, monkeyp
     """Umgekehrt: auf einer frischen Installation muss das Abo aus dem Backup
     ankommen, sonst ist es nach einem Restore stillschweigend aus."""
     _fill(source)
-    blob = source.app.test_client().get("/api/backup", headers=ING).data
+    blob = legacy_zip(source)
 
     target = _make_app(tmp_path, monkeypatch, "dst3")
     target.app.test_client().post(

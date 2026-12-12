@@ -9094,11 +9094,11 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const f = input.files && input.files[0]; input.value=''; if(!f) return;
       return postRestore(f, {});
     }
-    // Ein Restore kann zwei Rueckfragen ausloesen: vorhandene Einstellungen ersetzen
-    // und einen vorhandenen Schluessel ersetzen. Beantwortet der Benutzer eine davon,
-    // laeuft derselbe Upload noch einmal mit dem Zusatzfeld. Das ist unbedenklich:
-    // der Restore ist ein Upsert per URL/Buchungsnummer, ein zweiter Lauf legt
-    // nichts doppelt an (er meldet die Angebote dann als „übersprungen“).
+    // Ein Restore kann Rueckfragen ausloesen: Datenbank, Einstellungen, Schluessel
+    // ersetzen. Beantwortet der Benutzer eine davon, laeuft derselbe Upload noch
+    // einmal mit dem Zusatzfeld. Ist die Datenbank schon ersetzt, steht dabei
+    // `db=keep`, sonst liefe der Tausch ein zweites Mal. Alte JSON-Backups ergaenzen
+    // nur Fehlendes, dort ist der zweite Lauf ohnehin folgenlos.
     async function postRestore(f, extra){
       extra = extra || {};
       const fd = new FormData(); fd.append('file', f);
@@ -9106,20 +9106,38 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       let r; try { r = await fetch(api('/api/restore'), {method:'POST', body:fd}); }
       catch(e){ toast('Wiederherstellung fehlgeschlagen'); return; }
       if(r.status===413){ toast('Backup-Datei zu groß bzw. verdächtig stark komprimiert'); return; }
+      if(r.status===409){
+        const d = await r.json().catch(()=>({}));
+        if(d.error !== 'confirm_replace'){
+          toast('Es läuft gerade eine Preisprüfung — bitte in einer Minute noch einmal versuchen'); return;
+        }
+        if(!confirm('Dieses Backup ersetzt ALLE Daten in TUIWatch: Angebote, Preisverläufe, Reisen, Suchen und KI-Verlauf. '
+                  + 'Was nach dem Backup dazukam, ist danach nicht mehr da.\n\n'
+                  + 'Der jetzige Stand wird vorher automatisch im Backup-Ordner gesichert. Fortfahren?')) return;
+        toast('Wiederherstellung läuft…');
+        return postRestore(f, Object.assign({}, extra, {db:'replace'}));
+      }
       if(r.status===403){
         const d = await r.json().catch(()=>({}));
         toast(KEY_ERR[d.error] || 'Passwort falsch'); return;
       }
-      if(!r.ok){ toast('Wiederherstellung fehlgeschlagen'); return; }
+      if(!r.ok){
+        const d = await r.json().catch(()=>({}));
+        toast(d.error === 'safety_backup' ? 'Abgebrochen: Der jetzige Stand ließ sich nicht sichern. Es wurde nichts geändert'
+            : d.error === 'invalid' ? 'Das ist kein brauchbares TUIWatch-Backup. Es wurde nichts geändert'
+            : 'Wiederherstellung fehlgeschlagen');
+        return;
+      }
       const d = await r.json();
-      const parts = [d.added+' Angebote'];
+      if(d.replaced) extra = Object.assign({}, extra, {db:'keep'});
+      const parts = extra.db === 'keep' && !d.replaced ? [] : [d.added+' Angebote'];
       if(d.trips) parts.push(d.trips+' Reisen');
       if(d.searches) parts.push(d.searches+' Suchen');
       if(d.ai_history) parts.push(d.ai_history+' KI-Verlauf');
       if(d.settings) parts.push(d.settings+' KI-Einstellungen');
       if(d.options_restored) parts.push('Einstellungen');
       if(d.key_restored) parts.push('Schlüssel');
-      toast('Wiederhergestellt: '+parts.join(', ')+(d.skipped?(' ('+d.skipped+' übersprungen)'):''));
+      if(parts.length) toast('Wiederhergestellt: '+parts.join(', ')+(d.skipped?(' ('+d.skipped+' übersprungen)'):''));
       loadOffers();
       if(d.key_error === 'exists' && extra.replace_key !== '1'){
         if(confirm('Im Backup steckt ein anderer Schlüssel als der hier hinterlegte. Wird er ersetzt, '

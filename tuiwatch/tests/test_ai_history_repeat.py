@@ -7,6 +7,8 @@ import json
 
 import pytest
 
+from legacy_backup import legacy_zip   # noqa: E402
+
 pytest.importorskip("flask")
 
 ING = {"X-Ingress-Path": "/test"}
@@ -215,8 +217,8 @@ def test_backup_export_includes_prompt(m):
     c = m.app.test_client()
     import io
     import zipfile
-    b = c.get("/api/backup", headers=ING)
-    data = json.loads(zipfile.ZipFile(io.BytesIO(b.data)).read("data.json"))
+    b = legacy_zip(m)
+    data = json.loads(zipfile.ZipFile(io.BytesIO(b)).read("data.json"))
     assert data["ai_analyses"][0]["prompt"] == "der prompt text"
 
 

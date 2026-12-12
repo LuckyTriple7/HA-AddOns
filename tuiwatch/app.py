@@ -102,7 +102,7 @@ class _BufferHandler(logging.Handler):
 
 logging.getLogger().addHandler(_BufferHandler())
 
-APP_VERSION = "0.122.1"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
+APP_VERSION = "0.123.0"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
 
 # ── Pfade / Flask ──────────────────────────────────────────────────────────────
 _BASE = os.environ.get('TUIWATCH_BASE', '/app')
@@ -690,8 +690,8 @@ def normalize_foreign_icon(raw) -> str:
 
 # ── Datenbank ──────────────────────────────────────────────────────────────────
 
-def db() -> sqlite3.Connection:
-    con = sqlite3.connect(DB_PATH, timeout=15)
+def db(path: str | None = None) -> sqlite3.Connection:
+    con = sqlite3.connect(path or DB_PATH, timeout=15)
     con.row_factory = sqlite3.Row
     # SQLite erzwingt FOREIGN KEY nur, wenn das Pragma je Verbindung gesetzt ist —
     # ohne das waren die ON-DELETE-CASCADE-Regeln der Kindtabellen (price_history,
@@ -711,9 +711,11 @@ def db() -> sqlite3.Connection:
     return con
 
 
-def init_db() -> None:
+def init_db(path: str | None = None) -> None:
+    """Schema anlegen bzw. migrieren. `path`: andere Datei als die laufende Datenbank
+    (der Restore bringt ein Backup so auf den heutigen Stand, bevor er es einspielt)."""
     backfill_last_move = False
-    with db() as con:
+    with db(path) as con:
         # Ohne WAL laeuft SQLite im Rollback-Journal: jeder Schreibvorgang sperrt die
         # ganze Datei, ein Scraper-Lauf blockiert also die Weboberflaeche ("database is
         # locked", sobald die 15 s Timeout aus db() nicht reichen). WAL laesst Leser
@@ -1213,7 +1215,7 @@ def init_db() -> None:
             price_calendar._recalc_last_move_ts(con)
     Path(TRIPS_DIR).mkdir(parents=True, exist_ok=True)
     _db_optimize('Start')
-    log.info("Datenbank bereit: %s", DB_PATH)
+    log.info("Datenbank bereit: %s", path or DB_PATH)
 
 
 # Wie oft `PRAGMA optimize` laeuft. Sechs Stunden sind bewusst grosszuegig: der
@@ -5630,9 +5632,6 @@ api_check_one = offers_routes.api_check_one
 api_reset_offer = offers_routes.api_reset_offer
 api_check_now = offers_routes.api_check_now
 api_email = offers_routes.api_email
-_HISTORY_COLS = offers_routes._HISTORY_COLS
-_SEARCH_BACKUP_COLS = offers_routes._SEARCH_BACKUP_COLS
-_EVENT_COLS = offers_routes._EVENT_COLS
 _OFFER_RESTORE_COLS = offers_routes._OFFER_RESTORE_COLS
 api_compare_start = offers_routes.api_compare_start
 api_compare_get = offers_routes.api_compare_get

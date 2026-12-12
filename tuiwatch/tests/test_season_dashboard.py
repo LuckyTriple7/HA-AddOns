@@ -8,6 +8,8 @@ from datetime import date, timedelta
 
 import pytest
 
+from legacy_backup import legacy_zip   # noqa: E402
+
 pytest.importorskip("flask")
 
 ING = {"X-Ingress-Path": "/test"}
@@ -241,7 +243,7 @@ def test_backup_keeps_basket_history(m):
         con.execute("INSERT INTO basket_troughs (ts, basket, first_day, last_day, n_days, "
                     "trough_day) VALUES (1,'Mai','2026-01-01','2026-02-01',30,'2026-01-09')")
     c = m.app.test_client()
-    blob = c.get("/api/backup", headers=ING).data
+    blob = legacy_zip(m)
     assert json.loads(zipfile.ZipFile(io.BytesIO(blob)).read("data.json"))["basket_levels"]
     with m.db() as con:
         for t in ("basket_levels", "basket_moves", "basket_troughs"):

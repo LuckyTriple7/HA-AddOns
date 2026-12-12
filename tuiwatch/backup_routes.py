@@ -1,4 +1,4 @@
-"""Flask-Blueprint: Backup & Restore (ZIP mit data.json + Reise-PDFs) inkl.
+"""Flask-Blueprint: Backup & Restore (ZIP mit Datenbank-Kopie + Reise-PDFs) inkl.
 automatischem Wochen-Backup — ausgelagert aus app.py (Backlog #12, Wartbarkeit).
 
 Geteilte Primitiven laufen über `import app as A` mit spätem Attribut-Zugriff
@@ -10,8 +10,10 @@ import json
 import os
 import re
 import sqlite3
+import tempfile
 import time
 import zipfile
+import zlib
 from datetime import datetime
 from pathlib import Path
 
@@ -23,7 +25,9 @@ import app as A
 
 bp = Blueprint('backup', __name__)
 
+_DB_MEMBER = 'tuiwatch.db'     # Name der Datenbank-Kopie im Backup-ZIP
 
+# Nur noch für das Einspielen alter JSON-Backups (bis 0.122.1).
 _BACKUP_META_KEYS = (
     'travel_dna', 'ai_usage_totals', 'ai_usage_today', 'ai_usage_month',
     'custom_prompt_advisor_enabled', 'custom_prompt_advisor_text',
@@ -48,140 +52,26 @@ _BASKET_HISTORY = {
 
 
 def _build_backup_zip(key_passphrase: str = '') -> bytes:
-    """Baut das vollständige Backup-ZIP: data.json (Angebote inkl. Preisverlauf & Marker,
-    gebuchte Reisen, gespeicherte Suchen, KI-Verlauf & KI-Einstellungen) + die Reise-PDFs
-    unter trips/. Genutzt vom Download-Endpoint und vom automatischen Backup.
+    """Baut das vollständige Backup-ZIP: tuiwatch.db (Kopie der kompletten Datenbank),
+    settings.json und die Reise-PDFs unter trips/ und attachments/. Genutzt vom
+    Download-Endpoint und vom automatischen Backup.
 
     Mit `key_passphrase` wandert zusätzlich der Schlüssel für die geheimen Felder
     mit ins Archiv — mit genau dieser Passphrase verpackt (scrypt + Fernet, siehe
     settings.export_key). Ohne ihn sind Tokens und Passwörter aus settings.json auf
     einem anderen System nicht lesbar."""
-    with A.db() as con:
-        ocols = [c for c in A._table_columns(con, 'offers') if c != 'id']
-        offers = []
-        for r in con.execute('SELECT * FROM offers ORDER BY id').fetchall():
-            o = {c: r[c] for c in ocols}
-            oid = r['id']
-            o['history'] = [{c: h[c] for c in A._HISTORY_COLS} for h in con.execute(
-                f"SELECT {', '.join(A._HISTORY_COLS)} "
-                'FROM price_history WHERE offer_id=? ORDER BY ts', (oid,)).fetchall()]
-            o['events'] = [{c: e[c] for c in A._EVENT_COLS} for e in con.execute(
-                'SELECT ts, type, text FROM offer_events WHERE offer_id=? ORDER BY ts',
-                (oid,)).fetchall()]
-            o['calendar_history'] = [{'travel_date': h['travel_date'], 'ts': h['ts'],
-                                      'price': h['price']} for h in con.execute(
-                'SELECT travel_date, ts, price FROM calendar_history '
-                'WHERE offer_id=? ORDER BY travel_date, ts', (oid,)).fetchall()]
-            offers.append(o)
-        trip_rows = con.execute(
-            f"SELECT id, {', '.join(A._TRIP_COLUMNS)} FROM trips ORDER BY id").fetchall()
-        trips = [{c: t[c] for c in A._TRIP_COLUMNS} for t in trip_rows]
-        booking_by_id = {t['id']: (t['booking_code'] or None) for t in trip_rows}
-        # Ein Suchabo ist mehr als Name und Suchparameter: `watch` (beobachten?),
-        # `max_price` (Schwelle), `seen` (bereits gemeldete Hotels) und `hits` (letzte
-        # Treffer) fehlten im Backup — nach einem Restore war das Abo aus und die
-        # Schwelle weg, ohne dass es jemandem auffiel.
-        searches = [{c: s[c] for c in A._SEARCH_BACKUP_COLS} for s in con.execute(
-            f"SELECT {', '.join(A._SEARCH_BACKUP_COLS)} FROM saved_searches "
-            'ORDER BY id').fetchall()]
-        # Anhänge und Packliste hängen an einer Trip-ID, die den Restore nicht
-        # überlebt. Bisher lief die Zuordnung allein über `booking_code` — Reisen
-        # ohne Buchungsnummer (Handanlage, Import ohne Nummer) verloren dabei
-        # kommentarlos ihre Anhänge und Packlisten. Zusätzlich wandert deshalb
-        # `trip_ref` mit: die Position der Reise in der `trips`-Liste desselben
-        # Backups. Der Restore baut daraus eine Zuordnung auf die neu vergebenen
-        # IDs, `booking_code` bleibt als Rückfallweg für ältere Backups.
-        trip_ref_by_id = {t['id']: i for i, t in enumerate(trip_rows)}
-        attachments = []
-        for a in con.execute(
-                'SELECT trip_id, filename, orig_name, created '
-                'FROM trip_attachments ORDER BY id').fetchall():
-            row = dict(a)
-            row['trip_ref'] = trip_ref_by_id.get(row.pop('trip_id'))
-            row['booking_code'] = booking_by_id.get(a['trip_id'])
-            if row['trip_ref'] is None:
-                continue                      # Waise: Reise gibt es nicht (mehr)
-            attachments.append(row)
-        packing_items = []
-        for pi in con.execute(
-                'SELECT trip_id, category, label, checked '
-                'FROM trip_packing_items ORDER BY id').fetchall():
-            row = dict(pi)
-            row['trip_ref'] = trip_ref_by_id.get(row.pop('trip_id'))
-            row['booking_code'] = booking_by_id.get(pi['trip_id'])
-            if row['trip_ref'] is None:
-                continue
-            packing_items.append(row)
-        # `offer_id` als URL mitsichern: die ID wird beim Restore neu vergeben, die
-        # URL ist der Schlüssel, über den Angebote ohnehin wiedererkannt werden.
-        # Ohne sie verlor der Buchungsscore-Verlauf seine Zuordnung zum Angebot.
-        ai_analyses = [dict(r) for r in con.execute(
-            'SELECT ai_analyses.kind, ai_analyses.title, ai_analyses.model, '
-            'ai_analyses.summary, ai_analyses.usage, ai_analyses.ts, ai_analyses.prompt, '
-            'ai_analyses.conversation, offers.url AS offer_url '
-            'FROM ai_analyses LEFT JOIN offers ON offers.id = ai_analyses.offer_id '
-            'ORDER BY ai_analyses.id').fetchall()]
-        meta_rows = con.execute(
-            f"SELECT key, value FROM meta WHERE key IN ({','.join('?' for _ in _BACKUP_META_KEYS)})",
-            _BACKUP_META_KEYS).fetchall()
-        meta = {r['key']: r['value'] for r in meta_rows}
-        # Markttrend-Datenpunkte: bewusst NICHT an offer_id gebunden, daher hier separat
-        # (nicht je Angebot) gesichert — überlebt so auch ein Restore ohne die
-        # ursprünglichen Angebote.
-        price_moves = [{'ts': r['ts'], 'region': r['region'], 'country': r['country'],
-                         'months_out': r['months_out'], 'pct_change': r['pct_change']}
-                        for r in con.execute(
-                            'SELECT ts, region, country, months_out, pct_change '
-                            'FROM price_moves ORDER BY ts').fetchall()]
-        # Barometer-Tagesbewegungen (Markttrend je gespeicherter Suche): nur die
-        # verdichteten Werte, nicht die Roh-Snapshots — die sind groß, werden ohnehin
-        # nach 120 Tagen verworfen und entstehen täglich neu. Der Index seit
-        # Aufzeichnungsbeginn hängt dagegen allein an diesen Zeilen, deshalb gehören
-        # sie ins Backup.
-        basket_moves = [dict(r) for r in con.execute(
-            'SELECT ts, day, basket, prev_day, gap_days, pct_median, n_matched, n_total, '
-            'days_to_dep FROM basket_moves ORDER BY day').fetchall()]
-        # Preisniveaus und Tiefpunkte: die Historie, aus der der Vergleich der
-        # Reisejahre entsteht — nach Jahren nicht wiederbeschaffbar.
-        basket_levels, basket_troughs = ([dict(r) for r in con.execute(
-            f"SELECT {', '.join(cols)} FROM {table} ORDER BY basket").fetchall()]
-            for table, cols in _BASKET_HISTORY.items())
-        # Klimatabellen und Reiseführer sind KI-Ergebnisse, die je Reiseziel einmal
-        # erzeugt und dann dauerhaft behalten werden — sie neu zu erzeugen kostet
-        # bares Geld beim KI-Anbieter. Sie gehören damit zu den Nutzdaten, nicht zum
-        # Cache (anders als calendar_cache/compare_cache/nights_cache, die sich beim
-        # nächsten Abruf von selbst wieder füllen).
-        # `usage` mit sichern: sonst waere nach einer Wiederherstellung nicht mehr
-        # feststellbar, was die einmal erzeugte Tabelle gekostet hat.
-        climate = [dict(r) for r in con.execute(
-            'SELECT giata, label, ts, model, data, usage FROM climate ORDER BY giata').fetchall()]
-        guide = [dict(r) for r in con.execute(
-            'SELECT giata, label, ts, model, data, usage FROM guide ORDER BY giata').fetchall()]
-        # Öffentliche Angebots-Links samt Besucherkommentaren: nicht rekonstruierbar
-        # (der Token steckt in bereits verschickten Links) und fremde Beiträge.
-        shares = [dict(r) for r in con.execute(
-            'SELECT token, title, note, payload, created_ts, expires_ts, views, '
-            'last_view_ts, comments_seen_ts, comments_enabled FROM shares '
-            'ORDER BY created_ts').fetchall()]
-        share_comments = [dict(r) for r in con.execute(
-            'SELECT token, author, text, ts, ip FROM share_comments ORDER BY id').fetchall()]
-        # Aktionscode-Historie: eigene Beobachtung ueber Monate, laesst sich nicht
-        # nachtraeglich beschaffen — tui.com zeigt nur, was gerade laeuft.
-        aktionscodes = [dict(r) for r in con.execute(
-            'SELECT ckey, code, value, kind, start_ts, last_seen, end_ts, booking_until, '
-            'travel_period FROM aktionscode_history ORDER BY start_ts').fetchall()]
-    data = {'tuiwatch_backup': 10, 'created': datetime.now().isoformat(),
-            'offers': offers, 'trips': trips, 'saved_searches': searches,
-            'trip_attachments': attachments, 'trip_packing_items': packing_items,
-            'ai_analyses': ai_analyses, 'meta': meta, 'price_moves': price_moves,
-            'basket_moves': basket_moves, 'basket_levels': basket_levels,
-            'basket_troughs': basket_troughs, 'climate': climate, 'guide': guide,
-            'shares': shares, 'share_comments': share_comments,
-            'aktionscodes': aktionscodes}
-
     buf = io.BytesIO()
-    with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
-        z.writestr('data.json', json.dumps(data, ensure_ascii=False, indent=2))
+    with tempfile.TemporaryDirectory(prefix='tuiwatch-', ignore_cleanup_errors=True) as tmp, \
+            zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
+        copy = os.path.join(tmp, _DB_MEMBER)
+        # VACUUM INTO liest einen festen Stand und ist damit auch während eines
+        # Preis-Checks konsistent; die Datei selbst zu kopieren wäre es nicht (WAL).
+        con = A.db()
+        try:
+            con.execute('VACUUM INTO ?', (copy,))
+        finally:
+            con.close()
+        z.write(copy, _DB_MEMBER)
         # Einstellungen mitnehmen; der Schlüssel dazu nur, wenn oben eine
         # Passphrase übergeben wurde. Ohne ihn stehen Tokens und Passwörter im
         # Backup zwar verschlüsselt, sind auf einer frischen Installation aber
@@ -194,25 +84,22 @@ def _build_backup_zip(key_passphrase: str = '') -> bytes:
         # ohne Passphrase auf und bleibt damit wie bisher schlüsselfrei.
         if key_passphrase:
             z.writestr('settings.key.json', A.settings_store.export_key(key_passphrase))
-        seen = set()
-        for t in trips:
-            name = (t.get('pdf_name') or '').strip()
-            if not name or name in seen:
-                continue
-            seen.add(name)
-            p = A._trip_pdf_path(name)
-            if p and p.exists():
-                z.write(str(p), f'trips/{Path(name).name}')
-        seen_att = set()
-        for a in attachments:
-            name = (a.get('filename') or '').strip()
-            if not name or name in seen_att:
-                continue
-            seen_att.add(name)
-            p = A._trip_pdf_path(name)
-            if p and p.exists():
-                z.write(str(p), f'attachments/{Path(name).name}')
+        for folder, names in zip(('trips', 'attachments'), _pdf_names(copy)):
+            for name in sorted(names):
+                p = A._trip_pdf_path(name)
+                if p and p.exists():
+                    z.write(str(p), f'{folder}/{p.name}')
     return buf.getvalue()
+
+
+def _pdf_names(path: str) -> tuple[set, set]:
+    """Dateinamen der Reise-PDFs und der Anhänge, auf die eine Datenbankdatei verweist."""
+    con = sqlite3.connect(path)
+    try:
+        return ({n for (n,) in con.execute('SELECT pdf_name FROM trips') if n},
+                {n for (n,) in con.execute('SELECT filename FROM trip_attachments') if n})
+    finally:
+        con.close()
 
 
 def _backup_response(data: bytes):
@@ -265,6 +152,7 @@ _RESTORE_MAX_TOTAL_BYTES = 256 * 1024 * 1024    # entpackt, über alle Mitgliede
 # schon das eigene Backup einer 16-MB-Datenbank nicht mehr einspielen.
 _RESTORE_MAX_JSON_BYTES = 192 * 1024 * 1024     # data.json bzw. settings.json einzeln
 _RESTORE_MAX_KEY_BYTES = 64 * 1024              # settings.key.json (real: wenige hundert Byte)
+_RESTORE_MAX_DB_BYTES = 2 * 1024 * 1024 * 1024  # tuiwatch.db; landet auf der Platte, nicht im RAM
 
 
 def _zip_member_bytes(zf: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int,
@@ -301,26 +189,33 @@ def _zip_member_bytes(zf: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int,
 
 
 AUTO_BACKUP_INTERVAL = 7 * 86400   # wöchentlich
-_AUTO_BACKUP_RE = re.compile(r'^tuiwatch-backup-\d{8}-\d{6}\.zip$')
+_SAFETY_BACKUPS_KEEP = 5           # Sicherungen, die vor einem Restore entstehen
 
-def _run_auto_backup(keep: int) -> None:
-    """Schreibt ein Backup-ZIP nach A.BACKUP_DIR und behält nur die letzten `keep`.
-    So überlebt die Historie (Angebote, Reisen, Suchen) auch eine Neuinstallation
-    des Add-ons — /addon_config wird dabei nicht gelöscht."""
+
+def _write_backup(prefix: str, keep: int) -> str:
+    """Schreibt ein Backup-ZIP nach A.BACKUP_DIR und behält nur die letzten `keep`
+    mit demselben `prefix`. Rückgabe: Dateiname."""
     base = Path(A.BACKUP_DIR)
     base.mkdir(parents=True, exist_ok=True)
-    target = base / f"tuiwatch-backup-{datetime.now():%Y%m%d-%H%M%S}.zip"
+    target = base / f"{prefix}-{datetime.now():%Y%m%d-%H%M%S}.zip"
     target.write_bytes(_build_backup_zip())
     keep = max(1, keep)
     # Rotation: nur eigene, exakt passende Backup-Dateien anfassen
-    old = sorted(p for p in base.glob('tuiwatch-backup-*.zip')
-                 if _AUTO_BACKUP_RE.match(p.name))
+    own = re.compile(re.escape(prefix) + r'-\d{8}-\d{6}\.zip')
+    old = sorted(p for p in base.glob(f'{prefix}-*.zip') if own.fullmatch(p.name))
     for p in old[:-keep]:
         try:
             p.unlink()
         except OSError as e:
-            A.log.warning("Altes Auto-Backup %s nicht löschbar: %s", p.name, e)
-    A.log.info("Auto-Backup geschrieben: %s (%d behalten)", target.name, min(len(old), keep))
+            A.log.warning("Altes Backup %s nicht löschbar: %s", p.name, e)
+    A.log.info("Backup geschrieben: %s (%d behalten)", target.name, min(len(old), keep))
+    return target.name
+
+
+def _run_auto_backup(keep: int) -> None:
+    """Wochen-Backup. So überlebt die Historie (Angebote, Reisen, Suchen) auch eine
+    Neuinstallation des Add-ons — /addon_config wird dabei nicht gelöscht."""
+    _write_backup('tuiwatch-backup', keep)
 
 
 def _maybe_auto_backup() -> None:
@@ -434,11 +329,197 @@ def _restore_offer(con, it: dict, ocols: set, existing_urls: set) -> str:
     return oid
 
 
+def _prepare_db(path: str, scratch: str) -> int:
+    """Hochgeladene Datenbankdatei prüfen und auf den heutigen Schema-Stand bringen,
+    bevor irgendetwas an der laufenden Datenbank geschieht. Wirft ValueError oder
+    sqlite3.Error, wenn die Datei kein brauchbares TUIWatch-Backup ist.
+    Rückgabe: Zahl der verworfenen Angebote (unzulässige Adresse)."""
+    con = sqlite3.connect(path)
+    try:
+        con.execute('PRAGMA trusted_schema=OFF')
+        if con.execute('PRAGMA quick_check(1)').fetchone()[0] != 'ok':
+            raise ValueError('quick_check')
+        # TUIWatch legt weder Trigger noch Views oder virtuelle Tabellen an; in einer
+        # fremden Datei wären sie Code, der bei jedem späteren Schreiben mitliefe.
+        schema = con.execute('SELECT type, name, sql FROM sqlite_master').fetchall()
+        if any(t in ('trigger', 'view') or re.match(r'\s*CREATE\s+VIRTUAL', sql or '', re.I)
+               for t, _, sql in schema):
+            raise ValueError('schema')
+        if not {'offers', 'price_history', 'trips'} <= {n for t, n, _ in schema if t == 'table'}:
+            raise ValueError('tables')
+    finally:
+        con.close()
+    A.init_db(path)
+    # Vergleich mit einer frisch angelegten Datenbank: fehlt danach noch eine Spalte,
+    # liefen Abfragen nach dem Einspielen ins Leere.
+    A.init_db(scratch)
+    ref, con = A.db(scratch), A.db(path)
+    try:
+        for (table,) in ref.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall():
+            if not set(A._table_columns(ref, table)) <= set(A._table_columns(con, table)):
+                raise ValueError('columns')
+        # Dieselben Adress-Prüfungen wie beim Anlegen: diese Felder ruft der Server ab
+        # bzw. bindet sie als Bild ein.
+        rows = con.execute('SELECT id, url, image_url FROM offers').fetchall()
+        bad = [(r['id'],) for r in rows if not A._valid_tui_url(r['url'])]
+        with con:
+            con.executemany('DELETE FROM offers WHERE id=?', bad)
+            con.executemany("UPDATE offers SET image_url='' WHERE id=?",
+                            [(r['id'],) for r in rows
+                             if r['image_url'] and not A._valid_img_url(r['image_url'])])
+        return len(bad)
+    finally:
+        ref.close()
+        con.close()
+
+
+def _offer_jobs_running() -> bool:
+    """Läuft gerade ein Abruf, der sein Ergebnis unter einer Angebots-Nummer ablegt?
+    Nach dem Tausch der Datenbank kann dieselbe Nummer ein anderes Hotel meinen.
+    Aufrufer hält `A._checking_lock`."""
+    states = (A._compare_state, A._calendar_state, A._nights_state, A._check24_state)
+    return bool(A._checking) or any(
+        v.get('status') == 'running' for st in states for v in list(st.values()))
+
+
+def _replace_db(zf: zipfile.ZipFile, pdfs: dict, att_pdfs: dict):
+    """Ersetzt die laufende Datenbank durch die Kopie aus dem Archiv.
+    Rückgabe `(ergebnis, None)` oder `(None, fehler_antwort)`; im Fehlerfall ist die
+    laufende Datenbank unverändert."""
+    busy = (jsonify({'error': 'busy'}), 409)
+    with A._checking_lock:
+        if _offer_jobs_running():
+            return None, busy
+    with tempfile.TemporaryDirectory(prefix='tuiwatch-', ignore_cleanup_errors=True) as tmp:
+        path = os.path.join(tmp, _DB_MEMBER)
+        try:
+            left = _RESTORE_MAX_DB_BYTES
+            with zf.open(_DB_MEMBER) as src, open(path, 'wb') as out:
+                while chunk := src.read(1024 * 1024):
+                    left -= len(chunk)
+                    if left < 0:
+                        A.log.warning("Wiederherstellung abgelehnt: Datenbank über %d Bytes",
+                                      _RESTORE_MAX_DB_BYTES)
+                        return None, (jsonify({'error': 'too_large'}), 413)
+                    out.write(chunk)
+            dropped = _prepare_db(path, os.path.join(tmp, 'leer.db'))
+        except (zipfile.BadZipFile, zlib.error, EOFError, ValueError, sqlite3.Error) as e:
+            A.log.warning("Wiederherstellung abgelehnt: Datenbank im Backup unbrauchbar (%s)", e)
+            return None, (jsonify({'error': 'invalid'}), 400)
+        try:
+            safety = _write_backup('tuiwatch-vor-restore', _SAFETY_BACKUPS_KEEP)
+        except (OSError, sqlite3.Error) as e:
+            A.log.error("Wiederherstellung abgebrochen: aktueller Stand nicht sicherbar (%s)", e)
+            return None, (jsonify({'error': 'safety_backup'}), 500)
+        # Die Sperre hält neue Preis-Checks an, bis der Tausch durch ist. Die
+        # backup-API schreibt alles in einer Transaktion: ganz oder gar nicht.
+        src, dst = sqlite3.connect(path), sqlite3.connect(A.DB_PATH, timeout=15)
+        try:
+            with A._checking_lock:
+                if _offer_jobs_running():
+                    return None, busy
+                src.backup(dst)
+        except sqlite3.Error as e:
+            A.log.error("Wiederherstellung fehlgeschlagen, Datenbank unverändert: %s", e)
+            return None, (jsonify({'error': 'failed'}), 500)
+        finally:
+            src.close()
+            dst.close()
+        Path(A.TRIPS_DIR).mkdir(parents=True, exist_ok=True)
+        for names, blobs in zip(_pdf_names(path), (pdfs, att_pdfs)):
+            for name in names & blobs.keys():
+                p = A._trip_pdf_path(name)
+                if p:
+                    p.write_bytes(blobs[name])
+    # Alles, was im Speicher an Angebots-Nummern oder alten Messwerten hängt.
+    for cache in (A._compare_state, A._calendar_state, A._nights_state, A._check24_state,
+                  A._cheaper_notified, A._fail_notified, A._vac_notified,
+                  A._booking_score_cache, A._region_outlook_cache, A._calendar_outlook_cache):
+        cache.clear()
+    A._stats_cache_drop()
+    A.market_basket._invalidate_curve()
+    with A.db() as con:
+        offers_n = con.execute('SELECT COUNT(*) FROM offers').fetchone()[0]
+        trips_n = con.execute('SELECT COUNT(*) FROM trips').fetchone()[0]
+    A._spawn(A.push_ha_sensors)
+    A.log.info("Wiederherstellung: Datenbank ersetzt — %d Angebote, %d Reisen, %d verworfen; "
+               "vorheriger Stand in %s", offers_n, trips_n, dropped, safety)
+    return {'replaced': True, 'added': offers_n, 'trips': trips_n, 'skipped': dropped,
+            'safety_backup': safety}, None
+
+
+def _restore_key_and_settings(key_raw: bytes | None, settings_raw: bytes | None) -> dict:
+    """Schlüssel und settings.json aus dem Archiv übernehmen; Passwort-Bestätigungen
+    hat der Aufrufer bereits geprüft. Rückgabe: Felder für die Antwort."""
+    # Schlüssel zuerst: erst mit ihm sind die geheimen Felder aus settings.json
+    # überhaupt lesbar. Ohne Passphrase bleibt er im Archiv liegen — ohne sie ist
+    # er ohnehin nicht zu öffnen.
+    key_restored, key_error = False, ''
+    if key_raw:
+        passphrase = request.form.get('passphrase') or ''
+        if not passphrase:
+            key_error = 'passphrase_missing'
+            A.log.warning("Wiederherstellung: Schlüssel im Archiv, aber keine Passphrase angegeben")
+        else:
+            try:
+                readable = A.settings_store.import_key(
+                    key_raw, passphrase, overwrite=request.form.get('replace_key') == '1')
+                key_restored = True
+                A.log.info("Wiederherstellung: Schlüssel übernommen — %d Zugangsdaten lesbar",
+                           readable)
+            except ValueError as e:
+                # Feste Literale statt str(e): aus einer Ausnahme darf kein Text
+                # nach außen gehen (wie in app._key_error).
+                code = e.args[0] if e.args else ''
+                key_error = (code if code in ('wrong_passphrase', 'invalid_file', 'exists',
+                                              'crypto_unavailable') else 'invalid')
+                A.log.warning("Wiederherstellung: Schlüssel nicht übernommen (%s)", key_error)
+            except OSError as e:
+                key_error = 'write_failed'
+                A.log.warning("Wiederherstellung: Schlüssel nicht schreibbar: %s", e)
+
+    # Einstellungen: standardmäßig nicht-destruktiv, eine vorhandene settings.json
+    # bleibt stehen. Bis 0.113.6 war das eine Sackgasse — `migrate()` legt die Datei
+    # beim allerersten Start an, also existierte sie auf einer frischen Installation
+    # immer und der Restore sprang still darüber hinweg. Deshalb jetzt: der
+    # Übersprung wird gemeldet (Log + `options_skipped`), und mit
+    # `replace_settings=1` lässt er sich gezielt überstimmen.
+    settings_restored, settings_skipped = False, False
+    if settings_raw:
+        replace = request.form.get('replace_settings') == '1'
+        if A.settings_store.exists() and not replace:
+            settings_skipped = True
+            A.log.warning("Wiederherstellung: Einstellungen NICHT übernommen — es liegt bereits "
+                          "eine settings.json (Wiederholung mit „Einstellungen ersetzen“)")
+        else:
+            try:
+                json.loads(settings_raw.decode('utf-8'))   # muss valides JSON sein
+                # atomar wie settings._write(); ein Abbruch hier darf keine halbe
+                # settings.json hinterlassen
+                atomic_io.write_bytes(A.SETTINGS_PATH, settings_raw, mode=0o600)
+                A.settings_store.reset_cache()
+                A._settings_changed()
+                settings_restored = True
+                A.log.info("Wiederherstellung: Einstellungen aus dem Backup übernommen")
+            except (ValueError, UnicodeDecodeError, OSError) as e:
+                A.log.warning("Einstellungen aus dem Backup nicht übernommen: %s", e)
+    return {'options_restored': settings_restored,
+            'options_skipped': settings_skipped,
+            'key_in_archive': bool(key_raw),
+            'key_restored': key_restored,
+            'key_error': key_error}
+
+
 @bp.route('/api/restore', methods=['POST'])
 def api_restore():
-    """Wiederherstellung aus einem Backup — akzeptiert die ZIP (vollständig) oder das
-    alte JSON (nur Angebote). Nicht-destruktiv: bestehende Angebote/Reisen/Suchen bleiben,
-    fehlende werden ergänzt (Upsert per URL / Buchungsnummer / Name)."""
+    """Wiederherstellung aus einem Backup.
+
+    - ZIP mit Datenbank-Kopie: **ersetzt** den kompletten Stand, der bisherige wird
+      vorher gesichert. Verlangt `db=replace`, sonst kommt 409 `confirm_replace`.
+      `db=keep` lässt die Datenbank stehen — damit laufen die Rückfragen zu Schlüssel
+      und Einstellungen, ohne ein zweites Mal zu ersetzen.
+    - ZIP mit data.json (bis 0.122.1) oder reines JSON: nicht-destruktiv, Bestehendes
+      bleibt, Fehlendes wird ergänzt (Upsert per URL / Buchungsnummer / Name)."""
     if (err := A._require_api()):
         return err
     # Der allgemeine Upload-Deckel gilt einer einzelnen PDF, hier kommen alle auf einmal.
@@ -460,12 +541,17 @@ def api_restore():
                     A.log.warning("Wiederherstellung abgelehnt: %d Dateien im Archiv "
                                   "(erlaubt: %d)", len(members), _RESTORE_MAX_MEMBERS)
                     return jsonify({'error': 'too_large'}), 413
-                blob, why = _zip_member_bytes(zf, zf.getinfo('data.json'),
-                                              _RESTORE_MAX_JSON_BYTES, budget)
-                if blob is None:
-                    A.log.warning("Wiederherstellung abgelehnt: data.json zu groß (%s)", why)
-                    return jsonify({'error': 'too_large'}), 413
-                data = json.loads(blob.decode('utf-8'))
+                db_copy = _DB_MEMBER in zf.namelist()
+                if db_copy:
+                    if request.form.get('db') not in ('replace', 'keep'):
+                        return jsonify({'error': 'confirm_replace'}), 409
+                else:
+                    blob, why = _zip_member_bytes(zf, zf.getinfo('data.json'),
+                                                  _RESTORE_MAX_JSON_BYTES, budget)
+                    if blob is None:
+                        A.log.warning("Wiederherstellung abgelehnt: data.json zu groß (%s)", why)
+                        return jsonify({'error': 'too_large'}), 413
+                    data = json.loads(blob.decode('utf-8'))
             except (zipfile.BadZipFile, KeyError, ValueError, UnicodeDecodeError):
                 return jsonify({'error': 'invalid'}), 400
             for info in members:
@@ -514,6 +600,13 @@ def api_restore():
             if (settings_raw and request.form.get('replace_settings') == '1'
                     and (gate := A._key_gate_check(request.form.get('password')))):
                 return gate
+            if db_copy:
+                result: dict = {'added': 0, 'skipped': 0}
+                if request.form.get('db') == 'replace':
+                    result, failed = _replace_db(zf, pdfs, att_pdfs)
+                    if failed:
+                        return failed
+                return jsonify({**result, **_restore_key_and_settings(key_raw, settings_raw)})
         else:                                       # hochgeladene JSON-Datei
             try:
                 data = json.loads(raw.decode('utf-8'))
@@ -902,58 +995,7 @@ def api_restore():
                     continue
                 con.execute('INSERT INTO meta (key, value) VALUES (?,?)', (k, str(meta[k])))
                 settings_n += 1
-    # Schlüssel zuerst: erst mit ihm sind die geheimen Felder aus settings.json
-    # überhaupt lesbar. Ohne Passphrase bleibt er im Archiv liegen — ohne sie ist
-    # er ohnehin nicht zu öffnen.
-    key_restored, key_error = False, ''
-    if key_raw:
-        passphrase = request.form.get('passphrase') or ''
-        if not passphrase:
-            key_error = 'passphrase_missing'
-            A.log.warning("Wiederherstellung: Schlüssel im Archiv, aber keine Passphrase angegeben")
-        else:
-            try:
-                readable = A.settings_store.import_key(
-                    key_raw, passphrase, overwrite=request.form.get('replace_key') == '1')
-                key_restored = True
-                A.log.info("Wiederherstellung: Schlüssel übernommen — %d Zugangsdaten lesbar",
-                           readable)
-            except ValueError as e:
-                # Feste Literale statt str(e): aus einer Ausnahme darf kein Text
-                # nach außen gehen (wie in app._key_error).
-                code = e.args[0] if e.args else ''
-                key_error = (code if code in ('wrong_passphrase', 'invalid_file', 'exists',
-                                              'crypto_unavailable') else 'invalid')
-                A.log.warning("Wiederherstellung: Schlüssel nicht übernommen (%s)", key_error)
-            except OSError as e:
-                key_error = 'write_failed'
-                A.log.warning("Wiederherstellung: Schlüssel nicht schreibbar: %s", e)
-
-    # Einstellungen: standardmäßig nicht-destruktiv, eine vorhandene settings.json
-    # bleibt stehen. Bis 0.113.6 war das eine Sackgasse — `migrate()` legt die Datei
-    # beim allerersten Start an, also existierte sie auf einer frischen Installation
-    # immer und der Restore sprang still darüber hinweg. Deshalb jetzt: der
-    # Übersprung wird gemeldet (Log + `options_skipped`), und mit
-    # `replace_settings=1` lässt er sich gezielt überstimmen.
-    settings_restored, settings_skipped = False, False
-    if settings_raw:
-        replace = request.form.get('replace_settings') == '1'
-        if A.settings_store.exists() and not replace:
-            settings_skipped = True
-            A.log.warning("Wiederherstellung: Einstellungen NICHT übernommen — es liegt bereits "
-                          "eine settings.json (Wiederholung mit „Einstellungen ersetzen“)")
-        else:
-            try:
-                json.loads(settings_raw.decode('utf-8'))   # muss valides JSON sein
-                # atomar wie settings._write(); ein Abbruch hier darf keine halbe
-                # settings.json hinterlassen
-                atomic_io.write_bytes(A.SETTINGS_PATH, settings_raw, mode=0o600)
-                A.settings_store.reset_cache()
-                A._settings_changed()
-                settings_restored = True
-                A.log.info("Wiederherstellung: Einstellungen aus dem Backup übernommen")
-            except (ValueError, UnicodeDecodeError, OSError) as e:
-                A.log.warning("Einstellungen aus dem Backup nicht übernommen: %s", e)
+    key_and_settings = _restore_key_and_settings(key_raw, settings_raw)
 
     for oid in new_ids:
         A._spawn(A.check_offer, oid)
@@ -969,10 +1011,5 @@ def api_restore():
                     'ai_history': ai_n, 'settings': settings_n, 'market_trend': moves_n,
                     'market_basket': basket_n, 'climate': climate_n['climate'],
                     'guide': climate_n['guide'], 'shares': shares_n, 'share_comments': comments_n,
-                    'aktionscodes': aktion_n,
-                    'options_restored': settings_restored,
-                    'options_skipped': settings_skipped,
-                    'key_in_archive': bool(key_raw),
-                    'key_restored': key_restored,
-                    'key_error': key_error})
+                    'aktionscodes': aktion_n, **key_and_settings})
 

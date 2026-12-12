@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.123.0] - 2026-12-12
+
+- **Backup enthält jetzt eine Kopie der kompletten Datenbank** statt einer JSON-Datei. Damit ist alles gesichert, auch Preiskalender, Messreihen-Rohdaten und Benachrichtigungs-Protokoll
+- **Wiederherstellen ersetzt jetzt den kompletten Stand**, statt nur Fehlendes zu ergänzen. TUIWatch fragt vorher nach und sichert den jetzigen Stand automatisch im Backup-Ordner (`tuiwatch-vor-restore-…zip`, die letzten 5 bleiben)
+- Ältere Backups lassen sich weiterhin einspielen und ergänzen wie bisher nur, was fehlt. Neue Backups brauchen mindestens diese Version
+- Dasselbe ZIP eignet sich für den Umzug zwischen Home-Assistant-Add-on und Docker
+
 ## [0.122.1] - 2026-12-12
 
 - Beim Löschen und Zurücksetzen eines Angebots weist TUIWatch jetzt darauf hin, dass auch der Preiskalender und die Auswertung im Saison-Dashboard verloren gehen, und empfiehlt beim Löschen das Archivieren
