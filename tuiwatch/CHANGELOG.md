@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.121.19] - 2026-12-12
+
+- Hotelsuche: Ein Klick auf „Suchen“ schließt aufgeklappte Listen (Hotelketten, Fluggesellschaften)
+
 ## [0.121.18] - 2026-12-12
 
 - Hotelsuche aufgeräumt: Hotelmarken und „Weitere Ketten“ stecken jetzt gemeinsam im Feld **Hotelketten** neben „Fluggesellschaften“, die Knöpfe stehen in einer eigenen Zeile mit „Suchen“ ganz rechts (auf dem Handy über die volle Breite)

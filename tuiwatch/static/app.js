@@ -4966,6 +4966,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     }
 
     async function runSearch(){
+      document.querySelectorAll('.airline-dd[open]').forEach(d=>{ d.open = false; });
       const url = $('#srch-url').value.trim();
       const boards = [...document.querySelectorAll('.srch-board:checked')].map(c=>c.value);
       const location = [...document.querySelectorAll('.srch-loc:checked')].map(c=>+c.value);
