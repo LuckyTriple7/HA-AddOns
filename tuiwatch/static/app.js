@@ -2824,6 +2824,211 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       // sonst wirkt das Fenster stehengeblieben.
       if(b.running){ renderBasketProgress(b.progress); startBasketPoll(); }
     }
+    // ── Saison-Dashboard ──────────────────────────────────────────────────────────
+    // Günstigster/teuerster Reisemonat aus den ohnehin gesammelten Preiskalendern.
+    // Farben: --viz-1 = günstig, --viz-2 = teuer.
+    let _season = null, _seasonHotel = null, _seasonSeries = 0;
+    function openSeason(){
+      $('#season-bg').classList.add('show');
+      $('#season-body').innerHTML = '<div class="cmp-load">Lade…</div>';
+      loadSeason();
+    }
+    function closeSeason(){ $('#season-bg').classList.remove('show'); }
+    $('#season-bg').addEventListener('click', e=>{ if(e.target.id==='season-bg') closeSeason(); });
+    // Ein Zuhörer für alle Diagramme: die Zone unter dem Zeiger (bzw. Finger) trägt
+    // ihren Text selbst, angezeigt wird er in der Zeile über dem Diagramm.
+    ['mouseover','click'].forEach(ev=>$('#season-bg').addEventListener(ev, e=>{
+      const b = e.target.closest('.cc-band[data-tip]'); if(!b) return;
+      b.closest('.sea-fig').querySelector('.clim-tip').textContent = b.dataset.tip;
+    }));
+    async function loadSeason(){
+      try {
+        const r = await fetch(api('/api/season-dashboard'));
+        if(!r.ok) throw new Error(r.status);
+        _season = await r.json();
+      } catch(e){ $('#season-body').innerHTML = '<div class="cmp-load" style="color:var(--amber)"><svg class="i"><use href="#i-warn"/></svg> Laden fehlgeschlagen</div>'; return; }
+      renderSeason();
+    }
+    const seaEur = v => Math.round(v).toLocaleString('de-DE') + ' €';
+    const seaMonth = ym => MONTHS_DE[+ym.slice(5)-1] + ' ' + ym.slice(0,4);
+    function seaFig(svg, hint){
+      return `<div class="sea-fig"><div class="clim-tip">${esc(hint)}</div><div class="sea-scroll">${svg}</div></div>`;
+    }
+    function renderSeason(){
+      const d = _season, box = $('#season-body');
+      if(!d.hotels.length){
+        box.innerHTML = '<div class="cmp-load">Noch keine Preiskalender vorhanden. Öffne bei einem Angebot den Knopf „Kalender“, danach sammelt TUIWatch von selbst weiter.</div>'
+          + seasonSeriesHtml();
+        drawSeasonSeries();
+        return;
+      }
+      if(!d.hotels.some(h=>h.id===_seasonHotel)) _seasonHotel = d.hotels[0].id;
+      const o = d.overall, c = o.cheapest, p = o.priciest;
+      const tile = (v,l) => `<div class="tstat"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+      const tiles = c ? `<div class="trips-stats">`
+        + tile(MONTHS_DE[c.cal-1], `Günstigster Monat · ${pctStr(c.pct)} zum Jahresmittel`)
+        + tile(MONTHS_DE[p.cal-1], `Teuerster Monat · ${pctStr(p.pct)} zum Jahresmittel`)
+        + tile(o.hotels, o.hotels===1 ? 'Hotel ausgewertet' : 'Hotels ausgewertet') + `</div>`
+        : `<div class="hint">Für den Vergleich über alle Hotels braucht es mindestens ein Hotel mit Preisen aus ${d.min_months} verschiedenen Monaten.</div>`;
+      box.innerHTML = tiles
+        + (c ? seaFig(seasonProfileChart(o.profile), 'Abstand zum Jahresmittel, gemittelt über alle Hotels') : '')
+        + `<div class="sea-sec"><h3>Hotels im Vergleich</h3>`
+        + `<div class="hint">Abstand jedes Monats zum Jahresmittel des Hotels in Prozent. Blau ist günstiger, orange teurer. Ein Klick auf den Namen zeigt das Hotel unten im Detail.</div>`
+        + `<div class="sea-scroll">${seasonHeat(d.hotels)}</div></div>`
+        + `<div class="sea-sec"><h3>Ein Hotel im Detail</h3>`
+        + `<select id="season-hotel" aria-label="Hotel" onchange="pickSeasonHotel(+this.value)">`
+        + d.hotels.map(h=>`<option value="${h.id}">${esc(seasonName(h))}</option>`).join('')
+        + `</select><div id="season-detail"></div></div>`
+        + seasonSeriesHtml();
+      drawSeasonHotel();
+      drawSeasonSeries();
+    }
+    function seasonName(h){
+      return h.name + (h.nights ? `, ${h.nights} Nächte` : '') + (h.room ? `, ${h.room}` : '')
+        + (h.archived ? ' (archiviert)' : '');
+    }
+    function pickSeasonHotel(id, scroll){
+      _seasonHotel = id;
+      $('#season-hotel').value = id;
+      document.querySelectorAll('.sea-heat tr[data-id]').forEach(tr=>tr.classList.toggle('sel', +tr.dataset.id===id));
+      drawSeasonHotel();
+      if(scroll) $('#season-hotel').scrollIntoView({block:'start', behavior:'smooth'});
+    }
+    // Balken über/unter der Nulllinie: zwölf Kalendermonate, Abstand zum Jahresmittel.
+    function seasonProfileChart(prof){
+      const W=680, H=190, L=44, R=10, T=18, B=22, by = new Map(prof.map(x=>[x.cal,x]));
+      const max = Math.max(5, ...prof.map(x=>Math.abs(x.pct)));
+      const mid = T+(H-T-B)/2, sc = (H-T-B)/2/max, step = (W-L-R)/12, bw = Math.min(24, step-6);
+      let g = [max,0,-max].map(v=>{ const y = mid-v*sc;
+        return `<line class="cc-grid" x1="${L}" y1="${y}" x2="${W-R}" y2="${y}"/><text class="cc-axis" x="${L-6}" y="${y+3}" text-anchor="end">${pctStr(v,0)}</text>`; }).join('');
+      for(let m=1; m<=12; m++){
+        const x = L+step*(m-.5), p = by.get(m);
+        g += `<text class="cc-axis" x="${x}" y="${H-5}" text-anchor="middle">${MONTHS_DE[m-1].slice(0,3)}</text>`;
+        if(p){
+          const h = Math.max(1, Math.abs(p.pct)*sc);
+          g += `<rect x="${x-bw/2}" y="${p.pct>0?mid-h:mid}" width="${bw}" height="${h}" rx="3" fill="var(--viz-${p.pct>0?2:1})"/>`;
+        }
+        const tip = `${MONTHS_DE[m-1]}: ` + (p ? `${pctStr(p.pct)} zum Jahresmittel (${p.hotels} ${p.hotels===1?'Hotel':'Hotels'})` : 'noch keine Daten');
+        g += `<rect class="cc-band" data-tip="${esc(tip)}" x="${x-step/2}" y="${T-8}" width="${step}" height="${H-T-B+16}"/>`;
+      }
+      return `<svg class="climchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Preisabstand je Kalendermonat zum Jahresmittel">${g}</svg>`;
+    }
+    function seasonHeat(hotels){
+      const head = '<tr><th>Hotel</th>' + MONTHS_DE.map(m=>`<th>${m.slice(0,3)}</th>`).join('') + '</tr>';
+      return `<table class="sea-heat">${head}` + hotels.map(h=>{
+        const by = new Map(h.profile.map(x=>[x.cal,x]));
+        let tds = '';
+        for(let m=1; m<=12; m++){
+          const p = by.get(m);
+          if(!p){ tds += '<td class="hint">–</td>'; continue; }
+          const a = Math.round(Math.min(Math.abs(p.pct),30)/30*55);
+          const tip = `${MONTHS_DE[m-1]}: Ø ${seaEur(p.avg)} aus ${p.years} ${p.years===1?'Reisejahr':'Reisejahren'}`;
+          tds += `<td title="${esc(tip)}" style="background:color-mix(in srgb, var(--viz-${p.pct>0?2:1}) ${a}%, transparent)">${p.pct>0?'+':(p.pct<0?'−':'')}${Math.abs(Math.round(p.pct))}</td>`;
+        }
+        return `<tr data-id="${h.id}"${h.id===_seasonHotel?' class="sel"':''}><td title="${esc(seasonName(h))}"><a href="#" class="cal-jump" onclick="pickSeasonHotel(${h.id}, true); return false">${esc(h.name)}</a>${h.archived?' <span class="hint">Archiv</span>':''}</td>${tds}</tr>`;
+      }).join('') + '</table>';
+    }
+    // Ø-Preis je Reisemonat. Balken beginnen bei 0 €, sonst übertriebe die Fläche den
+    // Unterschied. Beschriftet sind nur günstigster und teuerster buchbarer Monat.
+    function seasonBars(h){
+      const ms = h.months, W=680, H=220, L=52, R=10, T=22, B=34;
+      const max = Math.max(...ms.map(m=>m.avg)), step = (W-L-R)/ms.length, bw = Math.max(2, Math.min(24, step-4));
+      const y = v => H-B-(v/max)*(H-T-B), every = Math.ceil(ms.length/20);
+      let g = [0,.5,1].map(k=>`<line class="cc-grid" x1="${L}" y1="${y(max*k)}" x2="${W-R}" y2="${y(max*k)}"/><text class="cc-axis" x="${L-6}" y="${y(max*k)+3}" text-anchor="end">${seaEur(max*k)}</text>`).join('');
+      ms.forEach((m,i)=>{
+        const x = L+step*(i+.5), mark = m.month===h.cheapest ? 1 : (m.month===h.priciest ? 2 : 0);
+        g += `<rect x="${x-bw/2}" y="${y(m.avg)}" width="${bw}" height="${H-B-y(m.avg)}" rx="3" `
+          + (mark ? `fill="var(--viz-${mark})"` : `fill="var(--muted)" opacity="${m.past?.22:.5}"`) + '/>';
+        if(mark) g += `<text class="sea-val" x="${Math.min(W-R-22, Math.max(L+22, x))}" y="${y(m.avg)-5}" text-anchor="middle">${seaEur(m.avg)}</text>`;
+        if(i%every===0) g += `<text class="cc-axis" x="${x}" y="${H-B+13}" text-anchor="middle">${MONTHS_DE[+m.month.slice(5)-1].slice(0,3)}</text>`;
+        if(i===0 || m.month.endsWith('-01')) g += `<text class="cc-axis" x="${x}" y="${H-5}" text-anchor="middle">${m.month.slice(0,4)}</text>`;
+        const tip = `${seaMonth(m.month)}: Ø ${seaEur(m.avg)}, von ${seaEur(m.min)} bis ${seaEur(m.max)} (${m.dates} ${m.dates===1?'Termin':'Termine'}${m.past?', abgereist':''})`;
+        g += `<rect class="cc-band" data-tip="${esc(tip)}" x="${x-step/2}" y="${T-8}" width="${step}" height="${H-T-B+8}"/>`;
+      });
+      return `<svg class="climchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Durchschnittspreis je Reisemonat">${g}</svg>`;
+    }
+    // Linien über eine Zahlenachse. series: [{name, color, pts:[{x,y}]}], xTicks: [{x,label}].
+    function seasonLines(series, xTicks, fmtX, fmtY){
+      const W=680, H=200, L=52, R=14, T=12, B=24, all = series.flatMap(s=>s.pts);
+      let lo = Math.min(...all.map(p=>p.y)), hi = Math.max(...all.map(p=>p.y));
+      const pad = Math.max((hi-lo)*.1, Math.abs(hi)*.01, .5); lo -= pad; hi += pad;
+      const x0 = Math.min(...all.map(p=>p.x)), x1 = Math.max(...all.map(p=>p.x));
+      const px = v => L+(x1>x0 ? (v-x0)/(x1-x0) : .5)*(W-L-R), py = v => H-B-(v-lo)/(hi-lo)*(H-T-B);
+      let g = [0,.5,1].map(k=>{ const v = lo+(hi-lo)*k;
+        return `<line class="cc-grid" x1="${L}" y1="${py(v)}" x2="${W-R}" y2="${py(v)}"/><text class="cc-axis" x="${L-6}" y="${py(v)+3}" text-anchor="end">${fmtY(v)}</text>`; }).join('');
+      g += xTicks.filter(t=>t.x>=x0 && t.x<=x1).map(t=>{ const x = px(t.x);
+        return `<text class="cc-axis" x="${x}" y="${H-6}" text-anchor="${x<L+30?'start':(x>W-R-30?'end':'middle')}">${esc(t.label)}</text>`; }).join('');
+      series.forEach(s=>{
+        g += `<polyline class="cc-line" stroke="${s.color}" points="${s.pts.map(p=>px(p.x).toFixed(1)+','+py(p.y).toFixed(1)).join(' ')}"/>`;
+        const e = s.pts[s.pts.length-1];
+        g += `<circle class="cc-dot" cx="${px(e.x)}" cy="${py(e.y)}" r="4" fill="${s.color}"/>`;
+      });
+      const N = 60, bw = (W-L-R)/N, span = (x1-x0)/N;
+      for(let i=0; i<N; i++){
+        const v = x0+span*(i+.5);
+        const hits = series.map(s=>{
+          const p = s.pts.reduce((a,b)=>Math.abs(b.x-v)<Math.abs(a.x-v)?b:a);
+          return Math.abs(p.x-v) <= Math.max(span, 4) ? {s,p} : null;
+        }).filter(Boolean);
+        if(!hits.length) continue;
+        const tip = `${fmtX(hits[0].p.x)}: ` + hits.map(({s,p})=>(s.name ? s.name+' ' : '')+fmtY(p.y)).join(' · ');
+        g += `<rect class="cc-band" data-tip="${esc(tip)}" x="${L+bw*i}" y="${T-6}" width="${bw}" height="${H-T-B+6}"/>`;
+      }
+      return `<svg class="climchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Preisverlauf">${g}</svg>`;
+    }
+    async function drawSeasonHotel(){
+      const h = _season.hotels.find(x=>x.id===_seasonHotel), box = $('#season-detail');
+      if(!h || !box) return;
+      const find = ym => h.months.find(m=>m.month===ym), c = find(h.cheapest), p = find(h.priciest);
+      const summary = c ? `<div class="trips-stats">`
+        + `<div class="tstat"><div class="v">${esc(seaMonth(c.month))}</div><div class="l">Günstigster buchbarer Monat · Ø ${seaEur(c.avg)}</div></div>`
+        + `<div class="tstat"><div class="v">${esc(seaMonth(p.month))}</div><div class="l">Teuerster buchbarer Monat · Ø ${seaEur(p.avg)}</div></div>`
+        + `<div class="tstat"><div class="v">${seaEur(p.avg-c.avg)}</div><div class="l">Unterschied</div></div></div>`
+        : `<div class="hint">Noch nicht genug buchbare Monate mit mindestens ${_season.min_dates} Terminen.</div>`;
+      const rows = h.months.map(m=>`<tr><td>${esc(seaMonth(m.month))}${m.past?' <span class="hint">abgereist</span>':''}</td><td>${seaEur(m.avg)}</td><td>${seaEur(m.min)} bis ${seaEur(m.max)}</td><td>${m.dates}</td></tr>`).join('');
+      box.innerHTML = summary
+        + seaFig(seasonBars(h), 'Durchschnittspreis je Reisemonat, blasse Balken sind bereits abgereist')
+        + `<details><summary class="hint">Als Tabelle</summary><table class="hist"><tr><th>Reisemonat</th><th>Ø-Preis</th><th>Spanne</th><th>Termine</th></tr>${rows}</table></details>`
+        + `<div id="season-index" style="margin-top:14px"></div>`;
+      let pts = [];
+      try { pts = (await fetch(api(`/api/season-dashboard/${h.id}/index`)).then(r=>r.json())).points || []; } catch(e){}
+      const ix = $('#season-index');
+      if(_seasonHotel!==h.id || !ix) return;      // inzwischen anderes Hotel gewählt
+      if(pts.length < 2){ ix.innerHTML = '<div class="hint">Die Preisentwicklung erscheint, sobald der Kalender an zwei Tagen Preise verglichen hat.</div>'; return; }
+      const t = iso => Date.parse(iso)/864e5, de = v => new Date(v*864e5).toLocaleDateString('de-DE');
+      const data = pts.map(q=>({x:t(q.day), y:q.index})), a = data[0].x, b = data[data.length-1].x;
+      ix.innerHTML = seaFig(seasonLines([{name:'Index', color:'var(--viz-1)', pts:data}],
+        [a,(a+b)/2,b].map(v=>({x:v, label:de(v)})), de, v=>v.toLocaleString('de-DE',{maximumFractionDigits:1})),
+        'Preisentwicklung des ganzen Kalenders seit Beobachtungsbeginn (Start = 100)');
+    }
+    // Messreihen: gleiche Suche, verschiedene Reisejahre, übereinandergelegt nach Vorlauf.
+    function seasonSeriesHtml(){
+      const s = _season.series || [];
+      if(!s.length) return '';
+      if(_seasonSeries >= s.length) _seasonSeries = 0;
+      return `<div class="sea-sec"><h3>Messreihen im Jahresvergleich</h3>`
+        + `<div class="hint">Mittlerer Preis aller Hotels einer gespeicherten Suche, je näher die Abreise rückt. Jedes Reisejahr ist eine Linie. Nach Ablauf läuft die Suche automatisch für das nächste Jahr weiter.</div>`
+        + `<select id="season-series" aria-label="Messreihe" onchange="_seasonSeries=+this.value; drawSeasonSeries()">`
+        + s.map((x,i)=>`<option value="${i}"${i===_seasonSeries?' selected':''}>${esc(x.name)}${x.seasons.length>1?` (${x.seasons.length} Reisejahre)`:''}</option>`).join('')
+        + `</select><div id="season-lines"></div></div>`;
+    }
+    function drawSeasonSeries(){
+      const s = (_season.series||[])[_seasonSeries], box = $('#season-lines');
+      if(!s || !box) return;
+      // Höchstens drei Linien (neueste Jahre); die Farbe hängt am Jahr, nicht an der
+      // Position — sonst färbte sich 2027 um, sobald 2028 dazukommt.
+      const shown = s.seasons.slice(-3).map(x=>({name:String(x.year), color:`var(--viz-${x.year%3+1})`,
+        pts:x.points.map(p=>({x:-p.dte, y:p.price})).sort((a,b)=>a.x-b.x)}));
+      const ticks = [360,270,180,120,90,60,30,0].map(d=>({x:-d, label:d?`${d} Tage`:'Abreise'}));
+      const rows = s.seasons.map(x=>{
+        const lo = x.points.reduce((a,b)=>b.price<a.price?b:a), l = x.points[x.points.length-1];
+        return `<tr><td>${x.year}</td><td>${seaEur(lo.price)} <span class="hint">${lo.dte} Tage vor Abreise</span></td><td>${seaEur(l.price)} <span class="hint">${fmtD(l.day)}, ${l.hotels} Hotels</span></td><td>${x.points.length}</td></tr>`;
+      }).join('');
+      box.innerHTML = (shown.length>1 ? `<div class="clim-legend">${shown.map(x=>`<span><i style="background:${x.color}"></i>${x.name}</span>`).join('')}</div>` : '')
+        + seaFig(seasonLines(shown, ticks, v=>v?`${-v} Tage vor Abreise`:'Abreisetag', seaEur), 'Mittlerer Preis nach Tagen bis zur Abreise')
+        + `<table class="hist"><tr><th>Reisejahr</th><th>Günstigster Stand</th><th>Zuletzt</th><th>Messtage</th></tr>${rows}</table>`;
+    }
+
     function setTrendGlow(t){
       const b = document.getElementById('trend-btn'); if(!b) return;
       b.classList.remove('trend-active-up', 'trend-active-down');
@@ -2967,6 +3172,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       ['settings-bg', closeSettings],
       ['promptcfg-bg', closePromptCfg],
       ['aktion-bg', closeAktion],
+      ['season-bg', closeSeason],   // liegt über dem Markttrend, daher davor prüfen
       ['basket-bg', closeBasket],   // liegt über dem Markttrend, daher davor prüfen
       ['trend-bg', closeMarketTrend],
       ['trips-summary-bg', closeTripsSummary],

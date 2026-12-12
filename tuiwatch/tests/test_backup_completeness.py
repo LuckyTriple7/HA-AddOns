@@ -183,7 +183,7 @@ def test_backup_declares_the_new_schema_version(source):
     sonst kann ein künftiger Restore die Formate nicht auseinanderhalten."""
     blob = source.app.test_client().get("/api/backup", headers=ING).data
     data = json.loads(zipfile.ZipFile(io.BytesIO(blob)).read("data.json"))
-    assert data["tuiwatch_backup"] == 9
+    assert data["tuiwatch_backup"] == 10
     for key in ("climate", "guide", "shares", "share_comments", "aktionscodes"):
         assert key in data, f"{key} fehlt im Backup"
 

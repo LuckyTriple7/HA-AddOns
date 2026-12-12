@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.122.0] - 2026-12-12
+
+- Neu: **Saison-Dashboard** (Menü „Mehr“ und Markttrend-Fenster). Es zeigt grafisch den günstigsten und teuersten Reisemonat, über alle Hotels und je Hotel, aus den gesammelten Preiskalendern. Archivierte Angebote und bereits abgereiste Monate zählen mit
+- **Messreihen laufen weiter:** Ist der Reisezeitraum einer gespeicherten Suche vorbei, bleibt ihre Historie stehen und die Messung geht automatisch für denselben Zeitraum im nächsten Jahr weiter. Das gilt auch für bereits gemessene Reihen aus getrackten Angeboten. Beenden: gespeicherte Suche löschen
+- Messreihen im Jahresvergleich: Im Dashboard liegen die Reisejahre einer Suche als Linien übereinander
+- Markttrend korrigiert: Mehrere Angebote wurden aufaddiert statt gemittelt (fünf Angebote mit je −3 % ergaben −14 %). Trend und Index können sich dadurch einmalig sichtbar ändern
+- Backup sichert jetzt auch Preisniveaus, Tiefpunkte und Vorlaufzeiten der Messreihen
+
 ## [0.121.21] - 2026-12-12
 
 - API-Status: Ist der Check24-Vergleich eingeschaltet, prüft der Selbsttest jetzt auch **Check24-Hotelsuche** und **Check24-Preise**. Ändert Check24 seine Antworten, wird die Ampel gelb. Es gibt dafür keine Benachrichtigung, und der HA-Sensor bleibt unverändert

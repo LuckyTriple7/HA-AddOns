@@ -379,7 +379,8 @@ def test_active_keys_match_targets(m, mb):
     with m.db() as con:
         active = mb._active_keys(con)
     assert active == {t["key"] for t in mb._basket_targets()}
-    assert active == {"Kreta September"}
+    assert "Kreta September" in active and "Schon vorbei" not in active
+    assert len(active) == 2     # dazu die Folgesaison von „Schon vorbei"
 
 
 def test_active_keys_does_not_hit_the_network(m, mb, monkeypatch):

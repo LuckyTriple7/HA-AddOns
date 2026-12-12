@@ -36,6 +36,16 @@ _BACKUP_META_KEYS = (
     'ai_provider_active', 'packing_template',
 )
 
+# Verdichtete Barometer-Historie: Tabelle → gesicherte Spalten. Nur diese festen Namen
+# gelangen in die SQL-Texte, nie etwas aus der Backup-Datei.
+_BASKET_HISTORY = {
+    'basket_levels': ('ts', 'day', 'basket', 'days_to_dep', 'n_hotels', 'p25', 'p50', 'p75'),
+    'basket_troughs': ('ts', 'basket', 'region_giata', 'region', 'first_day', 'last_day',
+                       'n_days', 'first_dte', 'last_dte', 'trough_day', 'trough_dte',
+                       'trough_index', 'end_index', 'gain_pct', 'trough_p50',
+                       'edge_start', 'censored'),
+}
+
 
 def _build_backup_zip(key_passphrase: str = '') -> bytes:
     """Baut das vollständige Backup-ZIP: data.json (Angebote inkl. Preisverlauf & Marker,
@@ -129,8 +139,13 @@ def _build_backup_zip(key_passphrase: str = '') -> bytes:
         # Aufzeichnungsbeginn hängt dagegen allein an diesen Zeilen, deshalb gehören
         # sie ins Backup.
         basket_moves = [dict(r) for r in con.execute(
-            'SELECT ts, day, basket, prev_day, gap_days, pct_median, n_matched, n_total '
-            'FROM basket_moves ORDER BY day').fetchall()]
+            'SELECT ts, day, basket, prev_day, gap_days, pct_median, n_matched, n_total, '
+            'days_to_dep FROM basket_moves ORDER BY day').fetchall()]
+        # Preisniveaus und Tiefpunkte: die Historie, aus der der Vergleich der
+        # Reisejahre entsteht — nach Jahren nicht wiederbeschaffbar.
+        basket_levels, basket_troughs = ([dict(r) for r in con.execute(
+            f"SELECT {', '.join(cols)} FROM {table} ORDER BY basket").fetchall()]
+            for table, cols in _BASKET_HISTORY.items())
         # Klimatabellen und Reiseführer sind KI-Ergebnisse, die je Reiseziel einmal
         # erzeugt und dann dauerhaft behalten werden — sie neu zu erzeugen kostet
         # bares Geld beim KI-Anbieter. Sie gehören damit zu den Nutzdaten, nicht zum
@@ -155,11 +170,12 @@ def _build_backup_zip(key_passphrase: str = '') -> bytes:
         aktionscodes = [dict(r) for r in con.execute(
             'SELECT ckey, code, value, kind, start_ts, last_seen, end_ts, booking_until, '
             'travel_period FROM aktionscode_history ORDER BY start_ts').fetchall()]
-    data = {'tuiwatch_backup': 9, 'created': datetime.now().isoformat(),
+    data = {'tuiwatch_backup': 10, 'created': datetime.now().isoformat(),
             'offers': offers, 'trips': trips, 'saved_searches': searches,
             'trip_attachments': attachments, 'trip_packing_items': packing_items,
             'ai_analyses': ai_analyses, 'meta': meta, 'price_moves': price_moves,
-            'basket_moves': basket_moves, 'climate': climate, 'guide': guide,
+            'basket_moves': basket_moves, 'basket_levels': basket_levels,
+            'basket_troughs': basket_troughs, 'climate': climate, 'guide': guide,
             'shares': shares, 'share_comments': share_comments,
             'aktionscodes': aktionscodes}
 
@@ -733,6 +749,7 @@ def api_restore():
                     'VALUES (?,?,?,?,?)', key)
                 existing_moves.add(key)
                 moves_n += 1
+            A._link_price_moves(con)
         if isinstance(basket_moves, list) and basket_moves:
             # (basket, day) ist eindeutig — vorhandene Tage bleiben unangetastet
             # (nicht-destruktiv wie der übrige Restore), fehlende kommen dazu.
@@ -753,15 +770,25 @@ def api_restore():
                     continue
                 con.execute(
                     'INSERT INTO basket_moves (ts, day, basket, prev_day, gap_days, '
-                    'pct_median, n_matched, n_total) VALUES (?,?,?,?,?,?,?,?)',
+                    'pct_median, n_matched, n_total, days_to_dep) VALUES (?,?,?,?,?,?,?,?,?)',
                     (int(bm.get('ts') or 0), key[1], key[0], bm.get('prev_day') or '',
                      bm.get('gap_days') or 1, bm['pct_median'],
-                     int(bm.get('n_matched') or 0), int(bm.get('n_total') or 0)))
+                     int(bm.get('n_matched') or 0), int(bm.get('n_total') or 0),
+                     bm.get('days_to_dep')))
                 existing_days.add(key)
                 basket_n += 1
             if skipped_v6:
                 A.log.info("Wiederherstellung: %d Barometer-Tage aus einem älteren "
                            "Backup übersprungen (andere Preisbasis)", skipped_v6)
+        # Preisniveaus/Tiefpunkte: OR IGNORE lässt vorhandene Zeilen stehen (beide
+        # Tabellen haben einen UNIQUE-Index) und überspringt Zeilen ohne Pflichtfeld.
+        for table, cols in _BASKET_HISTORY.items():
+            for row in (data.get(table) or []):
+                if isinstance(row, dict):
+                    con.execute(
+                        f"INSERT OR IGNORE INTO {table} ({', '.join(cols)}) "
+                        f"VALUES ({', '.join('?' for _ in cols)})",
+                        [row.get(c) for c in cols])
         # Klimatabellen/Reiseführer: je Reiseziel ein Datensatz. Nicht-destruktiv —
         # ein lokal vorhandener (womöglich frischerer) Eintrag bleibt stehen.
         for table, rows in (('climate', climate), ('guide', guide)):

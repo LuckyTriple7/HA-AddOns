@@ -801,6 +801,19 @@
     .clim-legend { display:flex; gap:14px; flex-wrap:wrap; margin:2px 0 6px; font-size:var(--fs-sm); color:var(--muted); }
     .clim-legend span { display:inline-flex; align-items:center; gap:5px; }
     .clim-legend i { width:14px; height:2px; border-radius:1px; display:inline-block; }
+    /* Saison-Dashboard: blau = günstig, orange = teuer (--viz-1/--viz-2, auch bei
+       Rot-Grün-Schwäche unterscheidbar). Die Zahl steht immer mit in der Zelle. */
+    .sea-sec { margin-top:22px; }
+    .sea-sec h3 { font-size:var(--fs-md); margin:0 0 4px; }
+    .sea-scroll { overflow-x:auto; }
+    .sea-scroll .climchart { min-width:520px; }
+    .sea-sec select { max-width:100%; margin:4px 0 6px; }
+    .sea-heat { border-collapse:separate; border-spacing:2px; font-size:var(--fs-xs); width:100%; }
+    .sea-heat th { color:var(--muted); font-weight:600; padding:2px 4px; text-align:center; }
+    .sea-heat td { text-align:center; padding:5px 3px; border-radius:4px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .sea-heat th:first-child, .sea-heat td:first-child { text-align:left; min-width:150px; max-width:220px; overflow:hidden; text-overflow:ellipsis; position:sticky; left:0; background:var(--surf); }
+    .sea-heat tr.sel td:first-child { font-weight:600; }
+    .sea-val { fill:var(--text); font-size:11px; font-weight:600; }
     .clim-tip { font-size:var(--fs-sm); color:var(--text); min-height:1.2em; margin-bottom:4px; }
     /* Klimatabelle: der gewählte Reisemonat wird hervorgehoben, damit man ihn in
        zwölf Zeilen sofort findet. Warm/kalt nur dezent über die Textfarbe. */
@@ -1246,6 +1259,8 @@
         <div class="more-menu">
           <div class="mm-group mm-wissen">
             <div class="mm-head">Reise-Wissen</div>
+            <button class="mm-item" onclick="openSeason()"
+                    title="Saison-Dashboard: günstigster und teuerster Reisemonat je Hotel und über alle Hotels, aus den gesammelten Preiskalendern — auch von archivierten Angeboten"><svg class="i"><use href="#i-calendar"/></svg> Saison-Dashboard</button>
             <button class="mm-item ai-feature" onclick="openClimateList()"
                     title="Klimatabellen: Temperaturen, Wassertemperatur, Sonnenstunden und Regentage über zwölf Monate — für alle Ziele, zu denen bereits eine Tabelle gespeichert ist"><svg class="i"><use href="#i-climate"/></svg> Klimatabellen</button>
             <button class="mm-item ai-feature" onclick="openGuideList()"
@@ -2127,9 +2142,23 @@
       <div class="cmp-foot" style="margin-top:12px">
         <span class="hint" style="flex:1;min-width:220px">Preissprung durch Zimmerwechsel dabei?
           Neu berechnen schließt ihn nachträglich aus.</span>
+        <button class="btn sec" onclick="openSeason()"><svg class="i"><use href="#i-calendar"/></svg> Saison-Dashboard</button>
         <button class="btn sec" onclick="openBasket()"><svg class="i"><use href="#i-thermo"/></svg> Preisbarometer</button>
         <button class="btn sec" onclick="recomputeMarketTrend()"><svg class="i"><use href="#i-refresh"/></svg> Neu berechnen</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Saison-Dashboard — hinter dem Markttrend im DOM, weil es auch von dort geöffnet wird. -->
+  <div class="modal-bg" id="season-bg">
+    <div class="modal" style="max-width:900px">
+      <button class="icon-btn modal-close" onclick="closeSeason()" aria-label="Schließen">
+        <svg class="i"><use href="#i-close"/></svg>
+      </button>
+      <h2>Saison-Dashboard</h2>
+      <div class="sub">Wann ist es günstig, wann teuer? Aus den Preiskalendern aller Hotels,
+        auch der archivierten. Je länger TUIWatch läuft, desto mehr Reisejahre fließen ein.</div>
+      <div id="season-body"></div>
     </div>
   </div>
 
@@ -2147,7 +2176,9 @@
         mit sich selbst vom Vortag, der <b>Median</b> über alle Hotels ergibt die Tagesbewegung.
         Deutlich breitere Basis als die eigenen Angebote, und der Trend gilt für genau deinen
         Reisetermin. Getrackte Angebote ohne gespeicherte Suche bekommen eine Messreihe je
-        Region und Abreisemonat.<br><br>
+        Region und Abreisemonat. Ist der Reisezeitraum vorbei, bleibt die Messreihe als Historie
+        stehen und läuft automatisch für denselben Zeitraum im nächsten Jahr weiter
+        („· Saison 2028“) — beendet wird sie, indem du die gespeicherte Suche löschst.<br><br>
         Die Spalte <b>Buchen?</b> beantwortet eine andere Frage als der Trend: nicht „was passiert
         gerade", sondern „ist jetzt ein guter Moment". Sie verrechnet den aktuellen 14-Tage-Trend,
         die Lage im bisherigen Verlauf dieser Messreihe und vor allem die aus der

@@ -102,7 +102,7 @@ class _BufferHandler(logging.Handler):
 
 logging.getLogger().addHandler(_BufferHandler())
 
-APP_VERSION = "0.121.21"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
+APP_VERSION = "0.122.0"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
 
 # ── Pfade / Flask ──────────────────────────────────────────────────────────────
 _BASE = os.environ.get('TUIWATCH_BASE', '/app')
@@ -800,6 +800,11 @@ def init_db() -> None:
         )''')
         con.execute('CREATE INDEX IF NOT EXISTS idx_moves_ts ON price_moves(ts)')
         con.execute('CREATE INDEX IF NOT EXISTS idx_moves_region ON price_moves(region, months_out, ts)')
+        # Herkunft eines Datenpunkts, damit der Trend erst je Angebot verketten und dann
+        # über die Angebote mitteln kann. Weiterhin ohne FK: die Zeile bleibt, wenn das
+        # Angebot gelöscht wird.
+        if 'offer_ref' not in {r['name'] for r in con.execute('PRAGMA table_info(price_moves)')}:
+            con.execute('ALTER TABLE price_moves ADD COLUMN offer_ref INTEGER')
         con.execute('''CREATE TABLE IF NOT EXISTS compare_cache (
             offer_id INTEGER PRIMARY KEY,
             ts       INTEGER NOT NULL,
@@ -1114,6 +1119,9 @@ def init_db() -> None:
         if not con.execute("SELECT 1 FROM meta WHERE key='price_moves_backfilled'").fetchone():
             _backfill_price_moves(con)
             con.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('price_moves_backfilled','1')")
+        if not con.execute("SELECT 1 FROM meta WHERE key='price_moves_linked'").fetchone():
+            _link_price_moves(con)
+            con.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('price_moves_linked','1')")
         # Klimatabellen je Reiseziel (KI-generiert). Dauerhaft gespeichert, nicht als
         # Cache mit Ablaufdatum: Klima-Normalwerte ändern sich nicht von Woche zu
         # Woche, ein erneuter KI-Aufruf brächte nur Kosten und minimal andere Zahlen.
@@ -1340,10 +1348,40 @@ def _backfill_price_moves(con) -> None:
                 pct = (r['price'] - prev['price']) / prev['price'] * 100
                 months_out = _months_out(o['return_date'], nights, r['ts'])
                 con.execute(
-                    'INSERT INTO price_moves (ts, region, country, months_out, pct_change) '
-                    'VALUES (?,?,?,?,?)',
-                    (r['ts'], o['region'] or '', o['country'] or '', months_out, pct))
+                    'INSERT INTO price_moves (ts, region, country, months_out, pct_change, '
+                    'offer_ref) VALUES (?,?,?,?,?,?)',
+                    (r['ts'], o['region'] or '', o['country'] or '', months_out, pct, o['id']))
             prev = r
+
+
+def _link_price_moves(con) -> None:
+    """Datenpunkten ohne `offer_ref` ihr Angebot zuordnen — einmalig für Altdaten und
+    nach jedem Restore (dort sind die Angebots-IDs neu vergeben). Der Schlüssel ist der
+    Zeitstempel: Datenpunkt und Verlaufszeile entstehen mit demselben `ts`. Punkte
+    gelöschter Angebote bleiben ohne Zuordnung."""
+    con.execute('CREATE INDEX IF NOT EXISTS tmp_hist_ts ON price_history(ts)')
+    con.execute(
+        'UPDATE price_moves SET offer_ref=(SELECT h.offer_id FROM price_history h '
+        "JOIN offers o ON o.id=h.offer_id WHERE h.ts=price_moves.ts "
+        "AND COALESCE(o.region,'')=COALESCE(price_moves.region,'') LIMIT 1) "
+        'WHERE offer_ref IS NULL')
+    con.execute('DROP INDEX tmp_hist_ts')
+
+
+def _daily_market_moves(rows) -> list:
+    """Datenpunkte zu einer Marktbewegung je Tag verdichten: [(Tag, Prozent)].
+
+    Erst je Angebot verketten (mehrere Checks am Tag), dann über die Angebote mitteln.
+    Alles in eine einzige Kette zu hängen, addierte die Angebote auf: fünf Angebote mit
+    je −3 % ergaben −14 % statt −3 %. Punkte ohne bekanntes Angebot zählen je Region
+    als eines."""
+    by_day: dict[str, dict] = defaultdict(lambda: defaultdict(list))
+    for r in rows:
+        day = datetime.fromtimestamp(r['ts']).strftime('%Y-%m-%d')
+        who = r['offer_ref'] if r['offer_ref'] is not None else ('region', r['region'])
+        by_day[day][who].append(r['pct_change'])
+    return [(day, sum(_compound_pct(v) for v in offers.values()) / len(offers))
+            for day, offers in sorted(by_day.items())]
 
 
 def _compound_pct(values: list) -> float:
@@ -1363,7 +1401,7 @@ def _market_moves_query(region: str | None, months_out: int | None,
     selbst wenn nur Werte parametrisiert werden). Jeder Filter ist ein `(? IS NULL OR
     spalte=?)`-Paar; nicht gesetzte Filter (`None`) sind dadurch automatisch No-ops,
     ohne die Query je nach Aufrufer unterschiedlich zusammenzubauen."""
-    q = ('SELECT ts, pct_change FROM price_moves '
+    q = ('SELECT ts, pct_change, offer_ref, region FROM price_moves '
          'WHERE (? IS NULL OR ts>=?) AND (? IS NULL OR region=?) '
          'AND (? IS NULL OR months_out=?) ORDER BY ts ASC')
     params = [cutoff, cutoff, region, region, months_out, months_out]
@@ -1381,19 +1419,14 @@ def _market_trend(con, *, region: str | None = None, months_out: int | None = No
     if len(rows) < MARKET_TREND_MIN_SAMPLES:
         return None
     deadband = _market_trend_threshold()
-    cum_pct = _compound_pct([r['pct_change'] for r in rows])
+    daily = _daily_market_moves(rows)
+    cum_pct = _compound_pct([p for _, p in daily])
     direction = ('down' if cum_pct <= -deadband
                  else ('up' if cum_pct >= deadband else 'flat'))
     # Tages-Streak: aufeinanderfolgende jüngste Tage, deren KUMULIERTE Tagesbewegung
     # noch zur Gesamtrichtung passt (bzw. bei 'flat' nahe Null bleibt)
-    by_day: dict[str, list] = defaultdict(list)
-    for r in rows:
-        day = datetime.fromtimestamp(r['ts']).strftime('%Y-%m-%d')
-        by_day[day].append(r['pct_change'])
-    days_sorted = sorted(by_day)
     streak = 0
-    for day in reversed(days_sorted):
-        day_pct = _compound_pct(by_day[day])
+    for _, day_pct in reversed(daily):
         same_sign = ((direction == 'up' and day_pct > 0)
                      or (direction == 'down' and day_pct < 0)
                      or (direction == 'flat' and abs(day_pct) < deadband))
@@ -1414,7 +1447,7 @@ def _market_index(con, *, region: str | None = None,
     rows = con.execute(q, params).fetchall()
     if len(rows) < MARKET_TREND_MIN_SAMPLES:
         return None
-    pct = _compound_pct([r['pct_change'] for r in rows])
+    pct = _compound_pct([p for _, p in _daily_market_moves(rows)])
     return {'index': round(100 + pct, 1), 'pct': round(pct, 1),
             'since': rows[0]['ts'], 'n': len(rows)}
 
@@ -2467,8 +2500,9 @@ def check_offer(offer_id: int) -> None:
                 ret_date = res.get('return_date') or offer.get('return_date') or ''
                 months_out = _months_out(ret_date, duration_from_url(url), ts)
                 con.execute(
-                    'INSERT INTO price_moves (ts, region, country, months_out, pct_change) '
-                    'VALUES (?,?,?,?,?)', (ts, region, country, months_out, pct))
+                    'INSERT INTO price_moves (ts, region, country, months_out, pct_change, '
+                    'offer_ref) VALUES (?,?,?,?,?,?)',
+                    (ts, region, country, months_out, pct, offer_id))
 
         if room_switch:
             # Zeitstempel des Messpunkts, damit der Hinweis in der Verlaufstabelle
@@ -5652,6 +5686,8 @@ app.register_blueprint(muc_flights_routes.bp)
 app.register_blueprint(fkb_flights_routes.bp)
 app.register_blueprint(all_flights_routes.bp)
 app.register_blueprint(market_basket.bp)
+import season_dashboard  # noqa: E402
+app.register_blueprint(season_dashboard.bp)
 # Nur die Admin-Routen (/api/shares…) hängen an der geschützten App. Die
 # öffentliche Seite lebt in share_routes.share_app auf einem eigenen Port, siehe
 # _start_public_server() — bewusst KEIN Blueprint hier.

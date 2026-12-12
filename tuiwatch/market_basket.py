@@ -41,6 +41,7 @@ hätte wegen der Preis-aufsteigenden Sortierung stets nur die günstigsten N Hot
 erfasst, deren Randbelegung täglich wechselt und den Median verfälscht hätte.
 """
 import json
+import re
 import statistics
 import threading
 import time
@@ -296,6 +297,91 @@ def _expired(p: dict) -> bool:
         return False
 
 
+# ── Folgesaison: abgelaufene Messreihen laufen für das nächste Reisejahr weiter ─
+# Jede Saison bekommt einen EIGENEN Schlüssel, statt die alte Reihe zu verlängern:
+# zwischen „letzter Tag Mai 2027" und „erster Tag Mai 2028" liegt ein Sprung von
+# fast einem Jahr Vorlauf. In einer gemeinsamen Kette würden Index, Position,
+# Tiefpunkt und Ampel beide Reisejahre vermischen. So bleibt die alte Reihe als
+# abgeschlossene Historie stehen, und `seasons_payload` legt die Jahre übereinander.
+
+SEASON_SUFFIX = ' · Saison '
+_SEASON_RE = re.compile(r' · Saison \d{4}$')
+_OFFER_KEY_RE = re.compile(r' \((\w+) \d{4}, (\d+) Nächte\)$')
+
+
+def _add_years(d: date, n: int) -> date:
+    try:
+        return d.replace(year=d.year + n)
+    except ValueError:          # 29. Februar
+        return d.replace(year=d.year + n, day=28)
+
+
+def _season(key: str, payload: dict) -> tuple[str, dict]:
+    """(Schlüssel, Payload) der laufenden Saison einer gespeicherten Suche.
+
+    Läuft der eingegebene Reisezeitraum noch, kommt beides unverändert zurück. Ist er
+    vorbei, rückt er um ganze Jahre vor. Lässt das Fenster weniger als eine Woche
+    Spielraum für die Abreise, bleibt zusätzlich der Wochentag erhalten — sonst würde
+    aus einer Samstags-Anreise ein Sonntag, an dem vielleicht gar kein Flug geht."""
+    if not _expired(payload):
+        return key, payload
+    end = date.fromisoformat((payload.get('bis') or payload.get('vom')).strip()[:10])
+    try:
+        start = date.fromisoformat((payload.get('vom') or '').strip()[:10])
+    except ValueError:
+        start = end
+    try:
+        nights = int(payload.get('dur') or BASKET_NIGHTS)
+    except (TypeError, ValueError):
+        nights = BASKET_NIGHTS
+    fixed_day = bool(payload.get('exact')) or (end - start).days - nights < 6
+    n, vom, bis = 0, start, end
+    while bis < date.today():
+        n += 1
+        vom, bis = _add_years(start, n), _add_years(end, n)
+        if fixed_day:
+            vom = start + timedelta(days=round((vom - start).days / 7) * 7)
+            bis = vom + (end - start)
+    return (f'{key}{SEASON_SUFFIX}{start.year + n}',
+            dict(payload, vom=vom.isoformat(), bis=bis.isoformat()))
+
+
+def _measured_keys(con) -> set:
+    """Schlüssel aller Messreihen, zu denen je gemessen wurde (`basket_levels`
+    überlebt den Snapshot-Prune)."""
+    return {r['basket'] for r in con.execute(
+        'SELECT DISTINCT basket FROM basket_levels').fetchall()}
+
+
+def _offer_key(label: str, dep: date, nights: int) -> str:
+    return f"{label} ({_MONTHS_DE[dep.month - 1]} {dep.year}, {nights} Nächte)"
+
+
+def _offer_season(o, rg: int, measured: set) -> dict | None:
+    """Laufende Saison der Messreihe eines getrackten Angebots, ohne Netzzugriff.
+
+    Ein abgereistes Angebot (auch archiviert) läuft im selben Monat des nächsten
+    Jahres weiter — aber nur, wenn seine Reihe überhaupt gemessen wurde. Sonst holte
+    jedes alte Archiv-Angebot ungefragt eine neue tägliche Suche ins Programm. Wer
+    die alte Reihe löscht, beendet damit auch die Fortsetzung."""
+    nights = A.duration_from_url(o['url']) or BASKET_NIGHTS
+    dep = _offer_departure(o['return_date'], nights)
+    label = (o['region'] or '').strip() or str(rg)
+    base = _offer_key(label, dep, nights)
+    rolled = dep < date.today()
+    if rolled:
+        if base not in measured:
+            return None
+        n = 1
+        while _add_years(dep, n) < date.today():
+            n += 1
+        dep = _add_years(dep, n)
+    elif o['archived']:
+        return None
+    return {'key': _offer_key(label, dep, nights), 'base': base, 'label': label,
+            'dep': dep, 'nights': nights, 'rolled': rolled}
+
+
 def _basket_targets() -> list:
     """Die täglich abzufragenden Messreihen. Jeder trägt seinen kompletten
     Such-Payload — also die echten Reisetermine des Nutzers, nicht ein künstlich
@@ -304,7 +390,9 @@ def _basket_targets() -> list:
     Quelle 1 sind die **gespeicherten Suchen** (Schlüssel = ihr Name; das ist die
     vom Nutzer selbst kuratierte Liste „was mich interessiert" samt Terminen und
     Filtern). Quelle 2 sind die Regionen der **getrackten Angebote**, für die kein
-    Suchabo existiert. Abgelaufene Zeiträume fallen raus. Gedeckelt auf
+    Suchabo existiert. Abgelaufene Zeiträume laufen für das nächste Reisejahr weiter
+    (`_season`/`_offer_season`) und stehen hinten an, damit sie beim Deckel nie eine
+    aktuelle Suche verdrängen. Gedeckelt auf
     `_max_regions()`; wird abgeschnitten, sagt es das Log — sonst würde eine neu
     angelegte Suche stillschweigend nie im Preisbarometer landen."""
     limit = _max_regions()
@@ -317,23 +405,24 @@ def _basket_targets() -> list:
             giata = int((payload.get('dest') or {}).get('giata'))
         except (TypeError, ValueError, json.JSONDecodeError):
             continue
-        if _expired(payload):
-            A.log.debug("Preisbarometer: Suche „%s“ übersprungen (Reisezeitraum vorbei)", r['name'])
-            continue
-        key = (r['name'] or '').strip() or f"Suche {giata}"
+        base = (r['name'] or '').strip() or f"Suche {giata}"
+        key, payload = _season(base, payload)
         if key in seen:
             continue
         seen.add(key)
-        out.append({'key': key, 'giata': giata, 'payload': payload,
-                    'period': _period(payload), 'source': 'search'})
+        out.append({'key': key, 'base': base, 'rolled': key != base, 'giata': giata,
+                    'payload': payload, 'period': _period(payload), 'source': 'search'})
     out += _offer_targets(seen)
+    out.sort(key=lambda t: t['rolled'])     # stabil: Folgesaisons ans Ende
     # Störungen zu Messreihen, die es nicht mehr gibt (Suche gelöscht, Angebot
     # entfernt, Termin vorbei), verschwinden mit ihrem Bezugsobjekt.
-    issues.drop_missing('basket', [t['key'] for t in out])
+    # Eine pausierte Reihe bleibt auch in der Folgesaison pausiert, ihr Eintrag muss
+    # deshalb stehen bleiben — sonst liefe sie nach Ablauf ungefragt wieder an.
     muted = issues.muted_keys('basket')
+    issues.drop_missing('basket', {t['key'] for t in out} | (muted & {t['base'] for t in out}))
     if muted:
-        skipped = [t['key'] for t in out if t['key'] in muted]
-        out = [t for t in out if t['key'] not in muted]
+        skipped = [t['key'] for t in out if muted & {t['key'], t['base']}]
+        out = [t for t in out if not muted & {t['key'], t['base']}]
         A.log.info("Preisbarometer: %d Messreihe(n) pausiert (über die Störungsliste): %s",
                    len(skipped), ", ".join(skipped))
     if len(out) > limit:
@@ -382,14 +471,17 @@ def _offer_targets(seen: set) -> list:
         cache = {}
     with A.db() as con:
         offers = con.execute(
-            'SELECT url, region, return_date FROM offers '
-            'WHERE COALESCE(archived,0)=0 ORDER BY id').fetchall()
+            'SELECT url, region, return_date, COALESCE(archived,0) archived FROM offers '
+            'ORDER BY archived, id').fetchall()
+        measured = _measured_keys(con)
     out, dirty, grouped = [], False, set()
     for o in offers:
         hotel_giata = A._giata_from_url(o['url'])
         if not hotel_giata:
             continue
         if hotel_giata not in cache:
+            if o['archived']:
+                continue    # nie gemessen, also auch nichts fortzusetzen
             try:
                 cache[hotel_giata] = A.region_giata_from_breadcrumb(hotel_giata)
             except Exception as e:
@@ -399,17 +491,16 @@ def _offer_targets(seen: set) -> list:
         rg = cache.get(hotel_giata)
         if not rg:
             continue
-        nights = A.duration_from_url(o['url']) or BASKET_NIGHTS
-        dep = _offer_departure(o['return_date'], nights)
-        if dep < date.today():
+        season = _offer_season(o, rg, measured)
+        if not season:
             continue
+        dep, nights, label = season['dep'], season['nights'], season['label']
         group = (int(rg), dep.year, dep.month, nights)
         if group in grouped:
             continue
         grouped.add(group)
-        label = (o['region'] or '').strip() or str(rg)
         vom, bis = _month_window(dep, nights)
-        key = f"{label} ({_MONTHS_DE[dep.month - 1]} {dep.year}, {nights} Nächte)"
+        key = season['key']
         if key in seen:
             continue
         seen.add(key)
@@ -419,7 +510,8 @@ def _offer_targets(seen: set) -> list:
         # Angezeigt wird der Abreise-Bereich, nicht das Suchfenster — dessen Ende ist
         # um die Reisedauer verschoben (Rückreise-Rand) und läse sich sonst falsch.
         last_dep = bis - timedelta(days=nights)
-        out.append({'key': key, 'giata': int(rg), 'payload': payload, 'source': 'offer',
+        out.append({'key': key, 'base': season['base'], 'rolled': season['rolled'],
+                    'giata': int(rg), 'payload': payload, 'source': 'offer',
                     'period': f"Abreise {vom.strftime('%d.%m.')} – "
                               f"{last_dep.strftime('%d.%m.%Y')}"})
     if dirty:
@@ -626,6 +718,11 @@ def run_basket(target: dict) -> dict:
     Tagesbewegung berechnen. Rückgabe für Log/API."""
     key = target['key']
     rows = _fetch_basket(target['payload'])
+    if not rows and target.get('rolled'):
+        # Die nächste Saison ist oft noch gar nicht im Verkauf — das ist keine Störung,
+        # sondern der Normalfall, bis TUI sie freischaltet.
+        A.log.info("Messreihe „%s“: noch keine Angebote für diesen Zeitraum", key)
+        return {'basket': key, 'hotels': 0, 'move': None}
     if not rows:
         A.log.warning("Messreihe „%s“ (%s): Suche lieferte keine Treffer",
                       key, target.get('period') or '?')
@@ -1299,21 +1396,22 @@ def basket_key_for_offer(con, url: str, region: str, return_date: str) -> str | 
             payload = json.loads(r['payload']) or {}
             if int((payload.get('dest') or {}).get('giata')) != int(rg):
                 continue
+            key, payload = _season((r['name'] or '').strip() or f"Suche {int(rg)}", payload)
             vom = date.fromisoformat((payload.get('vom') or '')[:10])
             bis = date.fromisoformat((payload.get('bis') or payload.get('vom') or '')[:10])
         except (TypeError, ValueError, json.JSONDecodeError):
             continue
         if vom <= dep <= bis:
-            return (r['name'] or '').strip() or f"Suche {int(rg)}"
-    label = (region or '').strip() or str(rg)
-    return f"{label} ({_MONTHS_DE[dep.month - 1]} {dep.year}, {nights} Nächte)"
+            return key
+    return _offer_key((region or '').strip() or str(rg), dep, nights)
 
 
 def _active_keys(con) -> set:
     """Schlüssel der Messreihen, die noch eine lebende Quelle haben.
 
-    Alles andere ist **abgeschlossen**: der Reisezeitraum ist vorbei, oder die
-    gespeicherte Suche wurde gelöscht bzw. umbenannt (der Schlüssel ist ihr Name).
+    Alles andere ist **abgeschlossen**: der Reisezeitraum ist vorbei (dann läuft die
+    Folgesaison unter eigenem Schlüssel weiter), oder die gespeicherte Suche wurde
+    gelöscht bzw. umbenannt (der Schlüssel ist ihr Name).
     Solche Reihen bekommen keine Ampel mehr — sonst stünde bis zu 14 Tage nach
     Ablauf noch „guter Buchungszeitpunkt" an einer Reise, die niemand mehr buchen
     kann. Ihr Index und ihr Beitrag zur Booking-Kurve bleiben dagegen erhalten:
@@ -1333,13 +1431,21 @@ def _active_keys(con) -> set:
             giata = int((payload.get('dest') or {}).get('giata'))
         except (TypeError, ValueError, json.JSONDecodeError):
             continue
-        if _expired(payload):
-            continue
-        keys.add((r['name'] or '').strip() or f"Suche {giata}")
-    for o in con.execute('SELECT url, region, return_date FROM offers '
-                         'WHERE COALESCE(archived,0)=0').fetchall():
+        keys.add(_season((r['name'] or '').strip() or f"Suche {giata}", payload)[0])
+    try:
+        cache = json.loads(A._meta_get('basket_region_map') or '{}')
+    except (TypeError, json.JSONDecodeError):
+        cache = {}
+    measured = _measured_keys(con)
+    for o in con.execute('SELECT url, region, return_date, COALESCE(archived,0) archived '
+                         'FROM offers').fetchall():
         try:
-            k = basket_key_for_offer(con, o['url'], o['region'], o['return_date'])
+            rg = cache.get(A._giata_from_url(o['url']))
+            season = _offer_season(o, rg, measured) if rg else None
+            if not season:
+                continue
+            k = (season['key'] if season['rolled'] else
+                 basket_key_for_offer(con, o['url'], o['region'], o['return_date']))
         except Exception:
             continue
         if k:
@@ -1419,6 +1525,33 @@ def basket_payload() -> dict:
                         'ready': sum(1 for b in curve if b['rate'] is not None),
                         'total': len(curve)},
             'troughs': troughs}
+
+
+def _season_base(key: str) -> str:
+    """Saisonunabhängiger Name einer Messreihe — der Gruppenschlüssel des
+    Jahresvergleichs. „Mai Teneriffa · Saison 2028" → „Mai Teneriffa",
+    „Kreta (Mai 2027, 7 Nächte)" → „Kreta (Mai, 7 Nächte)"."""
+    return _OFFER_KEY_RE.sub(r' (\1, \2 Nächte)', _SEASON_RE.sub('', key))
+
+
+def seasons_payload(con) -> list:
+    """Medianpreis je Messreihe über die Vorlaufzeit, gruppiert nach Reisejahr —
+    die Linien im Dashboard („2028 ist bei gleichem Vorlauf teurer als 2027").
+
+    Das Reisejahr steckt in den Daten selbst (Messtag + Vorlauf), nicht im Schlüssel:
+    die erste Saison einer Suche trägt dort keins."""
+    groups: dict[str, dict] = defaultdict(dict)
+    for r in con.execute(
+            "SELECT basket, day, days_to_dep, n_hotels, p50 FROM basket_levels "
+            "WHERE basket!='' AND days_to_dep IS NOT NULL AND p50 IS NOT NULL "
+            "ORDER BY day").fetchall():
+        s = groups[_season_base(r['basket'])].setdefault(
+            r['basket'], {'key': r['basket'], 'points': []})
+        s['points'].append({'day': r['day'], 'dte': r['days_to_dep'],
+                            'price': round(r['p50']), 'hotels': r['n_hotels']})
+        s['year'] = (date.fromisoformat(r['day']) + timedelta(days=r['days_to_dep'])).year
+    return [{'name': name, 'seasons': sorted(g.values(), key=lambda s: s['year'])}
+            for name, g in sorted(groups.items())]
 
 
 def _last_level(con, basket: str) -> dict | None:

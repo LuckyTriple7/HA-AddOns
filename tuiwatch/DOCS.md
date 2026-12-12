@@ -1122,9 +1122,10 @@ davon, ob ein einzelnes Angebot später gelöscht wird.
   ohne dass das Fenster geöffnet werden muss.
 - **Berechnung:** bei jedem erfolgreichen Preis-Check wird die prozentuale Änderung
   zum vorherigen Preis **dieses** Angebots festgehalten (nicht der absolute Preis —
-  das macht unterschiedlich teure Hotels vergleichbar). Der angezeigte Trend ist die
-  **kumulierte** Bewegung dieser Prozentwerte über die letzten 14 Tage (Zinseszins-
-  Verkettung, nicht der einfache Mittelwert — sonst würden die vielen „unverändert"-
+  das macht unterschiedlich teure Hotels vergleichbar). Je Tag wird über die Angebote
+  **gemittelt** (fünf Angebote mit je −3 % ergeben −3 %, nicht −14 %); der angezeigte
+  Trend ist die **kumulierte** Bewegung dieser Tageswerte über die letzten 14 Tage
+  (Zinseszins-Verkettung, nicht der einfache Mittelwert — sonst würden die vielen „unverändert"-
   Checks zwischen zwei Preisschritten einen echten, aber seltenen Trend im Schnitt
   fast auf null verwässern). Ab welcher kumulierten Bewegung „steigend"/„fallend"
   statt „stabil" angezeigt wird, ist über die Option `market_trend_threshold` (%,
@@ -1176,14 +1177,22 @@ Woche 3 % gefallen" — die Zahl, die bei der Buchungsentscheidung hilft.
   7. und 14. Juni ergeben zwei Messreihen („Mai 2027, 11 Nächte" und „Juni 2027,
   11 Nächte"), nicht fünf. Gesucht wird der ganze Monat; die Suche liefert je Hotel
   den günstigsten Termin darin, was für einen Markttrend genau die richtige Zahl ist.
-- **Abgelaufene Reisezeiträume** fallen automatisch raus: die Messreihe wird nicht mehr
-  abgefragt und in der Tabelle als **„📁 abgeschlossen"** samt letztem Beobachtungstag
-  gekennzeichnet. Eine Buchungszeitpunkt-Ampel bekommt sie ab diesem Moment nicht mehr —
-  eine Empfehlung für eine nicht mehr buchbare Reise wäre sinnlos. **Index und Beitrag
-  zur Booking-Kurve bleiben erhalten**, denn abgelaufene Reisen haben ein Vorlauf-Fenster
-  komplett durchlaufen und sind für die Kurve besonders wertvoll. Dasselbe gilt für
-  gespeicherte Suchen, die du **löschst oder umbenennst** — der Schlüssel einer Messreihe
-  ist der Name der Suche. Endgültig wegräumen kannst du sie über das 🗑 in ihrer Zeile.
+- **Abgelaufene Reisezeiträume laufen im nächsten Jahr weiter.** Ist der Zeitraum einer
+  gespeicherten Suche vorbei, steht ihre Messreihe als **„📁 abgeschlossen“** in der
+  Tabelle, und eine neue mit dem Zusatz **„· Saison 2028“** misst denselben Zeitraum ein
+  Jahr später. Getrennt sind sie, weil zwischen beiden fast ein Jahr Vorlauf liegt: in
+  einer gemeinsamen Kette vermischten Index, Tiefpunkt und Ampel zwei Reisejahre. Lässt
+  das Fenster weniger als eine Woche Spielraum, bleibt der Wochentag der Anreise erhalten.
+  - Reihen aus **getrackten Angeboten** laufen ebenso weiter, auch nach dem Archivieren,
+    aber nur, wenn sie vorher schon gemessen wurden.
+  - Solange TUI die neue Saison noch nicht verkauft, bleibt die Reihe leer. Das ist keine
+    Störung und wird nicht gemeldet.
+  - Fortsetzungen stehen bei der Obergrenze hinten an, eine aktuelle Suche wird nie
+    verdrängt.
+  - **Beenden:** die gespeicherte Suche löschen; bei Angebots-Reihen die alte Messreihe
+    über 🗑 entfernen. Eine pausierte Reihe bleibt pausiert.
+  - Wird eine Suche **gelöscht oder umbenannt**, endet ihre Reihe, denn der Schlüssel ist
+    ihr Name. Index und Beitrag zur Booking-Kurve bleiben, bis du sie über 🗑 wegräumst.
 - Die Obergrenze steht in `market_basket_max_regions` (Standard 20, erlaubt 1…50) und
   ist reiner Lastschutz — je 50 Hotels ein API-Aufruf pro Tag (typisch 1–6 je Suche).
   Werden mehr Messreihen gefunden als erlaubt, nennt das Add-on-Log die weggelassenen;
@@ -1321,6 +1330,29 @@ Preisbarometer-Fenster, Archiv zum Aufklappen darunter):
 - Eigener Endpunkt: `GET /api/booking-troughs` (Statistik global und je Region plus
   alle aufgezeichneten Zeilen).
 
+## Saison-Dashboard
+
+Menü **Mehr → Saison-Dashboard** oder der gleichnamige Knopf im Markttrend-Fenster. Es
+ruft nichts zusätzlich ab, sondern wertet die ohnehin gesammelten Preiskalender aus,
+auch die der archivierten Angebote.
+
+- **Günstigster und teuerster Monat** über alle Hotels: gemittelt wird der prozentuale
+  Abstand zum Jahresmittel jedes Hotels, nicht der Preis in Euro. Mehrere Angebote
+  desselben Hotels zählen einmal. Ein Hotel zählt ab 6 Monaten mit Preisen, ein Monat nur,
+  wenn mindestens die Hälfte der Hotels ihn abdeckt.
+- **Hotels im Vergleich:** eine Zeile je Angebot, blau günstiger, orange teurer als das
+  Jahresmittel. Liegen mehrere Reisejahre vor, wird über sie gemittelt.
+- **Ein Hotel im Detail:** Ø-Preis je Reisemonat, darunter die Preisentwicklung des ganzen
+  Kalenders seit Beobachtungsbeginn. Für abgereiste Termine zählt der zuletzt gesehene
+  Preis, für buchbare der aktuelle. Günstigster und teuerster Monat werden hier nur unter
+  den buchbaren gesucht und brauchen mindestens 3 Termine.
+- **Messreihen im Jahresvergleich:** Medianpreis einer gespeicherten Suche nach Tagen bis
+  zur Abreise, eine Linie je Reisejahr (die drei neuesten). Das ist der rohe Medianpreis;
+  wechselt die Hotelauswahl, bewegt er sich mit. Für den reinen Preistrend gilt weiter der
+  Index im Preisbarometer.
+- Ein gelöschtes Angebot nimmt seinen Kalender mit. Wer die Daten behalten will,
+  archiviert es stattdessen.
+
 ## KI-Buchungsscore ("Orakel")
 
 Auf Anfrage (Button-Klick, **keine** automatische Ausführung — kostet KI-Aufrufe
@@ -1416,7 +1448,8 @@ landen dauerhaft im **KI-Verlauf**.
     in bereits verschickten Links und lässt sich nicht neu erzeugen),
   - die **KI-Einstellungen** (Reise-DNA, kumulierte Kosten-Zähler heute/Monat/gesamt,
     eigene KI-Prompt-Vorlagen),
-  - die **Markttrend-Datenpunkte** samt der **Barometer-Tagesbewegungen** (überleben so
+  - die **Markttrend-Datenpunkte** samt der **Barometer-Tagesbewegungen**, Preisniveaus
+    und Tiefpunkte (überleben so
     einen Umzug auf ein anderes Add-on, auch wenn die ursprünglichen Angebote dort nicht
     mehr existieren).
   - die **Aktionscode-Historie** (welche Aktion wann lief) — sie entsteht nur durch

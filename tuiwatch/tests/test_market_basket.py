@@ -323,10 +323,14 @@ def test_two_searches_same_region_are_two_baskets(m, mb):
     assert [t["key"] for t in mb._basket_targets()] == ["Teneriffa Mai", "Teneriffa Oktober"]
 
 
-def test_expired_search_is_skipped(m, mb):
+def test_expired_search_continues_under_its_own_key(m, mb):
+    """Nach Ablauf läuft die Folgesaison weiter — hinter den aktuellen Suchen und
+    unter eigenem Schlüssel, damit die Reisejahre getrennt bleiben."""
     _save_search(m, "Vorbei", 135, "Teneriffa", vom="2020-05-01", bis="2020-05-31")
     _save_search(m, "Aktuell", 128, "Gran Canaria", vom="2027-05-01", bis="2027-05-31")
-    assert [t["key"] for t in mb._basket_targets()] == ["Aktuell"]
+    keys = [t["key"] for t in mb._basket_targets()]
+    assert keys[0] == "Aktuell" and keys[1].startswith("Vorbei · Saison ")
+    assert len(keys) == 2
 
 
 def _add_offer(m, giata, region, return_date, nights=7):

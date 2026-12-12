@@ -91,6 +91,13 @@ alle Treffer). Zusätzlich der schmalere Trend aus den eigenen getrackten Angebo
 der überlebt auch das Löschen einzelner Angebote. Details:
 [DOCS.md](DOCS.md#markttrend).
 
+## Saison-Dashboard
+
+Günstigster und teuerster Reisemonat auf einen Blick, über alle Hotels und je Hotel, aus
+den gesammelten Preiskalendern (auch von archivierten Angeboten). Gespeicherte Suchen
+laufen nach Ablauf für das nächste Reisejahr weiter, so entsteht mit der Zeit ein
+Jahresvergleich. Details: [DOCS.md](DOCS.md#saison-dashboard).
+
 ## KI-Buchungsscore ("Orakel")
 
 0–100-Score, ob jetzt ein guter Zeitpunkt zum Buchen ist — pro Angebot oder pro
