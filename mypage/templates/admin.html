@@ -4616,7 +4616,7 @@
       showBackupCodes(d.backup_codes);
     }
     // ── MCP-Zugang (KI-Clients) ──
-    let MCP_ACTIVE = false, MCP_NAME = 'mypage_mcp', MCP_PENDING = '';
+    let MCP_ACTIVE = false, MCP_NAME = 'mypage_mcp', MCP_PENDING = '', MCP_BUSY = false;
     async function loadMcp() {
       const r = await api('api/mcp');
       if (!r.ok) return;
@@ -4642,7 +4642,7 @@
       mcpRenderPending(d.pending);
     }
     // Ein KI-Programm reicht Änderungen ein, während das Panel schon offen ist.
-    const mcpRefresh = () => { if (!document.hidden) loadMcp().catch(() => {}); };
+    const mcpRefresh = () => { if (!document.hidden && !MCP_BUSY) loadMcp().catch(() => {}); };
     setInterval(mcpRefresh, 15000);
     document.addEventListener('visibilitychange', mcpRefresh);
     // Texte kommen vom KI-Programm: ausschließlich über textContent einsetzen.
@@ -4660,6 +4660,15 @@
         parent.appendChild(n);
         return n;
       };
+      // Löschen und Zurücksetzen nie im Stapel: Das will einzeln gelesen sein.
+      const bulk = list.filter(c => !c.tool.startsWith('delete_') && c.tool !== 'restore_version').map(c => c.id);
+      if (bulk.length > 1) {
+        const b = document.createElement('button');
+        b.className = 'btn small';
+        b.textContent = T.mcp_approve_all.replace('{n}', bulk.length);
+        b.onclick = () => mcpApproveAll(bulk);
+        box.appendChild(b);
+      }
       list.forEach(c => {
         const row = document.createElement('div');
         row.className = 'setup-cmp';
@@ -4700,6 +4709,28 @@
       MCP_PENDING = '';   // neu zeichnen, auch wenn die Änderung stehen blieb
       await loadMcp();
       if (r.ok && method === 'POST') loadSite();
+    }
+    async function mcpApproveAll(ids) {
+      if (!confirm(T.mcp_approve_all_confirm.replace('{n}', ids.length))) return;
+      MCP_BUSY = true;
+      el('mcp-pending').querySelectorAll('button').forEach(b => { b.disabled = true; });
+      const adjusted = new Set();
+      let done = 0;
+      try {
+        for (const id of ids) {   // nacheinander, in der Reihenfolge des Eingangs
+          const r = await apiJson('api/mcp/pending/' + id, 'POST', {}).catch(() => null);
+          if (!r || !r.ok) continue;
+          done++;
+          ((await r.json().catch(() => ({}))).adjusted || []).forEach(f => adjusted.add(f));
+        }
+        MCP_PENDING = '';
+        await loadMcp();
+      } finally { MCP_BUSY = false; }
+      const failed = ids.length - done;
+      if (failed) toast(T.mcp_all_partial.replace('{n}', done).replace('{f}', failed), true);
+      else if (adjusted.size) toast(T.mcp_adjusted.replace('{fields}', [...adjusted].join(', ')), true);
+      else toast(T.mcp_all_done.replace('{n}', done));
+      if (done) loadSite();
     }
     async function mcpReview(box) {
       const r = await apiJson('api/mcp/settings', 'POST', { review: box.checked });

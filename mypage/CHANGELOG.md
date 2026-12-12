@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.45.0] - 2026-12-12
+- **KI-Zugang**: Knopf „Alle übernehmen“ für wartende Änderungen. Löschen und das Zurücksetzen auf einen früheren Stand bestätigst du weiterhin einzeln
+
 ## [0.44.4] - 2026-12-12
 - Fix: Wartende Änderungen vom KI-Zugang erscheinen jetzt von selbst im Admin-Panel. Bisher musste man die Seite dafür neu laden
 
