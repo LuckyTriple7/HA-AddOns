@@ -490,7 +490,7 @@ Anbieter, den du dort wählst.
   Aufruf, plus eine laufende Gesamtsumme seit Add-on-Start. **Kein echtes
   Guthaben** — das zeigt nur die jeweilige Anbieter-Console; hierfür wäre ein
   separater Admin-API-Key nötig.
-- **📄 PDF exportieren** — öffnet eine druckoptimierte Ansicht in neuem Tab, aus
+- **📄 PDF** — öffnet eine druckoptimierte Ansicht in neuem Tab, aus
   der sich der Browser-Druckdialog direkt als PDF speichern lässt.
 - **⬇ Markdown** — speichert die Antwort als `.md`-Datei, so wie die KI sie
   geliefert hat: Überschriften, Tabellen und die Quellen-Links bleiben als

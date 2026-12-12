@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.121.17] - 2026-12-12
+
+- KI-Ergebnisse: Knöpfe kürzer beschriftet („E-Mail“, „PDF“), damit die Leiste in eine Zeile passt
+
 ## [0.121.16] - 2026-12-12
 
 - Neuer Knopf **Vorlesen** bei KI-Ergebnissen und Reiseführer, nutzt die Sprachausgabe des Browsers. Tabellen und Quellenangaben werden übersprungen. Kann der Browser keine Sprachausgabe, bleibt der Knopf ausgeblendet
