@@ -62,3 +62,16 @@ def test_patch_tags_clear(app_mod):
     c.patch(f"/api/offers/{oid}", headers=ING, json={"tags": ["Strand"]})
     c.patch(f"/api/offers/{oid}", headers=ING, json={"tags": []})
     assert _offer(c, oid)["tags"] == []
+
+
+def test_unarchive_resumes_and_checks(app_mod, monkeypatch):
+    """Reaktivieren hebt auch eine Auto-Pause auf und prüft sofort; Archivieren nicht."""
+    c = app_mod.app.test_client()
+    oid = _add_offer(c)
+    checked = []
+    monkeypatch.setattr(app_mod, "_spawn", lambda fn, *a: checked.append(a))
+    c.patch(f"/api/offers/{oid}", headers=ING, json={"paused": True})
+    c.patch(f"/api/offers/{oid}", headers=ING, json={"archived": True})
+    assert checked == [] and _offer(c, oid)["paused"] is True
+    c.patch(f"/api/offers/{oid}", headers=ING, json={"archived": False})
+    assert checked == [(oid,)] and _offer(c, oid)["paused"] is False

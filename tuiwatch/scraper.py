@@ -662,7 +662,7 @@ def build_offer_api_url(url: str, travellers: int | None = None) -> str:
     params = {
         'giataId': _giata_from_url(url), 'locale': 'de_DE', 'tenant': 'TUICOM',
         'startDate': q.get('startDate', ''), 'endDate': q.get('endDate', ''),
-        'durations': q.get('duration', ''),
+        'durations': _offer_durations(q.get('duration', '')),
         'searchScope': q.get('searchScope', 'PACKAGE'),
         'travellers': str(travellers) if travellers else q.get('travellers', '1'),
         'maxStopOvers': q.get('maxStopOvers', ''),
@@ -690,6 +690,15 @@ def _single_duration(d: str) -> str:
     """Aus einer Dauer-Angabe (auch Bereich wie '7-' oder '9-12') die untere Zahl."""
     m = re.match(r'\d+', d or '')
     return m.group(0) if m else (d or '')
+
+
+def _offer_durations(d: str) -> str:
+    """Dauer für die Offer-API, so wie tui.com sie selbst schickt: '7-' → '7',
+    '9-12' → '9;10;11;12'. Die Schreibweise aus der Seiten-URL lehnt die API ab."""
+    m = re.fullmatch(r'(\d{1,2})-(\d{1,2})', d or '')
+    if m and int(m[1]) <= int(m[2]):
+        return ';'.join(str(n) for n in range(int(m[1]), int(m[2]) + 1))
+    return _single_duration(d)
 
 
 def build_calendar_api_url(url: str, *, start: str, end: str) -> str:
@@ -2009,6 +2018,16 @@ def fetch_payment_terms(offer: dict, giata: str, verbose: bool = False) -> dict:
     return out
 
 
+def _rejected_fields(resp) -> str:
+    """Namen der Parameter, die die Offer-API als ungültig meldet — leer, wenn die
+    Fehlerantwort nur „nichts gefunden" bedeutet."""
+    try:
+        fields = resp.json().get("fields") or []
+        return ", ".join(str(f) for f in fields)[:100]
+    except (ValueError, AttributeError, TypeError):
+        return ""
+
+
 def fetch_price_api(url: str, *, vacancy: bool = True, extras: bool = False,
                     flight_pin: str = "", verbose: bool = False) -> dict | None:
     """Liest Preis/Details direkt aus der JSON-API. Rückgabe:
@@ -2028,9 +2047,14 @@ def fetch_price_api(url: str, *, vacancy: bool = True, extras: bool = False,
                 # KEIN technischer Fehler, daher kein (langsamer) Browser-Fallback.
                 r = _empty_result()
                 r["source"] = "api"
+                r["hotel"] = hotel_from_url(url)
+                bad = _rejected_fields(resp)
+                if bad:     # unsere Anfrage ist falsch, nicht das Angebot weg
+                    log.warning("Offer-API lehnt Parameter ab (%s): %s", bad, api)
+                    r["note"] = f"TUI lehnt die Abfrage ab ({bad})"
+                    return r
                 r["available"] = False
                 r["note"] = "Kein Angebot im gewählten Zeitraum"
-                r["hotel"] = hotel_from_url(url)
                 return r
             return None
         data = resp.json()

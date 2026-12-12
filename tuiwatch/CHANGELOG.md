@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.126.2] - 2026-12-12
+
+- **Behoben: Buchbare Angebote standen auf „Kein Angebot im gewählten Zeitraum“**, wenn der TUI-Link eine Dauer wie `7-` oder `9-12` enthielt. TUI nimmt diese Schreibweise bei der Preisabfrage nicht mehr an
+- Lehnt TUI eine Abfrage als ungültig ab, steht das jetzt als eigene Meldung am Angebot, nicht mehr als „nicht verfügbar“
+- Reaktivieren aus dem Archiv hebt eine Pause auf und prüft den Preis sofort
+- Automatisch pausierte Angebote müssen einmal von Hand fortgesetzt werden (⋯ → „Fortsetzen“, danach „Jetzt prüfen“)
+
 ## [0.126.1] - 2026-12-12
 
 - Preisbarometer: Abgeschlossene Messreihen stehen jetzt zusammengeklappt in einer eigenen Liste unter den laufenden

@@ -59,8 +59,11 @@ der Browser-Scraper ist nur noch **Fallback**. Code: `fetch_price_api()` in
   (einmalig je Angebot, danach in `offers.image_url` gecacht). Serverseitiger Bildabruf
   gibt 403 (Hotlink-Schutz) → Bild nur als `<img>` im Browser, nie serverseitig laden.
 - **Dauer-Bereiche** (`duration=7-`, `9-12`): der **Kalender** braucht eine *einzelne*
-  Dauer → wir nehmen die untere Zahl (`_single_duration()`). Der **Offer**-Abruf bekommt
-  den Bereich unverändert (`durations`), damit der günstigste über alle Dauern stimmt.
+  Dauer → wir nehmen die untere Zahl (`_single_duration()`). Der **Offer**-Abruf
+  bekommt sie so wie von tui.com selbst (Mitschnitt 12.12.2026): `7-` → `7`, `9-12` →
+  `9;10;11;12` (`_offer_durations()`). Die Schreibweise aus der Seiten-URL lehnt die API
+  mit HTTP 400 und `{"fields":["durations"]}` ab. Ein 400 **ohne** `fields` heißt dagegen
+  nur: kein Angebot (z. B. Dauer länger als der Zeitraum).
 - **Kalender-Fenster / Paginierung:** Die Kalender-API liefert pro Aufruf nur ein
   begrenztes Fenster (~12 Monate ab `startSearchRange`) und ignoriert ein weit gesetztes
   Ende. `fetch_calendar()` ruft `build_calendar_api_url(url, start=…, end=…)` daher wie

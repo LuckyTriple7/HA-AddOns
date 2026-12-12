@@ -196,6 +196,8 @@ def api_update_offer(offer_id: int):
         if 'archived' in data:
             arch = 1 if data.get('archived') else 0
             con.execute('UPDATE offers SET archived=? WHERE id=?', (arch, offer_id))
+            if not arch:    # „wird wieder verfolgt" gilt auch nach einer Auto-Pause
+                con.execute('UPDATE offers SET paused=0 WHERE id=?', (offer_id,))
             A.log.info("Angebot #%d %s", offer_id,
                      "archiviert" if arch else "reaktiviert")
         if 'notify_muted' in data:
@@ -314,7 +316,7 @@ def api_update_offer(offer_id: int):
         A._log_event(offer_id, t, txt)
     if 'archived' in data:
         A.push_ha_sensors()  # Übersicht/Summary-Sensor neu berechnen
-    if 'transfer_included' in data:
+    if 'transfer_included' in data or ('archived' in data and not data.get('archived')):
         A._spawn(A.check_offer, offer_id)
     return jsonify({'id': offer_id, 'ok': True})
 
