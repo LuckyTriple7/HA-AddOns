@@ -2262,7 +2262,7 @@ def load_site() -> dict:
 # site.json, also Seiteninhalte. Mitglieder, Nachrichten und Statistik liegen in
 # eigenen Dateien und bleiben von einer Rückkehr unberührt.
 #
-# Änderungen über den KI-Zugang (MCP) bekommen JEDE ihren eigenen Stand, ohne
+# Änderungen über den KI-Zugang (MCP) und den Seiten-Assistenten bekommen JEDE ihren eigenen Stand, ohne
 # Zusammenfassen, auch am Reiseblog (`travel-…`). Sie tragen '-ai' im Namen und
 # rotieren für sich: Eine fleißige KI darf die Stände des Admins nicht verdrängen.
 REVISIONS_DIR = Path(_DATA) / 'revisions'
@@ -2324,8 +2324,10 @@ def _revision_source(kind: str) -> str:
     return TRAVEL_PATH if kind == 'travel' else SITE_PATH
 
 
-def _is_mcp_request() -> bool:
-    return has_request_context() and bool(request.environ.get('mypage.mcp'))
+def _is_ai_change() -> bool:
+    """KI-Zugang oder Seiten-Assistent (setup_wizard.api_setup_apply)."""
+    return has_request_context() and bool(request.environ.get('mypage.mcp')
+                                          or request.environ.get('mypage.ai_change'))
 
 
 def _revision_keep() -> int:
@@ -2388,7 +2390,7 @@ def _snapshot_site(new_data: dict | None = None, *, force: bool = False, kind: s
             raw = f.read()
     except OSError:
         return                     # noch keine site.json — nichts zu sichern
-    ai = _is_mcp_request()
+    ai = _is_ai_change()
     if new_data is not None:
         try:
             old = json.loads(raw)
@@ -11841,7 +11843,7 @@ def save_travel(data: dict) -> bool:
     meldete „Gespeichert", der Dialog schloss sich, und der eingetippte Tag war
     weg. Der Rückgabewert zwingt die Routen, das Scheitern zu melden.
     """
-    if _is_mcp_request():
+    if _is_ai_change():
         with _travel_lock:
             try:
                 _snapshot_site(data, kind='travel')

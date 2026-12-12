@@ -709,7 +709,8 @@ def api_setup_apply():
     if err:
         return err
     a = _setup_answers(request.get_json(silent=True))
-    _app.save_site(_setup_build(_app.load_site(), a))     # save_site legt vorher eine Revision an
+    request.environ['mypage.ai_change'] = True     # save_site legt vorher immer einen eigenen Stand an
+    _app.save_site(_setup_build(_app.load_site(), a))
     _app.log_audit('setup_wizard', a['audience'])
     return jsonify({'ok': True})
 

@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.44.2] - 2026-12-12
+- **Seiten-Assistent**: Auch vor jedem Übernehmen aus dem Assistenten entsteht jetzt immer ein eigener früherer Stand. Bisher fehlte er, wenn in den 90 Sekunden davor schon etwas gespeichert wurde
+
 ## [0.44.1] - 2026-12-12
 - **Früherer Stand vor jeder KI-Änderung**: Bisher teilten sich Änderungen innerhalb von 90 Sekunden einen Stand, und der Reiseblog hatte keinen. Jetzt sichert MyPage vor jeder einzelnen Änderung über den KI-Zugang, auch am Reiseblog. Die letzten 50 bleiben, getrennt von deinen eigenen Ständen, und sind in der Liste gekennzeichnet
 

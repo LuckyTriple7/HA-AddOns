@@ -676,7 +676,10 @@ def check_shared_state():
     check(r.status_code == 200 and 'Wir turnen.' in html and '<script>x' not in html,
           f'Assistent: Vorschau zeigt den Entwurf ({r.status_code})')
     check(Path(app.SITE_PATH).read_text(encoding='utf-8') == vorher, 'Assistent: Vorschau speichert nichts')
+    stands = lambda: [x for x in app.list_revisions() if x['ai']]
+    n_rev = len(stands())
     r = ac.post('/api/setup/apply', json=ans, **ing4)
+    check(len(stands()) == n_rev + 1, 'Assistent: eigener frueherer Stand')
     s = app.load_site()
     check(r.status_code == 200 and s['design']['entity_type'] == 'organization'
           and 'events' not in s['hidden_sections'] and 'countdown' not in s['hidden_sections']
@@ -705,7 +708,9 @@ def check_shared_state():
     ids = {f['id'] for f in ac.post('/api/setup/preview', json=imp, **ing4).get_json()['findings']}
     check({'projects_empty', 'dup_text', 'many_services', 'services_nodesc', 'no_cta'} <= ids,
           f'Assistent: Prüfliste findet die typischen Punkte ({sorted(ids)})')
+    n_rev = len(stands())
     ac.post('/api/setup/apply', json=imp, **ing4)
+    check(len(stands()) == n_rev + 1, 'Assistent: eigener Stand auch direkt nach dem vorigen')
     s = app.load_site()
     check(s['sections']['about']['lead_de'].startswith('Wir bieten') and 'projects' not in s['hidden_sections'],
           'Assistent verbessern: ohne Annahme bleibt der Text, nichts wird ausgeblendet')
