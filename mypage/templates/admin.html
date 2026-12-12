@@ -1399,6 +1399,12 @@
           </div>
         </div>
         <p class="hint">{{ t.album_protect_hint }}</p>
+        <label for="a-nav">{{ t.nav_menu }}</label>
+        <select id="a-nav" data-nodirty onchange="saveNow('api/sections', { photos_nav_menu: this.value === '1' })">
+          <option value="0">{{ t.no }}</option>
+          <option value="1">{{ t.yes }}</option>
+        </select>
+        <p class="hint">{{ t.nav_menu_hint }}</p>
         <p class="hint">{{ t.img_ai_hint }}</p>
       </div>
       <div class="panel acc" data-key="videos">
@@ -1533,7 +1539,7 @@
         <div class="row">
           <div>
             <label for="d-layout">{{ t.field_layout }}</label>
-            <select id="d-layout" onchange="saveProjectsDisplay('api/design', { layout: this.value })">
+            <select id="d-layout" onchange="saveNow('api/design', { layout: this.value })">
               <option value="cards">{{ t.layout_cards }}</option>
               <option value="list">{{ t.layout_list }}</option>
               <option value="minimal">{{ t.layout_minimal }}</option>
@@ -1541,7 +1547,7 @@
           </div>
           <div>
             <label for="pj-nav">{{ t.nav_menu }}</label>
-            <select id="pj-nav" onchange="saveProjectsDisplay('api/sections', { projects_nav_menu: this.value === '1' })">
+            <select id="pj-nav" onchange="saveNow('api/sections', { projects_nav_menu: this.value === '1' })">
               <option value="0">{{ t.no }}</option>
               <option value="1">{{ t.yes }}</option>
             </select>
@@ -1566,6 +1572,12 @@
           <button class="btn small" onclick="openPostModal()">+ {{ t.new_post }}</button>
         </h3>
         <p class="hint">{{ t.blog_hint }}</p>
+        <label for="bl-nav">{{ t.nav_menu }}</label>
+        <select id="bl-nav" data-nodirty onchange="saveNow('api/sections', { blog_nav_menu: this.value === '1' })">
+          <option value="0">{{ t.no }}</option>
+          <option value="1">{{ t.yes }}</option>
+        </select>
+        <p class="hint" style="margin-bottom:14px">{{ t.nav_menu_hint }}</p>
         <div class="proj-list" id="post-list"></div>
       </div>
       <div class="panel" id="nl-panel">
@@ -1656,6 +1668,8 @@
         </div>
         <p class="hint">{{ t.library_layout_hint }}</p>
         <label class="checkbox" style="margin-top:10px"><input type="checkbox" id="lb-nav" checked> {{ t.page_in_nav }}</label>
+        <label class="checkbox" style="margin-top:10px"><input type="checkbox" id="lb-navmenu"> {{ t.nav_menu }}</label>
+        <p class="hint">{{ t.nav_menu_hint }}</p>
         <!-- Dieselbe Einstellung wie bei den Fotoalben, nur hier ebenfalls bedienbar:
              sie gilt für beide Bereiche, deshalb halten saveImageProtect/loadSite
              die zwei Bedienfelder synchron. -->
@@ -6556,6 +6570,7 @@
       el('lb-intro_de').value = lib.intro_de || '';
       el('lb-intro_en').value = lib.intro_en || '';
       el('lb-nav').checked = lib.nav !== false;
+      el('lb-navmenu').checked = !!lib.nav_menu;
       el('lb-layout').value = lib.layout || 'carousel';
     }
     async function saveLibrarySettings() {
@@ -6565,6 +6580,7 @@
         intro_de: el('lb-intro_de').value,
         intro_en: el('lb-intro_en').value,
         nav: el('lb-nav').checked,
+        nav_menu: el('lb-navmenu').checked,
         layout: el('lb-layout').value,
       });
       toast(r.ok ? T.saved : T.error_save, !r.ok);
@@ -7097,6 +7113,8 @@
       el('tips-random').value = SITE.tips_random ? '1' : '0';
       el('sv-nav').value = SITE.services_nav_menu ? '1' : '0';
       el('pj-nav').value = SITE.projects_nav_menu ? '1' : '0';
+      el('a-nav').value = SITE.photos_nav_menu ? '1' : '0';
+      el('bl-nav').value = SITE.blog_nav_menu ? '1' : '0';
       el('tips-list').innerHTML = '';
       (s.tips || []).forEach(x => addTipRow(x));
       updateTipHints();
@@ -7423,7 +7441,7 @@
       div.querySelector('.f-a_en').value = f.a_en || '';
       el('faq-list').appendChild(div);
     }
-    async function saveProjectsDisplay(api, data) {
+    async function saveNow(api, data) {
       const r = await apiJson(api, 'POST', data);
       toast(r.ok ? T.saved : T.error_save, !r.ok);
     }

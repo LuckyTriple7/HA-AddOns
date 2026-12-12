@@ -792,6 +792,8 @@ DEFAULT_SITE = {
     'services_layout': 'cards',         # Angebote: cards | list | accordion
     'services_nav_menu': False,         # Aufklappmenü in der Navigationsleiste
     'projects_nav_menu': False,
+    'photos_nav_menu': False,
+    'blog_nav_menu': False,
     'tips_stats': {},
     'indexnow_key': '',
     'slot_jackpot': 500,
@@ -6412,6 +6414,7 @@ def _library(site: dict) -> dict:
     lib.setdefault('intro_de', '')
     lib.setdefault('intro_en', '')
     lib.setdefault('nav', True)
+    lib.setdefault('nav_menu', False)
     if lib.get('layout') not in LIB_LAYOUTS:
         lib['layout'] = 'carousel'
     if not isinstance(lib.get('categories'), list):
@@ -7761,7 +7764,8 @@ def api_sections():
         site['tips_rotation'] = raw['tips_rotation']
     if raw.get('services_layout') in ('cards', 'list', 'accordion'):
         site['services_layout'] = raw['services_layout']
-    for key in ('tips_random', 'services_nav_menu', 'projects_nav_menu'):
+    for key in ('tips_random', 'services_nav_menu', 'projects_nav_menu',
+                'photos_nav_menu', 'blog_nav_menu'):
         if key in raw:
             site[key] = bool(raw[key])
     if 'album_protect' in raw:
@@ -12964,6 +12968,8 @@ def api_library_settings():
     lib['intro_de'] = _clean_str(raw.get('intro_de'), 2000)
     lib['intro_en'] = _clean_str(raw.get('intro_en'), 2000)
     lib['nav'] = bool(raw.get('nav', True))
+    if 'nav_menu' in raw:
+        lib['nav_menu'] = bool(raw['nav_menu'])
     lay = _clean_str(raw.get('layout'), 20)
     lib['layout'] = lay if lay in LIB_LAYOUTS else 'carousel'
     save_site(site)
@@ -18951,6 +18957,24 @@ def public_index():
         nav_subs['services'] = [
             {'label': loc(s, 'title'), 'ext': False, 'href': f'#angebot-{i}'}
             for i, s in enumerate(sections.get('services') or [], 1) if loc(s, 'title')]
+    if site.get('photos_nav_menu'):
+        nav_subs['photos'] = [
+            {'label': ('🔒 ' if a['locked'] else '') + loc(a, 'title'), 'ext': False,
+             'href': '/bereich' if a['locked'] else f'#album-{i}'}
+            for i, a in enumerate(albums, 1) if loc(a, 'title')]
+    # Blog und Bibliothek können lang werden: Auszug, dann der Weg zur Übersicht
+    if site.get('blog_nav_menu'):
+        nav_subs['blog'] = [
+            {'label': ('🔒 ' if p.get('members_only') else '') + loc(p, 'title'), 'ext': False,
+             'href': '/blog/' + p['id']}
+            for p in sorted_posts(site, public_only=True)[:15] if loc(p, 'title')
+        ] + [{'label': t.get('blog_all', 'Blog') + ' →', 'ext': False, 'href': '/blog'}]
+    if _library(site).get('nav_menu'):
+        nav_subs['library'] = [
+            {'label': ('🔒 ' if e.get('members_only') else '') + loc(e, 'title'), 'ext': False,
+             'href': '/bibliothek/' + e['slug']}
+            for e in _lib_public_entries(site)[:30] if loc(e, 'title') and e.get('slug')
+        ] + [{'label': t.get('library_all', 'Alle anzeigen') + ' →', 'ext': False, 'href': '/bibliothek'}]
     if site['design'].get('show_nav', True):
         for key in section_order:
             anchor, label_key, present = section_defs[key]

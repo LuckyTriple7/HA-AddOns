@@ -344,6 +344,31 @@ def main():
           'Aufklappmenü: Projekte mit Detailseite bzw. Repo, ohne Entwürfe')
     check('href="#angebot-1"' in nav and h.count('id="angebot-1"') == 1, 'Aufklappmenü: Angebot hat ein Sprungziel')
     site = app.load_site()
+    saved = {k: json.loads(json.dumps(site.get(k))) for k in ('albums', 'posts', 'library')}
+    blog_on, lib_on = site['design'].get('blog_enabled'), site['design'].get('library_enabled')
+    site['design']['blog_enabled'] = site['design']['library_enabled'] = True
+    site['albums'] = [{'id': 'a1', 'title_de': 'Geheim', 'images': ['/uploads/x.webp'], 'members_only': True},
+                      {'id': 'a2', 'title_de': 'Ostsee', 'images': ['/uploads/y.webp']}]
+    site['posts'] = [{'id': f'post{i:02d}', 'title_de': f'Beitrag {i}', 'date': f'2026-01-{i:02d}', 'published': True}
+                     for i in range(1, 18)] + [{'id': 'postx', 'title_de': 'Geplant', 'date': '2999-01-01', 'published': True}]
+    app._library(site)['entries'] = [{'id': 'e1', 'slug': 'kreta', 'title_de': 'Kreta', 'visible': True},
+                                     {'id': 'e2', 'slug': 'weg', 'title_de': 'Versteckt', 'visible': False}]
+    app.save_site(site)
+    adm.post('/api/sections', json={'photos_nav_menu': True, 'blog_nav_menu': True}, **_ing)
+    adm.post('/api/library/settings', json={'nav': True, 'nav_menu': True}, **_ing)
+    h = pub.get('/').get_data(as_text=True)
+    nav = h.split('<nav class="site-nav"', 1)[1].split('</nav>', 1)[0]
+    check('<a href="/bereich">🔒 Geheim</a><a href="#album-2">Ostsee</a>' in nav and h.count('id="album-2"') == 1,
+          'Aufklappmenü: Alben, gesperrtes führt zur Anmeldung')
+    check('/blog/post17"' in nav and '/blog/post03"' in nav and '/blog/post02"' not in nav
+          and 'Geplant' not in nav and '<a href="/blog">' in nav, 'Aufklappmenü: 15 neueste Beiträge, keine geplanten')
+    check('<a href="/bibliothek/kreta">Kreta</a><a href="/bibliothek">' in nav and 'Versteckt' not in nav,
+          'Aufklappmenü: Bibliothek ohne versteckte Einträge')
+    site = app.load_site()
+    for k, v in saved.items():
+        site[k] = v
+    site['design']['blog_enabled'], site['design']['library_enabled'] = blog_on, lib_on
+    site['photos_nav_menu'] = site['blog_nav_menu'] = False
     site['projects'] = old_projects
     site['services_nav_menu'] = site['projects_nav_menu'] = False
     app.save_site(site)

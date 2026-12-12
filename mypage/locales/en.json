@@ -650,6 +650,7 @@
   "field_layout": "Project layout",
   "projects_display": "Project display",
   "nav_menu": "Dropdown in the navigation",
+  "nav_menu_hint": "On a PC, hovering the entry in the navigation bar opens a list that leads straight to each item. On phones the entry stays a simple jump link.",
   "projects_nav_menu_hint": "Both are saved immediately. When switched on, hovering “Projects” in the navigation bar on a PC opens a list that leads straight to each project: to its detail page, otherwise to the demo or GitHub link. On phones the entry stays a simple jump link.",
   "services_nav_menu_hint": "On a PC, the dropdown lists all offers when you hover the entry in the navigation bar and jumps straight to the chosen one. On phones the entry stays a simple jump link.",
   "field_entity_type": "Who is behind this site?",

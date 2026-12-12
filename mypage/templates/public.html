@@ -436,7 +436,7 @@
     .svc-item-price { font-weight: 700; color: var(--accent); white-space: nowrap; font-size: 0.9rem; }
     .svc-item .svc-desc { margin: 4px 0 0; font-size: 0.88rem; }
     /* Angebote aufklappbar: nur Titel, Beschreibung per Klick */
-    [id^="angebot-"] { scroll-margin-top: calc(var(--hdr-h, 104px) + 16px); }
+    [id^="angebot-"], .album-card { scroll-margin-top: calc(var(--hdr-h, 104px) + 16px); }
     .svc-acc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
     .svc-acc-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
     @media (max-width: 760px) { .svc-acc-grid { display: flex; flex-direction: column; } .svc-acc-col { display: contents; } }
@@ -833,7 +833,7 @@
         const t = /^#angebot-\d+$/.test(hash) && document.getElementById(hash.slice(1));
         if (t && t.tagName === 'DETAILS') t.open = true;
       };
-      h.addEventListener('click', e => { const a = e.target.closest('.nav-sub a'); if (a) openTarget(a.hash); });
+      h.addEventListener('click', e => { const a = e.target.closest('.nav-sub a'); if (!a) return; openTarget(a.hash); const m = /^#album-(\d+)$/.exec(a.getAttribute('href')); if (m) openAlbum(m[1] - 1); });
       addEventListener('DOMContentLoaded', () => openTarget(location.hash));
     })();
   </script>
@@ -1316,7 +1316,7 @@
           </div>
         </a>
         {% else %}
-        <article class="album-card" onclick="openAlbum({{ loop.index0 }})">
+        <article class="album-card" id="album-{{ loop.index }}" onclick="openAlbum({{ loop.index0 }})">
           <div class="album-cover">
             <img src="{{ a.images[0] }}"{{ img_srcset(a.images[0], SIZES_CARD) }} alt="{{ alt_for(a.images[0], '', loc(a, 'title')) }}" loading="lazy">
             <span class="album-count">{{ a.images|length }} 📷</span>

@@ -650,6 +650,7 @@
   "field_layout": "Projekt-Layout",
   "projects_display": "Darstellung der Projekte",
   "nav_menu": "Aufklappmenü in der Navigation",
+  "nav_menu_hint": "Am PC klappt beim Überfahren des Eintrags in der Navigationsleiste eine Liste auf, die direkt zum einzelnen Eintrag führt. Auf dem Handy bleibt er eine einfache Sprungmarke.",
   "projects_nav_menu_hint": "Beides wird sofort gespeichert. Eingeschaltet klappt am PC beim Überfahren von „Projekte“ in der Navigationsleiste eine Liste auf, die direkt zum einzelnen Projekt führt: zur Detailseite, sonst zum Demo- oder GitHub-Link. Auf dem Handy bleibt der Eintrag eine einfache Sprungmarke.",
   "services_nav_menu_hint": "Das Aufklappmenü zeigt am PC beim Überfahren des Eintrags in der Navigationsleiste alle Angebote und springt direkt zum gewählten. Auf dem Handy bleibt der Eintrag eine einfache Sprungmarke.",
   "field_entity_type": "Wer steht hinter der Seite?",

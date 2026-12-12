@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.47.0] - 2026-12-12
+- **Aufklappmenü in der Navigationsleiste** jetzt auch für Fotoalben, Bibliothek und Blog, je mit eigenem Schalter (ab Werk aus). Ein Album öffnet sich direkt als Diashow. Der Blog zeigt die neuesten 15 Beiträge, die Bibliothek bis zu 30 Einträge, jeweils mit Link zur Übersicht
+
 ## [0.46.0] - 2026-12-12
 - **Aufklappmenü in der Navigationsleiste** für Projekte und Angebote: Beim Überfahren mit der Maus erscheint eine Liste, die direkt zum Projekt bzw. Angebot führt. Je ein Schalter im Reiter *Projekte* und im Abschnitt *Angebote*, ab Werk aus. Auf dem Handy bleibt alles wie bisher
 - Das **Projekt-Layout** steht jetzt im Reiter *Projekte* statt im Reiter *Design* und wird sofort gespeichert
