@@ -51,6 +51,34 @@
     closeList();
     return html;
   }
+  // Markdown → Liste kurzer Vorlese-Stücke. Tabellen, Quellenangaben und Adressen
+  // fallen weg, vorgelesen versteht man sie nicht. Höchstens 200 Zeichen je Stück:
+  // Chrome bricht lange Texte mit Online-Stimmen nach einigen Sekunden ab.
+  function aiSpeechParts(md){
+    const out = [];
+    for(const raw of (md||'').split('\n')){
+      let t = raw.trim();
+      if(t.startsWith('|') || /^_.*_$/.test(t)) continue;   // Tabelle bzw. Stand-/Modellzeile
+      t = t.replace(/^#{1,6}\s+|^[-*]\s+/, '')
+        .replace(/\[\d+\](\([^)]*\))?/g, '')                  // Quellennummern
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')              // Link → nur sein Text
+        .replace(/https?:\/\/\S+/g, '')
+        .replace(/[*`]|(^|\s)_|_(?=\s|$)/g, '$1')
+        .replace(/[\p{Extended_Pictographic}\uFE0F★]/gu, '')
+        .replace(/\s+/g, ' ').replace(/ ([.,;:!?])/g, '$1').trim();
+      if(!/[\p{L}\p{N}]/u.test(t)) continue;                // Trennlinien, leere Reste
+      while(t.length > 200){
+        const head = t.slice(0, 200);
+        const cut = [/^.*[.!?](?= )/, /^.*[,;:](?= )/, /^.*(?= )/]
+          .map(re => (re.exec(head) || [''])[0].length).find(n => n > 0) || 200;
+        out.push(t.slice(0, cut).trim());
+        t = t.slice(cut).trim();
+      }
+      if(t) out.push(t);
+    }
+    return out;
+  }
+  window.aiSpeechParts = aiSpeechParts;
   window.aiInline = aiInline;
   window.aiMdLite = aiMdLite;
   window.aiEsc = escHtml;

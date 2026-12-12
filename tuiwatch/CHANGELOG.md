@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.121.16] - 2026-12-12
+
+- Neuer Knopf **Vorlesen** bei KI-Ergebnissen und Reiseführer, nutzt die Sprachausgabe des Browsers. Tabellen und Quellenangaben werden übersprungen. Kann der Browser keine Sprachausgabe, bleibt der Knopf ausgeblendet
+- KI-Verlauf: Der Knopf „Markdown“ kopierte bei Einträgen mit Folgefragen auch den internen Prompt mit
+
 ## [0.121.15] - 2026-12-12
 
 - Klimatabelle und Reiseführer haben jetzt ebenfalls den Knopf **Obsidian** und lassen sich als Notiz in den Nextcloud-Ordner legen

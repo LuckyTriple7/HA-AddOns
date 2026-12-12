@@ -4615,6 +4615,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     async function fetchGuide(giata, label, {refresh=false}={}){
       if(guideBusy) return null;
       guideBusy = true;
+      stopSpeak();
       $('#guide-foot').style.display = 'none';   // siehe fetchClimate
       try {
         if(!refresh){
@@ -4794,6 +4795,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     }
     // Ohne Argumente: aus der Suche heraus das dortige Ziel, sonst die Liste.
     async function openGuide(giata, label){
+      stopSpeak();
       if(giata == null && srchDest){ giata = srchDest.giata; label = srchDest.label; }
       $('#guide-bg').classList.add('show');
       if(giata == null){ guideTarget = null; renderGuideList(); return; }
@@ -4820,6 +4822,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       openGuide(d.giata, d.label);
     }
     function closeGuide(){
+      stopSpeak();
       if(_guidePreviewClose) _guidePreviewClose();   // siehe closeClimate
       $('#guide-bg').classList.remove('show');
     }
@@ -5559,7 +5562,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       // Konversationen (mit Folgefragen) als Frage/Antwort-Folge, sonst die
       // Antwort selbst. Beides ist bereits Markdown, wie es die KI geliefert hat.
       _aiMdParts = Array.isArray(conv) && conv.length > 2
-        ? conv.filter(m => m && m.content).map(m =>
+        ? conv.slice(1).filter(m => m && m.content).map(m =>   // conv[0] ist der Prompt
             (m.role === 'user' ? '### Frage\n\n' : '') + m.content)
         : [result.summary || ''];
     }
@@ -5792,6 +5795,39 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       btn.disabled = false;
     }
 
+    // ── Vorlesen (Sprachausgabe des Browsers) ─────────────────────────────────
+    // In der Android-WebView gibt es sie nicht — dort bleibt der Knopf ausgeblendet.
+    const CAN_SPEAK = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+    document.body.classList.toggle('speech-disabled', !CAN_SPEAK);
+    let _speak = null;   // {btn, queue}; hält auch die Utterances fest, sonst räumt Chrome sie vor onend weg
+    function stopSpeak(){
+      if(!_speak) return;
+      const s = _speak; _speak = null;   // zuerst: cancel() löst onend/onerror der alten Stücke aus
+      speechSynthesis.cancel();
+      s.btn.querySelector('span').textContent = 'Vorlesen';
+    }
+    function toggleSpeak(btn, md){
+      if(_speak){ stopSpeak(); return; }
+      const parts = aiSpeechParts(md);
+      if(!parts.length){ toast('Nichts zum Vorlesen'); return; }
+      const me = {btn, queue: parts.map(t => {
+        const u = new SpeechSynthesisUtterance(t); u.lang = 'de-DE'; return u;
+      })};
+      _speak = me;
+      btn.querySelector('span').textContent = 'Stopp';
+      me.queue[me.queue.length-1].onend = () => { if(_speak === me) stopSpeak(); };
+      me.queue.forEach(u => {
+        u.onerror = () => { if(_speak === me){ stopSpeak(); toast('Vorlesen nicht möglich'); } };
+        speechSynthesis.speak(u);
+      });
+    }
+    function speakAi(btn){ toggleSpeak(btn, (_aiMdParts || []).join('\n\n')); }
+    function speakGuide(btn){
+      if(!guideData || !((guideData.data||{}).sections||[]).length){ toast('Kein Reiseführer geladen'); return; }
+      toggleSpeak(btn, guideMarkdown({...guideData, climate: null}));
+    }
+    window.addEventListener('pagehide', stopSpeak);
+
     function exportAiPdf(){
       const w = window.open('', '_blank');
       if(!w){ toast('Pop-up blockiert – bitte für TUIWatch erlauben'); return; }
@@ -5917,9 +5953,9 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     // Abgebrochen wird die Anfrage bewusst NICHT — sie ist ohnehin bezahlt, läuft
     // serverseitig zu Ende und landet im KI-Verlauf und im Zwischenspeicher.
     let _aiGen = 0;
-    function aiOpenPanel(){ $('#ai-bg').classList.add('show'); return ++_aiGen; }
+    function aiOpenPanel(){ stopSpeak(); $('#ai-bg').classList.add('show'); return ++_aiGen; }
     function aiStale(gen){ return gen !== _aiGen; }
-    function closeAiSummary(){ $('#ai-bg').classList.remove('show'); _aiRetryFn = null; _aiGen++; }
+    function closeAiSummary(){ stopSpeak(); $('#ai-bg').classList.remove('show'); _aiRetryFn = null; _aiGen++; }
     $('#ai-bg').addEventListener('click', e=>{ if(e.target.id==='ai-bg') closeAiSummary(); });
 
     // ── Regionen vergleichen (KI) ──────────────────────────────────────────

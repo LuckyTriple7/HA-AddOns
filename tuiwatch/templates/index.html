@@ -588,6 +588,7 @@
     /* Auf schmalen Displays lieber zwei Reihen als vier Schnipsel. */
     @media (max-width:560px) { .fpick-opt { flex:1 1 45%; } }
     body.share-disabled .share-feature { display:none !important; }
+    body.speech-disabled .speech-feature { display:none !important; }
     body.notes-disabled .notes-feature { display:none !important; }
     .shr-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:8px 0; }
     .shr-row label { font-size:var(--fs-sm); }
@@ -1139,6 +1140,7 @@
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2.5M12 20v2.5M3.9 3.9l1.8 1.8M18.3 18.3l1.8 1.8M1.5 12H4M20 12h2.5M3.9 20.1l1.8-1.8M18.3 5.7l1.8-1.8"/></symbol>
     <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5l12 7.5-12 7.5z"/></symbol>
     <symbol id="i-reset" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></symbol>
     <symbol id="i-repeat" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></symbol>
@@ -1660,6 +1662,8 @@
       <div id="ai-body"></div>
       <div id="ai-foot" class="cmp-foot" style="display:none">
         <span class="hint" style="flex:1 1 100%">PDF: öffnet die Druckansicht — dort „Als PDF speichern" wählen.</span>
+        <button class="btn sec speech-feature" onclick="speakAi(this)"
+                title="Text vorlesen lassen (Tabellen und Quellenangaben werden übersprungen)"><svg class="i"><use href="#i-volume"/></svg> <span>Vorlesen</span></button>
         <button class="btn sec" onclick="openAiEmailModal()"><svg class="i"><use href="#i-mail"/></svg> E-Mail senden</button>
         <button class="btn sec" onclick="exportAiPdf()"><svg class="i"><use href="#i-doc"/></svg> PDF exportieren</button>
         <button class="btn sec" onclick="copyAiMd()"
@@ -2192,7 +2196,9 @@
       <div class="sub" id="guide-sub"></div>
       <div id="guide-body"></div>
       <div class="cmp-foot" style="margin-top:12px" id="guide-foot">
-        <span class="hint" style="flex:1;min-width:220px" id="guide-stand"></span>
+        <span class="hint" style="flex:1 1 100%" id="guide-stand"></span>
+        <button class="btn sec speech-feature" onclick="speakGuide(this)"
+                title="Text vorlesen lassen (Tabellen und Quellenangaben werden übersprungen)"><svg class="i"><use href="#i-volume"/></svg> <span>Vorlesen</span></button>
         <button class="btn sec" onclick="printGuide()"
                 title="Reiseführer ausdrucken oder als PDF speichern"><svg class="i"><use href="#i-print"/></svg> Drucken</button>
         <button class="btn sec" onclick="copyGuideMd()"

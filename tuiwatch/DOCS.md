@@ -507,6 +507,10 @@ Anbieter, den du dort wählst.
   E-Mail-Adresse) eintragen. Vorhandene Notizen werden nie überschrieben: bei gleichem
   Namen kommt die Uhrzeit dazu. Auch bei Klimatabelle und
   Reiseführer, nicht für Buchungsscore und Region-Ausblick.
+- **Knopf „Vorlesen"** — liest KI-Ergebnisse und den Reiseführer mit der Sprachausgabe
+  des Browsers vor, ohne KI-Kosten; „Stopp" oder Schließen des Fensters beendet. Tabellen
+  und Quellenangaben werden übersprungen. Ohne Sprachausgabe im Browser (Android-WebView,
+  also voraussichtlich auch die Home-Assistant-App) ist der Knopf ausgeblendet.
 - **🤖 KI-Verlauf** (Button oben neben „Alle prüfen") — alle bisherigen Fazits/
   Vergleiche bleiben **dauerhaft** gespeichert (unabhängig vom 24h-Cache, bis zu
   300 Einträge), anklickbar zum erneuten Anzeigen, einzeln löschbar (löscht auch
