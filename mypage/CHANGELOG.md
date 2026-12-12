@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.46.0] - 2026-12-12
+- **Aufklappmenü in der Navigationsleiste** für Projekte und Angebote: Beim Überfahren mit der Maus erscheint eine Liste, die direkt zum Projekt bzw. Angebot führt. Je ein Schalter im Reiter *Projekte* und im Abschnitt *Angebote*, ab Werk aus. Auf dem Handy bleibt alles wie bisher
+- Das **Projekt-Layout** steht jetzt im Reiter *Projekte* statt im Reiter *Design* und wird sofort gespeichert
+
 ## [0.45.5] - 2026-12-12
 - Fix: Die Suche erschien dunkel, obwohl die Seite hell eingestellt war
 - Fix: Projekt-, Bibliotheks-, Reiseblog-, Formular- und eigene Seiten sowie Impressum, Datenschutz und Wartungsseite beachten jetzt auch die Einstellung „automatisch“ für Hell/Dunkel

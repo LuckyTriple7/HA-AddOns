@@ -329,6 +329,24 @@ def main():
     check('<details class="svc-acc" style="order:' in h and 'svc-acc-plain' in h,
           'Aufklappbar: ohne Beschreibung kein Aufklapp-Element')
     adm.post('/api/sections', json={'services_layout': 'quatsch'}, **_ing)
+    check('class="nav-drop"' not in h, 'Aufklappmenü: ab Werk aus')
+    old_projects = app.load_site().get('projects', [])
+    site = app.load_site()
+    site['projects'] = [{'id': 'navdetail', 'title': 'Mit Seite', 'long_de': 'Text'},
+                        {'id': 'navrepo', 'title': 'Nur Repo', 'repo_url': 'https://github.com/a/b'},
+                        {'id': 'navdraft', 'title': 'Entwurf', 'long_de': 'x', 'published': False}]
+    app.save_site(site)
+    adm.post('/api/sections', json={'services_nav_menu': True, 'projects_nav_menu': True}, **_ing)
+    h = pub.get('/').get_data(as_text=True)
+    nav = h.split('<nav class="site-nav"', 1)[1].split('</nav>', 1)[0]
+    check(nav.count('class="nav-drop"') == 2 and '<a href="/p/navdetail">' in nav
+          and '<a href="https://github.com/a/b" target="_blank"' in nav and 'Entwurf' not in nav,
+          'Aufklappmenü: Projekte mit Detailseite bzw. Repo, ohne Entwürfe')
+    check('href="#angebot-1"' in nav and h.count('id="angebot-1"') == 1, 'Aufklappmenü: Angebot hat ein Sprungziel')
+    site = app.load_site()
+    site['projects'] = old_projects
+    site['services_nav_menu'] = site['projects_nav_menu'] = False
+    app.save_site(site)
     # Symbole: Lucide als Inline-SVG, Emoji bleibt Text, Unbekanntes fällt weg
     check(len(app.LUCIDE) > 1000, f'Lucide-Symbole geladen ({len(app.LUCIDE)})')
     check(app.clean_icon_field('lu:cloud') == 'lu:cloud' and app.clean_icon_field('lu:gibtsnicht') == ''

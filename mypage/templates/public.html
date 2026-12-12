@@ -88,6 +88,19 @@
     @media (min-width: 761px) { .site-nav-inner { width: fit-content; min-width: min(1000px, 100%); max-width: 100%; flex-wrap: wrap; padding-right: 20px; -webkit-mask-image: none; mask-image: none; } .site-nav-inner.site-nav-inner a { padding-top: 6px; padding-bottom: 6px; } }
     .site-nav a { color: var(--muted); font-size: 0.85rem; padding: 9px 11px; white-space: nowrap; border-bottom: 2px solid transparent; }
     .site-nav a:hover { color: var(--text); text-decoration: none; border-bottom-color: var(--accent); }
+    /* Aufklappmenü nur mit Maus am breiten Bildschirm; sonst bleibt der Eintrag eine einfache Sprungmarke */
+    .nav-drop { display: flex; position: relative; }
+    .nav-sub { display: none; }
+    @media (min-width: 761px) and (hover: hover) {
+      .site-nav-inner { overflow: visible; }
+      .nav-drop > a::after { content: '▾'; margin-left: 5px; font-size: .75em; }
+      .nav-sub { position: absolute; top: 100%; left: 0; z-index: 11; min-width: 200px; width: max-content; max-width: 320px; max-height: calc(100vh - var(--hdr-h, 104px) - 16px); overflow-y: auto; padding: 6px 0; background: var(--surf); border: 1px solid var(--border); border-radius: 0 0 10px 10px; box-shadow: 0 10px 28px rgba(0,0,0,.25); }
+      .nav-drop.right .nav-sub { left: auto; right: 0; }
+      .site-nav .nav-sub.nav-sub a { display: block; padding: 8px 14px; border-bottom: 0; white-space: normal; overflow-wrap: anywhere; }
+      .site-nav .nav-sub.nav-sub a:hover, .site-nav .nav-sub.nav-sub a:focus-visible { background: var(--bg); color: var(--accent); }
+      .nav-drop:not(.shut):hover .nav-sub { display: block; }
+      .nav-drop.open:not(.shut) .nav-sub { display: block; }
+    }
     .icon-moon { display: block; } .icon-sun { display: none; }
     [data-theme="light"] .icon-moon { display: none; } [data-theme="light"] .icon-sun { display: block; }
 
@@ -423,6 +436,7 @@
     .svc-item-price { font-weight: 700; color: var(--accent); white-space: nowrap; font-size: 0.9rem; }
     .svc-item .svc-desc { margin: 4px 0 0; font-size: 0.88rem; }
     /* Angebote aufklappbar: nur Titel, Beschreibung per Klick */
+    [id^="angebot-"] { scroll-margin-top: calc(var(--hdr-h, 104px) + 16px); }
     .svc-acc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
     .svc-acc-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
     @media (max-width: 760px) { .svc-acc-grid { display: flex; flex-direction: column; } .svc-acc-col { display: contents; } }
@@ -790,7 +804,7 @@
     {% if nav_items %}
     <nav class="site-nav" aria-label="Sektionen">
       <div class="wrap site-nav-inner">
-        {% for it in nav_items %}<a href="{% if it.href %}{{ it.href }}{% else %}#{{ it.anchor }}{% endif %}">{{ it.label }}</a>{% endfor %}
+        {% for it in nav_items %}{% if it.sub %}<div class="nav-drop"><a href="#{{ it.anchor }}">{{ it.label }}</a><div class="nav-sub">{% for s in it.sub %}<a href="{{ s.href }}"{% if s.ext %} target="_blank" rel="noopener"{% endif %}>{{ s.label }}</a>{% endfor %}</div></div>{% else %}<a href="{% if it.href %}{{ it.href }}{% else %}#{{ it.anchor }}{% endif %}">{{ it.label }}</a>{% endif %}{% endfor %}
       </div>
     </nav>
     {% endif %}
@@ -799,8 +813,28 @@
     // Höhe des festen Kopfs: Die Leiste darf umbrechen, Sprungziele bleiben trotzdem sichtbar
     (() => {
       const h = document.querySelector('header');
-      const set = () => document.documentElement.style.setProperty('--hdr-h', h.offsetHeight + 'px');
+      const drops = [...h.querySelectorAll('.nav-drop')];
+      const set = () => {
+        document.documentElement.style.setProperty('--hdr-h', h.offsetHeight + 'px');
+        drops.forEach(d => d.classList.toggle('right', d.getBoundingClientRect().left + 330 > document.documentElement.clientWidth));
+      };
       set(); addEventListener('resize', set);
+      // Aufklappmenüs: nach Klick und mit Escape zu, beim nächsten Überfahren oder Fokussieren wieder auf
+      const shut = () => drops.forEach(d => d.classList.add('shut'));
+      drops.forEach(d => {
+        d.addEventListener('click', shut);
+        for (const ev of ['pointerenter', 'pointerleave']) d.addEventListener(ev, () => d.classList.remove('shut'));
+        d.addEventListener('focusin', e => { if (!d.contains(e.relatedTarget)) d.classList.remove('shut'); if (e.target.matches(':focus-visible')) d.classList.add('open'); });
+        d.addEventListener('focusout', e => { if (!d.contains(e.relatedTarget)) d.classList.remove('open'); });
+      });
+      if (drops.length) addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
+      // Angesprungenes Angebot aufklappen
+      const openTarget = hash => {
+        const t = /^#angebot-\d+$/.test(hash) && document.getElementById(hash.slice(1));
+        if (t && t.tagName === 'DETAILS') t.open = true;
+      };
+      h.addEventListener('click', e => { const a = e.target.closest('.nav-sub a'); if (a) openTarget(a.hash); });
+      addEventListener('DOMContentLoaded', () => openTarget(location.hash));
     })();
   </script>
 
@@ -1113,7 +1147,7 @@
     {% if _svl == 'list' %}
     <div class="svc-list">
       {% for s in sections.services %}
-      <div class="svc-item">
+      <div class="svc-item" id="angebot-{{ loop.index }}">
         {% if s.icon %}<span class="svc-item-icon">{{ icon_html(s.icon) }}</span>{% endif %}
         <div class="svc-item-body">
           <div class="svc-item-head"><span class="svc-title">{{ loc(s, 'title') }}</span>{% if s.price %}<span class="svc-item-price">{{ s.price }}</span>{% endif %}</div>
@@ -1130,12 +1164,12 @@
       <div class="svc-acc-col">
       {% for s in sections.services %}{% if loop.index0 % 2 == col %}
       {% if loc(s, 'desc') %}
-      <details class="svc-acc" style="order:{{ loop.index0 }}">
+      <details class="svc-acc" style="order:{{ loop.index0 }}" id="angebot-{{ loop.index }}">
         <summary>{% if s.icon %}<span class="svc-item-icon">{{ icon_html(s.icon) }}</span>{% endif %}<span class="svc-acc-title">{{ loc(s, 'title') }}</span>{% if s.price %}<span class="svc-item-price">{{ s.price }}</span>{% endif %}</summary>
         <p class="svc-desc">{{ loc(s, 'desc') }}</p>
       </details>
       {% else %}
-      <div class="svc-acc svc-acc-plain" style="order:{{ loop.index0 }}"><div class="svc-acc-sum">{% if s.icon %}<span class="svc-item-icon">{{ icon_html(s.icon) }}</span>{% endif %}<span class="svc-acc-title">{{ loc(s, 'title') }}</span>{% if s.price %}<span class="svc-item-price">{{ s.price }}</span>{% endif %}</div></div>
+      <div class="svc-acc svc-acc-plain" id="angebot-{{ loop.index }}" style="order:{{ loop.index0 }}"><div class="svc-acc-sum">{% if s.icon %}<span class="svc-item-icon">{{ icon_html(s.icon) }}</span>{% endif %}<span class="svc-acc-title">{{ loc(s, 'title') }}</span>{% if s.price %}<span class="svc-item-price">{{ s.price }}</span>{% endif %}</div></div>
       {% endif %}
       {% endif %}{% endfor %}
       </div>
@@ -1144,7 +1178,7 @@
     {% else %}
     <div class="svc-grid">
       {% for s in sections.services %}
-      <div class="svc-card">
+      <div class="svc-card" id="angebot-{{ loop.index }}">
         {% if s.icon %}<div class="svc-icon">{{ icon_html(s.icon) }}</div>{% endif %}
         <div class="svc-title">{{ loc(s, 'title') }}</div>
         {% if loc(s, 'desc') %}<p class="svc-desc">{{ loc(s, 'desc') }}</p>{% endif %}

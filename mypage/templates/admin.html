@@ -1305,8 +1305,15 @@
               <option value="accordion">{{ t.services_layout_accordion }}</option>
             </select>
           </div>
-          <div><p class="hint">{{ t.services_layout_hint }}</p></div>
+          <div>
+            <label for="sv-nav">{{ t.nav_menu }}</label>
+            <select id="sv-nav">
+              <option value="0">{{ t.no }}</option>
+              <option value="1">{{ t.yes }}</option>
+            </select>
+          </div>
         </div>
+        <p class="hint">{{ t.services_layout_hint }} {{ t.services_nav_menu_hint }}</p>
         <div id="sv-ai-bar">
           <div class="row">
             <div>
@@ -1520,6 +1527,27 @@
           <input type="checkbox" id="gh-readme" style="width:auto"> {{ t.import_readme }}
         </label>
         <div id="gh-results"></div>
+      </div>
+      <div class="panel" data-nodirty>
+        <h3>{{ t.projects_display }}</h3>
+        <div class="row">
+          <div>
+            <label for="d-layout">{{ t.field_layout }}</label>
+            <select id="d-layout" onchange="saveProjectsDisplay('api/design', { layout: this.value })">
+              <option value="cards">{{ t.layout_cards }}</option>
+              <option value="list">{{ t.layout_list }}</option>
+              <option value="minimal">{{ t.layout_minimal }}</option>
+            </select>
+          </div>
+          <div>
+            <label for="pj-nav">{{ t.nav_menu }}</label>
+            <select id="pj-nav" onchange="saveProjectsDisplay('api/sections', { projects_nav_menu: this.value === '1' })">
+              <option value="0">{{ t.no }}</option>
+              <option value="1">{{ t.yes }}</option>
+            </select>
+          </div>
+        </div>
+        <p class="hint">{{ t.projects_nav_menu_hint }}</p>
       </div>
       <div class="panel">
         <h3 style="display:flex;justify-content:space-between;align-items:center">
@@ -2166,12 +2194,12 @@
             </select>
           </div>
           <div class="opt">
-            <label>{{ t.field_layout }}</label>
-            <select id="d-layout">
-              <option value="cards">{{ t.layout_cards }}</option>
-              <option value="list">{{ t.layout_list }}</option>
-              <option value="minimal">{{ t.layout_minimal }}</option>
+            <label>{{ t.field_icon_accent }}</label>
+            <select id="d-icon_accent">
+              <option value="1">{{ t.yes }}</option>
+              <option value="0">{{ t.no }}</option>
             </select>
+            <p class="hint">{{ t.icon_accent_hint }}</p>
           </div>
         </div>
         <div class="row">
@@ -2183,14 +2211,6 @@
               <option value="localbusiness">{{ t.entity_local }}</option>
             </select>
             <p class="hint">{{ t.entity_type_hint }}</p>
-          </div>
-          <div class="opt">
-            <label>{{ t.field_icon_accent }}</label>
-            <select id="d-icon_accent">
-              <option value="1">{{ t.yes }}</option>
-              <option value="0">{{ t.no }}</option>
-            </select>
-            <p class="hint">{{ t.icon_accent_hint }}</p>
           </div>
         </div>
         <div class="row">
@@ -7075,6 +7095,8 @@
       el('tips-rotation').value = SITE.tips_rotation === 'weekly' ? 'weekly' : 'daily';
       el('sv-layout').value = ['list', 'accordion'].includes(SITE.services_layout) ? SITE.services_layout : 'cards';
       el('tips-random').value = SITE.tips_random ? '1' : '0';
+      el('sv-nav').value = SITE.services_nav_menu ? '1' : '0';
+      el('pj-nav').value = SITE.projects_nav_menu ? '1' : '0';
       el('tips-list').innerHTML = '';
       (s.tips || []).forEach(x => addTipRow(x));
       updateTipHints();
@@ -7400,6 +7422,10 @@
       div.querySelector('.f-a_de').value = f.a_de || '';
       div.querySelector('.f-a_en').value = f.a_en || '';
       el('faq-list').appendChild(div);
+    }
+    async function saveProjectsDisplay(api, data) {
+      const r = await apiJson(api, 'POST', data);
+      toast(r.ok ? T.saved : T.error_save, !r.ok);
     }
     // Bildschutz ist eine Einstellung mit zwei Bedienstellen (Fotoalben und
     // Bibliothek). Beide schreiben dieselben Felder; loadSite() gleicht danach
@@ -8238,7 +8264,7 @@
         { about, skills, news, timeline, links, faq, tips, services, testimonials, facts, partners, videos, downloads, team, events, location, countdown, freetext, poll,
           section_titles: collectSectionTitles(),
           tips_rotation: el('tips-rotation').value, tips_random: el('tips-random').value === '1',
-          services_layout: el('sv-layout').value });
+          services_layout: el('sv-layout').value, services_nav_menu: el('sv-nav').value === '1' });
       toast(r.ok ? T.saved : T.error_save, !r.ok);
       if (r.ok) clearDirty('content');
       if (r.ok && !(opts && opts.noReload)) loadSite();

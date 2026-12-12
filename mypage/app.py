@@ -790,6 +790,8 @@ DEFAULT_SITE = {
     'tips_rotation': 'daily',
     'tips_random': False,
     'services_layout': 'cards',         # Angebote: cards | list | accordion
+    'services_nav_menu': False,         # Aufklappmenü in der Navigationsleiste
+    'projects_nav_menu': False,
     'tips_stats': {},
     'indexnow_key': '',
     'slot_jackpot': 500,
@@ -7759,8 +7761,9 @@ def api_sections():
         site['tips_rotation'] = raw['tips_rotation']
     if raw.get('services_layout') in ('cards', 'list', 'accordion'):
         site['services_layout'] = raw['services_layout']
-    if 'tips_random' in raw:
-        site['tips_random'] = bool(raw['tips_random'])
+    for key in ('tips_random', 'services_nav_menu', 'projects_nav_menu'):
+        if key in raw:
+            site[key] = bool(raw[key])
     if 'album_protect' in raw:
         site['album_protect'] = bool(raw['album_protect'])
     if 'watermark_text' in raw:
@@ -18938,6 +18941,16 @@ def public_index():
 
     # Navigations-Leiste: nur Sektionen mit Inhalt, in gewählter Reihenfolge
     nav_items = []
+    nav_subs = {}
+    if site.get('projects_nav_menu'):
+        nav_subs['projects'] = [
+            {'label': p.get('title') or p['id'], 'ext': not p['has_detail'],
+             'href': f"/p/{p['id']}" if p['has_detail'] else p.get('url') or p.get('repo_url')}
+            for p in projects if p['has_detail'] or p.get('url') or p.get('repo_url')]
+    if site.get('services_nav_menu'):
+        nav_subs['services'] = [
+            {'label': loc(s, 'title'), 'ext': False, 'href': f'#angebot-{i}'}
+            for i, s in enumerate(sections.get('services') or [], 1) if loc(s, 'title')]
     if site['design'].get('show_nav', True):
         for key in section_order:
             anchor, label_key, present = section_defs[key]
@@ -18959,7 +18972,7 @@ def public_index():
                     label = library_heading
                 else:
                     label = t.get(label_key, label_key)
-                nav_items.append({'anchor': anchor, 'label': label})
+                nav_items.append({'anchor': anchor, 'label': label, 'sub': nav_subs.get(key)})
         if contact_enabled or email_contact:
             nav_items.append({'anchor': 'kontakt', 'label': t.get('contact_heading', 'contact_heading')})
         # Eigene Seiten und Formulare als echte Links (mit Navi-Schalter) anhängen.
