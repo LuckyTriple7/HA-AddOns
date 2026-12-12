@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.45.1] - 2026-12-12
+- **KI-Analyse**: berücksichtigt jetzt auch Werdegang (Jahr und Titel), Fähigkeiten und Projekttitel, sofern sie öffentlich sichtbar sind. Bisher empfahl sie Angaben, die dort längst standen
+- **KI-Analyse**: private Seiten ohne Angebote bekommen keine Empfehlungen mehr für Zielgruppen, Kennzahlen oder Referenzen, und es gibt keine Mindestzahl an Empfehlungen mehr
+
 ## [0.45.0] - 2026-12-12
 - **KI-Zugang**: Knopf „Alle übernehmen“ für wartende Änderungen. Löschen und das Zurücksetzen auf einen früheren Stand bestätigst du weiterhin einzeln
 

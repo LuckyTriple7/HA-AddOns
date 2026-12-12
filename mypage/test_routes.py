@@ -862,6 +862,17 @@ def check_shared_state():
         check([x['fix'] for x in d['items']] == ['', '', 'hero']
               and 'ohne Inhalt (für Besucher unsichtbar' in prompts['KI-Seitenanalyse'],
               'Analyse: Beheben nur für Textblöcke, leere Abschnitte als unsichtbar gemeldet')
+        s = app.load_site()
+        s['sections'].update(timeline=[{'year': '2000', 'title_de': 'Technikerin', 'text_de': 'Chef Max Muster'}],
+                             skills=['Python'])
+        s['hidden_sections'] = [k for k in s.get('hidden_sections') or [] if k not in ('timeline', 'skills')]
+        s['members_sections'] = []
+        snap = app.setup_wizard._setup_snapshot(s)
+        check('Werdegang: 2000 Technikerin' in snap and 'Fähigkeiten: Python' in snap and 'Muster' not in snap,
+              'Analyse: kennt Werdegang und Fähigkeiten, aber keine Freitexte daraus')
+        s['members_sections'], s['hidden_sections'] = ['timeline'], s['hidden_sections'] + ['skills']
+        snap = app.setup_wizard._setup_snapshot(s)
+        check('Technikerin' not in snap and 'Python' not in snap, 'Analyse: Mitglieder- und ausgeblendete Abschnitte bleiben draußen')
         calls.clear()
         r = ac.post('/api/setup/ai', json={'improve': True, 'only': 'hero', 'hint': 'Erfahrung nennen'}, **ing4)
         check(r.status_code == 200 and calls == ['KI-Kopfbereich'] and (r.get_json() or {}).get('hero')
