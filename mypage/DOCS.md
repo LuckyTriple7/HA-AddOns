@@ -350,7 +350,7 @@ Der Tab bündelt alles, was mit KI erzeugt wird — über Google Gemini und/oder
   - **Es bleibt eine Schätzung.** Maßgeblich ist die Abrechnung bei Google — Freikontingente, Rundungen und Preisänderungen kennt das Add-on nicht. Ein Zugriff auf die echten Kosten ist mit dem Gemini-Key nicht möglich: der berechtigt nur zum Modellaufruf, Abrechnungsdaten liegen hinter der Cloud Billing API mit eigenem Dienstkonto und hinken ohnehin Stunden hinterher. Der Link neben der Überschrift führt direkt zur Abrechnungsseite.
 
 ### Tab System im Überblick
-Der Reiter ist in **sechs Gruppen** geteilt: *Zustand & Diagnose* (Systemzustand, Protokoll, Admin-Protokoll), *Dateien & Speicher* (Dateien, Alternativtexte, Aufräumen), *Datensicherung* (Backup, automatische Backups, frühere Stände), *Adressen* (404-Liste, Weiterleitungen), *Betrieb* (Wartungsmodus, statischer Export, HA-Sensoren) und *Zugang* (2FA, GitHub-Token). Die Sprungleiste oben springt zu den Gruppen.
+Der Reiter ist in **sechs Gruppen** geteilt: *Zustand & Diagnose* (Systemzustand, Protokoll, Admin-Protokoll), *Dateien & Speicher* (Dateien, Alternativtexte, Aufräumen), *Datensicherung* (Backup, automatische Backups, frühere Stände), *Adressen* (404-Liste, Weiterleitungen), *Betrieb* (Wartungsmodus, statischer Export, HA-Sensoren) und *Zugang* (2FA, KI-Zugang (MCP), GitHub-Token). Die Sprungleiste oben springt zu den Gruppen.
 
 - Jeder Bereich ist **zusammengeklappt**; in der Kopfzeile steht, was drinliegt („108 Einträge", „12 Bilder, davon 11 ohne Text"). Welche Bereiche offen sind, merkt sich der Browser (`localStorage`, pro Gerät).
 - Offen ist voreingestellt nur der **Systemzustand**. Der **Wartungsmodus** klappt sich selbst auf, solange er aktiv ist — eine abgeschaltete Website gehört nicht hinter eine zugeklappte Überschrift.
@@ -820,6 +820,72 @@ Du kannst dich praktisch nie wirklich aussperren — vom bequemsten zum letzten 
 1. **Über Home Assistant (einfachster Weg).** Die 2FA gilt **nur** für den direkten Login auf Port 17761. Über die **MyPage-Seitenleiste in HA (Ingress) wird nie ein Code verlangt** — dort authentifiziert dich HA bereits. Du kommst also jederzeit über HA ins Admin-Panel und kannst 2FA dort deaktivieren oder neu einrichten. Das ist dein eingebauter Wiederherstellungs-Pfad.
 2. **Backup-Code verwenden.** Beim Login statt des App-Codes einen der 10 Backup-Codes eingeben (jeder genau einmal gültig). Neue Codes gibt es im Panel über „Backup-Codes neu erzeugen".
 3. **Notnagel: Datei löschen.** Sind App **und** Backup-Codes weg und es gibt keinen HA-Zugang: `admin_2fa.json` im Add-on-Konfigurationsordner (`\\<host>\addon_configs\XXX_mypage\admin_2fa.json`) löschen und das Add-on neu starten — der Login geht dann wieder nur mit Passwort.
+
+### KI-Zugang (MCP): mit OpenCode an der Seite arbeiten
+
+Über die MCP-Schnittstelle bearbeitet ein KI-Programm wie OpenCode oder Claude Code die Website direkt. Sie liegt unter `http://<host>:17761/mcp` auf dem Admin-Port; die Portfreigabe `17761` muss dafür in der Add-on-Konfiguration gesetzt sein. Über die HA-Seitenleiste (Ingress) ist sie nicht nutzbar.
+
+**Einrichten**
+
+1. Tab **System → Zugang → „KI-Zugang (MCP)“ → „Token erzeugen“**. Das Token wird nur einmal angezeigt.
+2. Auf dem Rechner mit OpenCode als Umgebungsvariable ablegen. Den Namen schlägt das Panel vor, er enthält die Adresse der Website.
+3. Den angezeigten Eintrag in `opencode.jsonc` übernehmen:
+
+```jsonc
+{
+  "mcp": {
+    "servers": {
+      "mypage_example_com_mcp": {
+        "type": "remote",
+        "url": "http://<host>:17761/mcp",
+        "oauth": false,
+        "headers": { "Authorization": "Bearer {env:MYPAGE_EXAMPLE_COM_MCP_TOKEN}" }
+      }
+    }
+  }
+}
+```
+
+**Mehrere Websites und LiteLLM**
+
+Jede MyPage-Instanz hat ihre eigene Adresse und ihr eigenes Token. Für jede Website also einen eigenen Eintrag anlegen, im Client oder als MCP-Server in LiteLLM. Vor jeder Werkzeugbeschreibung steht die Website, damit das Modell die Instanzen auseinanderhält. Dafür die **öffentliche URL** im Reiter Design eintragen. Beispiel für die `config.yaml` von LiteLLM:
+
+```yaml
+mcp_servers:
+  mypage_example_com_mcp:
+    url: http://192.168.1.10:17761/mcp
+    transport: http
+    auth_type: bearer_token
+    auth_value: os.environ/MYPAGE_EXAMPLE_COM_MCP_TOKEN
+  mypage_example_org_mcp:
+    url: http://192.168.1.11:17761/mcp
+    transport: http
+    auth_type: bearer_token
+    auth_value: os.environ/MYPAGE_EXAMPLE_ORG_MCP_TOKEN
+```
+
+- Das Token kennt dann nur LiteLLM. Wer dort Zugriff auf den MCP-Server hat, kann die Website bearbeiten, also nur passende Schlüssel und Teams freigeben.
+- **Bilder und PDFs** schickt nicht LiteLLM, sondern der Rechner mit dem KI-Programm, direkt an den Admin-Port. Unter „Adresse für Uploads“ eintragen, wie er ihn erreicht. Ohne Verbindung dorthin gehen Uploads nicht, alles andere schon.
+
+**Was geht**
+
+| Werkzeug | Zweck |
+|---|---|
+| `site_overview` | Adresse, aktive Module, Anzahl der Inhalte |
+| `list_content`, `get_content`, `save_content`, `delete_content` | Beiträge, Seiten, Projekte, Bibliothek-Einträge und -Kategorien, Alben, Formulare |
+| `get_site_part`, `update_site_part` | Profiltexte, Aussehen, Abschnitte der Startseite, Bibliothek-Überschrift |
+| `create_upload_link` | Einmal-Adresse (10 Minuten) für ein Bild oder PDF; OpenCode schickt die Datei mit `curl` |
+| `list_media`, `update_image`, `delete_media` | Medien ansehen, Alternativtexte, Etiketten und Ordner setzen, Unbenutztes löschen |
+| `check_post_seo` | SEO-Ampel eines Beitrags |
+| `list_pending_changes`, `withdraw_change` | Wartende Änderungen ansehen und zurückziehen |
+| `visitor_stats` | Besucherzahlen und meistbesuchte Seiten |
+
+- **Änderungen bestätigen** (ab Werk an): Was das KI-Programm anlegt, ändert oder löscht, wartet unter **System → Zugang → „KI-Zugang (MCP)“** mit „Bisher“ und „Neu“ auf **Übernehmen** oder **Verwerfen**. Die Zahl am Menüpunkt System zeigt, wie viel wartet (höchstens 100). Die Kennung eines neuen Eintrags gibt es erst nach dem Übernehmen; eine neue Kategorie also zuerst bestätigen, dann den Eintrag dazu anlegen lassen. Mit dem Häkchen „Änderungen erst nach meiner Bestätigung übernehmen“ lässt sich das abschalten. Hochgeladene Dateien liegen immer sofort in der Ablage.
+- **Neue Inhalte sind Entwürfe**, bis du das Veröffentlichen verlangst. Alben und Kategorien kennen keinen Entwurf. Änderungen an Profil, Aussehen und Startseite gelten mit dem Übernehmen (ohne Bestätigung: sofort).
+- **Rückgängig:** Vor Änderungen legt MyPage wie beim Speichern im Admin einen früheren Stand an (System → Datensicherung). Schnell aufeinanderfolgende Änderungen teilen sich einen Stand. Gelöschte Dateien kommen so nicht zurück.
+- **Protokoll:** Jede Änderung steht im Admin-Protokoll.
+- **Nicht erreichbar für die KI:** Mitglieder, Nachrichten, Kommentare, Abonnenten, Formular-Eingänge, einzelne Besucher, Reiseblog, Rechtstexte, Einstellungen mit Zugangsdaten, Name und E-Mail im Profil sowie Team, Kundenstimmen und Standort. Namen, die in Beiträgen oder Seiten im Text stehen, liest das Modell mit.
+- **Sicherheit:** Gespeichert wird nur ein Hash des Tokens (`mcp.json`, nicht im Backup). „Zugang schließen“ oder ein neues Token macht das alte sofort ungültig. Das Token ersetzt Passwort und 2FA für diese Werkzeuge. Port 17761 nicht unverschlüsselt ins Internet stellen.
 
 ## Veröffentlichen (Cloudflare Tunnel)
 

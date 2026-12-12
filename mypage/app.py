@@ -51,6 +51,7 @@ import nh3
 from markupsafe import Markup, escape
 
 import litellm_client
+import mcp_server
 import pdfimport
 import settings as settings_store
 import setup_wizard
@@ -245,6 +246,8 @@ logging.getLogger().addHandler(admin_log_buffer)
 USESSIONS_PATH = _DATA + '/user_sessions.json'
 DM_PATH       = _DATA + '/dm.json'          # Mitglieder-Direktnachrichten (Text verschlüsselt)
 DMKEY_PATH    = _DATA + '/dm.key'           # Fernet-Schlüssel für die DM-Verschlüsselung
+MCP_PATH      = _DATA + '/mcp.json'         # Hash des MCP-Tokens (nicht im Backup)
+MCP_PENDING_PATH = _DATA + '/mcp_pending.json'   # Änderungen, die auf Freigabe warten
 TWOFA_PATH    = _DATA + '/admin_2fa.json'   # TOTP-Secret + Backup-Codes (Admin-2FA)
 # Admin-Login ohne Home Assistant: Benutzername + Passwort-Hash. Liegt bewusst
 # im gemounteten Datenordner, damit man die Datei bei vergessenem Passwort per
@@ -506,6 +509,7 @@ _comments_lock = threading.RLock()
 _audit_lock = threading.Lock()
 _dm_lock    = threading.RLock()
 _2fa_lock   = threading.Lock()
+_mcp_lock   = threading.Lock()
 _admin_login_lock = threading.Lock()
 _subs_lock = threading.RLock()
 _slot_lock  = threading.Lock()
@@ -6795,7 +6799,9 @@ def _auth_required():
 
 
 def _api_auth():
-    if _is_ingress():
+    # `mypage.mcp` setzt nur `_mcp_api()` nach geprüftem Token. Von außen ist der
+    # Merker nicht zu erreichen: Kopfzeilen landen in der Umgebung unter HTTP_*.
+    if _is_ingress() or request.environ.get('mypage.mcp'):
         return None
     if not is_valid_session(request.cookies.get('session')):
         return jsonify({'error': 'unauthorized'}), 401
@@ -6959,6 +6965,172 @@ def api_2fa_disable():
     log_audit('admin_2fa_disabled')
     log.info("Admin-2FA deaktiviert")
     return jsonify({'ok': True})
+
+
+# ── MCP-Schnittstelle (KI-Clients wie OpenCode) ───────────────────────────────
+#
+# `/mcp` liegt nur auf dem Admin-Port und verlangt ein eigenes Token; ohne
+# erzeugtes Token ist die Schnittstelle zu. Welche Werkzeuge und Felder es gibt,
+# steht in mcp_server.py.
+
+MCP_UPLOAD_TTL = 600
+_mcp_uploads: dict[str, float] = {}   # Einmal-Adresse → Ablaufzeit
+
+
+def _mcp_api(method: str, path: str, body=None) -> tuple:
+    """Admin-API im selben Prozess aufrufen. Liefert (Status, JSON)."""
+    r = admin_app.test_client(use_cookies=False).open(
+        '/' + path, method=method, json=body,
+        environ_overrides={'mypage.mcp': True, 'REMOTE_ADDR': _peer_addr(request)})
+    return r.status_code, r.get_json(silent=True)
+
+
+def _mcp_upload_link() -> str:
+    now = time.time()
+    for k in [k for k, until in _mcp_uploads.items() if until < now]:
+        _mcp_uploads.pop(k, None)
+    key = secrets.token_urlsafe(24)
+    _mcp_uploads[key] = now + MCP_UPLOAD_TTL
+    # Steht ein Vermittler wie LiteLLM dazwischen, ist der Host dieser Anfrage nur der
+    # Weg vom Vermittler hierher. Die Datei schickt aber der Rechner mit dem Client.
+    base = _mcp_state().get('upload_base')
+    return base + url_for('mcp_upload', key=key) if base else url_for('mcp_upload', key=key, _external=True)
+
+
+def _mcp_state() -> dict:
+    return _json_load(MCP_PATH, _mcp_lock, dict)
+
+
+def _mcp_review() -> bool:
+    """Warten Änderungen auf Freigabe? Ohne Angabe ja — die vorsichtige Richtung."""
+    return bool(_mcp_state().get('review', True))
+
+
+def _mcp_pending() -> list:
+    return _json_load(MCP_PENDING_PATH, _mcp_lock, list)
+
+
+_mcp = mcp_server.Server(
+    load_site=load_site, api=_mcp_api, upload_link=_mcp_upload_link, review=_mcp_review,
+    load_pending=_mcp_pending,
+    save_pending=lambda items: _json_save(MCP_PENDING_PATH, _mcp_lock, items, mode=0o600),
+    audit=lambda detail: log_audit('mcp', detail))
+
+
+def _mcp_token_ok() -> bool:
+    """Kein Fehlversuchszähler: 256 Bit errät niemand, und ein Client mit altem
+    Token würde sonst im Minutentakt die Admin-Anmeldung derselben Adresse sperren."""
+    stored = _mcp_state().get('hash') or ''
+    scheme, _, token = request.headers.get('Authorization', '').partition(' ')
+    given = hashlib.sha256(token.strip().encode()).hexdigest()
+    return bool(stored) and scheme.lower() == 'bearer' and hmac.compare_digest(stored, given)
+
+
+@admin_app.route('/mcp', methods=['POST'])
+def mcp_endpoint():
+    # Vorgabe der MCP-Spezifikation gegen DNS-Rebinding: Aufrufe aus fremden Webseiten.
+    origin = request.headers.get('Origin')
+    if origin and urlsplit(origin).netloc != request.host:
+        return '', 403
+    if not _mcp_token_ok():
+        return jsonify({'error': 'unauthorized'}), 401, {'WWW-Authenticate': 'Bearer'}
+    version = request.headers.get('MCP-Protocol-Version')
+    if version and version not in mcp_server.PROTOCOLS:
+        return '', 400   # ohne Rumpf: neuere Clients fallen dann auf `initialize` zurück
+    msg = request.get_json(silent=True)
+    if not isinstance(msg, dict):
+        return jsonify({'jsonrpc': '2.0', 'id': None,
+                        'error': {'code': -32600, 'message': 'Invalid request'}}), 400
+    answer = _mcp.handle(msg)
+    return ('', 202) if answer is None else jsonify(answer)
+
+
+@admin_app.route('/mcp/upload/<key>', methods=['POST'])
+def mcp_upload(key: str):
+    """Eine Datei über eine Einmal-Adresse annehmen. Der Weg über das Modell selbst
+    (Base64 im Werkzeugaufruf) wäre für Bilder und PDFs unbezahlbar lang."""
+    if _mcp_uploads.pop(key, 0) < time.time():
+        return jsonify({'error': 'link expired or already used'}), 403
+    request.environ['mypage.mcp'] = True
+    f = request.files.get('file')
+    is_pdf = bool(f and f.filename and f.filename.lower().endswith('.pdf'))
+    resp = make_response(api_library_upload_doc() if is_pdf else api_upload())
+    data = resp.get_json(silent=True) or {}
+    # `exif` (Aufnahmeort, Kamera) bleibt hier: Die Antwort liest das KI-Modell mit.
+    data.pop('exif', None)
+    return jsonify(data), resp.status_code
+
+
+@admin_app.route('/api/mcp')
+def api_mcp_state():
+    err = _api_auth()
+    if err:
+        return err
+    d = _mcp_state()
+    return jsonify({'active': bool(d.get('hash')), 'created': d.get('created', 0),
+                    'port': ADMIN_PORT, 'review': _mcp_review(), 'pending': _mcp.pending(),
+                    'upload_base': d.get('upload_base', ''),
+                    # Eigener Name je Website, damit sich mehrere Instanzen im selben
+                    # Client nicht überschreiben. Nur a-z0-9_: LiteLLM trennt mit „-“.
+                    'name': '_'.join(['mypage', *re.findall(r'[a-z0-9]+', mcp_server.site_label(
+                        load_site()).lower())])[:50] + '_mcp'})
+
+
+@admin_app.route('/api/mcp/settings', methods=['POST'])
+def api_mcp_settings():
+    """Freigabe und Upload-Adresse. Was schon wartet, wartet auch nach dem Abschalten."""
+    err = _api_auth()
+    if err:
+        return err
+    raw = request.get_json(silent=True) or {}
+    state = _mcp_state()
+    if 'review' in raw:
+        if not isinstance(raw['review'], bool):
+            return jsonify({'error': 'invalid'}), 400
+        state['review'] = raw['review']
+    if 'upload_base' in raw:
+        base = _clean_str(raw['upload_base'], 200).rstrip('/')
+        # Die Adresse landet in einem Befehl, den der Client ausführt.
+        if base and not re.fullmatch(r'https?://[A-Za-z0-9.:\[\]_/-]+', base):
+            return jsonify({'error': 'invalid'}), 400
+        state['upload_base'] = base
+    if not _json_save(MCP_PATH, _mcp_lock, state, mode=0o600):
+        return jsonify({'error': 'save_failed'}), 500
+    if 'review' in raw:
+        log_audit('mcp_review_on' if state['review'] else 'mcp_review_off')
+    return jsonify({'ok': True})
+
+
+@admin_app.route('/api/mcp/pending/<cid>', methods=['POST', 'DELETE'])
+def api_mcp_pending(cid: str):
+    """Eine wartende Änderung übernehmen (POST) oder verwerfen (DELETE)."""
+    err = _api_auth()
+    if err:
+        return err
+    try:
+        if request.method == 'DELETE':
+            _mcp.reject(cid)
+            return jsonify({'ok': True})
+        return jsonify({'ok': True, 'adjusted': _mcp.approve(cid).get('adjusted', [])})
+    except mcp_server.ToolError:
+        return jsonify({'error': 'not_applied'}), 409
+
+
+@admin_app.route('/api/mcp/token', methods=['POST', 'DELETE'])
+def api_mcp_token():
+    """Token erzeugen (das alte gilt dann nicht mehr) oder zurückziehen."""
+    err = _api_auth()
+    if err:
+        return err
+    token = 'mypage_' + secrets.token_urlsafe(32) if request.method == 'POST' else ''
+    data = {k: v for k, v in _mcp_state().items() if k in ('review', 'upload_base')}
+    if token:
+        data.update(hash=hashlib.sha256(token.encode()).hexdigest(), created=int(time.time()))
+    if not _json_save(MCP_PATH, _mcp_lock, data, mode=0o600):
+        return jsonify({'error': 'save_failed'}), 500
+    _mcp_uploads.clear()
+    log_audit('mcp_token_new' if token else 'mcp_token_revoke')
+    return jsonify({'ok': True, 'token': token})
 
 
 # Regeln wie bei den Mitgliedern: sichtbare Zeichen, keine Leerzeichen.
@@ -14039,7 +14211,10 @@ def _reference_blob(site: dict) -> str:
     """
     return (json.dumps(site, ensure_ascii=False)
             + json.dumps(load_travel(), ensure_ascii=False)
-            + json.dumps(_ai_prompts_load(), ensure_ascii=False))
+            + json.dumps(_ai_prompts_load(), ensure_ascii=False)
+            # Bilder in Änderungen, die noch auf Freigabe warten
+            + json.dumps([c for c in _mcp_pending()
+                          if c['tool'] in ('save_content', 'update_site_part')], ensure_ascii=False))
 
 
 # Dateinamen der Uploads sind UUIDs mit fester Endung — dieselbe Annahme, auf

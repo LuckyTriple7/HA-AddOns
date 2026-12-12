@@ -972,7 +972,7 @@
       <div class="sb-group">
         <div class="sb-cap">{{ t.nav_grp_system }}</div>
         <button class="tab-btn" data-tab="ai" id="tab-btn-ai" style="display:none"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span class="sb-label">{{ t.tab_ai }}</span></button>
-        <button class="tab-btn" data-tab="system"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="1"/><rect x="3" y="13" width="18" height="7" rx="1"/><path d="M7 7.5h.01"/><path d="M7 16.5h.01"/></svg><span class="sb-label">{{ t.tab_system }}</span></button>
+        <button class="tab-btn" data-tab="system"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="1"/><rect x="3" y="13" width="18" height="7" rx="1"/><path d="M7 7.5h.01"/><path d="M7 16.5h.01"/></svg><span class="sb-label">{{ t.tab_system }}</span> <span class="msg-badge" id="mcp-badge" style="display:none"></span></button>
         <button class="tab-btn" data-tab="settings"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10"/><path d="M18 6h2"/><circle cx="16" cy="6" r="2"/><path d="M4 12h4"/><path d="M12 12h8"/><circle cx="10" cy="12" r="2"/><path d="M4 18h12"/><circle cx="18" cy="18" r="2"/></svg><span class="sb-label">{{ t.tab_settings }}</span></button>
       </div>
     </nav>
@@ -3215,6 +3215,37 @@
           </div>
         </details>
 
+        <details class="panel fold" id="sy-mcp" data-load="loadMcp">
+          <summary><h3>{{ t.mcp_heading }}</h3><span class="count" id="mcp-info"></span></summary>
+          <p class="hint">{{ t.mcp_hint }}</p>
+          <p class="hint">{{ t.mcp_privacy }}</p>
+          <label class="checkbox"><input type="checkbox" id="mcp-review" onchange="mcpReview(this)"> {{ t.mcp_review }}</label>
+          <p class="hint">{{ t.mcp_review_hint }}</p>
+          <div id="mcp-pending"></div>
+          <label>{{ t.mcp_address }}</label>
+          <div class="upload-row">
+            <input type="text" id="mcp-url" readonly onclick="this.select()">
+            <button class="btn secondary small" onclick="mcpCopy('mcp-url')">{{ t.preview_copy }}</button>
+          </div>
+          <label>{{ t.mcp_upload_base }}</label>
+          <input type="url" id="mcp-upload-base" maxlength="200" placeholder="http://192.168.1.10:17761" onchange="mcpUploadBase(this)">
+          <p class="hint">{{ t.mcp_upload_base_hint }}</p>
+          <div id="mcp-new" style="display:none">
+            <label>{{ t.mcp_token }}</label>
+            <div class="upload-row">
+              <input type="text" id="mcp-token" readonly onclick="this.select()">
+              <button class="btn secondary small" onclick="mcpCopy('mcp-token')">{{ t.preview_copy }}</button>
+            </div>
+            <p class="hint" style="color:var(--accent)" id="mcp-once"></p>
+            <label>{{ t.mcp_config }}</label>
+            <pre id="mcp-config" style="background:var(--bg);padding:12px;border-radius:6px;border:1px solid var(--border);white-space:pre-wrap;word-break:break-all"></pre>
+          </div>
+          <div style="margin-top:12px">
+            <button class="btn" id="mcp-create" onclick="mcpCreate()">{{ t.mcp_create }}</button>
+            <button class="btn danger" id="mcp-revoke" style="display:none" onclick="mcpRevoke()">{{ t.mcp_revoke }}</button>
+          </div>
+        </details>
+
         <details class="panel fold" id="sy-ghtoken" data-load="loadGhToken">
           <summary><h3>{{ t.ghtoken_heading }}</h3></summary>
           <p class="hint">{{ t.ghtoken_hint }}</p>
@@ -4584,6 +4615,118 @@
       await loadTwofa();
       showBackupCodes(d.backup_codes);
     }
+    // ── MCP-Zugang (KI-Clients) ──
+    let MCP_ACTIVE = false, MCP_NAME = 'mypage_mcp';
+    async function loadMcp() {
+      const r = await api('api/mcp');
+      if (!r.ok) return;
+      const d = await r.json();
+      MCP_ACTIVE = d.active;
+      MCP_NAME = d.name;
+      el('mcp-upload-base').value = d.upload_base;
+      el('mcp-info').textContent = d.active
+        ? T.mcp_state_on.replace('{date}', new Date(d.created * 1000).toLocaleDateString()) : T.mcp_state_off;
+      // Über den HA-Ingress ist die Adresse im Browser nicht die, die ein Client erreicht.
+      el('mcp-url').value = {{ ingress|tojson }}
+        ? 'http://' + location.hostname + ':' + d.port + '/mcp' : new URL('mcp', location.href).href;
+      el('mcp-create').textContent = d.active ? T.mcp_renew : T.mcp_create;
+      el('mcp-revoke').style.display = d.active ? '' : 'none';
+      el('mcp-review').checked = d.review;
+      el('mcp-badge').style.display = d.pending.length ? '' : 'none';
+      el('mcp-badge').textContent = d.pending.length;
+      mcpRenderPending(d.pending);
+    }
+    // Texte kommen vom KI-Programm: ausschließlich über textContent einsetzen.
+    function mcpRenderPending(list) {
+      const box = el('mcp-pending');
+      box.innerHTML = '';
+      const show = v => v === null || v === undefined || v === '' ? '–'
+        : typeof v === 'string' ? v : JSON.stringify(v, null, 2);
+      const add = (parent, cls, text) => {
+        const n = document.createElement('div');
+        n.className = cls;
+        n.textContent = text;
+        n.style.whiteSpace = 'pre-wrap';
+        n.style.overflowWrap = 'anywhere';
+        parent.appendChild(n);
+        return n;
+      };
+      list.forEach(c => {
+        const row = document.createElement('div');
+        row.className = 'setup-cmp';
+        const act = c.create ? T.mcp_act_create : c.tool.startsWith('delete_') ? T.mcp_act_delete : T.mcp_act_change;
+        const head = add(row, '', act + ': ' + (c.title ? c.title + ' (' + c.target + ')' : c.target)
+          + ' · ' + new Date(c.ts * 1000).toLocaleString());
+        head.style.fontWeight = '600';
+        const body = document.createElement('div');
+        body.style.cssText = 'max-height:320px;overflow:auto';
+        body.tabIndex = 0;
+        c.changes.forEach(ch => {
+          add(body, 'hint', ch.field);
+          if (!c.create) add(body, 'setup-cmp-old', T.setup_old + ': ' + show(ch.old));
+          add(body, 'setup-cmp-new', T.setup_new + ': ' + show(ch.new));
+        });
+        row.appendChild(body);
+        const btns = document.createElement('div');
+        btns.className = 'setup-cmp-redo';
+        [['btn small', T.mcp_approve, 'POST'], ['btn secondary small', T.mcp_reject, 'DELETE']].forEach(([cls, label, method]) => {
+          const b = document.createElement('button');
+          b.className = cls;
+          b.textContent = label;
+          b.onclick = () => mcpDecide(c.id, method, btns);
+          btns.appendChild(b);
+        });
+        row.appendChild(btns);
+        box.appendChild(row);
+      });
+    }
+    async function mcpDecide(id, method, btns) {
+      btns.querySelectorAll('button').forEach(b => { b.disabled = true; });
+      const r = await apiJson('api/mcp/pending/' + id, method, {});
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) toast(T.mcp_not_applied, true);
+      else if ((d.adjusted || []).length) toast(T.mcp_adjusted.replace('{fields}', d.adjusted.join(', ')), true);
+      else toast(method === 'POST' ? T.mcp_approved : T.mcp_rejected);
+      await loadMcp();
+      if (r.ok && method === 'POST') loadSite();
+    }
+    async function mcpReview(box) {
+      const r = await apiJson('api/mcp/settings', 'POST', { review: box.checked });
+      if (!r.ok) { box.checked = !box.checked; toast(T.error_save, true); }
+    }
+    async function mcpUploadBase(inp) {
+      const r = await apiJson('api/mcp/settings', 'POST', { upload_base: inp.value });
+      toast(r.ok ? T.saved : T.error_save, !r.ok);
+    }
+    async function mcpCreate() {
+      if (MCP_ACTIVE && !confirm(T.mcp_renew_confirm)) return;
+      const r = await apiJson('api/mcp/token', 'POST', {});
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { toast(T.error_save, true); return; }
+      await loadMcp();
+      el('mcp-token').value = d.token;
+      el('mcp-config').textContent = JSON.stringify({ mcp: { servers: { [MCP_NAME]: {
+        type: 'remote', url: el('mcp-url').value, oauth: false,
+        headers: { Authorization: 'Bearer {env:' + MCP_NAME.toUpperCase() + '_TOKEN}' } } } } }, null, 2);
+      el('mcp-once').textContent = T.mcp_once.replace('{env}', MCP_NAME.toUpperCase() + '_TOKEN');
+      el('mcp-new').style.display = '';
+    }
+    async function mcpRevoke() {
+      if (!confirm(T.mcp_revoke_confirm)) return;
+      const r = await apiJson('api/mcp/token', 'DELETE', {});
+      if (!r.ok) { toast(T.error_save, true); return; }
+      el('mcp-token').value = '';
+      el('mcp-new').style.display = 'none';
+      loadMcp();
+    }
+    function mcpCopy(id) {
+      const inp = el(id);
+      inp.select();
+      (navigator.clipboard ? navigator.clipboard.writeText(inp.value) : Promise.reject())
+        .then(() => toast(T.mcp_copied))
+        .catch(() => { try { document.execCommand('copy'); toast(T.mcp_copied); } catch { } });
+    }
+
     // ── Vorschau-Link ──
     async function previewLink() {
       const hours = parseInt(el('pv-hours').value, 10);
@@ -5564,6 +5707,7 @@
     const SP_KW = {
       '#adminpw-form': 'passwort kennwort password login anmelden zugang admin',
       '#sy-twofa': '2fa totp zwei faktor authenticator otp two factor',
+      '#sy-mcp': 'mcp opencode claude ki agent schnittstelle token api interface',
       '#d-favicon': 'favicon icon symbol tab browser',
       '#d-public_url': 'domain adresse url public canonical',
       '#d-allow_indexing': 'google suchmaschine index robots noindex seo search engine',
@@ -10706,6 +10850,8 @@
         preview_link: T.audit_preview_link, preview_revoke: T.audit_preview_revoke,
         admin_password_changed: T.audit_admin_password,
         legal_import_pdf: T.audit_legal_import,
+        mcp: T.audit_mcp, mcp_review_on: T.audit_mcp_review_on, mcp_review_off: T.audit_mcp_review_off,
+        mcp_token_new: T.audit_mcp_token_new, mcp_token_revoke: T.audit_mcp_token_revoke,
       };
       box.innerHTML = '';
       data.audit.forEach(a => {
@@ -14996,6 +15142,7 @@
     }
 
     initModalResize();
+    loadMcp();   // Zahl der wartenden Änderungen am Menüpunkt System
     Promise.all([initAiVisibility(), loadSite()]).then(() => { if (SITE) setupAutoOpen(); });
   </script>
 </body>

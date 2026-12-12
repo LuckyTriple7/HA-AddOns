@@ -29,6 +29,7 @@ COPY app.py .
 COPY DOCS.md .
 COPY settings.py .
 COPY litellm_client.py .
+COPY mcp_server.py .
 COPY travelblog.py .
 COPY visitexplorer.py .
 COPY pdfimport.py .

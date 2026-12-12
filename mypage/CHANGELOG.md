@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.42.0] - 2026-12-12
+- **KI-Zugang (MCP)**: Programme wie OpenCode können direkt an der Website arbeiten — Beiträge, Seiten, Projekte, Bibliothek, Alben, Formulare, Startseite und Aussehen bearbeiten, Bilder und PDFs hochladen, SEO-Ampel und Besucherzahlen lesen. Einschalten unter System → Zugang → „KI-Zugang (MCP)“: Token erzeugen, es wird einmal angezeigt. Ohne Token ist der Zugang geschlossen
+- **Änderungen bestätigen**: Was das KI-Programm anlegt, ändert oder löscht, wartet im Admin-Panel mit „Bisher ↔ Neu“ auf „Übernehmen“ oder „Verwerfen“. Eine Zahl am Menüpunkt System zeigt, wie viel wartet. Abschaltbar, dann gilt alles sofort
+- **Mehrere Websites**: Jede Instanz hat eigene Adresse und eigenes Token, direkt im Client oder als eigener MCP-Server in LiteLLM. Die Werkzeuge nennen die Website, zu der sie gehören
+- Neue Inhalte aus dem KI-Zugang sind zunächst Entwürfe, Änderungen stehen im Admin-Protokoll. Mitglieder, Nachrichten, Besucherdaten, Rechtstexte und Zugangsdaten sind nicht erreichbar
+
 ## [0.41.1.1] - 2026-12-08
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
 

@@ -86,3 +86,7 @@ jobs:
       - name: PDF-Import
         working-directory: mypage
         run: python test_pdfimport.py
+
+      - name: MCP-Schnittstelle
+        working-directory: mypage
+        run: python test_mcp.py
