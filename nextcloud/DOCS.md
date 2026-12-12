@@ -29,11 +29,14 @@ Nach dem Start erreichbar unter: **`https://<HA-IP>:7443`**
 | `memory_limit` | `512M` | PHP-Speicherlimit |
 | `upload_max_filesize` | `512M` | Maximale Upload-Dateigröße |
 | `post_max_size` | `512M` | Maximale POST-Größe (muss ≥ upload_max_filesize sein) |
+| `opcache_memory_consumption` | `256` | PHP-OPcache-Speicher in MB |
 | `disable_updates` | `false` | Nextcloud-Webupdate deaktivieren |
 | `maintenance_window_start` | `1` | Startzeit Wartungsfenster in UTC (0–23) |
 | `loglevel` | `3` | Log-Level: 0=Debug, 1=Info, 2=Warning, 3=Error, 4=Fatal |
-| `update_wopi_ip` | `false` | Externe IP automatisch in die WOPI-Allowlist eintragen (für Collabora hinter Reverse-Proxy mit dynamischer ISP-IP) |
-| `mariadb_discovery` | `false` | HA MariaDB Add-on automatisch erkennen (aus = SQLite) |
+| `skeletondirectory` | — | Vorlageordner für neue Benutzer (leer = keine Demo-Dateien) |
+| `trashbin_retention_obligation` | `auto, 30` | Aufbewahrung gelöschter Dateien (z.B. `auto, 30` = max. 30 Tage) |
+| `versions_retention_obligation` | `auto, 30` | Aufbewahrung von Datei-Versionen (z.B. `auto, 30` = max. 30 Tage) |
+| `update_wopi_ip` | `false` | Externe IP und die Netze aus `trusted_proxies` automatisch in die WOPI-Allowlist eintragen (für Collabora hinter Reverse-Proxy mit dynamischer ISP-IP) |
 | `ai_workers` | `0` | Anzahl KI-Worker (`occ taskprocessing:worker`); holen Assistent-Aufträge sofort ab statt alle 5 Minuten per Cron. Empfohlen 4, 0 = aus |
 | `smb_1_server` | — | IP/Hostname des SMB-Servers (Slot 1) |
 | `smb_1_share` | — | Name des SMB-Shares (Slot 1) |
@@ -118,11 +121,14 @@ After startup, available at: **`https://<HA-IP>:7443`**
 | `memory_limit` | `512M` | PHP memory limit |
 | `upload_max_filesize` | `512M` | Maximum upload file size |
 | `post_max_size` | `512M` | Maximum POST size (must be ≥ upload_max_filesize) |
+| `opcache_memory_consumption` | `256` | PHP OPcache memory in MB |
 | `disable_updates` | `false` | Disable Nextcloud web update |
 | `maintenance_window_start` | `1` | Maintenance window start in UTC (0–23) |
 | `loglevel` | `3` | Log level: 0=Debug, 1=Info, 2=Warning, 3=Error, 4=Fatal |
-| `update_wopi_ip` | `false` | Automatically update the WOPI allowlist with the current external IP (for Collabora behind a reverse proxy with dynamic ISP IP) |
-| `mariadb_discovery` | `false` | Auto-detect HA MariaDB add-on (off = SQLite) |
+| `skeletondirectory` | — | Template folder for new users (empty = no demo files) |
+| `trashbin_retention_obligation` | `auto, 30` | Deleted files retention (e.g. `auto, 30` = max. 30 days) |
+| `versions_retention_obligation` | `auto, 30` | File version retention (e.g. `auto, 30` = max. 30 days) |
+| `update_wopi_ip` | `false` | Automatically write the external IP and the networks from `trusted_proxies` into the WOPI allowlist (for Collabora behind a reverse proxy with dynamic ISP IP) |
 | `ai_workers` | `0` | Number of AI workers (`occ taskprocessing:worker`); pick up Assistant tasks immediately instead of every 5 minutes via cron. Recommended 4, 0 = off |
 | `smb_1_server` | — | IP/hostname of SMB server (slot 1) |
 | `smb_1_share` | — | Share name (slot 1) |

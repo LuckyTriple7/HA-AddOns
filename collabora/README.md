@@ -40,13 +40,14 @@ Collabora Online Office-Server für Nextcloud — bearbeite `.docx`, `.xlsx`, `.
 
 1. Add-on konfigurieren: `nextcloud_url` und `admin_password` setzen
 2. Add-on starten
-3. In Nextcloud: **Apps → Office & Text → Nextcloud Office** installieren
-4. **Einstellungen → Verwaltung → Nextcloud Office → Eigenen Server verwenden**
+3. In Nextcloud: unter **Apps** die App **Nextcloud Office (Collabora)** installieren (vor Nextcloud 35: „Nextcloud Office“)
+4. **Administrationseinstellungen → Office → „Verwende deinen eigenen Server“**
 5. URL eintragen: `https://<HA-IP>:9980` — grüner Haken bestätigt die Verbindung
-6. WOPI-Allowlist im Nextcloud-Terminal setzen:
+6. WOPI-Allowlist setzen: im Nextcloud-Add-on `update_wopi_ip: true` aktivieren, oder von Hand im Nextcloud-Terminal:
    ```sh
-   ALLOW_ROOT=1 php /app/www/public/occ config:app:set richdocuments wopi_allowlist --value="172.30.0.0/16"
+   ALLOW_ROOT=1 php /app/www/public/occ config:app:set richdocuments wopi_allowlist --value="<externe-IP>,172.30.32.0/23"
    ```
+   Welche Adressen hineingehören, steht in [DOCS.md](DOCS.md).
 
 ## Web-Terminal
 
@@ -110,13 +111,14 @@ Collabora Online office server for Nextcloud — edit `.docx`, `.xlsx`, `.pptx` 
 
 1. Configure the add-on: set `nextcloud_url` and `admin_password`
 2. Start the add-on
-3. In Nextcloud: **Apps → Office & Text → Nextcloud Office** install
-4. **Settings → Administration → Nextcloud Office → Use your own server**
+3. In Nextcloud: install the app **Nextcloud Office (Collabora)** under **Apps** (before Nextcloud 35: "Nextcloud Office")
+4. **Administration settings → Office → "Use your own server"**
 5. Enter URL: `https://<HA-IP>:9980` — green checkmark confirms the connection
-6. Set the WOPI allowlist in the Nextcloud Terminal:
+6. Set the WOPI allowlist: enable `update_wopi_ip: true` in the Nextcloud add-on, or do it manually in the Nextcloud Terminal:
    ```sh
-   ALLOW_ROOT=1 php /app/www/public/occ config:app:set richdocuments wopi_allowlist --value="172.30.0.0/16"
+   ALLOW_ROOT=1 php /app/www/public/occ config:app:set richdocuments wopi_allowlist --value="<external-IP>,172.30.32.0/23"
    ```
+   See [DOCS.md](DOCS.md) for which addresses belong there.
 
 ## Web Terminal
 

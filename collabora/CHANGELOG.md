@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.1.14] - 2026-12-12
+- Doku: README und DOCS widersprachen sich bei der WOPI-Allowlist. Hinein gehören die externe IP und das HA-interne Netz `172.30.32.0/23`, so wie es `update_wopi_ip` im Nextcloud-Add-on einträgt
+- Doku: Bezeichnungen an Nextcloud 35 angepasst (App „Nextcloud Office (Collabora)“, Einstellung „Verwende deinen eigenen Server“)
+
 ## [1.1.13] - 2026-11-21
 - Collabora auf Upstream-Version 26.04.6.2.1 aktualisiert
 

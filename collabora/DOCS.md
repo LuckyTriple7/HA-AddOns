@@ -18,9 +18,9 @@ Collabora Online Office-Server für Nextcloud — öffne und bearbeite `.docx`, 
 
 ### 2. Nextcloud Office-App aktivieren
 
-1. In Nextcloud: **Apps → Office & Text → Nextcloud Office** installieren
-2. **Einstellungen → Verwaltung → Nextcloud Office** öffnen
-3. **„Eigenen Server verwenden"** wählen
+1. In Nextcloud: unter **Apps** die App **Nextcloud Office (Collabora)** installieren (vor Nextcloud 35: „Nextcloud Office“)
+2. **Administrationseinstellungen → Office** öffnen
+3. **„Verwende deinen eigenen Server“** wählen (bei förmlicher Anrede: „Verwenden Sie Ihren eigenen Server“)
 4. URL eintragen: `https://<HA-IP>:9980`
 5. Speichern — der grüne Haken bestätigt die Verbindung
 
@@ -30,15 +30,15 @@ Nextcloud zeigt sonst eine Sicherheitswarnung, dass WOPI-Anfragen nicht eingesch
 
 **Empfohlen — automatisch via Nextcloud Add-on:**
 
-Im Nextcloud Add-on `update_wopi_ip: true` aktivieren. Das Add-on erkennt die externe IP automatisch und hält die WOPI-Allowlist aktuell (wichtig bei dynamischer ISP-IP hinter Reverse-Proxy).
+Im Nextcloud Add-on `update_wopi_ip: true` aktivieren. Das Add-on trägt die externe IP und die Netze aus seiner Option `trusted_proxies` in die Allowlist ein und hält sie aktuell (wichtig bei dynamischer ISP-IP hinter Reverse-Proxy). Von Hand gesetzte Werte überschreibt es dabei.
 
 **Alternativ — manuell im Nextcloud-Terminal:**
 
 ```sh
-ALLOW_ROOT=1 php /app/www/public/occ config:app:set richdocuments wopi_allowlist --value="<externe-IP>"
+ALLOW_ROOT=1 php /app/www/public/occ config:app:set richdocuments wopi_allowlist --value="<externe-IP>,172.30.32.0/23"
 ```
 
-> Hinweis: Es muss die **externe IP** eingetragen werden (die IP, über die Nextcloud von außen erreichbar ist), nicht die interne Docker-IP.
+> Hinweis: Es gehören **beide** hinein, die **externe IP** (über die Nextcloud von außen erreichbar ist) und das **HA-interne Netz** `172.30.32.0/23`. Bei einem lokalen Reverse-Proxy erreicht Collabora die Nextcloud intern; fehlt das Netz, antwortet Nextcloud mit 403. Läuft der Proxy im Host-Netz (z.B. NPMplus), zusätzlich die IP des Home-Assistant-Hosts eintragen, bei `update_wopi_ip` über `trusted_proxies`.
 
 ## Admin-Panel
 
@@ -89,8 +89,8 @@ Collabora Online office server for Nextcloud — open and edit `.docx`, `.xlsx`,
 
 ### 2. Activate the Nextcloud Office App
 
-1. In Nextcloud: **Apps → Office & Text → Nextcloud Office** install
-2. Open **Settings → Administration → Nextcloud Office**
+1. In Nextcloud: install the app **Nextcloud Office (Collabora)** under **Apps** (before Nextcloud 35: "Nextcloud Office")
+2. Open **Administration settings → Office**
 3. Select **"Use your own server"**
 4. Enter URL: `https://<HA-IP>:9980`
 5. Save — a green checkmark confirms the connection
@@ -101,15 +101,15 @@ Without this, Nextcloud shows a security warning that WOPI requests are unrestri
 
 **Recommended — automatic via Nextcloud add-on:**
 
-Enable `update_wopi_ip: true` in the Nextcloud add-on. It automatically detects the external IP and keeps the WOPI allowlist up to date (important when using a dynamic ISP IP behind a reverse proxy).
+Enable `update_wopi_ip: true` in the Nextcloud add-on. It writes the external IP and the networks from its `trusted_proxies` option into the allowlist and keeps it up to date (important when using a dynamic ISP IP behind a reverse proxy). Manually set values are overwritten.
 
 **Alternative — manual via Nextcloud Terminal:**
 
 ```sh
-ALLOW_ROOT=1 php /app/www/public/occ config:app:set richdocuments wopi_allowlist --value="<external-IP>"
+ALLOW_ROOT=1 php /app/www/public/occ config:app:set richdocuments wopi_allowlist --value="<external-IP>,172.30.32.0/23"
 ```
 
-> Note: Enter the **external IP** (the IP via which Nextcloud is reachable from the internet), not the internal Docker IP.
+> Note: **Both** belong there, the **external IP** (via which Nextcloud is reachable from the internet) and the **HA internal network** `172.30.32.0/23`. With a local reverse proxy, Collabora reaches Nextcloud internally; without that network, Nextcloud answers with 403. If the proxy runs on the host network (e.g. NPMplus), also add the Home Assistant host IP, with `update_wopi_ip` via `trusted_proxies`.
 
 ## Admin Panel
 
