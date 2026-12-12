@@ -102,7 +102,7 @@ class _BufferHandler(logging.Handler):
 
 logging.getLogger().addHandler(_BufferHandler())
 
-APP_VERSION = "0.124.0"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
+APP_VERSION = "0.125.0"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
 
 # ── Pfade / Flask ──────────────────────────────────────────────────────────────
 _BASE = os.environ.get('TUIWATCH_BASE', '/app')
@@ -1386,6 +1386,12 @@ def _daily_market_moves(rows) -> list:
             for day, offers in sorted(by_day.items())]
 
 
+def _offers_in(rows) -> int:
+    """Wie viele Angebote hinter den Datenpunkten stehen — gezählt wie oben."""
+    return len({r['offer_ref'] if r['offer_ref'] is not None else ('region', r['region'])
+                for r in rows})
+
+
 def _compound_pct(values: list) -> float:
     """Kumulierte %-Bewegung (Zinseszins-Verkettung) statt Mittelwert — sonst verwässern
     viele 0%-Checks (Preis unverändert seit letztem Poll) einen echten, aber seltenen
@@ -1435,7 +1441,8 @@ def _market_trend(con, *, region: str | None = None, months_out: int | None = No
         if not same_sign:
             break
         streak += 1
-    return {'dir': direction, 'pct': round(cum_pct, 1), 'days': streak, 'n': len(rows)}
+    return {'dir': direction, 'pct': round(cum_pct, 1), 'days': streak, 'n': len(rows),
+            'offers': _offers_in(rows)}
 
 
 def _market_index(con, *, region: str | None = None,
@@ -1451,7 +1458,7 @@ def _market_index(con, *, region: str | None = None,
         return None
     pct = _compound_pct([p for _, p in _daily_market_moves(rows)])
     return {'index': round(100 + pct, 1), 'pct': round(pct, 1),
-            'since': rows[0]['ts'], 'n': len(rows)}
+            'since': rows[0]['ts'], 'n': len(rows), 'offers': _offers_in(rows)}
 
 
 # ── Home-Assistant-Sensoren ────────────────────────────────────────────────────

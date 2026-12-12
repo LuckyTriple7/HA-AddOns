@@ -22,9 +22,12 @@ Warum es so und nicht anders gerechnet wird:
   würde deshalb vor allem die Zusammensetzung messen, nicht den Preis. Verglichen wird
   daher je Hotel (giataId) gegen SEIN eigenes Vortagesergebnis; nur Hotels, die in
   beiden Snapshots vorkommen, zählen.
-* **Median statt Mittelwert** über die Hotel-Deltas. Die Such-API liefert je Hotel das
-  günstigste Angebot; dessen Zimmerkategorie steht in keinem Feld und kann wechseln.
-  Solche Ausreißer würden einen Mittelwert verzerren, den Median praktisch nicht.
+* **Gekappter Mittelwert statt Median** über die Hotel-Deltas. An einem normalen Tag
+  ändert nur ein Teil der Hotels den Preis; bewegt sich weniger als die Hälfte, ist der
+  Median 0 — verkettet blieb der Index bei 100, während der Markt um 20 % stieg. Der
+  Mittelwert misst das richtig. Einzelne Sprünge werden bei ±`BASKET_CAP_PCT` gekappt:
+  die Such-API liefert je Hotel das günstigste Angebot, dessen Zimmerkategorie steht in
+  keinem Feld und kann wechseln.
 * **Board/Nächte müssen übereinstimmen.** Verpflegung und Dauer sind zwar feste
   Suchparameter, das günstigste Hotelangebot kann trotzdem von HP auf AI springen —
   ein Preissprung ohne Marktsignal. Solche Paare werden übersprungen. Das Abreise-
@@ -33,7 +36,7 @@ Warum es so und nicht anders gerechnet wird:
   die Zahl, um die es geht — wandert er, ist das die gesuchte Information.
 * **Verkettung erst auf Tagesebene.** `A._compound_pct` verkettet ALLE übergebenen
   Werte — die hunderten Hotel-Deltas eines Tages direkt hineinzugeben ergäbe Unsinn.
-  Deshalb wird pro Messreihe und Tag EIN Median abgelegt (`basket_moves`) und erst
+  Deshalb wird pro Messreihe und Tag EIN Wert abgelegt (`basket_moves`) und erst
   diese Tageswerte werden über die Zeit verkettet.
 
 Abgeholt wird jede Suche vollständig (siehe `_fetch_basket`) — ein fester Seiten-Deckel
@@ -64,6 +67,7 @@ BASKET_MAX_REGIONS_DEFAULT = 20  # Deckel für die tägliche API-Last (Option, s
 BASKET_MIN_MATCHED = 10         # Obergrenze der Mindestbreite, siehe _min_matched
 BASKET_MIN_MATCHED_FLOOR = 5    # darunter ist ein Median nicht mehr aussagekräftig
 BASKET_MIN_MATCHED_SHARE = 0.6  # Anteil der Messreihe, der wiederauftauchen muss
+BASKET_CAP_PCT = 15.0           # stärkere Tagessprünge eines Hotels zählen nur so viel
 BASKET_MIN_DAYS = 2             # weniger Tagesbewegungen → kein Trend
 BASKET_MAX_GAP_DAYS = 7         # größere Lücke (Add-on aus) → Kette neu beginnen
 BASKET_RETENTION_DAYS = 120     # Snapshots älter als das werden verworfen
@@ -136,6 +140,11 @@ def init_basket_db(con) -> None:
     mcols = {r['name'] for r in con.execute('PRAGMA table_info(basket_moves)').fetchall()}
     if 'days_to_dep' not in mcols:
         con.execute('ALTER TABLE basket_moves ADD COLUMN days_to_dep INTEGER')
+    # Tagesbewegung als gekappter Mittelwert (`_mean_change`). `pct_median` bleibt
+    # daneben stehen: es ist NOT NULL und der einzige Wert für Tage, deren Snapshots
+    # schon verworfen waren. Gelesen wird immer COALESCE(pct, pct_median).
+    if 'pct' not in mcols:
+        con.execute('ALTER TABLE basket_moves ADD COLUMN pct REAL')
     # Preisniveau je Messreihe und Tag, verdichtet auf fünf Zahlen. Rein informativ
     # („was kostet dieser Markt gerade") — die Trendrechnung läuft weiter über die
     # Matched Pairs, weil rohe Perzentile die wechselnde Hotel-Zusammensetzung
@@ -196,7 +205,34 @@ def init_basket_db(con) -> None:
             A.log.info("Preisbarometer: %d Snapshots der Einzeltermin-Fassung verworfen "
                        "(Angebots-Messreihen laufen jetzt je Monat)", n)
     _backfill_booking(con)
+    _backfill_mean(con)
     _backfill_troughs(con)
+
+
+def _backfill_mean(con) -> None:
+    """Einmalig `pct` für alle Tage nachrechnen, deren Snapshots noch da sind, und die
+    Tiefpunkte daraus neu bestimmen. Ältere Tage behalten ihren Median."""
+    if con.execute("SELECT 1 FROM meta WHERE key='basket_mean_backfill'").fetchone():
+        return
+    n, snaps = 0, {}
+    for r in con.execute('SELECT basket, day, prev_day FROM basket_moves '
+                         'ORDER BY basket, day').fetchall():
+        keep = {}
+        for d in (r['prev_day'], r['day']):     # Vortag steckt meist noch in `snaps`
+            k = (r['basket'], d)
+            keep[k] = snaps[k] if k in snaps else _load_snapshot(con, *k)
+        snaps = keep
+        pcts = [p for p, _ in _pair_changes(keep[(r['basket'], r['day'])],
+                                            keep[(r['basket'], r['prev_day'])])]
+        if pcts:
+            con.execute('UPDATE basket_moves SET pct=? WHERE basket=? AND day=?',
+                        (_mean_change(pcts), r['basket'], r['day']))
+            n += 1
+    for r in con.execute("SELECT DISTINCT basket FROM basket_moves WHERE basket!=''").fetchall():
+        _update_trough(con, r['basket'])
+    con.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('basket_mean_backfill','1')")
+    if n:
+        A.log.info("Preisbarometer: %d Tagesbewegungen als gekappter Mittelwert neu berechnet", n)
 
 
 def _backfill_booking(con) -> None:
@@ -637,6 +673,33 @@ def _store_levels(con, basket: str, day: str, ts: int, rows: list) -> bool:
     return True
 
 
+def _load_snapshot(con, basket: str, day: str) -> dict:
+    return {r['giata']: r for r in con.execute(
+        'SELECT giata, price, board, nights, dep_date FROM basket_snapshots '
+        'WHERE basket=? AND day=?', (basket, day)).fetchall()}
+
+
+def _pair_changes(cur: dict, old: dict) -> list:
+    """[(Prozent, Abreisedatum)] der Hotels, die in beiden Snapshots stehen."""
+    out = []
+    for g, c in cur.items():
+        o = old.get(g)
+        if not o or not o['price']:
+            continue
+        # Zimmerkategorie ist unsichtbar, Verpflegung/Dauer aber nicht — ein Wechsel
+        # dort ist ein anderer Angebotstyp, kein Marktsignal. Das Abreisedatum wird
+        # bewusst NICHT verglichen: wandert der günstigste Termin innerhalb des
+        # gesuchten Zeitraums, ist genau das die gesuchte Information.
+        if (o['board'] or '') != (c['board'] or '') or o['nights'] != c['nights']:
+            continue
+        out.append(((c['price'] - o['price']) / o['price'] * 100, c['dep_date']))
+    return out
+
+
+def _mean_change(pcts: list) -> float:
+    return sum(max(-BASKET_CAP_PCT, min(BASKET_CAP_PCT, p)) for p in pcts) / len(pcts)
+
+
 def _compute_move(con, basket: str, day: str) -> dict | None:
     """Tagesbewegung einer Messreihe aus dem Vergleich mit dem letzten vorhandenen
     Snapshot. Rückgabe None, wenn es keinen Vorgänger gibt, die Lücke zu groß ist
@@ -656,29 +719,12 @@ def _compute_move(con, basket: str, day: str) -> dict | None:
                    basket, gap, prev_day)
         return None
 
-    def _snap(d):
-        return {r['giata']: r for r in con.execute(
-            'SELECT giata, price, board, nights, dep_date FROM basket_snapshots '
-            'WHERE basket=? AND day=?', (basket, d)).fetchall()}
-
-    cur, old = _snap(day), _snap(prev_day)
-    pcts, dtes = [], []
-    for g, c in cur.items():
-        o = old.get(g)
-        if not o or not o['price']:
-            continue
-        # Zimmerkategorie ist unsichtbar, Verpflegung/Dauer aber nicht — ein Wechsel
-        # dort ist ein anderer Angebotstyp, kein Marktsignal. Das Abreisedatum wird
-        # bewusst NICHT verglichen: wandert der günstigste Termin innerhalb des
-        # gesuchten Zeitraums, ist genau das die gesuchte Information.
-        if (o['board'] or '') != (c['board'] or '') or o['nights'] != c['nights']:
-            continue
-        pcts.append((c['price'] - o['price']) / o['price'] * 100)
-        # Vorlaufzeit derselben Grundgesamtheit, aus der auch der Median stammt —
-        # so beschreibt sie genau die Hotels, die diese Bewegung erzeugt haben.
-        dte = _days_to_dep(c['dep_date'], day)
-        if dte is not None:
-            dtes.append(dte)
+    cur, old = _load_snapshot(con, basket, day), _load_snapshot(con, basket, prev_day)
+    pairs = _pair_changes(cur, old)
+    pcts = [p for p, _ in pairs]
+    # Vorlaufzeit derselben Grundgesamtheit, aus der auch die Bewegung stammt — so
+    # beschreibt sie genau die Hotels, die sie erzeugt haben.
+    dtes = [d for d in (_days_to_dep(dep, day) for _, dep in pairs) if d is not None]
     # Mindestbreite an der KLEINEREN der beiden Snapshot-Größen messen: schrumpft der
     # Preisbarometer (Saisonende, Hotels ausgebucht), soll die Schwelle mitschrumpfen und
     # nicht am größeren Vortag hängen bleiben.
@@ -687,14 +733,15 @@ def _compute_move(con, basket: str, day: str) -> dict | None:
         A.log.info("Messreihe „%s“: nur %d von %d vergleichbaren Hotels (min. %d) — "
                    "Tag verworfen", basket, len(pcts), min(len(cur), len(old)), need)
         return None
-    med = statistics.median(pcts)
+    pct = _mean_change(pcts)
     dte = int(round(statistics.median(dtes))) if dtes else None
     con.execute(
         'INSERT OR REPLACE INTO basket_moves (ts, day, basket, prev_day, gap_days, '
-        'pct_median, n_matched, n_total, days_to_dep) VALUES (?,?,?,?,?,?,?,?,?)',
-        (int(time.time()), day, basket, prev_day, gap, med, len(pcts), len(cur), dte))
+        'pct_median, pct, n_matched, n_total, days_to_dep) VALUES (?,?,?,?,?,?,?,?,?,?)',
+        (int(time.time()), day, basket, prev_day, gap, statistics.median(pcts), pct,
+         len(pcts), len(cur), dte))
     return {'day': day, 'prev_day': prev_day, 'gap_days': gap,
-            'pct_median': round(med, 2), 'n_matched': len(pcts), 'n_total': len(cur),
+            'pct': round(pct, 2), 'n_matched': len(pcts), 'n_total': len(cur),
             'days_to_dep': dte}
 
 
@@ -753,7 +800,7 @@ def run_basket(target: dict) -> dict:
     _invalidate_curve()
     A.log.info("Messreihe „%s“ (%s): %d Hotels erfasst%s", key,
                target.get('period') or '?', len(rows),
-               (f", Tagesbewegung {move['pct_median']:+.2f} % aus {move['n_matched']} Hotels"
+               (f", Tagesbewegung {move['pct']:+.2f} % aus {move['n_matched']} Hotels"
                 if move else " (noch keine Tagesbewegung)"))
     return {'basket': key, 'hotels': len(rows), 'move': move}
 
@@ -831,20 +878,20 @@ def _moves_query(basket: str | None, cutoff_day: str | None) -> tuple[str, list]
     """Fester Query-Text mit `(? IS NULL OR …)`-Paaren statt laufzeitabhängiger
     String-Verkettung — gleiche Begründung wie bei `A._market_moves_query`: CodeQL
     stuft dynamisch zusammengebautes SQL pauschal als riskant ein."""
-    q = ('SELECT day, basket, pct_median, n_matched FROM basket_moves '
+    q = ('SELECT day, basket, COALESCE(pct, pct_median) pct, n_matched FROM basket_moves '
          'WHERE (? IS NULL OR day>=?) AND (? IS NULL OR basket=?) ORDER BY day ASC')
     return q, [cutoff_day, cutoff_day, basket, basket]
 
 
 def _daily_series(con, basket: str | None, cutoff_day: str | None) -> list:
     """Tageswerte als [(tag, prozent, hotelzahl)]. Über alle Messreihen hinweg
-    (basket None) werden deren Mediane eines Tages nach Hotelzahl gewichtet
+    (basket None) werden deren Tageswerte nach Hotelzahl gewichtet
     gemittelt — eine Messreihe mit 200 Hotels soll den Gesamtwert stärker prägen als
     einer mit 15."""
     q, params = _moves_query(basket, cutoff_day)
     by_day: dict[str, list] = defaultdict(list)
     for r in con.execute(q, params).fetchall():
-        by_day[r['day']].append((r['pct_median'], max(1, r['n_matched'])))
+        by_day[r['day']].append((r['pct'], max(1, r['n_matched'])))
     out = []
     for day in sorted(by_day):
         vals = by_day[day]
@@ -922,6 +969,7 @@ BOOKING_OPEN_WIDTH = 60          # Rechenbreite des offenen Buckets (nur für di
 BOOKING_CURVE_MIN_SAMPLES = 8    # weniger Punkte → kein Bucket-Wert, es wird nichts geraten
 BOOKING_CURVE_MIN_SERIES = 2     # aus einer einzigen Messreihe ist es keine Marktkurve
 BOOKING_POSITION_MIN_DAYS = 7    # Perzentilrang braucht eine Mindesthistorie
+BOOKING_FULL_SPREAD = 3.0        # % Spanne im Verlauf, ab der der Rang voll zählt
 BOOKING_MIN_COVERAGE = 0.5       # Anteil der Resttage, den die Kurve abdecken muss
 BOOKING_CURVE_TTL = 300          # s; die Kurve ändert sich höchstens 1×/Tag
 BOOKING_LASTMINUTE_DAYS = 14     # darunter nie „warten" empfehlen
@@ -962,16 +1010,12 @@ def _bucket_width(lo: int, hi: int | None) -> int:
 def booking_curve(con) -> list:
     """Die Preiskurve über die Vorlaufzeit, ein Eintrag je Bucket.
 
-    Je Tagesbewegung wird auf **Prozent pro Tag** normiert (`pct_median / gap_days`).
-    Ohne diese Normierung wäre ein Wert aus einer 4-Tage-Lücke (Add-on war aus) mit
-    einem echten Tagesschritt gleichgewichtet und würde die Kurve nach außen ziehen.
-    Die Verkettung in `_daily_series` braucht diese Korrektur nicht — dort ist die
-    Lücke als ein Kettenglied ja korrekt —, hier schon, weil eine Rate entsteht.
+    Je Bucket **Summe der Bewegungen durch Summe der Tage**, also Prozent pro Tag. Eine
+    Bewegung über eine 4-Tage-Lücke (Add-on war aus) zählt damit als vier Tage.
 
-    Je Bucket der **Median** der Tagesraten, nicht ein gewichtetes Mittel: gepoolt
-    stehen hier Messreihen sehr verschiedener Größe nebeneinander, und einzelne
-    Ausreißertage (Aktionscode-Woche, Kontingentwechsel) würden ein Mittel
-    dominieren. Die Tageswerte selbst sind bereits Mediane.
+    Bewusst kein Median über die Tage: Preise ändern sich in Schüben, an den meisten
+    Tagen passiert fast nichts. Der Median zeigte deshalb in jedem Fenster 0 %, obwohl
+    sich die Reihen um bis zu 18 % bewegt hatten.
 
     Buckets unter `BOOKING_CURVE_MIN_SAMPLES` Punkten liefern `rate=None` — eine
     Kurve wird nicht erfunden. `thin` markiert Buckets, die zwar genug Punkte haben,
@@ -981,7 +1025,7 @@ def booking_curve(con) -> list:
     if _curve_cache['data'] is not None and now - _curve_cache['ts'] < BOOKING_CURVE_TTL:
         return _curve_cache['data']
     rows = con.execute(
-        'SELECT basket, pct_median, gap_days, days_to_dep FROM basket_moves '
+        'SELECT basket, COALESCE(pct, pct_median) pct, gap_days, days_to_dep FROM basket_moves '
         'WHERE days_to_dep IS NOT NULL').fetchall()
     rates: dict[int, list] = defaultdict(list)
     series: dict[int, set] = defaultdict(set)
@@ -989,13 +1033,13 @@ def booking_curve(con) -> list:
         i = _bucket_index(int(r['days_to_dep']))
         if i is None:
             continue
-        rates[i].append(r['pct_median'] / max(1, r['gap_days'] or 1))
+        rates[i].append((r['pct'], max(1, r['gap_days'] or 1)))
         series[i].add(r['basket'])
     out = []
     for i, (lo, hi, label) in enumerate(BOOKING_BUCKETS):
         vals, n_series = rates.get(i, []), len(series.get(i, ()))
         enough = len(vals) >= BOOKING_CURVE_MIN_SAMPLES
-        rate = statistics.median(vals) if enough else None
+        rate = sum(p for p, _ in vals) / sum(g for _, g in vals) if enough else None
         width = _bucket_width(lo, hi)
         out.append({
             'lo': lo, 'hi': hi, 'label': label, 'width': width,
@@ -1019,7 +1063,8 @@ def expected_remaining(curve: list, days_to_dep: int | None) -> dict | None:
 
         E = (Π_b (1 + r_b/100)^{d_b} − 1) · 100
 
-    Buckets ohne Datenlage zählen als Faktor 1 (neutral), gehen aber nicht als
+    Buckets ohne Datenlage (oder aus nur einer Messreihe, `thin`) zählen als Faktor 1
+    (neutral), gehen aber nicht als
     abgedeckt in `coverage` ein. Deckt die Kurve weniger als `BOOKING_MIN_COVERAGE`
     der Resttage ab, gibt es keine Aussage — lieber nichts sagen als eine Prognose,
     die zur Hälfte aus Annahmen besteht.
@@ -1032,7 +1077,7 @@ def expected_remaining(curve: list, days_to_dep: int | None) -> dict | None:
         # Resttage, deren Vorlauf in diesen Bucket fällt: ℓ läuft von D bis 1 herunter.
         hi = min(b['hi'] if b['hi'] is not None else days_to_dep, days_to_dep)
         overlap = max(0, hi - max(b['lo'], 1) + 1)
-        if not overlap or b['rate'] is None:
+        if not overlap or b['rate'] is None or b['thin']:
             continue
         factor *= (1 + b['rate'] / 100) ** overlap
         covered += overlap
@@ -1052,8 +1097,9 @@ def basket_position(con, basket: str) -> dict | None:
     Medianpreis misst deshalb zu einem guten Teil die Zusammensetzung. Der verkettete
     Index ist davon per Konstruktion frei.
 
-    `rank` = Anteil der bisherigen Tage, an denen es gleich teuer oder günstiger war.
-    0 heißt „so günstig wie noch nie beobachtet", 100 „Höchststand"."""
+    `rank` = Anteil der bisherigen Tage, an denen es günstiger war; gleich teure Tage
+    zählen halb. 0 heißt „so günstig wie noch nie beobachtet", 100 „Höchststand", ein
+    Verlauf ohne jede Bewegung 50. `spread` ist die Spanne des Verlaufs in Prozent."""
     series = _daily_series(con, basket, None)
     if len(series) < BOOKING_POSITION_MIN_DAYS:
         return None
@@ -1062,9 +1108,10 @@ def basket_position(con, basket: str) -> dict | None:
         level *= (1 + pct / 100)
         idx.append(level)
     cur = idx[-1]
-    rank = sum(1 for v in idx if v <= cur) / len(idx) * 100
+    rank = sum(1 if v < cur else 0.5 for v in idx if v <= cur) / len(idx) * 100
     return {'rank': round(rank, 1), 'n': len(idx), 'index': round(cur, 1),
-            'min': round(min(idx), 1), 'max': round(max(idx), 1)}
+            'min': round(min(idx), 1), 'max': round(max(idx), 1),
+            'spread': round((max(idx) / min(idx) - 1) * 100, 1)}
 
 
 # ── Tiefpunkte: wann war es am günstigsten? ───────────────────────────────────
@@ -1105,7 +1152,7 @@ def trough_of(con, basket: str) -> dict | None:
     bis zum letzten Beobachtungstag gestiegen ist — also was Warten gekostet hätte.
     Negativ heißt, dass der Tiefpunkt der letzte Tag war (Preise fielen bis zuletzt)."""
     rows = con.execute(
-        'SELECT day, pct_median, days_to_dep FROM basket_moves WHERE basket=? '
+        'SELECT day, COALESCE(pct, pct_median) pct, days_to_dep FROM basket_moves WHERE basket=? '
         'ORDER BY day ASC', (basket,)).fetchall()
     if len(rows) < BASKET_MIN_DAYS:
         return None
@@ -1117,7 +1164,7 @@ def trough_of(con, basket: str) -> dict | None:
         dtes.setdefault(r['day'], r['days_to_dep'])
     idx, level = [], 100.0
     for r in rows:
-        level *= (1 + r['pct_median'] / 100)
+        level *= (1 + r['pct'] / 100)
         idx.append((r['day'], level))
     # `min` nimmt bei Gleichstand den frühesten Tag — die erste Gelegenheit zählt.
     t_day, t_level = min(idx, key=lambda x: x[1])
@@ -1276,7 +1323,9 @@ def booking_signal(con, basket: str, curve: list | None = None,
     eine Buchungsentscheidung nicht anvertrauen will.
 
         T = clip(−pct14 / 5)      fallende Preise = guter Moment
-        P = clip((50 − rank)/50)  günstig im eigenen Verlauf = guter Moment
+        P = clip((50 − rank)/50) · min(1, Spanne / BOOKING_FULL_SPREAD)
+                                  günstig im eigenen Verlauf = guter Moment; in einem
+                                  fast ruhigen Verlauf besagt der Rang wenig
         E = clip(exp_pct / 10)    erwarteter Anstieg = jetzt buchen
         S = (0.25·T + 0.35·P + 0.40·E) / Σ verfügbarer Gewichte
 
@@ -1307,7 +1356,7 @@ def booking_signal(con, basket: str, curve: list | None = None,
         score += v * BOOKING_WEIGHTS['trend']
         total += BOOKING_WEIGHTS['trend']
     if pos:
-        v = _clip((50 - pos['rank']) / 50)
+        v = _clip((50 - pos['rank']) / 50) * min(1.0, pos['spread'] / BOOKING_FULL_SPREAD)
         comps['position'] = {'value': round(v, 2), 'rank': pos['rank'], 'n': pos['n'],
                              'index': pos['index'], 'weight': BOOKING_WEIGHTS['position']}
         score += v * BOOKING_WEIGHTS['position']

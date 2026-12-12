@@ -1394,6 +1394,7 @@ def _offer_booking_facts(con, offer_id: int) -> dict | None:
             departure_days = (dep - date.today()).days
         except ValueError:
             pass
+    moves = A._calendar_moves(con, offer_id)
     return {
         'hotel': o['label'] or o['hotel'] or f"Angebot #{offer_id}",
         'details': o['details'] or '', 'region': region, 'country': o['country'] or '',
@@ -1415,8 +1416,25 @@ def _offer_booking_facts(con, offer_id: int) -> dict | None:
         # Größte Kalender-Bewegungen (calendar_history) wie bei der KI-Kalenderanalyse:
         # breite Anstiege über viele Reisetermine = Warten riskant, breite Rückgänge =
         # Warten kann sich lohnen — direktes Signal für "jetzt buchen oder warten?".
-        'calendar_moves': A._calendar_top_moves(A._calendar_moves(con, offer_id), limit=8),
+        'calendar_moves': A._calendar_top_moves(moves, limit=8),
+        'calendar_breadth': _calendar_breadth(moves),
     }
+
+
+def _calendar_breadth(moves: dict) -> dict | None:
+    """Wie viele künftige Reisetage zuletzt teurer bzw. günstiger wurden (letzte 14 Tage).
+    Die größten Einzelbewegungen allein sagen nicht, ob der ganze Kalender steigt."""
+    today, since = date.today().isoformat(), time.time() - 14 * 86400
+    recent = [mv['delta'] for d, mv in moves.items() if d >= today and mv['ts'] >= since]
+    if not recent:
+        return None
+    return {'up': sum(1 for x in recent if x > 0), 'down': sum(1 for x in recent if x < 0)}
+
+
+def _few_offers(t: dict) -> str:
+    """Warnhinweis für den Prompt, wenn ein „Markttrend“ nur aus ein, zwei Angeboten stammt."""
+    n = t.get('offers') or 0
+    return f"; nur {n} Angebot{'' if n == 1 else 'e'}, also kein Marktsignal" if 0 < n < 3 else ''
 
 
 def _booking_window_facts(con, o) -> dict | None:
@@ -1566,11 +1584,11 @@ def _booking_score_prompt(facts: dict) -> str:
     rt = facts['region_trend']
     if rt:
         lines.append(f"Markttrend der Destination (14 Tage, alle getrackten Angebote): "
-                      f"{rt['dir']} ({rt['pct']:+.1f} %, {rt['n']} Datenpunkte)")
+                      f"{rt['dir']} ({rt['pct']:+.1f} %, {rt['n']} Datenpunkte{_few_offers(rt)})")
     ri = facts['region_index']
     if ri:
         lines.append(f"Markt-Index der Destination seit Aufzeichnungsbeginn: "
-                      f"{ri['index']} ({ri['pct']:+.1f} %, {ri['n']} Datenpunkte)")
+                      f"{ri['index']} ({ri['pct']:+.1f} %, {ri['n']} Datenpunkte{_few_offers(ri)})")
     s = facts['seasonal']
     if s:
         lines.append(
@@ -1599,6 +1617,10 @@ def _booking_score_prompt(facts: dict) -> str:
                 f"{s['prior_year_month_avg']} €, {A._month_name_de(s['target_month'])} "
                 f"(Zielmonat) aktuell im Schnitt bei {s['target_month_avg']} € "
                 f"({yoy_pct:+.1f} %).")
+    cb = facts.get('calendar_breadth')
+    if cb:
+        lines.append(f"Preiskalender dieses Hotels/Zimmers, Breite der Bewegung in den letzten "
+                      f"14 Tagen: {cb['up']} künftige Reisetage teurer, {cb['down']} günstiger.")
     mv = facts.get('calendar_moves') or []
     if mv:
         ups = sum(1 for m in mv if m['delta'] > 0)
@@ -1627,7 +1649,8 @@ def _booking_score_prompt(facts: dict) -> str:
             lines.append(
                 f"Der heutige Marktpreis liegt im Perzentil {bw['rank']:.0f} des bisher "
                 f"beobachteten Verlaufs dieser Messreihe ({bw['rank_days']} Tage; "
-                f"0 = so günstig wie noch nie, 100 = Höchststand).")
+                f"0 = so günstig wie noch nie, 100 = Höchststand, 50 = auch bei "
+                f"unverändertem Preis).")
         if bw.get('curve'):
             lines.append("Typische Marktbewegung je Vorlauf-Fenster (Prozent über das "
                           "gesamte Fenster, gepoolt über alle Messreihen):")
@@ -1656,10 +1679,10 @@ def _region_outlook_prompt(region: str, trend: dict | None, index: dict | None) 
     if trend:
         lines.append(f"Markttrend (14 Tage, alle aktuell getrackten Angebote dieser "
                       f"Destination): {trend['dir']} ({trend['pct']:+.1f} %, "
-                      f"{trend['n']} Datenpunkte)")
+                      f"{trend['n']} Datenpunkte{_few_offers(trend)})")
     if index:
         lines.append(f"Markt-Index seit Aufzeichnungsbeginn: {index['index']} "
-                      f"({index['pct']:+.1f} %, {index['n']} Datenpunkte)")
+                      f"({index['pct']:+.1f} %, {index['n']} Datenpunkte{_few_offers(index)})")
     return ("Du bist ein Reisepreis-Analyst. Schätze allgemein ein, ob jetzt ein guter "
             "Zeitpunkt ist, eine Pauschalreise in dieses Reiseziel zu buchen — "
             "unabhängig von einem bestimmten Hotel.\n\n" + "\n".join(lines)

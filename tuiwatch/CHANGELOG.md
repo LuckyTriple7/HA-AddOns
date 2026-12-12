@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.125.0] - 2026-12-12
+
+- **Preisbarometer erkennt jetzt auch langsame Preisänderungen.** Bisher blieb der Trend bei 0 %, solange an einem Tag weniger als die Hälfte der Hotels den Preis änderte, und die Booking-Kurve stand in allen Fenstern auf 0 %
+- **Ampel korrigiert:** Ein unveränderter Preis galt als Höchststand und konnte „eher warten“ auslösen. Er zählt jetzt neutral, und kleine Schwankungen wiegen weniger
+- Beim ersten Start werden die letzten bis zu 120 Tage neu berechnet. Trend, Index, Kurve, Tiefpunkte und Ampel ändern sich dadurch einmalig sichtbar
+- Abschnitte der Booking-Kurve aus nur einer Messreihe fließen nicht mehr in die Ampel ein
+- Markttrend: Stammt ein Trend aus weniger als drei Angeboten, steht das jetzt dabei
+- KI-Buchungsscore: Die KI erfährt jetzt, wie viele Reisetage im Preiskalender zuletzt teurer oder günstiger wurden, nicht nur die größten Einzelsprünge
+
 ## [0.124.0] - 2026-12-12
 
 - **Messreihen aus getrackten Angeboten messen jetzt immer 7 Nächte**, egal wie lang das Angebot ist. Dadurch sind mehr Hotels vergleichbar, und Angebote mit verschiedener Dauer teilen sich eine Messreihe je Region und Abreisemonat. Gespeicherte Suchen behalten ihre eingetragene Dauer

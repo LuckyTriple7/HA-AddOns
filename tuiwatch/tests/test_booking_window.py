@@ -115,14 +115,12 @@ def test_curve_needs_minimum_samples(m, mb):
     assert b["rate"] is None and b["n"] == 7
 
 
-def test_curve_median_ignores_outlier_day(m, mb):
-    """Ein einzelner Aktionscode-Tag darf die Kurve nicht kippen — deshalb Median
-    statt Mittelwert über die Tagesraten."""
-    for i in range(11):
-        _move_row(m, "Kanaren", _day(-i), -0.2, 100)
-    _move_row(m, "Mallorca", _day(-30), -25.0, 100)       # Ausreißer
-    b = _bucket(_curve(m, mb), "120–91")
-    assert b["rate"] == pytest.approx(-0.2, abs=0.001)     # Mittelwert läge bei ~-2.3
+def test_curve_counts_price_jumps_between_quiet_days(m, mb):
+    """Preise ändern sich in Schüben: neun ruhige Tage, einer mit −5 %. Der Median der
+    Tage wäre 0 und die Kurve behauptete, es bewege sich nie etwas."""
+    for i in range(10):
+        _move_row(m, "Kanaren", _day(-i), -5.0 if i == 4 else 0.0, 100)
+    assert _bucket(_curve(m, mb), "120–91")["rate"] == pytest.approx(-0.5, abs=0.001)
 
 
 def test_curve_normalises_gap_days_to_per_day(m, mb):
@@ -205,7 +203,7 @@ def test_position_runs_on_chained_index_not_raw_prices(m, mb):
         pos = mb.basket_position(con, "Kanaren")
     assert pos["n"] == 10
     assert pos["index"] == pytest.approx(100.0, abs=0.01)
-    assert pos["rank"] == 100.0     # alle Tage gleich teuer -> alle <= heute
+    assert pos["rank"] == 50.0 and pos["spread"] == 0     # ohne Bewegung neutral
 
 
 def test_position_ranks_cheapest_day_at_zero(m, mb):
@@ -213,7 +211,7 @@ def test_position_ranks_cheapest_day_at_zero(m, mb):
         _move_row(m, "Kanaren", _day(-6 + i), pct, 100)
     with m.db() as con:
         pos = mb.basket_position(con, "Kanaren")
-    assert pos["rank"] == pytest.approx(100 / 7, abs=0.1)   # nur der heutige Tag
+    assert pos["rank"] == pytest.approx(50 / 7, abs=0.1)   # nur der heutige Tag, halb
     assert pos["index"] < 100
 
 
@@ -243,6 +241,24 @@ def test_signal_green_when_prices_will_rise(m, mb):
         sig = mb.booking_signal(con, "Kanaren", mb.booking_curve(con))
     assert sig["ampel"] == "green"
     assert sig["components"]["expected"]["pct"] > 0
+
+
+@pytest.mark.parametrize("last", [0.0, 0.1])
+def test_signal_stays_neutral_without_real_movement(m, mb, last):
+    """Bis 0.124.0 galt ein nie bewegter Preis als Höchststand und stand auf 🔴. Auch ein
+    Zehntelprozent macht aus einem ruhigen Verlauf keinen Höchststand."""
+    _saved_search(m, "Kanaren", _day(-5), _day(140))
+    _series(m, "Kanaren", pct=0.0, days=12, dte=120)
+    _move_row(m, "Kanaren", _day(0), last, 120)
+    with m.db() as con:
+        assert mb.booking_signal(con, "Kanaren", [])["ampel"] == "yellow"
+
+
+def test_expected_remaining_ignores_single_series_buckets(mb):
+    curve = _fake_curve(mb, {'30–8': 0.5, 'unter 8': 1.0})
+    for b in curve:
+        b['thin'] = True
+    assert mb.expected_remaining(curve, 20) is None
 
 
 def test_signal_renormalises_missing_components(m, mb):

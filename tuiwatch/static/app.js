@@ -2588,12 +2588,14 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       // Barometer-Werte tragen zusätzlich `hotels` (Breite der Basis) — beim
       // Angebots-Trend sind die Datenpunkte einzelne Preisänderungen, beim Preisbarometer
       // ganze Tage, deshalb unterschiedliche Beschriftung.
+      const few = t.offers && t.offers<3
+        ? ` <span class="hint" title="Aus so wenigen Angeboten lässt sich kein Markttrend ablesen">nur ${t.offers} Angebot${t.offers===1?'':'e'}</span>` : '';
       const title = t.hotels
         ? `Marktweiter Trend über die letzten 14 Tage (${t.n} Barometer-Tage, zuletzt ${t.hotels} Hotels verglichen)`
         : `Marktweiter Trend über die letzten 14 Tage (${t.n} Datenpunkte)`;
-      if(t.dir==='down') return `<span class="trend down" title="${title}">↘ fällt${pct}${days}</span>`;
-      if(t.dir==='up')   return `<span class="trend up" title="${title}">↗ steigt${pct}${days}</span>`;
-      return `<span class="trend flat" title="${title}">→ stabil${days}</span>`;
+      if(t.dir==='down') return `<span class="trend down" title="${title}">↘ fällt${pct}${days}</span>${few}`;
+      if(t.dir==='up')   return `<span class="trend up" title="${title}">↗ steigt${pct}${days}</span>${few}`;
+      return `<span class="trend flat" title="${title}">→ stabil${days}</span>${few}`;
     }
     function marketIndexLine(i){
       if(!i) return '';

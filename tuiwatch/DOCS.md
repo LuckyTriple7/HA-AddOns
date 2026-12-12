@@ -915,7 +915,7 @@ für die Heatmap; der Tagesverlauf bleibt über das 📈-Symbol erreichbar.
     ein Signal, das keine der beiden Quellen allein liefert.
   - **Rechnung:** wertgewichteter Monatsindex `(Σ p_neu − Σ p_alt) / Σ p_alt · 100`
     über alle Reisetage des Monats mit Preis in beiden Snapshots, anschließend über
-    die Beobachtungstage zinseszins-verkettet. Kein Median wie beim Preisbarometer —
+    die Beobachtungstage zinseszins-verkettet. Anders als beim Preisbarometer ohne Hotelvergleich —
     die Menge der Reisetage ist hier fest, das Zusammensetzungsproblem gibt es nicht.
   - **Ruhige Tage zählen als 0 %, nicht als fehlender Wert.** Die Historie ist
     delta-codiert; ein Reisetag ohne Zeile ist unverändert, nicht unbeobachtet. Er
@@ -1207,15 +1207,17 @@ Woche 3 % gefallen" — die Zahl, die bei der Buchungsentscheidung hilft.
   Snapshots stehen (ausgebucht, neu dazugekommen), zählen nicht — ein Vergleich der
   Durchschnittspreise würde sonst vor allem die wechselnde Zusammensetzung des
   Preisbarometers messen statt die Preise.
-- **Median** über die Hotel-Deltas statt Mittelwert: die Such-API liefert je Hotel das
-  günstigste Angebot, dessen Zimmerkategorie steht in keinem Feld und kann wechseln —
-  solche Ausreißer würden einen Mittelwert verzerren.
+- **Gekappter Mittelwert** über die Hotel-Deltas: An einem normalen Tag ändert nur ein Teil
+  der Hotels den Preis. Der bis 0.124.0 verwendete Median war dann 0, und langsame Anstiege
+  blieben unsichtbar. Der Mittelwert erfasst sie. Einzelne Sprünge zählen höchstens ±15 %,
+  weil die Such-API je Hotel das günstigste Angebot liefert und dessen Zimmerkategorie ohne
+  Hinweis wechseln kann.
 - **Verpflegung/Dauer müssen übereinstimmen**, sonst wird das Hotel-Paar übersprungen
   (Sprung von HP auf AI ist ein anderer Angebotstyp, kein Marktsignal). Das
   Abreise**datum** wird bewusst *nicht* verglichen: Sucht die Suche über einen
   Zeitraum (z. B. den ganzen Mai), ist der günstigste Termin innerhalb des Fensters
   genau die interessante Zahl — wandert er, ist das die gesuchte Information.
-- **Verkettung erst auf Tagesebene:** je Messreihe und Tag wird **ein** Median
+- **Verkettung erst auf Tagesebene:** je Messreihe und Tag wird **ein** Wert
   abgelegt, erst diese Tageswerte werden über die Zeit verkettet. Ein Trend braucht
   mindestens zwei Tage; Lücken über 7 Tage (Add-on war aus) starten die Kette neu.
 - **Mindestbreite je Tag:** wie viele Hotels wiederauftauchen müssen, richtet sich
@@ -1236,7 +1238,7 @@ Woche 3 % gefallen" — die Zahl, die bei der Buchungsentscheidung hilft.
 - **Vollständigkeit:** die Suche sortiert nach Preis aufsteigend, deshalb wird jedes
   Ergebnis **komplett** abgeholt (bis zur gemeldeten Gesamttrefferzahl). Ein fester
   Seiten-Deckel würde stets nur die günstigsten N Hotels erfassen — und weil dessen
-  Randbelegung täglich wechselt, hätte der Median diese Fluktuation als
+  Randbelegung täglich wechselt, hätte der Trend diese Fluktuation als
   Preisbewegung missverstanden. Reißleine bei 1000 Hotels (dann steht eine Warnung
   im Log).
 - **Abschaltbar** über `market_basket_enabled`.
@@ -1254,16 +1256,17 @@ man alle Tagesbewegungen **aller** Messreihen nach Vorlauf statt nach Kalenderta
 entsteht die typische Preiskurve des Marktes.
 
 - **Booking-Kurve** (Fenster: ab 181 / 180–121 / 120–91 / 90–61 / 60–31 / 30–8 /
-  unter 8 Tage). Je Fenster der **Median der Tagesraten**: `pct_median / gap_days`,
-  also Prozent **pro Tag**. Ohne diese Normierung zählte eine Bewegung über eine
-  4-Tage-Lücke (Add-on war aus) wie ein echter Tagesschritt. Angezeigt wird zusätzlich,
+  unter 8 Tage). Je Fenster **Summe der Bewegungen durch Summe der Tage**,
+  also Prozent **pro Tag**; eine Bewegung über eine 4-Tage-Lücke (Add-on war aus) zählt als
+  vier Tage. Kein Median über die Tage: Preise ändern sich in Schüben, dazwischen passiert
+  fast nichts, und der Median stünde überall auf 0 %. Angezeigt wird zusätzlich,
   was das über das ganze Fenster ergibt: `((1 + r/100)^Breite − 1) · 100`.
 - **Gepoolt über alle Messreihen.** Prozentwerte sind dimensionslos — eine 900-€-Woche
   Mallorca und eine 3000-€-Fernreise sind in „% pro Tag" direkt vergleichbar. Nötig ist
   das Poolen auch: eine einzelne Messreihe durchläuft die Kurve nur ein einziges Mal.
 - **Nichts wird erfunden.** Ein Fenster braucht mindestens 8 Messpunkte, sonst steht
   dort „noch keine Daten". Fenster aus nur einer Messreihe werden als **⚠ dünn**
-  markiert statt stillschweigend als Marktaussage verkauft.
+  markiert und zählen nicht für die Ampel.
 - **Erwartete Restbewegung bis zur Abreise:** die verbleibenden Tage werden auf die
   Fenster verteilt und deren Tagesraten verkettet — `E = (Π (1 + r_b/100)^{d_b} − 1)
   · 100`. Positiv heißt „Preise steigen voraussichtlich noch" → eher jetzt buchen.
@@ -1271,7 +1274,9 @@ entsteht die typische Preiskurve des Marktes.
 - **Position im eigenen Verlauf:** der Perzentilrang läuft auf dem **verketteten
   Index** (`100 · Π(1 + Tagesbewegung)`), nicht auf rohen Medianpreisen. Rohe Preise
   würden wieder die wechselnde Hotelauswahl messen — genau der Fehler, den die Matched
-  Pairs oben vermeiden. 0 = so günstig wie noch nie beobachtet, 100 = Höchststand.
+  Pairs oben vermeiden. 0 = so günstig wie noch nie beobachtet, 100 = Höchststand,
+  50 = unverändert. Bewegte sich der Verlauf insgesamt um weniger als 3 %, zählt die Position
+  nur anteilig: in einem ruhigen Markt sagt der Rang wenig.
   Braucht mindestens 7 aufgezeichnete Tage.
 - **Ampel** aus drei Komponenten, deterministisch und ohne KI:
   `S = (0,25·Trend + 0,35·Position + 0,40·Restbewegung) / Σ verfügbarer Gewichte`,
@@ -1284,6 +1289,9 @@ entsteht die typische Preiskurve des Marktes.
 - **Preisniveau:** je Messreihe und Tag werden zusätzlich P25/Median/P75 in Euro
   abgelegt. Rein informativ („was kostet dieser Markt gerade") und bewusst **nicht**
   die Trendbasis; überlebt anders als die Roh-Snapshots die 120-Tage-Grenze.
+- **Umstellung mit 0.125.0:** Beim ersten Start werden alle Tagesbewegungen neu berechnet,
+  deren Roh-Snapshots noch da sind (bis zu 120 Tage), samt Tiefpunkten. Ältere Tage behalten
+  ihren Median. Trend, Index, Kurve und Ampel ändern sich dadurch einmalig.
 - **Bestandsdaten** werden beim ersten Start einmalig nachgerechnet: Vorlaufzeit und
   Preisniveaus entstehen rückwirkend aus den noch vorhandenen Snapshots. Tage, deren
   Snapshots schon verworfen sind, bleiben ohne Vorlauf und fallen aus der Kurve.

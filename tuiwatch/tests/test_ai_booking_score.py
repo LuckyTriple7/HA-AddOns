@@ -456,3 +456,23 @@ def test_region_outlook_success_caches_and_saves_history(m, monkeypatch):
     with m.db() as con:
         row = con.execute("SELECT kind, title FROM ai_analyses WHERE kind='region_outlook'").fetchone()
     assert row is not None and row["title"] == "Balearen"
+
+
+def test_calendar_breadth_counts_recent_future_days_only(m):
+    import time
+    from datetime import date, timedelta
+    import ai_routes
+    def mv(delta, age=0):
+        return {"delta": delta, "ts": time.time() - age * 86400}
+    def day(n):
+        return (date.today() + timedelta(days=n)).isoformat()
+    moves = {day(10): mv(20), day(11): mv(5), day(12): mv(-3), day(13): mv(90, age=40), day(-2): mv(50)}
+    assert ai_routes._calendar_breadth(moves) == {"up": 2, "down": 1}
+    assert ai_routes._calendar_breadth({}) is None
+
+
+def test_prompt_warns_about_trend_from_single_offer(m):
+    import ai_routes
+    t = {"dir": "up", "pct": 3.0, "n": 9, "offers": 1}
+    assert "nur 1 Angebot," in ai_routes._region_outlook_prompt("Kreta", t, None)
+    assert "Angebot," not in ai_routes._region_outlook_prompt("Kreta", dict(t, offers=3), None)
