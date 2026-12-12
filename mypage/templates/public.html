@@ -83,6 +83,9 @@
     .site-nav { border-top: 1px solid var(--border); }
     .site-nav-inner { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; padding: 2px 20px; }
     .site-nav-inner::-webkit-scrollbar { display: none; }
+    /* Rechts ausblenden = „hier geht es weiter“; der Innenabstand hält den letzten Eintrag frei */
+    .site-nav-inner { padding-right: 36px; -webkit-mask-image: linear-gradient(to left, transparent, #000 36px); mask-image: linear-gradient(to left, transparent, #000 36px); }
+    @media (min-width: 761px) { .site-nav-inner { flex-wrap: wrap; row-gap: 0; padding-right: 20px; -webkit-mask-image: none; mask-image: none; } .site-nav-inner.site-nav-inner a { padding-top: 6px; padding-bottom: 6px; } }
     .site-nav a { color: var(--muted); font-size: 0.85rem; padding: 9px 11px; white-space: nowrap; border-bottom: 2px solid transparent; }
     .site-nav a:hover { color: var(--text); text-decoration: none; border-bottom-color: var(--accent); }
     .icon-moon { display: block; } .icon-sun { display: none; }
@@ -143,7 +146,7 @@
     .social svg { width: 15px; height: 15px; fill: currentColor; }
 
     /* Projekte */
-    .section-title { font-size: 1.4rem; margin: 24px 0 20px; display: flex; align-items: center; gap: 10px; scroll-margin-top: 120px; }
+    .section-title { font-size: 1.4rem; margin: 24px 0 20px; display: flex; align-items: center; gap: 10px; scroll-margin-top: calc(var(--hdr-h, 104px) + 16px); }
     .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; padding-bottom: 48px; }
     .card {
@@ -521,7 +524,7 @@
     /* collapsed: eine Zeile, das Karussell steckt dahinter */
     .lib-collapse {
       background: var(--surf); border: 1px solid var(--border); border-radius: 12px;
-      padding: 0 18px; margin: 24px 0 20px; scroll-margin-top: 120px;
+      padding: 0 18px; margin: 24px 0 20px; scroll-margin-top: calc(var(--hdr-h, 104px) + 16px);
     }
     .lib-collapse > summary {
       cursor: pointer; list-style: none; padding: 14px 0;
@@ -792,6 +795,14 @@
     </nav>
     {% endif %}
   </header>
+  <script>
+    // Höhe des festen Kopfs: Die Leiste darf umbrechen, Sprungziele bleiben trotzdem sichtbar
+    (() => {
+      const h = document.querySelector('header');
+      const set = () => document.documentElement.style.setProperty('--hdr-h', h.offsetHeight + 'px');
+      set(); addEventListener('resize', set);
+    })();
+  </script>
 
   <main class="wrap">
     {% if nl == 'sent' %}<div class="nl-banner ok">{{ t.nl_sent }}</div>{% endif %}
