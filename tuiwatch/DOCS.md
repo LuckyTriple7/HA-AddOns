@@ -1359,7 +1359,9 @@ auch die der archivierten Angebote.
   desselben Hotels zählen einmal. Ein Hotel zählt ab 6 Monaten mit Preisen, ein Monat nur,
   wenn mindestens die Hälfte der Hotels ihn abdeckt.
 - **Hotels im Vergleich:** eine Zeile je Angebot, blau günstiger, orange teurer als das
-  Jahresmittel. Liegen mehrere Reisejahre vor, wird über sie gemittelt.
+  Jahresmittel. Liegen mehrere Reisejahre vor, wird über sie gemittelt. Die Auswahl
+  darüber filtert die Tabelle nach Region; Teilregionen zählen zusammen („Malediven: Nord
+  Male Atoll" zu „Malediven"). Die Auswertung über alle Hotels bleibt davon unberührt.
 - **Ein Hotel im Detail:** Ø-Preis je Reisemonat, darunter die Preisentwicklung des ganzen
   Kalenders seit Beobachtungsbeginn. Für abgereiste Termine zählt der zuletzt gesehene
   Preis, für buchbare der aktuelle. Günstigster und teuerster Monat werden hier nur unter

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.129.0] - 2026-12-12
+
+- Saison-Dashboard: „Hotels im Vergleich“ lässt sich nach Region filtern
+
 ## [0.128.1] - 2026-12-12
 
 - Behoben: „Neue Messreihe“ und „Bearbeiten“ öffneten die Suche hinter dem Markttrend-Fenster
