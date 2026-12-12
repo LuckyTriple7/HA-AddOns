@@ -705,6 +705,7 @@ def api_search():
     boards = [str(b).strip() for b in (data.get('boards') or []) if str(b).strip()]
     airlines = [str(a).strip() for a in (data.get('airlines') or []) if str(a).strip()]
     location = [int(i) for i in (data.get('location') or []) if str(i).strip().isdigit()]
+    brands = [str(b).strip() for b in (data.get('brands') or []) if str(b).strip()]
 
     def _num(key):
         try:
@@ -739,7 +740,7 @@ def api_search():
                            airlines=airlines, location=location, direct=direct,
                            adults_only=adults_only, transfer_included=transfer_included,
                            min_category=min_category, min_recommend=min_recommend,
-                           max_price=max_price,
+                           max_price=max_price, brands=brands,
                            offset=offset, verbose=A._verbose())
     elif search_region:
         try:
@@ -787,7 +788,7 @@ def api_search():
                                   airlines=airlines, location=location, direct=direct,
                                   adults_only=adults_only, transfer_included=transfer_included,
                                   min_category=min_category, min_recommend=min_recommend,
-                                  max_price=max_price,
+                                  max_price=max_price, brands=brands,
                                   offset=offset, verbose=A._verbose())
     else:
         url = (data.get('url') or '').strip()
@@ -800,7 +801,7 @@ def api_search():
                            airlines=airlines, location=location, direct=direct,
                            adults_only=adults_only, transfer_included=transfer_included,
                            min_category=min_category, min_recommend=min_recommend,
-                           max_price=max_price,
+                           max_price=max_price, brands=brands,
                            offset=offset, verbose=A._verbose())
     if res is None:
         return jsonify({'error': 'search_failed'}), 502

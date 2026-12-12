@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.121.11] - 2026-12-12
+
+- Hotelsuche: neuer Filter **Hotelmarke** (RIU, ROBINSON, TUI MAGIC LIFE, TUI BLUE, TUI KIDS CLUB, TIME TO SMILE, TUI SUNEO, Grupotel, Atlantica). Mehrere Marken sind kombinierbar; gespeicherte Suchen und Suchabos merken sich die Auswahl
+
 ## [0.121.10.1] - 2026-12-08
 
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)

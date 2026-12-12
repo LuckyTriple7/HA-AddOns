@@ -1583,6 +1583,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       document.querySelectorAll('.srch-board').forEach(c=>{ c.checked = bt.includes(c.value.toUpperCase()); });
       const la = (urlParam(o.url,'locationAttributes')||'').split(/[;,]/).map(s=>s.trim()).filter(Boolean);
       document.querySelectorAll('.srch-loc').forEach(c=>{ c.checked = la.includes(c.value); });
+      document.querySelectorAll('.srch-brand').forEach(c=>{ c.checked=false; });
       $('#srch-direct').checked = (urlParam(o.url,'maxStopOvers')==='0');
       $('#srch-adults').checked = (urlParam(o.url,'facilityAttributes')||'').split(/[;,]/).includes('13');
       $('#srch-transfer').checked = (urlParam(o.url,'transferIncluded')!=='false');
@@ -1615,7 +1616,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       $('#srch-tui').checked=true; $('#srch-direct').checked=false; $('#srch-adults').checked=false;
       $('#srch-transfer').checked=true;
       document.querySelectorAll('.srch-board').forEach(c=>{ c.checked=false; });
-      document.querySelectorAll('.srch-loc').forEach(c=>{ c.checked=false; });
+      document.querySelectorAll('.srch-loc, .srch-brand').forEach(c=>{ c.checked=false; });
       $('#srch-stars').value=3; $('#srch-rec').value=80; $('#srch-url').value='';
       $('#srch-maxprice').value='';
       $('#srch-qual-off').checked=false; toggleQualFilter();
@@ -3915,6 +3916,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         transfer_included: $('#srch-transfer').checked,
         boards: [...document.querySelectorAll('.srch-board:checked')].map(c=>c.value),
         location: [...document.querySelectorAll('.srch-loc:checked')].map(c=>+c.value),
+        brands: [...document.querySelectorAll('.srch-brand:checked')].map(c=>c.value),
         airlines: selectedAirlines(),
         stars: $('#srch-stars').value, rec: $('#srch-rec').value,
         max_price: $('#srch-maxprice').value,
@@ -3964,6 +3966,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       $('#srch-transfer').checked=f.transfer_included!==false;
       document.querySelectorAll('.srch-board').forEach(c=>{ c.checked=(f.boards||[]).includes(c.value); });
       document.querySelectorAll('.srch-loc').forEach(c=>{ c.checked=(f.location||[]).includes(+c.value); });
+      document.querySelectorAll('.srch-brand').forEach(c=>{ c.checked=(f.brands||[]).includes(c.value); });
       ensureAirlines().then(()=>setAirlines(f.airlines||[]));
       $('#srch-stars').value=f.stars||''; $('#srch-rec').value=f.rec||'';
       $('#srch-maxprice').value=f.max_price||'';
@@ -4952,6 +4955,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const body = { operator_tui: $('#srch-tui').checked, direct: $('#srch-direct').checked,
         adults_only: $('#srch-adults').checked, transfer_included: $('#srch-transfer').checked, boards,
         location, airlines: selectedAirlines(),
+        brands: [...document.querySelectorAll('.srch-brand:checked')].map(c=>c.value),
         min_stars: $('#srch-qual-off').checked ? 0 : (parseFloat($('#srch-stars').value)||0),
         min_recommend: $('#srch-qual-off').checked ? 0 : (parseFloat($('#srch-rec').value)||0),
         max_price: parseFloat($('#srch-maxprice').value)||0 };

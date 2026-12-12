@@ -5,6 +5,9 @@ Die reinen Helfer werden direkt geprüft; die netzbehafteten Funktionen
 region_giata_from_breadcrumb) werden gegen **echte, reduzierte** TUI-Antworten aus
 tests/fixtures/ getestet, indem requests.get/post gemonkeypatcht werden. So fällt sofort
 auf, wenn eine Code-Änderung die Auswertung dieser Antworten verändert."""
+import re
+from pathlib import Path
+
 import scraper
 
 
@@ -183,6 +186,22 @@ def test_facility_expression_and_payload():
         {"regions": [128], "duration": 7, "location": [9], "facility": [13]})
     assert combo["parameters"]["logicalExpression"] == (
         "GT03-DIBE#ST03-DIRE + GT03#TUI-G0978")
+
+
+def test_brand_expression_and_payload():
+    assert scraper._brand_expression(["RIU"]) == "( GT12-RIUU )"
+    assert scraper._brand_expression(["RIU", "ROBINSON"]) == "( GT12-RIUU | GT12-ROBI )"
+    assert scraper._brand_expression(["gibtsnicht"]) == ""   # unbekannt -> ignoriert
+    # Marken untereinander ODER, zu den übrigen Filtern UND
+    payload = scraper._build_search_payload(
+        {"regions": [128], "duration": 7, "location": [9], "brands": ["RIU", "ROBINSON"]})
+    assert payload["parameters"]["logicalExpression"] == (
+        "GT03-DIBE#ST03-DIRE + ( GT12-RIUU | GT12-ROBI )")
+
+
+def test_brand_checkboxes_match_known_brands():
+    html = (Path(__file__).parent.parent / "templates" / "index.html").read_text(encoding="utf-8")
+    assert re.findall(r'class="srch-brand" value="([^"]+)"', html) == list(scraper._BRAND_ATTRS)
 
 
 def test_search_params_from_url_adults_only():
