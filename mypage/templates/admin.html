@@ -4616,14 +4616,15 @@
       showBackupCodes(d.backup_codes);
     }
     // ── MCP-Zugang (KI-Clients) ──
-    let MCP_ACTIVE = false, MCP_NAME = 'mypage_mcp';
+    let MCP_ACTIVE = false, MCP_NAME = 'mypage_mcp', MCP_PENDING = '';
     async function loadMcp() {
       const r = await api('api/mcp');
       if (!r.ok) return;
       const d = await r.json();
       MCP_ACTIVE = d.active;
       MCP_NAME = d.name;
-      el('mcp-upload-base').value = d.upload_base;
+      const base = el('mcp-upload-base');
+      if (document.activeElement !== base) base.value = d.upload_base;
       el('mcp-info').textContent = d.active
         ? T.mcp_state_on.replace('{date}', new Date(d.created * 1000).toLocaleDateString()) : T.mcp_state_off;
       // Über den HA-Ingress ist die Adresse im Browser nicht die, die ein Client erreicht.
@@ -4634,8 +4635,16 @@
       el('mcp-review').checked = d.review;
       el('mcp-badge').style.display = d.pending.length ? '' : 'none';
       el('mcp-badge').textContent = d.pending.length;
+      // Unveränderte Liste stehen lassen: Sonst springt beim Lesen die Scrollstellung zurück.
+      const pending = JSON.stringify(d.pending);
+      if (pending === MCP_PENDING) return;
+      MCP_PENDING = pending;
       mcpRenderPending(d.pending);
     }
+    // Ein KI-Programm reicht Änderungen ein, während das Panel schon offen ist.
+    const mcpRefresh = () => { if (!document.hidden) loadMcp().catch(() => {}); };
+    setInterval(mcpRefresh, 15000);
+    document.addEventListener('visibilitychange', mcpRefresh);
     // Texte kommen vom KI-Programm: ausschließlich über textContent einsetzen.
     function mcpRenderPending(list) {
       const box = el('mcp-pending');
@@ -4688,6 +4697,7 @@
       if (!r.ok) toast(T.mcp_not_applied, true);
       else if ((d.adjusted || []).length) toast(T.mcp_adjusted.replace('{fields}', d.adjusted.join(', ')), true);
       else toast(method === 'POST' ? T.mcp_approved : T.mcp_rejected);
+      MCP_PENDING = '';   // neu zeichnen, auch wenn die Änderung stehen blieb
       await loadMcp();
       if (r.ok && method === 'POST') loadSite();
     }
@@ -5687,7 +5697,7 @@
         if (btn.dataset.tab === 'design') { initPreview(); initDesignJump(); setTimeout(updatePresetArrows, 50); updateContactNotify(); }
         // Nur die Zustandsanzeige laedt sofort — sie steht offen und bringt
         // zugleich die Zahlen fuer alle zugeklappten Kopfzeilen mit.
-        if (btn.dataset.tab === 'system') { loadHealth(); initSystemJump(); }
+        if (btn.dataset.tab === 'system') { loadHealth(); mcpRefresh(); initSystemJump(); }
         if (btn.dataset.tab === 'settings') { loadSettings(); loadKeyState(); initSettingsJump(); }
         if (btn.dataset.tab === 'blog') loadSubscribers();
         if (btn.dataset.tab === 'ai') initAiTab();

@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.44.4] - 2026-12-12
+- Fix: Wartende Änderungen vom KI-Zugang erscheinen jetzt von selbst im Admin-Panel. Bisher musste man die Seite dafür neu laden
+
 ## [0.44.3] - 2026-12-12
 - **SEO-Check**: Kommentare in Codeblöcken (`# …`) gelten nicht mehr als Überschrift. Beiträge mit Befehlsbeispielen blieben dadurch grundlos gelb
 
