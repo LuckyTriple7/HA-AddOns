@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.121.13] - 2026-12-12
+
+- KI: Der Ladetext nennt jetzt auch das Modell, z. B. „LiteLLM (qwen-flash) vergleicht 3 Hotels…“
+- KI: Ist für eine Funktion ein eigenes Modell eingestellt, nennt der Ladetext dieses statt des aktiven Standard-Anbieters; Folgefragen nennen das Modell der ursprünglichen Antwort
+
 ## [0.121.12] - 2026-12-12
 
 - Hotelsuche: neues Dropdown **Weitere Ketten** neben „Hotelmarke“ mit gut 70 Hotelketten inklusive Fernzielen (z. B. Iberostar, Barceló, H10, Hipotels, Rixos, Constance), mehrere wählbar und mit den Marken kombinierbar

@@ -3662,7 +3662,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     }
     async function dbgAiSuggest(){
       if(_dbgTid==null) return;
-      toast(aiProviderName()+' liest das PDF…');
+      await ensureAiProviderLoaded();
+      toast(aiProviderName('trips')+' liest das PDF…');
       let d;
       try {
         const r = await fetch(api('/api/trips/'+_dbgTid+'/fields/suggest'), {method:'POST'});
@@ -4034,7 +4035,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           } catch(e){}
           if(!aiEnabled()) return null;
         }
-        const busy = aiProviderName()+' stellt die Klimadaten zusammen…';
+        await ensureAiProviderLoaded();
+        const busy = aiProviderName('guide')+' stellt die Klimadaten zusammen…';
         if(!silent) $('#climate-body').innerHTML = progBar(busy);
         const body = {giata, label, refresh};
         // Der Hintergrund-Abruf nach einer Suche ist ein automatischer Lauf — dort
@@ -4622,7 +4624,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           } catch(e){}
           if(!aiEnabled()) return null;
         }
-        const busy = aiProviderName()+' stellt den Reiseführer zusammen — das dauert '
+        await ensureAiProviderLoaded();
+        const busy = aiProviderName('guide')+' stellt den Reiseführer zusammen — das dauert '
           + 'eine Weile…';
         $('#guide-body').innerHTML = progBar(busy);
         const body = {giata, label, refresh};
@@ -4936,7 +4939,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const aiGen = aiOpenPanel();
       const attempt = async () => {
         await ensureAiProviderLoaded();
-        const busy = aiProviderName()+' prüft Reisezeit und Alternativen…';
+        const busy = aiProviderName('analysis')+' prüft Reisezeit und Alternativen…';
         $('#ai-body').innerHTML = progBar(busy);
         let resp, d;
         try {
@@ -5574,12 +5577,16 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       bubble.style.marginTop = '16px';
       bubble.innerHTML = '<b>Du:</b> '+esc(q);
       thread.appendChild(bubble);
-      status.innerHTML = progBar(aiProviderName()+' antwortet…');
+      // Folgefragen laufen mit dem Modell des Eintrags, nicht mit dem aktuell eingestellten
+      let who = 'KI';
+      try { who = (await fetch(api('/api/ai/history/'+aiCurrentId)).then(r=>r.json())).model_label || who; } catch(e){}
+      if(aiStale(aiGen)) return;
+      status.innerHTML = progBar(who+' antwortet…');
       let resp, d;
       try {
         const r = await aiFetchPreviewCore(api('/api/ai/history/'+aiCurrentId+'/followup'), {method:'POST',
           headers:{'Content-Type':'application/json'}, body: JSON.stringify({question: q})},
-          showFollowupPromptPreview, () => { status.innerHTML = progBar(aiProviderName()+' antwortet…'); });
+          showFollowupPromptPreview, () => { status.innerHTML = progBar(who+' antwortet…'); });
         if(r.cancelled){ bubble.remove(); status.innerHTML = ''; input.disabled = false; input.value = q; return; }
         resp = r.resp; d = r.d;
       } catch(e){
@@ -5654,10 +5661,10 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const aiGen = aiOpenPanel();
       const attempt = async () => {
         await ensureAiProviderLoaded();
-        $('#ai-body').innerHTML = progBar(aiProviderName()+' berechnet den Buchungsscore…');
+        $('#ai-body').innerHTML = progBar(aiProviderName('analysis')+' berechnet den Buchungsscore…');
         let resp, d;
         try {
-          const r = await aiFetchPreviewable(api('/api/ai/booking-score/'+id), {method:'POST'}, aiProviderName()+' berechnet den Buchungsscore…');
+          const r = await aiFetchPreviewable(api('/api/ai/booking-score/'+id), {method:'POST'}, aiProviderName('analysis')+' berechnet den Buchungsscore…');
           if(r.cancelled) return;
           resp = r.resp; d = r.d;
         } catch(e){ if(aiStale(aiGen)) return; _aiRetryFn = attempt; $('#ai-body').innerHTML = aiErrorBlock('Buchungsscore fehlgeschlagen.', true); return; }
@@ -5683,11 +5690,11 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const aiGen = aiOpenPanel();
       const attempt = async () => {
         await ensureAiProviderLoaded();
-        $('#ai-body').innerHTML = progBar(aiProviderName()+' schätzt die Destination ein…');
+        $('#ai-body').innerHTML = progBar(aiProviderName('analysis')+' schätzt die Destination ein…');
         let resp, d;
         try {
           const rp = await aiFetchPreviewable(api('/api/ai/region-outlook'), {method:'POST', headers:{'Content-Type':'application/json'},
-            body: JSON.stringify({region: r.region})}, aiProviderName()+' schätzt die Destination ein…');
+            body: JSON.stringify({region: r.region})}, aiProviderName('analysis')+' schätzt die Destination ein…');
           if(rp.cancelled) return;
           resp = rp.resp; d = rp.d;
         } catch(e){ if(aiStale(aiGen)) return; _aiRetryFn = attempt; $('#ai-body').innerHTML = aiErrorBlock('Region-Ausblick fehlgeschlagen.', true); return; }
@@ -5715,10 +5722,10 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const aiGen = aiOpenPanel();
       const attempt = async () => {
         await ensureAiProviderLoaded();
-        $('#ai-body').innerHTML = progBar(aiProviderName()+' fasst die Kalenderpreise zusammen…');
+        $('#ai-body').innerHTML = progBar(aiProviderName('analysis')+' fasst die Kalenderpreise zusammen…');
         let resp, d;
         try {
-          const r = await aiFetchPreviewable(api('/api/ai/calendar-outlook/'+id), {method:'POST'}, aiProviderName()+' fasst die Kalenderpreise zusammen…');
+          const r = await aiFetchPreviewable(api('/api/ai/calendar-outlook/'+id), {method:'POST'}, aiProviderName('analysis')+' fasst die Kalenderpreise zusammen…');
           if(r.cancelled) return;
           resp = r.resp; d = r.d;
         } catch(e){ if(aiStale(aiGen)) return; _aiRetryFn = attempt; $('#ai-body').innerHTML = aiErrorBlock('Kalender-Analyse fehlgeschlagen.', true); return; }
@@ -5796,11 +5803,11 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       if(r._ai){ renderAiResult('#ai-body', r._ai); return; }
       const attempt = async () => {
         await ensureAiProviderLoaded();
-        $('#ai-body').innerHTML = progBar(aiProviderName()+' durchsucht das Web nach Bewertungen…');
+        $('#ai-body').innerHTML = progBar(aiProviderName('summary')+' durchsucht das Web nach Bewertungen…');
         let resp, d;
         try {
           const rp = await aiFetchPreviewable(api('/api/ai/hotel-summary'), {method:'POST', headers:{'Content-Type':'application/json'},
-            body: JSON.stringify(hotelFacts(r))}, aiProviderName()+' durchsucht das Web nach Bewertungen…');
+            body: JSON.stringify(hotelFacts(r))}, aiProviderName('summary')+' durchsucht das Web nach Bewertungen…');
           if(rp.cancelled) return;
           resp = rp.resp; d = rp.d;
         } catch(e){ if(aiStale(aiGen)) return; _aiRetryFn = attempt; $('#ai-body').innerHTML = aiErrorBlock('KI-Zusammenfassung fehlgeschlagen.', true); return; }
@@ -5836,7 +5843,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     }
     async function autoTagSelected(){
       const ids = [...selected]; if(!ids.length) return;
-      toast(aiProviderName()+' vergibt Tags für '+ids.length+' Angebot(e)…');
+      await ensureAiProviderLoaded();
+      toast(aiProviderName('auto_tags')+' vergibt Tags für '+ids.length+' Angebot(e)…');
       let resp, d;
       try {
         resp = await fetch(api('/api/ai/auto-tags'), {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ids})});
@@ -5855,11 +5863,11 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       if(_aiCompareCache[cacheKey]){ renderAiResult('#ai-body', _aiCompareCache[cacheKey]); return; }
       const attempt = async () => {
         await ensureAiProviderLoaded();
-        $('#ai-body').innerHTML = progBar(aiProviderName()+' vergleicht '+facts.length+' Hotels und durchsucht das Web…');
+        $('#ai-body').innerHTML = progBar(aiProviderName('compare')+' vergleicht '+facts.length+' Hotels und durchsucht das Web…');
         let resp, d;
         try {
           const r = await aiFetchPreviewable(api('/api/ai/hotel-compare'), {method:'POST', headers:{'Content-Type':'application/json'},
-            body: JSON.stringify({hotels: facts})}, aiProviderName()+' vergleicht '+facts.length+' Hotels und durchsucht das Web…');
+            body: JSON.stringify({hotels: facts})}, aiProviderName('compare')+' vergleicht '+facts.length+' Hotels und durchsucht das Web…');
           if(r.cancelled) return;
           resp = r.resp; d = r.d;
         } catch(e){ if(aiStale(aiGen)) return; _aiRetryFn = attempt; $('#ai-body').innerHTML = aiErrorBlock('KI-Vergleich fehlgeschlagen.', true); return; }
@@ -6001,7 +6009,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       if(_aiCompareCache[cacheKey]){ renderAiResult('#ai-body', _aiCompareCache[cacheKey]); return; }
       const attempt = async () => {
         await ensureAiProviderLoaded();
-        const busy = aiProviderName()+' vergleicht '+regions.length+' Ziele für '+monthLabel+' und durchsucht das Web…';
+        const busy = aiProviderName('compare')+' vergleicht '+regions.length+' Ziele für '+monthLabel+' und durchsucht das Web…';
         $('#ai-body').innerHTML = progBar(busy);
         let resp, d;
         try {
@@ -6636,7 +6644,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       document.body.classList.toggle('share-disabled', !G.share);
       if(G.ai){
         if(aiWasOff) loadAiUsageFooter();
-        _aiActiveProvider = null; _aiProviderLoadPromise = null;   // Anbieter evtl. neu
+        _aiNames = null; _aiProviderLoadPromise = null;   // Anbieter evtl. neu
         loadAiProviderFooter();
       }
       renderAll(curOffers || []);   // Prüfintervall-Anzeige, Check24-Klick am Preis
@@ -7267,11 +7275,11 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       // statt eine neue zu vergeben.
       const aiGen = _aiGen;
       const attempt = async () => {
-        $('#ai-body').innerHTML = progBar('Wird mit '+(AI_PROVIDER_NAME[provider]||provider)+' wiederholt…');
+        $('#ai-body').innerHTML = progBar('Wird mit '+aiProviderName(provider)+' wiederholt…');
         let resp, d;
         try {
           const r = await aiFetchPreviewable(api('/api/ai/history/'+id+'/repeat'), {method:'POST',
-            headers:{'Content-Type':'application/json'}, body: JSON.stringify({provider})}, 'Wird wiederholt…');
+            headers:{'Content-Type':'application/json'}, body: JSON.stringify({provider})}, 'Wird mit '+aiProviderName(provider)+' wiederholt…');
           if(r.cancelled) return;
           resp = r.resp; d = r.d;
         } catch(e){ if(aiStale(aiGen)) return; _aiRetryFn = attempt; $('#ai-body').innerHTML = aiErrorBlock('Wiederholen fehlgeschlagen.', true); return; }
@@ -7335,7 +7343,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const aiGen = aiOpenPanel();
       const attempt = async () => {
         await ensureAiProviderLoaded();
-        const busy = aiProviderName()+c.busy;
+        const busy = aiProviderName('ask')+c.busy;
         $('#ai-body').innerHTML = progBar(busy);
         let resp, d;
         try {
@@ -7509,11 +7517,11 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const aiGen = aiOpenPanel();
       const attempt = async () => {
         await ensureAiProviderLoaded();
-        $('#ai-body').innerHTML = progBar(aiProviderName()+' sucht passende Ziele…');
+        $('#ai-body').innerHTML = progBar(aiProviderName('advisor')+' sucht passende Ziele…');
         let resp, d;
         try {
           const r = await aiFetchPreviewable(api('/api/ai/travel-advisor'), {method:'POST',
-            headers:{'Content-Type':'application/json'}, body: JSON.stringify(advState)}, aiProviderName()+' sucht passende Ziele…');
+            headers:{'Content-Type':'application/json'}, body: JSON.stringify(advState)}, aiProviderName('advisor')+' sucht passende Ziele…');
           if(r.cancelled) return;
           resp = r.resp; d = r.d;
         } catch(e){ if(aiStale(aiGen)) return; _aiRetryFn = attempt; $('#ai-body').innerHTML = aiErrorBlock('Anfrage fehlgeschlagen.', true); return; }
@@ -9173,15 +9181,13 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     setInterval(whenVisible(loadAiUsageFooter), 300000);
 
     const AI_PROVIDER_LABEL = { anthropic: 'Claude', gemini: 'Gemini', perplexity: 'Perplexity', litellm: 'LiteLLM' };
-    const AI_PROVIDER_NAME = Object.fromEntries(
-      Object.entries(AI_PROVIDER_LABEL).map(([k,v]) => [k, v]));
-    let _aiActiveProvider = null;  // zuletzt bekannter aktiver Provider, für "<Name> durchsucht…" in Ladetexten
+    let _aiNames = null;  // "Anbieter (Modell)" je Funktion und je Anbieter, für "<Name> durchsucht…" in Ladetexten
     let _aiProviderLoadPromise = null;
-    function aiProviderName(){ return AI_PROVIDER_NAME[_aiActiveProvider] || 'KI'; }
-    // Stellt sicher, dass _aiActiveProvider gesetzt ist, bevor ein Ladetext gebaut wird
+    function aiProviderName(key){ return (_aiNames||{})[key] || AI_PROVIDER_LABEL[key] || 'KI'; }
+    // Stellt sicher, dass _aiNames gesetzt ist, bevor ein Ladetext gebaut wird
     // (verhindert Race Condition beim Seitenaufruf, bei der aiProviderName() noch 'KI' liefert)
     function ensureAiProviderLoaded(){
-      if(_aiActiveProvider) return Promise.resolve();
+      if(_aiNames) return Promise.resolve();
       if(!_aiProviderLoadPromise) _aiProviderLoadPromise = loadAiProviderFooter();
       return _aiProviderLoadPromise;
     }
@@ -9189,7 +9195,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       if(!G.ai) return;
       try {
         const d = await fetch(api('/api/ai/provider')).then(r=>r.json());
-        _aiActiveProvider = d.active;
+        _aiNames = d.names;
         const el = $('#ai-provider-foot');
         if(!d.both_configured){ el.style.display = 'none'; return; }
         el.style.display = '';
@@ -9208,9 +9214,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         const next = list[(list.indexOf(cur.active) + 1) % list.length];
         await fetch(api('/api/ai/provider'), {method:'POST',
           headers:{'Content-Type':'application/json'}, body: JSON.stringify({provider: next})});
-        _aiActiveProvider = next;
         toast((AI_PROVIDER_LABEL[next] || next) + ' aktiv');
-        loadAiProviderFooter();
+        await loadAiProviderFooter();
       } catch(e){ toast('Umschalten fehlgeschlagen'); }
     }
     loadAiProviderFooter();

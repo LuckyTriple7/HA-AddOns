@@ -1126,6 +1126,20 @@ def _ai_config(feature: str | None = None):
     return _ai_config_for(_ai_active_provider(cfg))
 
 
+def _ai_model_label(model: str) -> str:
+    """Anzeigename „Anbieter (Modell)“ für Ladetexte, z. B. „LiteLLM (qwen-flash)“."""
+    return (f"{_AI_PROVIDER_LABEL[_provider_for_model(model)]} "
+            f"({litellm_client.strip_prefix(model)})")
+
+
+def _ai_names(cfg: dict) -> dict:
+    """Welches Modell antwortet: je Funktion (`_AI_FEATURE_MODEL_KEYS`) und je
+    eingerichtetem Anbieter (dessen Standardmodell, für „Wiederholen“)."""
+    models = {f: _ai_config(f)[1] for f in _AI_FEATURE_MODEL_KEYS}
+    models.update({p: _ai_config_for(p)[1] for p in _configured_ai_providers(cfg)})
+    return {k: _ai_model_label(m) for k, m in models.items() if m}
+
+
 _AI_TAG_VOCAB = [
     "Familie", "Strand", "Party & Nachtleben", "Ruhe & Erholung", "Wellness & Spa",
     "Sport & Aktiv", "Luxus", "Budget", "Alleinreisende", "Kultur & Sightseeing",
@@ -2693,7 +2707,7 @@ def api_ai_provider():
             return jsonify({'error': 'not_both_configured'}), 400
         A._meta_set('ai_provider_active', provider)
     return jsonify({'active': _ai_active_provider(cfg), 'both_configured': multi,
-                    'configured_providers': configured,
+                    'configured_providers': configured, 'names': _ai_names(cfg),
                     'anthropic_configured': 'anthropic' in configured,
                     'gemini_configured': 'gemini' in configured,
                     'perplexity_configured': 'perplexity' in configured,
@@ -3264,6 +3278,7 @@ def api_ai_history_get(aid: int):
         d['usage'] = json.loads(d.get('usage') or '{}')
     except (TypeError, ValueError):
         d['usage'] = {}
+    d['model_label'] = _ai_model_label(d['model']) if d.get('model') else ''
     return jsonify(d)
 
 
