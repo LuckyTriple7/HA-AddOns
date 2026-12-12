@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.128.1] - 2026-12-12
+
+- Behoben: „Neue Messreihe“ und „Bearbeiten“ öffneten die Suche hinter dem Markttrend-Fenster
+
 ## [0.128.0] - 2026-12-12
 
 - **Saison-Dashboard: Messreihen anlegen und bearbeiten.** „Neue Messreihe“ öffnet die leere Suche, „Bearbeiten“ die gespeicherte Suche der gewählten Reihe

@@ -3028,10 +3028,12 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     // Bearbeiten lassen sich nur Messreihen aus gespeicherten Suchen; ihr Name ist der
     // der Suche. Reihen aus getrackten Angeboten legt TUIWatch selbst an.
     const seriesFav = () => srchFavs.find(f=>f.name===((_season.series||[])[_seasonSeries]||{}).name);
-    function newSeries(){ closeSeason(); resetSearch(); openSearch(); }
+    // Auch das Markttrend-Fenster schließen: von dort geöffnet, läge es über der Suche.
+    function leaveSeason(){ closeSeason(); closeMarketTrend(); }
+    function newSeries(){ leaveSeason(); resetSearch(); openSearch(); }
     async function editSeries(){
       const fav = seriesFav(); if(!fav) return;
-      closeSeason();
+      leaveSeason();
       await openSearch();
       $('#srch-favsel').value = fav.id;
       loadFav();
