@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.44.1] - 2026-12-12
+- **Früherer Stand vor jeder KI-Änderung**: Bisher teilten sich Änderungen innerhalb von 90 Sekunden einen Stand, und der Reiseblog hatte keinen. Jetzt sichert MyPage vor jeder einzelnen Änderung über den KI-Zugang, auch am Reiseblog. Die letzten 50 bleiben, getrennt von deinen eigenen Ständen, und sind in der Liste gekennzeichnet
+
 ## [0.44.0] - 2026-12-12
 - **KI-Zugang (MCP) kann mehr**: Wartungsmodus mit Text ein- und ausschalten, Module wie Reiseblog, Kontaktformular und Kommentare schalten, Umfrage pflegen, Weiterleitungen einrichten, Reihenfolge von Projekten, Seiten, Alben, Formularen und Bibliothek ändern, einen früheren Stand zurückholen, ein Backup anlegen
 - **Berichte für das KI-Programm**: Systemzustand, Suchmaschinen-Texte aller Seiten, ins Leere laufende Adressen, frühere Stände und Backups. Ohne IP-Adressen, Herkunft und Fehlertexte

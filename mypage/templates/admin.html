@@ -8992,13 +8992,13 @@
         const row = document.createElement('div');
         row.className = 'redirect-row';
         row.innerHTML =
-          `<span style="flex:1">${escHtml(revTime(r.ts))} &middot; <span class="hint">${escHtml(revChanged(r.changed))}${r.pinned ? ' &middot; ' + ICO('pin') + escHtml(T.pin_badge) : ''}</span></span>
+          `<span style="flex:1">${escHtml(revTime(r.ts))} &middot; <span class="hint">${escHtml(r.kind === 'travel' ? T.revisions_travel : revChanged(r.changed))}${r.ai ? ' &middot; ' + escHtml(T.revisions_ai) : ''}${r.pinned ? ' &middot; ' + ICO('pin') + escHtml(T.pin_badge) : ''}</span></span>
            <button type="button" class="btn secondary small">↺ ${escHtml(T.revisions_restore)}</button>
            <button type="button" class="btn ${r.pinned ? '' : 'secondary'} small" title="${escHtml(r.pinned ? T.pin_release : T.pin_keep)}">${ICO('pin', 1)}</button>
            <button type="button" class="btn secondary small" title="${escHtml(T.backup_download)}">${ICO('download', 1)}</button>
            <button type="button" class="btn danger small">✕</button>`;
         const [rest, pin, dl, del] = row.querySelectorAll('button');
-        rest.onclick = () => restoreRevision(r.name);
+        rest.onclick = () => restoreRevision(r.name, r.kind);
         pin.onclick = () => pinRevision(r.name, !r.pinned);
         dl.onclick = () => { window.location.href = 'api/revisions/' + encodeURIComponent(r.name); };
         del.onclick = () => deleteRevision(r.name);
@@ -9007,8 +9007,8 @@
         box.appendChild(row);
       });
     }
-    async function restoreRevision(name) {
-      if (!confirm(T.revisions_confirm_restore)) return;
+    async function restoreRevision(name, kind) {
+      if (!confirm(kind === 'travel' ? T.revisions_confirm_travel : T.revisions_confirm_restore)) return;
       const r = await apiJson('api/revisions/' + encodeURIComponent(name) + '/restore', 'POST', {});
       toast(r.ok ? T.revisions_restored : T.error_save, !r.ok);
       if (r.ok) { await loadSite(); }

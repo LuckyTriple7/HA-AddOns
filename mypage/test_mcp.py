@@ -256,9 +256,25 @@ def main():
     check(not any(e for _, e in reps.values()), f'Berichte {[e for _, e in reps.values()]}')
     check('93.184' not in json.dumps(reps) and reps['broken_links'][0]['links'], 'Fehlende Adressen ohne Besucher-IP')
     check(tool('create_backup')[0]['ok'] and tool('site_report', report='backups')[0]['backups'], 'Backup')
-    app._snapshot_site(force=True)
-    ver = tool('site_report', report='versions')[0]['versions'][0]['name']
+    def states(kind='site'):
+        return [v for v in tool('site_report', report='versions')[0]['versions'] if v['kind'] == kind]
+    own = [v['name'] for v in states() if not v['ai']]
+    before = {v['name'] for v in states()}
+    for n in range(3):
+        tool('update_site_part', part='profile', values={'tagline_de': f'Stand {n}'})
+    fresh = [v['name'] for v in states() if v['name'] not in before]
+    lines = [json.loads((app.REVISIONS_DIR / f).read_text(encoding='utf-8'))['profile']['tagline_de'] for f in fresh]
+    check(len(fresh) == 3 and lines[:2] == ['Stand 1', 'Stand 0'], 'vor jeder KI-Aenderung ein eigener Stand')
+    app._rotate_revisions(1, 'site', True)
+    check(own and [v['name'] for v in states() if not v['ai']] == own, 'Staende des Admins werden nicht verdraengt')
+    res, _ = tool('save_content', kind='trip', fields={'name': 'Probe'})
+    tool('save_content', kind='trip', id=res['id'], fields={'name': 'Verhunzt'})
+    ver = states('travel')[0]['name']
+    check(adm.post(f'/api/revisions/{ver}/restore', **ing).status_code == 200
+          and app.load_travel()['trips'][0]['name'] == 'Probe', 'Reiseblog aus dem Admin zurueckgeholt')
+    tool('delete_content', kind='trip', id=res['id'])
     tool('update_site_part', part='profile', values={'tagline_de': 'Verklickt'})
+    ver = states()[0]['name']
     check('no such version' in tool('restore_version', version='../site.json')[1], 'fremder Stand abgelehnt')
     adm.post('/api/mcp/settings', json={'review': True}, **ing)
     tool('restore_version', version=ver)

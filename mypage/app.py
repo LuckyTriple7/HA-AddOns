@@ -2259,8 +2259,12 @@ def load_site() -> dict:
 # Vor jedem Schreiben wandert der bisherige Stand nach revisions/. Damit ist ein
 # versehentlich geleertes Feld oder ein zerschossener Text zurückholbar, ohne
 # ein ganzes Backup einzuspielen — die Revision enthält ausschließlich
-# site.json, also Seiteninhalte. Mitglieder, Nachrichten, Reiseblog und
-# Statistik liegen in eigenen Dateien und bleiben von einer Rückkehr unberührt.
+# site.json, also Seiteninhalte. Mitglieder, Nachrichten und Statistik liegen in
+# eigenen Dateien und bleiben von einer Rückkehr unberührt.
+#
+# Änderungen über den KI-Zugang (MCP) bekommen JEDE ihren eigenen Stand, ohne
+# Zusammenfassen, auch am Reiseblog (`travel-…`). Sie tragen '-ai' im Namen und
+# rotieren für sich: Eine fleißige KI darf die Stände des Admins nicht verdrängen.
 REVISIONS_DIR = Path(_DATA) / 'revisions'
 REVISION_KEEP_DEFAULT = 20
 # Festgehaltene Stände tragen '-keep' im Namen und fallen damit aus der
@@ -2271,7 +2275,8 @@ PIN_SUFFIX = '-keep'
 # Obergrenze, damit die Rotation nicht ins Leere läuft: wer alles festhält,
 # hat am Ende keinen Platz mehr. Revisionen sind winzig (~30 KB), Backups nicht.
 REVISION_PIN_MAX = 10
-_REVISION_RE = re.compile(r'^site-(\d{8}-\d{6})(?:-keep)?\.json$')
+REVISION_KEEP_AI = 50         # je Datei (Website, Reiseblog)
+_REVISION_RE = re.compile(r'^(site|travel)-(\d{8}-\d{6})(-ai)?(?:-keep)?\.json$')
 # Ein Admin-Speichern löst je nach Reiter mehrere save_site()-Aufrufe aus, und
 # wer länger an einer Seite arbeitet, speichert im Minutentakt. Ohne
 # Zusammenfassen bestünde die Liste aus Ständen, die Sekunden auseinander
@@ -2315,6 +2320,14 @@ def _pin_file(f: Path, want: bool, cap: int, pinned_now: int) -> str:
     return ''
 
 
+def _revision_source(kind: str) -> str:
+    return TRAVEL_PATH if kind == 'travel' else SITE_PATH
+
+
+def _is_mcp_request() -> bool:
+    return has_request_context() and bool(request.environ.get('mypage.mcp'))
+
+
 def _revision_keep() -> int:
     try:
         return max(0, int(load_config().get('revision_keep', REVISION_KEEP_DEFAULT) or 0))
@@ -2339,19 +2352,20 @@ def list_revisions() -> list:
     except OSError:
         return []
     out = []
-    for f in sorted(files, key=lambda x: x.name, reverse=True):
+    for f in files:
+        kind, ts, ai = _REVISION_RE.match(f.name).groups()
         try:
-            out.append({'name': f.name, 'size': f.stat().st_size, 'ts': f.name[5:20],
-                        'pinned': _is_pinned(f.name)})
+            out.append({'name': f.name, 'size': f.stat().st_size, 'ts': ts, 'kind': kind,
+                        'ai': bool(ai), 'pinned': _is_pinned(f.name)})
         except OSError:
             continue
-    return out
+    return sorted(out, key=lambda r: r['ts'], reverse=True)
 
 
-def _rotate_revisions(keep: int) -> None:
+def _rotate_revisions(keep: int, kind: str, ai: bool) -> None:
     # Festgehaltene zählen nicht gegen `keep`: sonst wäre ein festgehaltener Stand
     # von damals gleichbedeutend mit einem Platz weniger für die letzten Tage.
-    loose = [r for r in list_revisions() if not r['pinned']]
+    loose = [r for r in list_revisions() if not r['pinned'] and r['kind'] == kind and r['ai'] == ai]
     for old in loose[keep:]:
         try:
             (REVISIONS_DIR / old['name']).unlink()
@@ -2359,8 +2373,8 @@ def _rotate_revisions(keep: int) -> None:
             log.warning("Alte Revision %s konnte nicht entfernt werden: %s", old['name'], e)
 
 
-def _snapshot_site(new_data: dict | None = None, *, force: bool = False) -> None:
-    """Aktuellen Stand von site.json nach revisions/ sichern.
+def _snapshot_site(new_data: dict | None = None, *, force: bool = False, kind: str = 'site') -> None:
+    """Aktuellen Stand von site.json (oder travel.json) nach revisions/ sichern.
 
     Wird aus save_site() heraus aufgerufen und läuft dort bereits unter
     `_site_lock`. Fehler bleiben folgenlos: eine fehlende Revision darf das
@@ -2370,10 +2384,11 @@ def _snapshot_site(new_data: dict | None = None, *, force: bool = False) -> None
     if keep <= 0:
         return
     try:
-        with open(SITE_PATH, encoding='utf-8') as f:
+        with open(_revision_source(kind), encoding='utf-8') as f:
             raw = f.read()
     except OSError:
         return                     # noch keine site.json — nichts zu sichern
+    ai = _is_mcp_request()
     if new_data is not None:
         try:
             old = json.loads(raw)
@@ -2382,8 +2397,9 @@ def _snapshot_site(new_data: dict | None = None, *, force: bool = False) -> None
         # Beschädigte site.json immer sichern: sie ist gleich überschrieben.
         if old is not None and not _site_changed_keys(old, new_data):
             return
-    existing = list_revisions()
-    if not force and existing:
+    revs = list_revisions()
+    existing = [r for r in revs if r['kind'] == kind and not r['ai']]
+    if not (force or ai) and existing:
         try:
             age = time.time() - (REVISIONS_DIR / existing[0]['name']).stat().st_mtime
             if age < REVISION_COALESCE:
@@ -2391,12 +2407,17 @@ def _snapshot_site(new_data: dict | None = None, *, force: bool = False) -> None
         except OSError:
             pass
     REVISIONS_DIR.mkdir(parents=True, exist_ok=True)
-    name = 'site-' + datetime.now().strftime('%Y%m%d-%H%M%S') + '.json'
+    # Zwei Änderungen der KI in derselben Sekunde dürfen sich nicht überschreiben,
+    # und der neueste Stand muss auch der letzte in der Reihenfolge bleiben.
+    when = datetime.now()
+    if revs:
+        when = max(when, datetime.strptime(revs[0]['ts'], '%Y%m%d-%H%M%S') + timedelta(seconds=1))
+    name = f"{kind}-{when.strftime('%Y%m%d-%H%M%S')}{'-ai' if ai else ''}.json"
     tmp = REVISIONS_DIR / (name + '.tmp')
     with open(tmp, 'w', encoding='utf-8') as f:
         f.write(raw)
     os.replace(tmp, REVISIONS_DIR / name)
-    _rotate_revisions(keep)
+    _rotate_revisions(REVISION_KEEP_AI if ai else keep, kind, ai)
 
 
 def save_site(data: dict) -> None:
@@ -8346,17 +8367,19 @@ def api_revisions_list():
         except (OSError, ValueError):
             return None
 
-    newer = None
-    try:
-        with open(SITE_PATH, encoding='utf-8') as f:
-            newer = json.load(f)
-    except (OSError, ValueError):
-        pass
+    newer = {}
+    for kind in ('site', 'travel'):
+        try:
+            with open(_revision_source(kind), encoding='utf-8') as f:
+                newer[kind] = json.load(f)
+        except (OSError, ValueError):
+            pass
     for r in revs:
-        older = read(r['name'])
-        r['changed'] = (_site_changed_keys(older, newer)
-                        if older is not None and newer is not None else [])
-        newer = older if older is not None else newer
+        older, kind = read(r['name']), r['kind']
+        r['changed'] = (_site_changed_keys(older, newer[kind])
+                        if older is not None and kind in newer else [])
+        if older is not None:
+            newer[kind] = older
     return jsonify({'revisions': revs, 'keep': keep, 'pin_max': REVISION_PIN_MAX})
 
 
@@ -8392,13 +8415,14 @@ def api_revision_restore(name: str):
     # versehentlich zurückgeholter Stand nicht mehr rückgängig zu machen.
     # `force`, weil das Zusammenfassen sonst genau hier zuschlägt: wer eben
     # gespeichert hat und dann zurückholt, liegt innerhalb des Zeitfensters.
-    with _site_lock:
+    kind = _REVISION_RE.match(f.name).group(1)
+    with _travel_lock if kind == 'travel' else _site_lock:
         try:
-            _snapshot_site(force=True)
+            _snapshot_site(force=True, kind=kind)
         except Exception as e:
             log.warning("Stand vor der Rückkehr konnte nicht gesichert werden: %s", e)
         try:
-            _atomic_write_json(SITE_PATH, data, indent=2)
+            _atomic_write_json(_revision_source(kind), data, indent=2)
         except Exception as e:
             log.warning("Revision %s konnte nicht eingespielt werden: %s", name, e)
             return jsonify({'error': 'restore failed'}), 500
@@ -11817,6 +11841,12 @@ def save_travel(data: dict) -> bool:
     meldete „Gespeichert", der Dialog schloss sich, und der eingetippte Tag war
     weg. Der Rückgabewert zwingt die Routen, das Scheitern zu melden.
     """
+    if _is_mcp_request():
+        with _travel_lock:
+            try:
+                _snapshot_site(data, kind='travel')
+            except Exception as e:
+                log.warning("Revision des Reiseblogs konnte nicht angelegt werden: %s", e)
     return _json_save(TRAVEL_PATH, _travel_lock, data, indent=2)
 
 

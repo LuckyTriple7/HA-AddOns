@@ -178,8 +178,8 @@ INSTRUCTIONS = (
     'says otherwise. Long texts are Markdown. New content is created as a hidden draft: publish '
     'only when the user asks for it (published/visible = true). Read an item before changing it. '
     'Images and PDFs: call create_upload_link, send the file to that URL, then use the returned '
-    'value. Changes can be undone in the admin panel under System, earlier versions; this does not '
-    'cover the travel blog (trip, travel_day). To write a travel day call travel_interview first. '
+    'value. Changes can be undone in the admin panel under System, earlier versions, except '
+    'deleted files. To write a travel day call travel_interview first. '
     'The owner may require approval: then a change returns "pending": true and takes effect only '
     'after they confirm it in the admin panel. Say so, do not repeat the change, and to correct it '
     'use withdraw_change first.')
@@ -272,8 +272,9 @@ TOOLS = [
     {'name': 'restore_version',
      'description': 'Bring back an earlier version (name from site_report versions). Replaces ALL site '
                     'content and settings with that state, so every later change is gone, also those '
-                    'made by the owner. Only when the user asks for it. Files, travel blog and members '
-                    'are not affected.',
+                    'made by the owner. A version named travel-... replaces only the travel blog, site-... '
+                    'everything except the travel blog. Files and members are not affected. Only when '
+                    'the user asks for it.',
      'inputSchema': _schema({'version': _STR}, ('version',)),
      'annotations': {'destructiveHint': True}},
     {'name': 'create_backup',
@@ -545,7 +546,7 @@ class Server:
                 self._check_travel(kind, args.get('id', ''), fields)
         elif name == 'delete_content':
             item = self._item(args['kind'], args['id'])   # nur bekannte Kennungen kommen in die Adresse
-            # travel.json kennt keine früheren Stände: Eine Reise samt Tagen wäre endgültig weg.
+            # Eine ganze Reise auf einen Schlag zu löschen, bleibt Sache des Admins.
             if args['kind'] == 'trip' and item.get('days'):
                 raise ToolError('this trip still has days; the owner can delete it in the admin panel')
         elif name == 'update_site_part':
@@ -760,7 +761,7 @@ class Server:
             return {'total': len(rows), 'links': pick(rows[:50], 'path n internal')}
         if report == 'versions':
             return {'versions': pick(self._request('GET', 'api/revisions')['revisions'],
-                                     'name ts changed pinned')}
+                                     'name ts kind ai changed pinned')}
         return {'backups': self._request('GET', 'api/backups')['backups']}
 
     def _part(self, part: str) -> dict:
