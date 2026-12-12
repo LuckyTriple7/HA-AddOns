@@ -476,3 +476,34 @@ def test_prompt_warns_about_trend_from_single_offer(m):
     t = {"dir": "up", "pct": 3.0, "n": 9, "offers": 1}
     assert "nur 1 Angebot," in ai_routes._region_outlook_prompt("Kreta", t, None)
     assert "Angebot," not in ai_routes._region_outlook_prompt("Kreta", dict(t, offers=3), None)
+
+
+def test_hit_rate_compares_forecast_with_measured_price(m):
+    import ai_routes
+    day, now = 86400, int(time.time())
+    t0 = now - 20 * day                       # 7 Tage fällig, 30 Tage noch offen
+
+    def case(con, i, exp7, after, day_off=7, room=False, scores=1):
+        oid = con.execute("INSERT INTO offers (url, created) VALUES (?,?)",
+                          (f"https://example.invalid/hr{i}", now)).lastrowid
+        for ts, price in ((t0 - 60, 1000), (t0 + day_off * day, after)):
+            con.execute("INSERT INTO price_history (offer_id, ts, price, ok) VALUES (?,?,?,1)",
+                        (oid, ts, price))
+        if room:
+            con.execute("INSERT INTO offer_events (offer_id, ts, type) VALUES (?,?,'room_auto')",
+                        (oid, t0 + 3 * day))
+        for _ in range(scores):
+            con.execute("INSERT INTO ai_analyses (kind, title, model, summary, ts, offer_id) "
+                        "VALUES ('booking_score','x','m',?,?,?)",
+                        (json.dumps(dict(_SCORE_RESULT, erwartung_7_tage=exp7)), t0, oid))
+
+    with m.db() as con:
+        case(con, 1, "steigend", 1050, scores=2)   # Treffer, zählt nur einmal
+        case(con, 2, "steigend", 1010)             # genau 1 % -> gleich, daneben
+        case(con, 3, "gleich", 995)                # Treffer
+        case(con, 4, "fallend", 900, day_off=8)    # Messpunkt einen Tag später: Treffer
+        case(con, 5, "fallend", 900, room=True)    # Zimmerwechsel: zählt nicht
+        case(con, 6, "fallend", 900, day_off=12)   # kein Messpunkt am Stichtag
+    hr = ai_routes._booking_score_hit_rate()
+    assert hr["7"] == {"n": 4, "hits": 3, "flat": 2}
+    assert hr["30"] == {"n": 0, "hits": 0, "flat": 0}

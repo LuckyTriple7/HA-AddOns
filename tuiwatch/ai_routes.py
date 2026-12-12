@@ -806,6 +806,59 @@ def _booking_score_history(offer_id: int, limit: int = 20) -> list[dict]:
     return list(reversed(out))
 
 
+_HIT_FLAT_PCT = 1.0        # bis ±1 % gilt ein Preis als „gleich“ (steht so im Prompt)
+_HIT_WINDOW = 2 * 86400    # so weit darf ein Messpunkt vom Stichtag entfernt sein
+_HIT_HORIZONS = {'7': 'erwartung_7_tage', '30': 'erwartung_30_tage'}
+
+
+def _booking_score_hit_rate() -> dict:
+    """Trefferquote der KI über alle Angebote: gespeicherte 7-/30-Tage-Erwartungen
+    gegen den später gemessenen Preis. Je Zeitraum `n` geprüfte Vorhersagen, `hits`
+    Treffer und `flat` = so oft blieb der Preis gleich. `flat` ist der Maßstab: wer
+    immer „gleich“ tippt, trifft genau so oft.
+
+    Nicht prüfbar (zählt nicht mit): Stichtag noch offen, kein Preis nahe dem
+    Stichtag, Zimmerwechsel dazwischen. Mehrere Scores am selben Tag zählen einmal."""
+    out = {h: {'n': 0, 'hits': 0, 'flat': 0} for h in _HIT_HORIZONS}
+    now = time.time()
+    with A.db() as con:
+        rows = con.execute(
+            "SELECT offer_id, ts, summary FROM ai_analyses WHERE kind='booking_score' "
+            'AND offer_id IS NOT NULL ORDER BY ts, id').fetchall()
+        per_day = {(r['offer_id'], time.strftime('%Y-%m-%d', time.localtime(r['ts']))): r
+                   for r in rows}
+        for r in per_day.values():
+            res = A._json_loads_safe(r['summary'], {})
+            if not isinstance(res, dict):
+                continue
+            base = con.execute(
+                'SELECT ts, price FROM price_history WHERE offer_id=? AND ok=1 AND price>0 '
+                'AND ts BETWEEN ? AND ? ORDER BY ts DESC LIMIT 1',
+                (r['offer_id'], r['ts'] - _HIT_WINDOW, r['ts'])).fetchone()
+            if not base:
+                continue
+            for h, field in _HIT_HORIZONS.items():
+                due = r['ts'] + int(h) * 86400
+                if due > now or res.get(field) not in ('steigend', 'fallend', 'gleich'):
+                    continue
+                then = con.execute(
+                    'SELECT ts, price FROM price_history WHERE offer_id=? AND ok=1 AND price>0 '
+                    'AND ts BETWEEN ? AND ? ORDER BY ABS(ts-?) LIMIT 1',
+                    (r['offer_id'], due - _HIT_WINDOW, due + _HIT_WINDOW, due)).fetchone()
+                if not then or con.execute(
+                        "SELECT 1 FROM offer_events WHERE offer_id=? AND type IN ('room','room_auto') "
+                        'AND ts BETWEEN ? AND ? LIMIT 1',
+                        (r['offer_id'], base['ts'], then['ts'])).fetchone():
+                    continue
+                pct = (then['price'] - base['price']) / base['price'] * 100
+                actual = ('steigend' if pct > _HIT_FLAT_PCT else
+                          'fallend' if pct < -_HIT_FLAT_PCT else 'gleich')
+                out[h]['n'] += 1
+                out[h]['hits'] += res[field] == actual
+                out[h]['flat'] += actual == 'gleich'
+    return out
+
+
 _AI_PROVIDERS = ('anthropic', 'gemini', 'perplexity', 'litellm')  # feste Reihenfolge —
                                                         # bestimmt u. a. den Fallback,
                                                         # wenn der gewählte Provider
@@ -1240,6 +1293,8 @@ _BOOKING_SCORE_SCHEMA = {
 
 _BOOKING_SCORE_INSTRUCTIONS = (
     "Score 0-100: 0 = auf keinen Fall jetzt buchen, 100 = sehr guter Buchungszeitpunkt.\n"
+    f"Erwartung für 7/30 Tage: 'gleich' heißt höchstens {_HIT_FLAT_PCT:g} % Abweichung vom "
+    "heutigen Preis, darüber 'steigend' bzw. 'fallend'.\n"
     "Berücksichtige u. a. Preisentwicklung, Änderungsgeschwindigkeit, Abstand zu "
     "Tiefst-/Höchstpreis, Saison, Tage bis Abflug, Wochentag, deutsche Schulferien "
     "(grob, aus deinem Wissen), sowie ggf. per Websuche gefundene aktuelle Nachrichten "
@@ -1824,7 +1879,8 @@ def api_ai_booking_score(offer_id: int):
     if cached and time.time() - cached['ts'] < A._BOOKING_SCORE_TTL:
         return jsonify({'result': cached['result'], 'usage': cached['usage'],
                         'totals': _ai_usage_totals(), 'id': cached.get('id'), 'cached': True,
-                        'history': _booking_score_history(offer_id)})
+                        'history': _booking_score_history(offer_id),
+                        'hit_rate': _booking_score_hit_rate()})
     with A.db() as con:
         facts = _offer_booking_facts(con, offer_id)
     if facts is None:
@@ -1855,7 +1911,8 @@ def api_ai_booking_score(offer_id: int):
     with A._ai_cache_lock:
         A._booking_score_cache[offer_id] = {'result': result, 'usage': usage, 'id': aid, 'ts': time.time()}
     return jsonify({'result': result, 'usage': usage, 'totals': totals, 'id': aid, 'cached': False,
-                    'history': _booking_score_history(offer_id)})
+                    'history': _booking_score_history(offer_id),
+                    'hit_rate': _booking_score_hit_rate()})
 
 
 @bp.route('/api/ai/region-outlook', methods=['POST'])

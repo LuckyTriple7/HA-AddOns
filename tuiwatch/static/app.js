@@ -5843,6 +5843,17 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         </div>`;
     }
     function scoreErwartung(v){ return v==='steigend' ? '↗ steigend' : v==='fallend' ? '↘ fallend' : '→ gleich'; }
+    // Trefferquote der KI-Erwartungen über alle Angebote. Prozent erst ab 10 geprüften
+    // Vorhersagen, darunter nur „x von y“ — sonst wirkt eine Zufallszahl genau.
+    function scoreHitRateHtml(hr){
+      if(!hr) return '';
+      const part = (h) => {
+        const s = hr[h], q = v => s.n >= 10 ? `${v} von ${s.n} (${Math.round(v/s.n*100)} %)` : `${v} von ${s.n}`;
+        return s.n ? `${h} Tage: ${q(s.hits)}, immer „gleich“ getippt: ${q(s.flat)}` : `${h} Tage: noch nichts prüfbar`;
+      };
+      const tip = 'Frühere Erwartungen der KI (alle Angebote) verglichen mit dem später gemessenen Preis. Bis 1 % Abweichung gilt als „gleich“. Nur wenn die KI öfter trifft als „immer gleich“, bringt ihre Erwartung etwas.';
+      return `<div class="hint" style="margin-top:8px" title="${esc(tip)}"><b>Trefferquote bisher</b><br>${part('7')}<br>${part('30')}</div>`;
+    }
     // Buchungsscore/Region-Ausblick: strukturiertes Ergebnis (kein Markdown-Fazit) —
     // eigene Darstellung mit Score-Balken + Daten-/Annahme-Kennzeichnung je Begründung.
     function renderBookingScore(box, payload){
@@ -5861,6 +5872,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         <div class="twprog" style="max-width:none;margin:10px 0"><i style="width:${r.score}%;background:${scoreColor(r.score)}"></i></div>
         <div class="hint">Erwartung 7 Tage: ${scoreErwartung(r.erwartung_7_tage)} · 30 Tage: ${scoreErwartung(r.erwartung_30_tage)}</div>
         ${scoreHistoryHtml(payload.history)}
+        ${scoreHitRateHtml(payload.hit_rate)}
         <ul class="ai-list" style="margin-top:10px">${begr}</ul>
         ${aiUsageLine(payload.usage, payload.cached, payload.totals)}`;
       $('#ai-foot').style.display = 'none';

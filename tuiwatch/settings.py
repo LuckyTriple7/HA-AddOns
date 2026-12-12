@@ -96,7 +96,7 @@ FIELDS: dict = {
     "market_basket_lead_days": ("int", 91, (1, 720), "market",
         "Ersatz-Vorlaufzeit fürs Preisbarometer (Tage)",
         "Nur Rückfallebene: Messreihen holen ihren Reisetermin aus der gespeicherten Suche bzw. dem getrackten Angebot. Fehlt dort ein Datum, wird ersatzweise „heute + X Tage“ gesucht. Standard 91."),
-    "market_basket_max_regions": ("int", 20, (1, 200), "market",
+    "market_basket_max_regions": ("int", 20, (1, 50), "market",
         "Maximale Messreihen",
         "Obergrenze für die täglich abgefragten Messreihen (1…50), also für die Zahl der gespeicherten Suchen, die neu ausgeführt werden. Reiner Lastschutz: je 50 Hotels ein API-Aufruf pro Tag (typisch 1–6 je Suche). Werden mehr gefunden als erlaubt, nennt das Add-on-Log die weggelassenen. Standard 20."),
     "booking_window_enabled": ("bool", True, None, "market",

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.126.0] - 2026-12-12
+
+- **KI-Buchungsscore zeigt jetzt seine Trefferquote:** Frühere Erwartungen für 7 und 30 Tage werden mit dem später gemessenen Preis verglichen, über alle Angebote. Daneben steht, wie oft „immer gleich“ richtig gewesen wäre. Bereits gespeicherte Scores zählen mit
+- Die KI bekommt gesagt, was „gleich“ bedeutet: höchstens 1 % Abweichung
+- Einstellung „Maximale Messreihen“: Das Feld nimmt jetzt höchstens 50 an. Höhere Werte hatten schon bisher keine Wirkung
+
 ## [0.125.0] - 2026-12-12
 
 - **Preisbarometer erkennt jetzt auch langsame Preisänderungen.** Bisher blieb der Trend bei 0 %, solange an einem Tag weniger als die Hälfte der Hotels den Preis änderte, und die Booking-Kurve stand in allen Fenstern auf 0 %

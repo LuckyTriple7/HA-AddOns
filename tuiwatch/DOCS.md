@@ -1391,6 +1391,20 @@ damit nicht der Eindruck einer Präzision entsteht, die die zugrunde liegenden D
 nicht hergeben. Ergebnisse werden 6 Stunden gecacht (je Angebot bzw. Destination) und
 landen dauerhaft im **KI-Verlauf**.
 
+**Trefferquote** — beim Score eines Angebots steht, wie oft die Erwartungen für 7 und
+30 Tage bisher gestimmt haben. TUIWatch vergleicht dafür jeden gespeicherten Score mit
+dem Preis, der am Stichtag (± 2 Tage) wirklich gemessen wurde, über alle Angebote
+zusammen. Bis 1 % Abweichung gilt als „gleich".
+
+- Daneben steht, wie oft **immer „gleich" zu tippen** richtig gewesen wäre. Nur wenn die
+  KI öfter trifft, bringt ihre Erwartung etwas.
+- Prozentwerte erscheinen erst ab 10 geprüften Erwartungen.
+- Nicht gezählt werden offene Stichtage, Zimmerwechsel dazwischen, fehlende Messungen
+  und gelöschte Angebote. Mehrere Scores am selben Tag zählen einmal.
+- Grundlage ist der KI-Verlauf, der die letzten 300 Einträge behält: Was dort
+  herausfällt oder gelöscht wird, zählt nicht mehr mit.
+- Geprüft wird nur die Preiserwartung, nicht der Score selbst und nicht die Empfehlung.
+
 ## Bedienung
 
 - **👥 Für andere** — Angebote, die nicht für dich selbst sind (z. B. Vorschläge, die
