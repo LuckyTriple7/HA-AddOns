@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.42.1] - 2026-12-12
+- Fix: Das Image zu 0.42.0 ließ sich nicht bauen, weil Alpine das Paket `libffi` aktualisiert hat. Inhaltlich gleich mit 0.42.0
+
 ## [0.42.0] - 2026-12-12
 - **KI-Zugang (MCP)**: Programme wie OpenCode können direkt an der Website arbeiten — Beiträge, Seiten, Projekte, Bibliothek, Alben, Formulare, Startseite und Aussehen bearbeiten, Bilder und PDFs hochladen, SEO-Ampel und Besucherzahlen lesen. Einschalten unter System → Zugang → „KI-Zugang (MCP)“: Token erzeugen, es wird einmal angezeigt. Ohne Token ist der Zugang geschlossen
 - **Änderungen bestätigen**: Was das KI-Programm anlegt, ändert oder löscht, wartet im Admin-Panel mit „Bisher ↔ Neu“ auf „Übernehmen“ oder „Verwerfen“. Eine Zahl am Menüpunkt System zeigt, wie viel wartet. Abschaltbar, dann gilt alles sofort
