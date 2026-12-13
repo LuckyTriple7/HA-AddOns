@@ -559,6 +559,9 @@ class Server:
             for k, v in values.items():
                 if k not in cur:
                     raise ToolError(f'unknown key for {part}: {k}; allowed: {", ".join(cur)}')
+                # JSON kennt nur „Zahl“: aus 6.0 wird unterwegs 6, das gilt auch als float
+                if type(cur[k]) is float and type(v) is int:
+                    continue
                 if cur[k] is not None and not isinstance(v, type(cur[k])):
                     raise ToolError(f'{k} must be of type {type(cur[k]).__name__}')
         elif name == 'reorder_content':

@@ -240,6 +240,11 @@ def main():
     res, err = tool('update_site_part', part='design', values={'maintenance': True, 'maintenance_text_de': 'Gleich zurueck'})
     check(not err and not res['adjusted'] and 'Gleich zurueck' in pub.get('/').get_data(as_text=True), f'Wartungsmodus an {err}')
     tool('update_site_part', part='design', values={'maintenance': False})
+    res, err = tool('update_site_part', part='sections', values={'album_seconds': 6})
+    check(not err and app.load_site()['album_seconds'] == 6, f'ganze Zahl fuer Kommazahl-Feld ({err})')
+    for bad in (True, '6'):
+        check('must be of type' in tool('update_site_part', part='sections', values={'album_seconds': bad})[1],
+              f'album_seconds {bad!r} abgelehnt')
     check('Gleich zurueck' not in pub.get('/').get_data(as_text=True), 'Wartungsmodus aus')
     for key in ('registration_enabled', 'newsletter_enabled', 'public_url', 'visit_archive'):
         check('unknown key' in tool('update_site_part', part='design', values={key: True})[1], f'{key} gesperrt')

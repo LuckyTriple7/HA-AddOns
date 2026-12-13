@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.51.1] - 2026-12-13
+- Fix: Der KI-Zugang (MCP) lehnte beim Diashow-Tempo ganze Zahlen wie 6 ab
+
 ## [0.51.0] - 2026-12-13
 - **Foto-Diashow: Tempo einstellbar.** Unter *Fotoalben* legt „Sekunden pro Bild“ fest, wie lange ein Bild stehen bleibt (2 bis 30 Sekunden, Standard wie bisher 4,5). Gilt für alle Alben
 
