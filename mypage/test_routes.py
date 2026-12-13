@@ -618,6 +618,15 @@ def main():
     check('client_ip' not in app.health_notes(),
           'alte Besucher-Adressen-Meldung verschwindet auch nach einem Neustart')
 
+    # Titel der Startseite: eigenes Feld vor Seitentitel, leere Sprache nimmt die andere
+    def home(q=''):
+        return app.public_app.test_client().get('/' + q).get_data(as_text=True)
+    before = home().split('<title>')[1].split('</title>')[0]
+    adm.post('/api/design', json={'meta_title_de': 'Titel & Ort'}, **_ing)
+    check('<title>Titel &amp; Ort</title>' in home('?lang=en'), 'eigener Titel der Startseite')
+    adm.post('/api/design', json={'meta_title_de': ''}, **_ing)
+    check(f'<title>{before}</title>' in home(), 'ohne eigenen Titel bleibt der Seitentitel')
+
     # Zweite Sperre auf die Verbindung selbst: Sie greift auch dann, wenn die
     # gemeldete Adresse jedes Mal eine andere ist.
     peer = {'REMOTE_ADDR': '198.51.100.7'}

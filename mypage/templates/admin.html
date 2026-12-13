@@ -2480,6 +2480,17 @@
         </div>
         <div class="row">
           <div class="opt">
+            <label>{{ t.field_seo_title }} (DE)</label>
+            <input type="text" id="d-meta_title_de" maxlength="120" placeholder="{{ t.seo_title_ph }}">
+          </div>
+          <div class="opt">
+            <label>{{ t.field_seo_title }} (EN)</label>
+            <input type="text" id="d-meta_title_en" maxlength="120" placeholder="{{ t.seo_title_ph }}">
+          </div>
+        </div>
+        <p class="hint">{{ t.seo_title_hint }}</p>
+        <div class="row">
+          <div class="opt">
             <label>{{ t.field_seo_desc }} (DE)</label>
             <input type="text" id="d-meta_description_de" maxlength="300" placeholder="{{ t.seo_desc_ph }}">
           </div>
@@ -5264,12 +5275,15 @@
 
     const SNIPS = {
       'snip-home': {
-        title: () => snipSuffix(),
+        // Rueckfall wie `loc()` in app.py: leere Sprache nimmt die andere.
+        title: lg => snipVal('d-meta_title_' + lg)
+                     || snipVal('d-meta_title_' + (lg === 'en' ? 'de' : 'en')) || snipSuffix(),
         url:   () => snipBase() + '/',
         desc:  lg => snipHomeDesc(lg),
         ai:    { meta: lg => 'd-meta_description_' + lg, src: lg => 'p-bio_' + lg,
                  title: () => 'd-site_title' },
         watch: ['d-site_title', 'd-public_url', 'd-default_lang', 'p-name',
+                'd-meta_title_de', 'd-meta_title_en',
                 'd-meta_description_de', 'd-meta_description_en',
                 'p-tagline_de', 'p-tagline_en', 'p-bio_de', 'p-bio_en'],
       },
@@ -9907,6 +9921,8 @@
       el('d-hero_image').value = d.hero_image || '';
       updateHeroImageBox();
       el('d-public_url').value = d.public_url || '';
+      el('d-meta_title_de').value = d.meta_title_de || '';
+      el('d-meta_title_en').value = d.meta_title_en || '';
       el('d-meta_description_de').value = d.meta_description_de || '';
       el('d-meta_description_en').value = d.meta_description_en || '';
       el('d-allow_indexing').value = (d.allow_indexing === false) ? '0' : '1';
@@ -10075,6 +10091,8 @@
         egg_message:     el('d-egg_message').value,
         egg_tagline:     el('d-egg_tagline').value,
         public_url:      el('d-public_url').value,
+        meta_title_de: el('d-meta_title_de').value,
+        meta_title_en: el('d-meta_title_en').value,
         meta_description_de: el('d-meta_description_de').value,
         meta_description_en: el('d-meta_description_en').value,
         allow_indexing:  el('d-allow_indexing').value === '1',

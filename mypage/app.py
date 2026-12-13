@@ -725,6 +725,7 @@ DEFAULT_SITE = {
         'reveal_effect': 'off', 'reveal_stagger': True,
         'icon_accent': True,                # Lucide-Symbole in Akzentfarbe
         'card_deck': 'knoll',
+        'meta_title_de': '', 'meta_title_en': '',   # Titel der Startseite im Suchtreffer
         'meta_description_de': '', 'meta_description_en': '',
         'ai_address': 'sie',
     },
@@ -7547,6 +7548,7 @@ def api_design():
                       ('egg_message', 200), ('egg_tagline', 200),
                       ('banner_text_de', 200), ('banner_text_en', 200),
                       ('banner_link_label_de', 60), ('banner_link_label_en', 60),
+                      ('meta_title_de', 120), ('meta_title_en', 120),
                       ('meta_description_de', 300), ('meta_description_en', 300)):
         if k in raw:
             d[k] = _clean_str(raw[k], maxlen)

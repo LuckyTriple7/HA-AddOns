@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.48.0] - 2026-12-13
+- **Titel der Startseite für Suchmaschinen:** neues Feld (DE/EN) unter *Design → Suchmaschinen*. Er steht bei Google als Überschrift des Treffers, im Browser-Tab und beim Teilen des Links. Der Name in der Kopfzeile bleibt davon unberührt. Leer gelassen ändert sich nichts. Auch über den KI-Zugang (MCP) änderbar
+
 ## [0.47.3] - 2026-12-13
 - Fix: Am Handy waren aufklappbare Angebote unterschiedlich breit, jetzt füllen alle die Breite
 - Fix: In der Kopfzeile klebten Seitenname und Hell/Dunkel-Knopf am Handy ohne Abstand am Bildschirmrand

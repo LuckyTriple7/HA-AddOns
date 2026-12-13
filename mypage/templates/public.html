@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ site.design.site_title or site.profile.name or 'MyPage' }}</title>
+  {% set og_title = loc(site.design, 'meta_title') or site.design.site_title or site.profile.name or 'MyPage' %}{% set og_type = 'profile' %}
+  <title>{{ og_title }}</title>
   <meta name="description" content="{{ meta_desc }}">
-  {% set og_title = site.design.site_title or site.profile.name or 'MyPage' %}{% set og_type = 'profile' %}
   {% include '_og.html' %}
   {% if site.design.favicon %}<link rel="icon" href="{{ site.design.favicon }}">
   {% elif site.profile.avatar %}<link rel="icon" href="{{ site.profile.avatar }}">{% endif %}

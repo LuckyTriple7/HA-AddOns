@@ -148,7 +148,7 @@ PARTS = {
     'profile': {'api': 'api/profile', 'keys': 'tagline_de tagline_en bio_de bio_en avatar cta'.split()},
     'design': {'api': 'api/design', 'keys': (
         'accent mode layout hero_layout avatar_shape hero_image font reveal_effect reveal_stagger '
-        'custom_css site_title footer_text favicon meta_description_de meta_description_en '
+        'custom_css site_title footer_text favicon meta_title_de meta_title_en meta_description_de meta_description_en '
         'banner_enabled banner_dismissible banner_text_de banner_text_en banner_link_url '
         'banner_link_label_de banner_link_label_en show_nav show_counter share_enabled '
         'search_enabled blog_enabled library_enabled projects_enabled forms_enabled '
@@ -755,7 +755,7 @@ class Server:
                                **({} if r['kind'] == 'home' else {
                                    'title': r['label'], 'shown_de': r['eff_de'], 'shown_en': r['eff_en']})}
                               for r in rows],
-                    'note': 'shown_* is used when meta_* is empty. home: part design, meta_description_*.'}
+                    'note': 'shown_* is used when meta_* is empty. home: part design, meta_title_* and meta_description_*.'}
         if report == 'broken_links':
             # Ohne Adressen, Länder und Herkunft der Aufrufe.
             rows = [r for r in self._request('GET', 'api/stats/notfound')['rows']
