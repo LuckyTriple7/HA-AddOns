@@ -3363,6 +3363,20 @@ _last_ip_warning = 0.0
 _ip_note_maybe = True
 
 
+def _called_by_ip(req) -> bool:
+    """Wurde die Seite ueber ihre IP-Adresse geoeffnet (`http://192.168.…:17760`)?
+
+    Dann lief der Aufruf am Proxy vorbei und sagt nichts ueber ihn aus.
+    shortcut: ein Proxy, der weder Host noch eine Besucher-Kopfzeile setzt, sieht
+    genauso aus und wird nicht gemeldet; aendern, falls das jemandem passiert.
+    """
+    try:
+        ipaddress.ip_address(urlsplit('//' + (req.host or '')).hostname or '')
+    except ValueError:
+        return False
+    return not any(req.headers.get(h) for h in _PROXY_IP_HEADERS)
+
+
 def _warn_missing_client_ip(req, ip: str) -> None:
     """Einmal pro Stunde melden, dass keine öffentliche Besucher-IP ankommt.
 
@@ -3371,6 +3385,8 @@ def _warn_missing_client_ip(req, ip: str) -> None:
     tatsächlich vorhandenen Kopfzeilen mitzuloggen macht die Suche kurz.
     """
     global _last_ip_warning, _ip_note_maybe
+    if _called_by_ip(req):
+        return
     now = time.time()
     if now - _last_ip_warning < 3600:
         return

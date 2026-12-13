@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.49.2] - 2026-12-13
+- Fix: Wer die Website direkt über ihre IP-Adresse öffnete, löste die Warnung „der Proxy reicht die echte Adresse nicht durch“ aus, obwohl der Aufruf gar nicht über den Proxy lief
+
 ## [0.49.1] - 2026-12-13
 - Fix: Listen im Text „Über mich/uns“ standen über den linken Rand hinaus und hatten eine andere Farbe als der übrige Text
 

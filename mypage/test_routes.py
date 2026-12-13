@@ -618,6 +618,17 @@ def main():
     check('client_ip' not in app.health_notes(),
           'alte Besucher-Adressen-Meldung verschwindet auch nach einem Neustart')
 
+    # Direktaufruf ueber die IP-Adresse ist kein Proxy-Fehler
+    for host, hdr, want in (('192.168.1.5:17760', {}, False), ('[fd00::1]:17760', {}, False),
+                            ('meine-domain.de', {}, True),
+                            ('192.168.1.5', {'X-Forwarded-For': '192.168.1.9'}, True)):
+        app.health_note('client_ip', ok=True)
+        app._last_ip_warning = 0.0
+        app.public_app.test_client().get('/', headers={'Host': host, **hdr},
+                                         environ_base={'REMOTE_ADDR': '172.18.0.1'})
+        check(('client_ip' in app.health_notes()) is want, f'Besucher-Adresse: Aufruf ueber {host} {hdr}')
+    app.health_note('client_ip', ok=True)
+
     # Titel der Startseite: eigenes Feld vor Seitentitel, leere Sprache nimmt die andere
     def home(q=''):
         return app.public_app.test_client().get('/' + q).get_data(as_text=True)
