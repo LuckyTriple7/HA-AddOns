@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.50.4] - 2026-12-13
+- Fix: In der Foto-Diashow wurde beim Blättern manchmal ein Bild übersprungen, weil der automatische Wechsel dazwischenkam. Wer mit Pfeiltasten oder den Pfeilen blättert, hält die Diashow jetzt an; weiter geht es mit ▶ oder der Leertaste
+- Die Nachbarbilder werden vorgeladen, der Wechsel geht dadurch schneller
+
 ## [0.50.3] - 2026-12-13
 - Fix: Mehrere Fotos auf einmal in ein Album oder eine Beitrags-Galerie hochladen brachte die Reihenfolge durcheinander. Sie werden jetzt nach Dateinamen sortiert, bei Kamerafotos also nach Aufnahmezeit
 
