@@ -10496,6 +10496,63 @@ _STR = {'type': 'string'}
 _STR_LIST = {'type': 'array', 'items': {'type': 'string'}}
 
 
+# Wörter in Profilnamen, die kein Name sind („Familie Muster“) und im Text ständig vorkommen
+_AI_NAME_SKIP = {'Familie', 'Die', 'Der', 'Das', 'Mein', 'Meine', 'Unsere', 'Und', 'The', 'Family', 'Prof', 'Team'}
+_AI_MAIL_RE = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+')
+_AI_MASK_RE = re.compile(r'\{?\b((?:NAME|MAIL)\d+)\b\}?')
+_AI_MASK_NOTE = (
+    "\n\nIn den Vorgaben stehen Platzhalter wie {NAME1} oder {MAIL1} für Namen und Adressen. "
+    "Übernimm sie samt Klammern genau so, wo Name oder Adresse stehen soll, erkläre sie nicht "
+    "und erfinde keine neuen. Sie sind von einem Verbot von Platzhaltern ausgenommen.")
+
+
+def _ai_name_res() -> list:
+    """Suchmuster für den Namen des Betreibers, der nie an ein KI-Modell geht."""
+    site = load_site()
+    person = (site['design'].get('entity_type') or 'person') == 'person'
+    name = _clean_str(site['profile'].get('name') or (site['design'].get('site_title') if person else ''), 200)
+    if len(name) < 3:
+        return []
+    out = [re.compile(r'(?<!\w)' + re.escape(name) + r'(?=s?(?!\w))', re.I)]
+    if person:      # bei Personen auch Vor- und Nachname einzeln; bei Firmen träfe das gewöhnliche Wörter
+        out += [re.compile(r'(?<!\w)' + re.escape(w) + r'(?=s?(?!\w))')
+                for w in re.findall(r'[^\W\d_]{3,}', name) if w[0].isupper() and w not in _AI_NAME_SKIP]
+    return out
+
+
+def _ai_mask(texts: list[str]) -> tuple[list[str], dict]:
+    """Name des Betreibers und E-Mail-Adressen durch Platzhalter ersetzen.
+
+    Jede Schreibweise bekommt ihren eigenen Platzhalter, damit `_ai_unmask` exakt
+    den Ursprung wiederherstellt.
+    """
+    found: dict = {}
+
+    def swap(kind):
+        def sub(m):
+            key = next((k for k, v in found.items() if v == m[0]), None)
+            if key is None:
+                key = f'{kind}{len(found) + 1}'
+                found[key] = m[0]
+            return '{' + key + '}'
+        return sub
+
+    texts = [_AI_MAIL_RE.sub(swap('MAIL'), t) for t in texts]
+    for rx in _ai_name_res():
+        texts = [rx.sub(swap('NAME'), t) for t in texts]
+    return texts, found
+
+
+def _ai_unmask(val, found: dict):
+    if isinstance(val, str):
+        return _AI_MASK_RE.sub(lambda m: found.get(m[1], m[0]), val)
+    if isinstance(val, list):
+        return [_ai_unmask(v, found) for v in val]
+    if isinstance(val, dict):
+        return {k: _ai_unmask(v, found) for k, v in val.items()}
+    return val
+
+
 def _ai_call(*, model: str, system: str, prompt: str, schema: dict | None = None,
              image: tuple[bytes, str] | None = None, log_ctx: str = 'KI-Anfrage',
              search: bool = False):
@@ -10505,12 +10562,15 @@ def _ai_call(*, model: str, system: str, prompt: str, schema: dict | None = None
     ein dict, ohne der Text. Codes: 'refused', 'empty', 'model_missing',
     'failed' — '' bei Erfolg. Gebucht wird der Verbrauch hier, für beide Wege.
     `search` = mit Websuche; gefundene Quellen stehen dann unter `_sources`.
+    Der Name des Betreibers und E-Mail-Adressen gehen nur als Platzhalter raus.
     """
-    if litellm_client.is_litellm_model(model):
-        return _litellm_call(model=model, system=system, prompt=prompt, schema=schema,
-                             image=image, log_ctx=log_ctx, search=search)
-    return _gemini_call(model=model, system=system, prompt=prompt, schema=schema,
-                        image=image, log_ctx=log_ctx, search=search)
+    (system, prompt), masked = _ai_mask([system, prompt])
+    if masked:
+        system += _AI_MASK_NOTE
+    call = _litellm_call if litellm_client.is_litellm_model(model) else _gemini_call
+    data, code, detail = call(model=model, system=system, prompt=prompt, schema=schema,
+                              image=image, log_ctx=log_ctx, search=search)
+    return (_ai_unmask(data, masked) if masked else data), code, detail
 
 
 def _litellm_call(*, model, system, prompt, schema, image, log_ctx, search=False):

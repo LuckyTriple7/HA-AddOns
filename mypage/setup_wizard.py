@@ -679,8 +679,13 @@ def api_setup_analyze():
     ]))
     item = _app._json_obj({'priority': _app._STR, 'title': _app._STR, 'text': _app._STR, 'where': _app._STR, 'fix': _app._STR})
     schema = _app._json_obj({'summary': _app._STR, 'items': {'type': 'array', 'items': item}})
-    data, code, detail = _app._ai_call(model=model, system=sys, prompt=prompt, schema=schema,
-                                  log_ctx='KI-Seitenanalyse')
+    # _ai_call liest den zu schützenden Namen über load_site(); hier steht er evtl. nur im Entwurf.
+    _app._site_override.site = site
+    try:
+        data, code, detail = _app._ai_call(model=model, system=sys, prompt=prompt, schema=schema,
+                                           log_ctx='KI-Seitenanalyse')
+    finally:
+        _app._site_override.site = None
     if code:
         return jsonify({'error': _app._AI_ERRORS.get(code, 'ai_failed'), 'detail': detail,
                         'model': model}), 502

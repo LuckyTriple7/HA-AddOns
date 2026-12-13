@@ -3796,6 +3796,7 @@
             <div id="setup-ai-box">
               <label>{{ t.setup_me }}</label>
               <textarea id="setup-me" rows="4" maxlength="1500" placeholder="{{ t.setup_me_ph }}" oninput="setupAns.me = this.value; setupChanged()"></textarea>
+              <p class="hint">{{ t.setup_me_privacy }}</p>
               <p class="hint" id="setup-ana-link"><a href="#" onclick="setupToAnalysis(); return false">{{ t.setup_ana_link }}</a></p>
               <div class="row">
                 <div>

@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.55.0] - 2026-12-13
+- **Datenschutz:** Dein Name aus dem Profil und alle E-Mail-Adressen gehen nicht mehr an das KI-Modell. MyPage schickt Platzhalter und setzt die echten Angaben in der Antwort wieder ein. Das gilt für alle KI-Texte, auch Seiten-Assistent, Übersetzung und Reiseberichte. Namen anderer Personen erkennt MyPage nicht, darauf weist jetzt ein Hinweis im Assistenten hin
+
 ## [0.54.0] - 2026-12-13
 - **Sechs neue Schriften** unter *Design*: Playfair Display (elegant), Bitter (Serife für lange Texte), Space Grotesk (modern), Quicksand (rund), Atkinson Hyperlegible (besonders gut lesbar) und Caveat (Handschrift). Das Add-on liefert sie selbst aus, es geht keine Anfrage an Google
 - **Schrift für Überschriften:** Überschriften und Kartentitel können eine eigene Schrift bekommen. Standard ist „Wie der Text“, bestehende Seiten sehen also aus wie bisher
