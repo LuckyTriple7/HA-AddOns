@@ -1535,6 +1535,7 @@
   "add_entry": "Eintrag hinzufügen",
   "field_link": "Link (optional)",
   "albums_heading": "Fotoalben",
+  "albums_display": "Darstellung und Bildschutz",
   "albums_hint": "Bilder werden beim Hochladen automatisch verkleinert (max. 1600 px, WebP). Ein Klick auf ein Album öffnet eine Diashow.",
   "new_album": "Neues Album",
   "edit_album": "Album bearbeiten",

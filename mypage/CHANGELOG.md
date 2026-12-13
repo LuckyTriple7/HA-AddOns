@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.52.0] - 2026-12-13
+- **Fotoalben haben einen eigenen Menüpunkt** unter *Inhalt*. Alben, Bildschutz, Wasserzeichen und Diashow-Tempo sind dorthin umgezogen. Unter *Inhalte* bleiben Position, Titel, Sichtbarkeit und Mitglieder-Schloss des Abschnitts. Auf der Website ändert sich nichts
+
 ## [0.51.1] - 2026-12-13
 - Fix: Der KI-Zugang (MCP) lehnte beim Diashow-Tempo ganze Zahlen wie 6 ab
 

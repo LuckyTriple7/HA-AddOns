@@ -1535,6 +1535,7 @@
   "add_entry": "Add entry",
   "field_link": "Link (optional)",
   "albums_heading": "Photo albums",
+  "albums_display": "Display and image protection",
   "albums_hint": "Images are automatically resized on upload (max. 1600 px, WebP). Clicking an album opens a slideshow.",
   "new_album": "New album",
   "edit_album": "Edit album",
