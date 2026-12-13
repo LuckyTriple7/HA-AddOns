@@ -688,6 +688,13 @@
     .switch[aria-checked="true"] { background: var(--accent-fill); }
     .switch[aria-checked="true"]::after { left: 19px; }
     .switch:disabled { opacity: .5; cursor: default; }
+    /* Ankreuzfelder für Einstellungen sehen aus wie .switch; echte Filter (.filter) und Auswahllisten bleiben Kästchen */
+    label.checkbox:not(.filter) { display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; cursor: pointer; }
+    label.checkbox > input[role="switch"] { appearance: none; flex: none; width: 36px; height: 20px; margin: 0; padding: 0; border: 0; border-radius: 10px; cursor: pointer;
+      background: radial-gradient(circle at 10px 50%, #fff 6.5px, transparent 7.5px) 0 0 / 52px 100% no-repeat color-mix(in srgb, var(--border) 60%, var(--muted)); transition: background-position .15s; }
+    label.checkbox > input[role="switch"]:checked { background-color: var(--accent-fill); background-position: 16px 0; }
+    label.checkbox > input[role="switch"]:disabled { opacity: .5; cursor: default; }
+    label.checkbox > input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     select.sw-native { display: none; }
     /* Einstellungsliste im Reiter Design: je Option eine Zeile, links Beschriftung + Hinweis, rechts das Feld. */
@@ -1207,7 +1214,7 @@
           <option value="m">{{ t.countdown_size_m }}</option>
           <option value="l">{{ t.countdown_size_l }}</option>
         </select>
-        <label class="checkbox" style="margin-top:10px"><input type="checkbox" id="cd-notify"> {{ t.countdown_notify_label }}</label>
+        <label class="checkbox" style="margin-top:10px"><input type="checkbox" role="switch" id="cd-notify"> {{ t.countdown_notify_label }}</label>
         <p class="hint">{{ t.countdown_notify_hint }}</p>
       </div>
       <div class="panel acc" data-key="tips">
@@ -1267,7 +1274,7 @@
           <button type="button" class="btn secondary small" onclick="ftInsertBlock('cards')">{{ ic('layout') }}{{ t.blk_cards }}</button>
         </div>
         <p class="hint">{{ t.blk_hint }}</p>
-        <label class="checkbox" style="margin-top:10px"><input type="checkbox" id="ft-toc"> {{ ic('list') }}{{ t.toc_label }}</label>
+        <label class="checkbox" style="margin-top:10px"><input type="checkbox" role="switch" id="ft-toc"> {{ ic('list') }}{{ t.toc_label }}</label>
         <p class="hint">{{ t.toc_hint }}</p>
       </div>
       <div class="panel acc" data-key="poll">
@@ -1529,8 +1536,8 @@
           </div>
           <button class="btn secondary" style="margin-top:0" onclick="loadGithubRepos()">{{ t.load_repos }}</button>
         </div>
-        <label style="display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer">
-          <input type="checkbox" id="gh-readme" style="width:auto"> {{ t.import_readme }}
+        <label class="checkbox" style="margin-top:12px">
+          <input type="checkbox" role="switch" id="gh-readme"> {{ t.import_readme }}
         </label>
         <div id="gh-results"></div>
       </div>
@@ -1667,8 +1674,8 @@
           <div></div>
         </div>
         <p class="hint">{{ t.library_layout_hint }}</p>
-        <label class="checkbox" style="margin-top:10px"><input type="checkbox" id="lb-nav" checked> {{ t.page_in_nav }}</label>
-        <label class="checkbox" style="margin-top:10px"><input type="checkbox" id="lb-navmenu"> {{ t.nav_menu }}</label>
+        <label class="checkbox" style="margin-top:10px"><input type="checkbox" role="switch" id="lb-nav" checked> {{ t.page_in_nav }}</label>
+        <label class="checkbox" style="margin-top:10px"><input type="checkbox" role="switch" id="lb-navmenu"> {{ t.nav_menu }}</label>
         <p class="hint">{{ t.nav_menu_hint }}</p>
         <!-- Dieselbe Einstellung wie bei den Fotoalben, nur hier ebenfalls bedienbar:
              sie gilt für beide Bereiche, deshalb halten saveImageProtect/loadSite
@@ -1945,7 +1952,7 @@
             <p class="hint">{{ t.logo_custom_hint }}</p>
           </div>
         </div>
-        <label class="checkbox" style="margin-top:12px"><input type="checkbox" id="logo-cutout" checked onchange="logoCutoutChanged()"> {{ t.logo_cutout }}</label>
+        <label class="checkbox" style="margin-top:12px"><input type="checkbox" role="switch" id="logo-cutout" checked onchange="logoCutoutChanged()"> {{ t.logo_cutout }}</label>
         <div id="logo-tol-box" style="margin-top:10px;max-width:280px">
           <label>{{ t.logo_tolerance }}</label>
           <select id="logo-tol">
@@ -2372,7 +2379,7 @@
         <summary><h3>{{ t.banner_heading }}</h3></summary>
         <p class="hint">{{ t.banner_hint }}</p>
         <div class="opt">
-          <label class="checkbox"><input type="checkbox" id="d-banner_enabled"> {{ t.banner_enable }}</label>
+          <label class="checkbox"><input type="checkbox" role="switch" id="d-banner_enabled"> {{ t.banner_enable }}</label>
         </div>
         <div class="row" style="margin-top:10px">
           <div class="opt">
@@ -2399,7 +2406,7 @@
           </div>
         </div>
         <div class="opt">
-          <label class="checkbox" style="margin-top:6px"><input type="checkbox" id="d-banner_dismissible"> {{ t.banner_dismissible }}</label>
+          <label class="checkbox" style="margin-top:6px"><input type="checkbox" role="switch" id="d-banner_dismissible"> {{ t.banner_dismissible }}</label>
         </div>
       </details>
 
@@ -2759,7 +2766,7 @@
         <p class="hint">{{ t.seo_list_hint }}</p>
         <div class="seo-bar">
           <div class="snip-langs" id="seo-langs"></div>
-          <label class="checkbox" style="margin:0"><input type="checkbox" id="seo-only-empty"> {{ t.seo_list_only_empty }}</label>
+          <label class="checkbox filter" style="margin:0"><input type="checkbox" id="seo-only-empty"> {{ t.seo_list_only_empty }}</label>
           <span class="hint" id="seo-count" style="margin:0"></span>
         </div>
         <div class="seo-bar">
@@ -2996,7 +3003,7 @@
           <summary><h3>{{ t.log_heading }}</h3><span class="count" id="log-info"></span></summary>
           <p class="hint">{% if on_ha %}{{ t.log_hint }}{% else %}{{ t.log_hint_docker }}{% endif %}</p>
           <div class="media-bar">
-            <label class="checkbox"><input type="checkbox" id="log-errors-only" onchange="renderLog()"> {{ t.log_errors_only }}</label>
+            <label class="checkbox filter"><input type="checkbox" id="log-errors-only" onchange="renderLog()"> {{ t.log_errors_only }}</label>
             <button type="button" class="btn secondary small" onclick="loadLog()">{{ t.nf_reload }}</button>
             <button type="button" class="btn secondary small" onclick="clearLog()">{{ t.log_clear }}</button>
           </div>
@@ -3020,8 +3027,8 @@
           <div class="media-bar">
             <input type="search" id="files-q" placeholder="{{ t.media_search_ph }}"
                    aria-label="{{ t.media_search_ph }}" oninput="renderFileBrowser()">
-            <label class="checkbox"><input type="checkbox" id="files-ai-only" onchange="renderFileBrowser()"> {{ ic('sparkles') }}{{ t.files_ai_only }}</label>
-            <label class="checkbox"><input type="checkbox" id="files-unused-only" onchange="renderFileBrowser()"> {{ t.media_unused_only }}</label>
+            <label class="checkbox filter"><input type="checkbox" id="files-ai-only" onchange="renderFileBrowser()"> {{ ic('sparkles') }}{{ t.files_ai_only }}</label>
+            <label class="checkbox filter"><input type="checkbox" id="files-unused-only" onchange="renderFileBrowser()"> {{ t.media_unused_only }}</label>
           </div>
           <div class="media-tags media-folders" id="files-folderbar"></div>
           <div class="media-tags" id="files-tagbar"></div>
@@ -3041,7 +3048,7 @@
           <summary><h3>{{ t.alts_heading }}</h3><span class="count" id="alts-info"></span></summary>
           <p class="hint">{{ t.alts_hint }}</p>
           <div class="upload-row">
-            <label class="checkbox" style="margin:0"><input type="checkbox" id="alts-missing-only" checked onchange="renderAltEditor()"> {{ t.alts_missing_only }}</label>
+            <label class="checkbox filter" style="margin:0"><input type="checkbox" id="alts-missing-only" checked onchange="renderAltEditor()"> {{ t.alts_missing_only }}</label>
           </div>
           <div id="alts-list" style="margin-top:12px"></div>
           <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -3093,8 +3100,8 @@
           <summary><h3>{{ t.nf_heading }}</h3><span class="count" id="nf-info"></span></summary>
           <p class="hint">{{ t.nf_hint }}</p>
           <div class="media-bar">
-            <label class="checkbox"><input type="checkbox" id="nf-hide-bots" checked onchange="renderNotfound()"> {{ t.nf_hide_bots }}</label>
-            <label class="checkbox"><input type="checkbox" id="nf-hide-probes" checked onchange="renderNotfound()"> {{ t.nf_hide_probes }}</label>
+            <label class="checkbox filter"><input type="checkbox" id="nf-hide-bots" checked onchange="renderNotfound()"> {{ t.nf_hide_bots }}</label>
+            <label class="checkbox filter"><input type="checkbox" id="nf-hide-probes" checked onchange="renderNotfound()"> {{ t.nf_hide_probes }}</label>
             <button type="button" class="btn secondary small" onclick="loadNotfound()">{{ t.nf_reload }}</button>
             <button type="button" class="btn secondary small" onclick="clearNotfound()">{{ t.nf_clear_all }}</button>
           </div>
@@ -3253,7 +3260,7 @@
           <summary><h3>{{ t.mcp_heading }}</h3><span class="count" id="mcp-info"></span></summary>
           <p class="hint">{{ t.mcp_hint }}</p>
           <p class="hint">{{ t.mcp_privacy }}</p>
-          <label class="checkbox"><input type="checkbox" id="mcp-review" onchange="mcpReview(this)"> {{ t.mcp_review }}</label>
+          <label class="checkbox"><input type="checkbox" role="switch" id="mcp-review" onchange="mcpReview(this)"> {{ t.mcp_review }}</label>
           <p class="hint">{{ t.mcp_review_hint }}</p>
           <div id="mcp-pending"></div>
           <label>{{ t.mcp_address }}</label>
@@ -3318,7 +3325,7 @@
           <div><label>{{ t.set_smtp_from }}</label><input data-set="smtp_from" autocomplete="off"></div>
           <div><label>{{ t.set_smtp_to }}</label><input data-set="smtp_to" autocomplete="off"></div>
         </div>
-        <label class="checkbox"><input type="checkbox" data-set="smtp_tls"> {{ t.set_smtp_tls }}</label>
+        <label class="checkbox"><input type="checkbox" role="switch" data-set="smtp_tls"> {{ t.set_smtp_tls }}</label>
         <div class="mail-test" data-nodirty>
           <label>{{ t.set_mail_test }}</label>
           <div class="mail-test-row">
@@ -3332,7 +3339,7 @@
       <div class="panel" data-jump-panel>
         <h3>{{ ic('bell') }}{{ t.set_notify_heading }}</h3>
         <p class="hint">{{ t.set_notify_hint }}</p>
-        <label class="checkbox" id="set-ha-notify-row"><input type="checkbox" data-set="ha_notify"> {{ t.set_ha_notify }}</label>
+        <label class="checkbox" id="set-ha-notify-row"><input type="checkbox" role="switch" data-set="ha_notify"> {{ t.set_ha_notify }}</label>
         <div class="row">
           <div>
             <label>{{ t.set_telegram_token }} <span class="hint" id="set-state-telegram_bot_token"></span></label>
@@ -3383,7 +3390,7 @@
             <button class="btn secondary small" style="margin-top:6px" onclick="clearSecret('litellm_api_key')">{{ t.set_secret_clear }}</button>
           </div>
         </div>
-        <label class="checkbox" style="margin-top:10px"><input type="checkbox" data-set="litellm_bypass_headroom"> {{ t.set_litellm_headroom }}</label>
+        <label class="checkbox" style="margin-top:10px"><input type="checkbox" role="switch" data-set="litellm_bypass_headroom"> {{ t.set_litellm_headroom }}</label>
         <p class="hint">{{ t.set_litellm_headroom_hint }}</p>
       </div>
 
@@ -3414,10 +3421,10 @@
           <div><label>{{ t.set_visit_log_max }}</label><input type="number" min="50" max="10000" data-set="visit_log_max"></div>
           <div><label>{{ t.set_user_journal_max }}</label><input type="number" min="20" max="1000" data-set="user_journal_max"></div>
         </div>
-        <label class="checkbox"><input type="checkbox" data-set="visit_file_log"> {{ t.set_visit_file_log }}</label>
+        <label class="checkbox"><input type="checkbox" role="switch" data-set="visit_file_log"> {{ t.set_visit_file_log }}</label>
         <label>{{ t.set_visit_file_keep }}</label>
         <input type="number" min="0" max="120" data-set="visit_file_keep" style="max-width:160px">
-        <label class="checkbox" style="margin-top:12px"><input type="checkbox" data-set="geoip_offline"> {{ t.set_geoip_offline }}</label>
+        <label class="checkbox" style="margin-top:12px"><input type="checkbox" role="switch" data-set="geoip_offline"> {{ t.set_geoip_offline }}</label>
         <label style="margin-top:12px">{{ t.set_visit_bot_nets }}</label>
         <textarea rows="3" data-set="visit_bot_nets" data-list placeholder="203.0.113.0/24"></textarea>
         <p class="hint">{{ t.set_visit_bot_nets_hint }}</p>
@@ -3766,8 +3773,8 @@
                   </select>
                 </div>
               </div>
-              <label id="setup-group-row" style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:normal">
-                <input type="checkbox" id="setup-group" style="width:auto" onchange="setupAns.group = this.checked; setupAiReset()">
+              <label class="checkbox" id="setup-group-row" style="margin-top:10px">
+                <input type="checkbox" role="switch" id="setup-group" onchange="setupAns.group = this.checked; setupAiReset()">
                 <span id="setup-group-lbl"></span>
               </label>
               <button type="button" class="btn" id="setup-ai-btn" style="margin-top:10px" onclick="setupAi()">{{ ic('sparkles') }}<span id="setup-ai-lbl">{{ t.setup_ai_btn }}</span></button>
@@ -3788,8 +3795,8 @@
           </div>
         </div>
         <div>
-          <label style="display:flex;gap:8px;align-items:center;font-weight:normal;margin:0 0 6px">
-            <input type="checkbox" id="setup-samples" style="width:auto" checked onchange="setupAns.samples = this.checked; setupPreview()">
+          <label class="checkbox" style="margin:0 0 6px">
+            <input type="checkbox" role="switch" id="setup-samples" checked onchange="setupAns.samples = this.checked; setupPreview()">
             <span>{{ t.setup_samples }}</span>
           </label>
           <iframe class="preview-frame setup-frame" id="setup-frame" title="Preview"
@@ -3966,7 +3973,7 @@
           <textarea id="am-desc_en" rows="2"></textarea>
         </div>
       </div>
-      <label class="checkbox" style="margin-top:4px"><input type="checkbox" id="am-members_only"> {{ ic('lock') }}{{ t.members_only_label }}</label>
+      <label class="checkbox" style="margin-top:4px"><input type="checkbox" role="switch" id="am-members_only"> {{ ic('lock') }}{{ t.members_only_label }}</label>
       <label style="margin-top:12px">{{ t.album_images }}</label>
       <div class="gallery-list" id="am-images"></div>
       <button class="btn secondary small" onclick="el('am-file').click()">+ {{ t.add_images }}</button>
@@ -4008,7 +4015,7 @@
             <option value="1">{{ t.status_published }}</option>
             <option value="0">{{ t.status_draft }}</option>
           </select>
-          <label class="checkbox" style="margin-top:8px"><input type="checkbox" id="bm-members_only"> {{ ic('lock') }}{{ t.members_only_label }}</label>
+          <label class="checkbox" style="margin-top:8px"><input type="checkbox" role="switch" id="bm-members_only"> {{ ic('lock') }}{{ t.members_only_label }}</label>
         </div>
       </div>
       <p class="hint">{{ t.post_schedule_hint }}</p>
@@ -4098,8 +4105,8 @@
             <option value="1">{{ t.status_published }}</option>
             <option value="0">{{ t.status_draft }}</option>
           </select>
-          <label class="checkbox" style="margin-top:8px"><input type="checkbox" id="fm-nav"> {{ t.page_in_nav }}</label>
-          <label class="checkbox" style="margin-top:6px"><input type="checkbox" id="fm-notify" checked> {{ t.form_notify }}</label>
+          <label class="checkbox" style="margin-top:8px"><input type="checkbox" role="switch" id="fm-nav"> {{ t.page_in_nav }}</label>
+          <label class="checkbox" style="margin-top:6px"><input type="checkbox" role="switch" id="fm-notify" checked> {{ t.form_notify }}</label>
         </div>
       </div>
       <div class="row">
@@ -4181,9 +4188,9 @@
         <div>
           <label>{{ t.library_cat }}</label>
           <select id="le-cat"></select>
-          <label class="checkbox" style="margin-top:10px"><input type="checkbox" id="le-visible" checked> {{ t.status_published }}</label>
-          <label class="checkbox" style="margin-top:6px"><input type="checkbox" id="le-members_only"> {{ ic('lock') }}{{ t.members_only_label }}</label>
-          <label class="checkbox" style="margin-top:6px" title="{{ t.toc_hint }}"><input type="checkbox" id="le-toc"> {{ ic('list') }}{{ t.toc_label }}</label>
+          <label class="checkbox" style="margin-top:10px"><input type="checkbox" role="switch" id="le-visible" checked> {{ t.status_published }}</label>
+          <label class="checkbox" style="margin-top:6px"><input type="checkbox" role="switch" id="le-members_only"> {{ ic('lock') }}{{ t.members_only_label }}</label>
+          <label class="checkbox" style="margin-top:6px" title="{{ t.toc_hint }}"><input type="checkbox" role="switch" id="le-toc"> {{ ic('list') }}{{ t.toc_label }}</label>
         </div>
       </div>
       <div class="row">
@@ -4300,9 +4307,9 @@
             <option value="1">{{ t.status_published }}</option>
             <option value="0">{{ t.status_draft }}</option>
           </select>
-          <label class="checkbox" style="margin-top:10px"><input type="checkbox" id="pg-nav" checked> {{ t.page_in_nav }}</label>
-          <label class="checkbox" style="margin-top:6px"><input type="checkbox" id="pg-members_only"> {{ ic('lock') }}{{ t.members_only_label }}</label>
-          <label class="checkbox" style="margin-top:6px" title="{{ t.toc_hint }}"><input type="checkbox" id="pg-toc"> {{ ic('list') }}{{ t.toc_label }}</label>
+          <label class="checkbox" style="margin-top:10px"><input type="checkbox" role="switch" id="pg-nav" checked> {{ t.page_in_nav }}</label>
+          <label class="checkbox" style="margin-top:6px"><input type="checkbox" role="switch" id="pg-members_only"> {{ ic('lock') }}{{ t.members_only_label }}</label>
+          <label class="checkbox" style="margin-top:6px" title="{{ t.toc_hint }}"><input type="checkbox" role="switch" id="pg-toc"> {{ ic('list') }}{{ t.toc_label }}</label>
         </div>
       </div>
       <div class="row">
@@ -4390,7 +4397,7 @@
       <label>{{ t.trav_slug }}</label>
       <input type="text" id="tr-slug" placeholder="gran-canaria-2027">
       <p class="hint">{{ t.trav_slug_hint }}</p>
-      <label class="checkbox"><input type="checkbox" id="tr-members"> {{ ic('lock') }}{{ t.trav_members_only }}</label>
+      <label class="checkbox"><input type="checkbox" role="switch" id="tr-members"> {{ ic('lock') }}{{ t.trav_members_only }}</label>
       <h4 style="margin:18px 0 4px">{{ t.trav_settings }}</h4>
       <p class="hint">{{ t.trav_settings_hint }}</p>
       <div class="row">
@@ -4414,10 +4421,10 @@
         </div>
         <div></div>
       </div>
-      <label class="checkbox"><input type="checkbox" id="tr-humor"> {{ t.trav_humor }}</label>
-      <label class="checkbox"><input type="checkbox" id="tr-prices" checked> {{ t.trav_inc_prices }}</label>
-      <label class="checkbox"><input type="checkbox" id="tr-practical" checked> {{ t.trav_inc_practical }}</label>
-      <label class="checkbox"><input type="checkbox" id="tr-ratings" checked> {{ t.trav_inc_ratings }}</label>
+      <label class="checkbox"><input type="checkbox" role="switch" id="tr-humor"> {{ t.trav_humor }}</label>
+      <label class="checkbox"><input type="checkbox" role="switch" id="tr-prices" checked> {{ t.trav_inc_prices }}</label>
+      <label class="checkbox"><input type="checkbox" role="switch" id="tr-practical" checked> {{ t.trav_inc_practical }}</label>
+      <label class="checkbox"><input type="checkbox" role="switch" id="tr-ratings" checked> {{ t.trav_inc_ratings }}</label>
       <div class="modal-actions">
         <button class="btn secondary" onclick="el('trip-modal').classList.remove('open')">{{ t.cancel }}</button>
         <button class="btn" style="margin-top:16px" onclick="saveTrip()">{{ t.save }}</button>
@@ -4471,7 +4478,7 @@
       <div class="media-bar">
         <input type="search" id="uploads-q" placeholder="{{ t.media_search_ph }}"
                aria-label="{{ t.media_search_ph }}" oninput="renderUploadTiles()">
-        <label class="checkbox" id="uploads-ai-row"><input type="checkbox" id="uploads-ai-only" onchange="renderUploadTiles()"> {{ ic('sparkles') }}{{ t.uploads_pick_ai_only }}</label>
+        <label class="checkbox filter" id="uploads-ai-row"><input type="checkbox" id="uploads-ai-only" onchange="renderUploadTiles()"> {{ ic('sparkles') }}{{ t.uploads_pick_ai_only }}</label>
       </div>
       <div class="uploads-grid" id="uploads-grid"></div>
       <div class="modal-actions">
@@ -6955,7 +6962,7 @@
         `<div class="fm-field-top">
            <span class="fm-drag" title="${T.album_drag_hint || ''}">⠿</span>
            <select class="ff-type">${typeOpts}</select>
-           <label class="fm-req"><input type="checkbox" class="ff-required"${f.required ? ' checked' : ''}> ${T.form_required}</label>
+           <label class="fm-req checkbox"><input type="checkbox" role="switch" class="ff-required"${f.required ? ' checked' : ''}> ${T.form_required}</label>
            <button type="button" class="btn danger small fm-del">✕</button>
          </div>
          <div class="row">

@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.47.1] - 2026-12-13
+- Einstellungen im Admin-Panel sehen jetzt einheitlich aus: Wo bisher Ankreuzfelder standen, sind es nun dieselben Schalter wie überall. Kästchen gibt es nur noch bei Filtern und Auswahllisten
+
 ## [0.47.0] - 2026-12-12
 - **Aufklappmenü in der Navigationsleiste** jetzt auch für Fotoalben, Bibliothek und Blog, je mit eigenem Schalter (ab Werk aus). Ein Album öffnet sich direkt als Diashow. Der Blog zeigt die neuesten 15 Beiträge, die Bibliothek bis zu 30 Einträge, jeweils mit Link zur Übersicht
 
