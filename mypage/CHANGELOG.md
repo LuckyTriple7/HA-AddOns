@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.48.1] - 2026-12-13
+- Fix: Auf allen Unterseiten (Blog, Projekte, Bibliothek, Impressum, Datenschutz …) klebte der Inhalt ohne Abstand an Kopfzeile und Fußbereich
+
 ## [0.48.0] - 2026-12-13
 - **Titel der Startseite für Suchmaschinen:** neues Feld (DE/EN) unter *Design → Suchmaschinen*. Er steht bei Google als Überschrift des Treffers, im Browser-Tab und beim Teilen des Links. Der Name in der Kopfzeile bleibt davon unberührt. Leer gelassen ändert sich nichts. Auch über den KI-Zugang (MCP) änderbar
 

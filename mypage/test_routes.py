@@ -1122,6 +1122,11 @@ def check_shared_state():
            and "include '_theme.html'" not in txt
            and not ('mp-public-theme' in txt and "=== 'auto'" in txt)]
     check(not bad, f'Hell/Dunkel auf allen Seiten gleich ({bad})')
+    # `.wrap` (Klasse) schlaegt `main` (Element): Abstaende nur ueber `main.wrap`
+    bad = [f.name for f in (Path(app.__file__).parent / 'templates').glob('*.html')
+           if f.name != 'admin.html' and '<main class="wrap">' in (txt := f.read_text(encoding='utf-8'))
+           and '\n    main { padding' in txt]
+    check(not bad, f'Abstand zu Kopf- und Fussbereich greift ({bad})')
 
     # 20ab: naechste Runde / neues Spiel nicht mitten im Spiel per Zug
     import game_20ab as g20
