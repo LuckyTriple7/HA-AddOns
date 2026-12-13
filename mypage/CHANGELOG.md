@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.50.3] - 2026-12-13
+- Fix: Mehrere Fotos auf einmal in ein Album oder eine Beitrags-Galerie hochladen brachte die Reihenfolge durcheinander. Sie werden jetzt nach Dateinamen sortiert, bei Kamerafotos also nach Aufnahmezeit
+
 ## [0.50.2] - 2026-12-13
 - „Nur für Mitglieder“ (Beiträge, Seiten, Alben, Bibliothek, Reisen) und das Schloss an den Abschnitten erscheinen nur noch, wenn es Mitglieder gibt oder die Selbst-Registrierung eingeschaltet ist. Bereits gesperrte Inhalte behalten den Schalter, damit sie sich wieder freigeben lassen
 

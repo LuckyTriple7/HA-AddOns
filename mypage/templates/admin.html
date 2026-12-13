@@ -6413,6 +6413,11 @@
         box.appendChild(ul);
       });
     }
+    // Der Dateidialog liefert die Auswahl in der Ansichts- bzw. Klickreihenfolge,
+    // Kameranamen (20261020_125523.jpg) ergeben nach Namen sortiert die zeitliche.
+    function filesByName(input) {
+      return [...input.files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    }
     let postGallery = [];
     let pgDragFrom = null;
     function renderPostGallery() {
@@ -6441,7 +6446,7 @@
       });
     }
     el('bm-gallery-file').addEventListener('change', async e => {
-      const files = [...e.target.files]; e.target.value = '';
+      const files = filesByName(e.target); e.target.value = '';
       let done = 0;
       for (const f of files) {
         el('bm-gallery-progress').textContent = T.album_uploading.replace('{n}', ++done).replace('{total}', files.length);
@@ -8413,7 +8418,7 @@
       el('album-modal').classList.add('open');
     }
     el('am-file').addEventListener('change', async e => {
-      const files = [...e.target.files];
+      const files = filesByName(e.target);
       e.target.value = '';
       if (!files.length) return;
       let done = 0;
