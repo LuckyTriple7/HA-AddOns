@@ -1410,6 +1410,10 @@
               <button class="btn secondary small" onclick="saveAlbumSettings()">{{ t.save }}</button>
             </div>
           </div>
+          <div>
+            <label for="a-seconds">{{ t.album_seconds }}</label>
+            <input type="number" id="a-seconds" data-nodirty min="2" max="30" step="0.5" onchange="saveAlbumSeconds()">
+          </div>
         </div>
         <p class="hint">{{ t.album_protect_hint }}</p>
         <label for="a-nav">{{ t.nav_menu }}</label>
@@ -7233,6 +7237,7 @@
       // beide Bedienstellen des Bildschutzes gleich befüllen
       el('a-protect').value = el('lb-protect').value = SITE.album_protect ? '1' : '0';
       el('a-watermark').value = el('lb-watermark').value = SITE.watermark_text || '';
+      el('a-seconds').value = SITE.album_seconds || 4.5;
       applySectionOrder();
       initSectionDnD();
       applySectionVisibility();
@@ -7512,6 +7517,10 @@
       });
       toast(r.ok ? T.saved : T.error_save, !r.ok);
       if (r.ok) loadSite();
+    }
+    async function saveAlbumSeconds() {
+      await saveNow('api/sections', { album_seconds: el('a-seconds').value });
+      loadSite();   // zeigt den tatsächlich gespeicherten Wert (2 bis 30)
     }
     function saveAlbumSettings() {
       return saveImageProtect('a-protect', 'a-watermark');

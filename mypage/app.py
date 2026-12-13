@@ -773,6 +773,7 @@ DEFAULT_SITE = {
     },
     'albums': [],
     'album_protect': False,
+    'album_seconds': 4.5,
     'watermark_text': '',
     'library': {
         'label_de': '', 'label_en': '',
@@ -7850,6 +7851,11 @@ def api_sections():
             site[key] = bool(raw[key])
     if 'album_protect' in raw:
         site['album_protect'] = bool(raw['album_protect'])
+    if 'album_seconds' in raw:
+        try:
+            site['album_seconds'] = round(max(2.0, min(30.0, float(raw['album_seconds']))), 1)
+        except (TypeError, ValueError):
+            pass    # leeres Feld: bisheriger Wert bleibt
     if 'watermark_text' in raw:
         site['watermark_text'] = _clean_str(raw['watermark_text'], 80)
     if isinstance(raw.get('countdown'), dict):

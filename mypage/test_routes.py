@@ -329,6 +329,10 @@ def main():
     check('<details class="svc-acc" style="order:' in h and 'svc-acc-plain' in h,
           'Aufklappbar: ohne Beschreibung kein Aufklapp-Element')
     adm.post('/api/sections', json={'services_layout': 'quatsch'}, **_ing)
+    for sent, want in ((8, 8.0), ('', 8.0), (0, 2.0), (99, 30.0), ('4.5', 4.5)):
+        adm.post('/api/sections', json={'album_seconds': sent}, **_ing)
+        got = app.load_site().get('album_seconds')
+        check(got == want, f'Diashow-Tempo {sent!r} → {want} ({got})')
     check('class="nav-drop"' not in h, 'Aufklappmenü: ab Werk aus')
     for hrs in (1, 8):
         adm.post('/api/preview-link', json={'hours': hrs}, **_ing)

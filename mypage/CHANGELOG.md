@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.51.0] - 2026-12-13
+- **Foto-Diashow: Tempo einstellbar.** Unter *Fotoalben* legt „Sekunden pro Bild“ fest, wie lange ein Bild stehen bleibt (2 bis 30 Sekunden, Standard wie bisher 4,5). Gilt für alle Alben
+
 ## [0.50.4] - 2026-12-13
 - Fix: In der Foto-Diashow wurde beim Blättern manchmal ein Bild übersprungen, weil der automatische Wechsel dazwischenkam. Wer mit Pfeiltasten oder den Pfeilen blättert, hält die Diashow jetzt an; weiter geht es mit ▶ oder der Leertaste
 - Die Nachbarbilder werden vorgeladen, der Wechsel geht dadurch schneller
