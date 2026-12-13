@@ -817,6 +817,17 @@ def check_shared_state():
           and app.HEADING_SELECTOR + "{font-family:'Caveat', cursive;}" in html
           and "--font: 'Atkinson Hyperlegible', sans-serif" in html,
           'Schriften: Überschriften-Schrift auf der Website, ungültige abgelehnt')
+    # Aufrufe am Proxy vorbei sind kein Proxyfehler
+    def vorbei(host, **kopf):
+        with app.public_app.test_request_context('/', base_url=f'http://{host}', headers=kopf):
+            return app._called_by_ip(app.request)
+    check(vorbei('localhost:17102') and vorbei('server.local:17760') and not vorbei('seite.example')
+          and not vorbei('localhost', **{'X-Forwarded-For': '10.0.0.1'}),
+          'Besucher-Adresse: direkte Aufrufe auf dem Server melden keinen Proxyfehler')
+    warte = app.logging.getLogger('waitress.queue')
+    satz = lambda n: warte.filter(app.logging.LogRecord('waitress.queue', 30, '', 0, 'Task queue depth is %d', (n,), None))
+    check(not satz(1) and satz(8), 'Warteschlange: kurze Wartezeit wird nicht gemeldet, ein Stau schon')
+
     # Linkprüfung: Adressen sauber herauslösen, eigenes Netz nie aufrufen
     lc = app.linkcheck
     check(lc.find_urls({'a': ['[x](https://a.example/b), <https://c.example/d?x=1&amp;y=2> und https://e.example/F_(G).',

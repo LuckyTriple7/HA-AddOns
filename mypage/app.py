@@ -112,6 +112,9 @@ logging.getLogger('werkzeug').setLevel(logging.ERROR)
 # fontTools protokolliert beim PDF-Erzeugen jeden Teilschritt der Schrift-Optimierung
 # ("glyf pruned", "GDEF pruned", …) auf INFO — pro PDF dutzende Zeilen. WeasyPrint
 # meldet dort jeden Arbeitsschritt und jede Seite. Nur Warnungen.
+# Waitress warnt schon, wenn eine einzige Anfrage kurz wartet. Beim Öffnen eines Reiters
+# mit vielen Bildern ist das normal; erst ein voller Durchgang aller 8 Threads ist ein Stau.
+logging.getLogger('waitress.queue').addFilter(lambda r: not r.args or r.args[0] >= 8)
 for _noisy in ('fontTools', 'fontTools.subset', 'fontTools.ttLib', 'weasyprint.progress'):
     logging.getLogger(_noisy).setLevel(logging.WARNING)
 # google-genai meldet bei jeder Anfrage „AFC is enabled with max remote calls: 10"
@@ -3427,16 +3430,18 @@ _ip_note_maybe = True
 
 
 def _called_by_ip(req) -> bool:
-    """Wurde die Seite ueber ihre IP-Adresse geoeffnet (`http://192.168.…:17760`)?
+    """Wurde die Seite am Proxy vorbei geoeffnet (`http://192.168.…:17760`, `http://localhost:17102`)?
 
-    Dann lief der Aufruf am Proxy vorbei und sagt nichts ueber ihn aus.
+    Erkannt an der IP-Adresse oder einem Namen aus dem eigenen Netz. Dann lief der Aufruf am Proxy vorbei und sagt nichts ueber ihn aus.
     shortcut: ein Proxy, der weder Host noch eine Besucher-Kopfzeile setzt, sieht
     genauso aus und wird nicht gemeldet; aendern, falls das jemandem passiert.
     """
+    host = urlsplit('//' + (req.host or '')).hostname or ''
     try:
-        ipaddress.ip_address(urlsplit('//' + (req.host or '')).hostname or '')
+        ipaddress.ip_address(host)
     except ValueError:
-        return False
+        if not _is_local_host(host):
+            return False
     return not any(req.headers.get(h) for h in _PROXY_IP_HEADERS)
 
 
@@ -21252,6 +21257,9 @@ if __name__ == '__main__':
 
     threading.Thread(target=_run_public, daemon=True).start()
     threading.Thread(target=refresh_project_stars, daemon=True).start()
+    # Neu beurteilen: ein echter Proxyfehler meldet sich beim nächsten Besuch wieder
+    health_note('client_ip', ok=True)
+
     threading.Thread(target=_sensor_worker, daemon=True).start()
     threading.Thread(target=_ha_games_worker, daemon=True).start()
     threading.Thread(target=_geoip_worker, daemon=True).start()

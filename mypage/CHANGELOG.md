@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.57.1] - 2026-12-13
+- Fix: *Systemzustand → Echte Besucher-Adresse* schlug Alarm, wenn die Website direkt auf dem Server geöffnet wurde, etwa von einem Prüfskript über `localhost`. Solche Aufrufe laufen am Proxy vorbei und zählen nicht mehr. Nach einem Neustart wird neu geprüft, eine alte Meldung bleibt also nicht stehen
+- „Task queue depth is 1“ steht nicht mehr im Protokoll. Gemeldet wird erst ein echter Stau ab 8 wartenden Anfragen
+
 ## [0.57.0] - 2026-12-13
 - **Tote Links finden:** Unter *System → Links zu anderen Websites prüfen* ruft MyPage auf Knopfdruck alle Links zu fremden Websites auf und zeigt die defekten mit Grund und Fundstelle. Ein Klick öffnet den betroffenen Eintrag. Websites, die automatische Prüfungen ablehnen, zählen nicht als defekt
 
