@@ -627,6 +627,31 @@ def main():
     adm.post('/api/design', json={'meta_title_de': ''}, **_ing)
     check(f'<title>{before}</title>' in home(), 'ohne eigenen Titel bleibt der Seitentitel')
 
+    # Wartungsmodus mit geplantem Ende
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc)
+
+    def maint(**kw):
+        return adm.post('/api/design', json=kw, **_ing).status_code
+    check(maint(maintenance=True, maintenance_until=(now - timedelta(hours=1)).isoformat()) == 400
+          and maint(maintenance=True, maintenance_until='morgen') == 400
+          and not app.load_site()['design']['maintenance'], 'Ende in der Vergangenheit oder Unsinn abgelehnt')
+    maint(maintenance=True, maintenance_until=(now + timedelta(hours=2)).astimezone(
+        timezone(timedelta(hours=5))).isoformat())
+    r = app.public_app.test_client().get('/')
+    check(r.status_code == 503 and 7000 < int(r.headers['Retry-After']) <= 7200,
+          'Wartung laeuft bis zum geplanten Ende, Zeitzone beachtet')
+    maint(meta_title_de='')
+    check(app.load_site()['design']['maintenance_until'], 'anderes Speichern laesst das geplante Ende stehen')
+    site = app.load_site()
+    site['design']['maintenance_until'] = (now - timedelta(seconds=1)).isoformat()
+    app.save_site(site)
+    check(app.public_app.test_client().get('/').status_code == 200
+          and not app.load_site()['design']['maintenance'], 'nach dem geplanten Ende ist die Website online')
+    maint(maintenance=True, maintenance_until='')
+    check(app.public_app.test_client().get('/').status_code == 503, 'ohne Ende bleibt die Wartung an')
+    maint(maintenance=False)
+
     # Zweite Sperre auf die Verbindung selbst: Sie greift auch dann, wenn die
     # gemeldete Adresse jedes Mal eine andere ist.
     peer = {'REMOTE_ADDR': '198.51.100.7'}

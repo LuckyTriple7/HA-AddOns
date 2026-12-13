@@ -153,7 +153,7 @@ PARTS = {
         'banner_link_label_de banner_link_label_en show_nav show_counter share_enabled '
         'search_enabled blog_enabled library_enabled projects_enabled forms_enabled '
         'booking_url booking_label support_url support_label default_lang allow_indexing '
-        'maintenance maintenance_text_de maintenance_text_en travel_enabled contact_enabled '
+        'maintenance maintenance_until maintenance_text_de maintenance_text_en travel_enabled contact_enabled '
         'contact_collapsed comments_enabled feed_lang feed_projects feed_library indexnow '
         'entity_type icon_accent mini_games easter_eggs egg_message egg_tagline').split()},
     'sections': {'api': 'api/sections', 'keys': (
@@ -289,7 +289,8 @@ TOOLS = [
                     'modules), sections (start page blocks such as about, services, faq, news, '
                     'events, poll, and their order), library (heading and layout) or redirects (old '
                     'address to new one). design also holds the switches of the modules and '
-                    'maintenance (maintenance mode) with maintenance_text_de/_en.',
+                    'maintenance (maintenance mode) with maintenance_text_de/_en and maintenance_until '
+                    '(optional planned end, ISO time with offset such as 2027-01-01T00:00+01:00; empty = none).',
      'inputSchema': _schema({'part': _PART, 'keys': {
          'type': 'array', 'items': _STR, 'description': 'Only these keys; omit for all.'}}, ('part',)),
      'annotations': {'readOnlyHint': True}},

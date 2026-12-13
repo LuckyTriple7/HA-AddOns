@@ -709,6 +709,7 @@ DEFAULT_SITE = {
         'weekly_review': False,
         'visit_archive': False,
         'maintenance': False,
+        'maintenance_until': '',            # geplantes Ende, UTC-ISO; leer = von Hand
         'maintenance_text_de': '', 'maintenance_text_en': '',
         'banner_enabled': False, 'banner_dismissible': True,
         'banner_text_de': '', 'banner_text_en': '',
@@ -2234,6 +2235,28 @@ def set_admin_credentials(username: str, password: str) -> None:
 _site_override = threading.local()
 
 
+def parse_maintenance_until(value) -> datetime | None:
+    """Geplantes Ende des Wartungsmodus. Ohne Zeitzone gilt die Ortszeit des Servers."""
+    try:
+        return datetime.fromisoformat(str(value or '').strip()).astimezone(timezone.utc)
+    except (ValueError, OverflowError, OSError):
+        return None
+
+
+def _end_maintenance(design: dict) -> None:
+    """Abgelaufenen Wartungsmodus beim Laden abschalten.
+
+    Hier statt in einem Hintergrunddienst: So sehen Website, Admin, HA-Sensor
+    und KI-Zugang denselben Stand auf die Sekunde. Das naechste Speichern
+    schreibt ihn fest.
+    """
+    if not design.get('maintenance'):
+        return
+    until = parse_maintenance_until(design.get('maintenance_until'))
+    if until and until <= datetime.now(timezone.utc):
+        design['maintenance'], design['maintenance_until'] = False, ''
+
+
 def load_site() -> dict:
     ov = getattr(_site_override, 'site', None)
     if ov is not None:
@@ -2257,6 +2280,7 @@ def load_site() -> dict:
             for k, v in defaults.items():
                 data[section].setdefault(k, v)
     _migrate_section_titles(data)
+    _end_maintenance(data['design'])
     return data
 
 
@@ -7552,6 +7576,15 @@ def api_design():
                       ('meta_description_de', 300), ('meta_description_en', 300)):
         if k in raw:
             d[k] = _clean_str(raw[k], maxlen)
+    if raw.get('maintenance_until'):
+        until = parse_maintenance_until(raw['maintenance_until'])
+        if until is None or until <= datetime.now(timezone.utc):
+            return jsonify({'error': 'maintenance_until'}), 400
+        d['maintenance_until'] = until.strftime('%Y-%m-%dT%H:%M:%SZ')
+    elif 'maintenance_until' in raw:
+        d['maintenance_until'] = ''
+    if not d.get('maintenance'):
+        d['maintenance_until'] = ''         # ein altes Ende darf die naechste Wartung nicht beenden
     for k in ('google_verify', 'bing_verify'):
         if k in raw:
             v = _clean_str(raw[k], 300)
@@ -18822,7 +18855,9 @@ def _maintenance_page(site: dict, lang: str):
                                          cd=(site.get('sections') or {}).get('countdown') or {},
                                          newsletter_open=newsletter_open(),
                                          nl=_clean_str(request.args.get('nl'), 20)), 503)
-    resp.headers['Retry-After'] = '3600'
+    until = parse_maintenance_until(site['design'].get('maintenance_until'))
+    left = int((until - datetime.now(timezone.utc)).total_seconds()) if until else 3600
+    resp.headers['Retry-After'] = str(max(60, left))
     return resp
 
 

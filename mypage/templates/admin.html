@@ -3149,7 +3149,13 @@
               <textarea data-md id="m-text_en" rows="3"></textarea>
             </div>
           </div>
-          <button class="btn" id="maint-btn" onclick="toggleMaintenance()"></button>
+          <label>{{ t.maintenance_until }} ({{ t.optional }})</label>
+          <input type="datetime-local" id="m-until">
+          <p class="hint">{{ t.maintenance_until_hint }}</p>
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" id="maint-btn" onclick="saveMaintenance(!SITE.design.maintenance)"></button>
+            <button class="btn secondary" id="maint-save" onclick="saveMaintenance(true)">{{ t.save }}</button>
+          </div>
         </details>
 
         <details class="panel fold" id="sy-preview" data-load="loadPreviewLinks">
@@ -8999,16 +9005,28 @@
       el('m-text_de').value = d.maintenance_text_de || '';
       el('m-text_en').value = d.maintenance_text_en || '';
       const on = !!d.maintenance;
+      // Gespeichert wird UTC, das Feld zeigt und nimmt die Ortszeit des Browsers.
+      const end = d.maintenance_until ? new Date(d.maintenance_until) : null;
+      el('m-until').value = end
+        ? new Date(end - end.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
       el('maint-state').innerHTML = on ? `<span class="maint-on">● ${T.maintenance_on}</span>` : '';
+      if (on && end) {
+        el('maint-state').firstChild.append(' ' + T.maintenance_on_until.replace('{t}',
+          end.toLocaleString(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' })));
+      }
+      el('maint-save').style.display = on ? '' : 'none';
       // Eine abgeschaltete Website ist nichts, was hinter einer zugeklappten
       // Ueberschrift stehen darf — auch wenn der Bereich zuletzt zu war.
       if (on) openFold('sy-maint');
       el('maint-btn').textContent = on ? T.maintenance_disable : T.maintenance_enable;
       el('maint-btn').className = on ? 'btn' : 'btn danger';
     }
-    async function toggleMaintenance() {
+    async function saveMaintenance(on) {
+      const end = on && el('m-until').value ? new Date(el('m-until').value) : null;
+      if (end && end <= new Date()) { toast(T.maintenance_until_past, true); return; }
       const r = await apiJson('api/design', 'POST', {
-        maintenance: !SITE.design.maintenance,
+        maintenance: on,
+        maintenance_until: end ? end.toISOString() : '',
         maintenance_text_de: el('m-text_de').value,
         maintenance_text_en: el('m-text_en').value,
       });

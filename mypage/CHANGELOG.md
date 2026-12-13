@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.49.0] - 2026-12-13
+- **Wartungsmodus mit geplantem Ende:** Unter *System → Betrieb → Wartungsmodus* lässt sich jetzt optional ein Datum mit Uhrzeit wählen. Zu diesem Zeitpunkt geht die Website von selbst online
+- Hinweistext und geplantes Ende lassen sich auch bei laufendem Wartungsmodus speichern, ohne ihn aus- und wieder einzuschalten
+
 ## [0.48.1] - 2026-12-13
 - Fix: Auf allen Unterseiten (Blog, Projekte, Bibliothek, Impressum, Datenschutz …) klebte der Inhalt ohne Abstand an Kopfzeile und Fußbereich
 
