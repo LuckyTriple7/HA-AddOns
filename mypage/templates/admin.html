@@ -792,11 +792,12 @@
     .preset-card:hover { transform: translateY(-2px); }
     .preset-card.active { border-color: var(--accent); }
     /* Schriftvorschau: jede Schrift zeigt sich selbst, darunter ein Mustertext */
-    {% for _k, (_fam, _fb, _files) in WEB_FONTS.items() %}{% for _w, _fn in _files %}@font-face { font-family: 'MPV {{ _fam }}'; font-weight: {{ _w }}; font-display: swap; src: url('fonts/{{ _fn }}') format('woff2'); }
+    {% for _k, (_fam, _fb, _files) in WEB_FONTS.items() %}{% for _w, _fn in _files %}@font-face { font-family: 'MPV {{ _fam }}'; font-weight: {{ _w }}; font-display: swap;{% if _k == 'caveat' %} size-adjust: 130%;{% endif %} src: url('fonts/{{ _fn }}') format('woff2'); }
     {% endfor %}{% endfor %}
     .font-gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 4px; }
     .font-sw { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border: 2px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); cursor: pointer; text-align: left; transition: border-color .15s; }
     .font-sw:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+    .font-sw[hidden] { display: none; }
     .font-sw.active { border-color: var(--accent); }
     .font-sw-aa { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
     .font-sw-name { font-size: .78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
@@ -2286,28 +2287,31 @@
           </div>
           <p class="hint">{{ t.hero_image_hint }}</p>
         </div>
+        {% macro font_options() %}
+              <optgroup label="{{ t.font_group_system }}">
+                {% for _k in SYSTEM_FONTS %}<option value="{{ _k }}">{{ t['font_' + _k] }}</option>
+                {% endfor %}
+              </optgroup>
+              <optgroup label="{{ t.font_group_web }}">
+                {% for _k, (_fam, _fb, _files) in WEB_FONTS.items() %}<option value="{{ _k }}">{{ _fam }}</option>
+                {% endfor %}
+              </optgroup>
+              <optgroup label="{{ t.font_group_custom }}">
+                <option value="custom" class="d-font-custom-opt" disabled>{{ t.font_custom_none }}</option>
+              </optgroup>
+        {% endmacro %}
         <div class="row">
           <div class="opt">
             <label>{{ t.field_font }}</label>
-            <select id="d-font">
-              <optgroup label="{{ t.font_group_system }}">
-                <option value="system">{{ t.font_system }}</option>
-                <option value="classic">{{ t.font_classic }}</option>
-                <option value="rounded">{{ t.font_rounded }}</option>
-                <option value="serif">{{ t.font_serif }}</option>
-                <option value="mono">{{ t.font_mono }}</option>
-              </optgroup>
-              <optgroup label="{{ t.font_group_web }}">
-                <option value="inter">Inter</option>
-                <option value="poppins">Poppins</option>
-                <option value="montserrat">Montserrat</option>
-                <option value="lato">Lato</option>
-                <option value="merriweather">Merriweather</option>
-              </optgroup>
-              <optgroup label="{{ t.font_group_custom }}">
-                <option value="custom" id="d-font-custom-opt" disabled>{{ t.font_custom_none }}</option>
-              </optgroup>
+            <select id="d-font">{{ font_options() }}</select>
+          </div>
+          <div class="opt">
+            <label>{{ t.font_heading_label }}</label>
+            <select id="d-heading_font">
+              <option value="">{{ t.font_heading_same }}</option>
+              {{ font_options() }}
             </select>
+            <p class="hint">{{ t.font_heading_hint }}</p>
           </div>
           <div class="opt">
             <label>{{ t.font_upload_label }}</label>
@@ -9994,17 +9998,17 @@
       el('d-booking_label').value = d.booking_label || '';
       el('d-footer_text').value = d.footer_text || '';
       // Eigene Schrift: Option aktivieren wenn hochgeladen
-      const opt = el('d-font-custom-opt');
+      document.querySelectorAll('.d-font-custom-opt').forEach(opt => {
+        opt.disabled = !d.custom_font;
+        opt.textContent = d.custom_font ? (d.custom_font_name || T.font_custom_generic) : T.font_custom_none;
+      });
       if (d.custom_font) {
-        opt.disabled = false;
-        opt.textContent = (d.custom_font_name || T.font_custom_generic);
         el('d-font-current').textContent = T.font_current + ': ' + (d.custom_font_name || '—');
       } else {
-        opt.disabled = true;
-        opt.textContent = T.font_custom_none;
         el('d-font-current').textContent = '';
       }
       el('d-font').value = d.font || 'system';
+      el('d-heading_font').value = d.heading_font || '';
       fontCustomSet(d.custom_font || '', d.custom_font_name || '');
       fontPreviewSync();
       el('d-custom_css').value = d.custom_css || '';
@@ -10095,7 +10099,7 @@
         const bg = dark ? '#0d1117' : '#f6f8fa';
         const txt = dark ? '#c9d1d9' : '#1f2328';
         const active = curHex === p.accent.toLowerCase() && (d.mode || 'dark') === p.mode
-          && (d.font || 'system') === p.font && (d.layout || 'cards') === p.layout;
+          && (d.font || 'system') === p.font && !d.heading_font && (d.layout || 'cards') === p.layout;
         const layoutLabel = T['layout_' + p.layout] || p.layout;
         const card = document.createElement('button');
         card.type = 'button';
@@ -10121,6 +10125,7 @@
       el('d-mode').value = p.mode;
       el('d-accent').value = p.accent.toLowerCase();
       el('d-font').value = p.font;
+      el('d-heading_font').value = '';
       fontPreviewSync();
       el('d-layout').value = p.layout;
       // aktive Kachel markieren (Felder gesetzt, Speichern wendet an)
@@ -10142,6 +10147,7 @@
         avatar_shape:    el('d-avatar_shape').value,
         hero_image:      el('d-hero_image').value,
         font:            el('d-font').value,
+        heading_font:    el('d-heading_font').value,
         custom_css:      el('d-custom_css').value,
         easter_eggs:     el('d-easter_eggs').value === '1',
         mini_games:      el('d-mini_games').value === '1',
@@ -10947,14 +10953,16 @@
 
     // ── Schriftvorschau ──
     function fontPreviewSync() {
-      const v = el('d-font').value;
-      let fam = '';
+      const v = el('d-font').value, h = el('d-heading_font').value;
+      let fam = '', head = '';
       document.querySelectorAll('#font-gal .font-sw').forEach(b => {
         const on = b.dataset.font === v;
         b.classList.toggle('active', on);
         if (on) fam = b.style.fontFamily;
+        if (b.dataset.font === h) head = b.style.fontFamily;
       });
       el('font-sample').style.fontFamily = fam;
+      document.querySelector('.font-sample-h').style.fontFamily = head;
     }
     let fontCustomUrl = '';
     function fontCustomSet(url, name) {
@@ -10974,6 +10982,7 @@
       el('d-font').dispatchEvent(new Event('change', { bubbles: true }));
     });
     el('d-font').addEventListener('change', fontPreviewSync);
+    el('d-heading_font').addEventListener('change', fontPreviewSync);
     el('font-input').addEventListener('change', async e => {
       const f = e.target.files[0];
       if (!f) return;

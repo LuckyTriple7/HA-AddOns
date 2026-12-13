@@ -197,6 +197,7 @@ def _setup_answers(raw: dict) -> dict:
         style['accent'] = st['accent']
     if st.get('font') in (set(_app.SYSTEM_FONTS) | set(_app.WEB_FONTS)):
         style['font'] = st['font']
+        style['heading_font'] = ''  # eine Vorlage hat nur eine Schrift
     if st.get('layout') in ('cards', 'list', 'minimal'):
         style['layout'] = st['layout']
     ai = raw.get('ai') if isinstance(raw.get('ai'), dict) else {}

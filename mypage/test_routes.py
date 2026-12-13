@@ -243,7 +243,7 @@ def main():
         site['profile']['avatar'] = '/uploads/breit.png'
         site['design']['avatar_shape'] = 'auto'
         app.save_site(site)
-        html = pub.get('/').get_data(as_text=True)
+        html = app.public_app.test_client().get('/').get_data(as_text=True)
         check('class="avatar free"' in html, 'Startseite: breites Profilbild mit Klasse free')
 
         # Responsive Bilder: kleinere Fassungen über ?w=, gerechnet beim Abruf
@@ -802,6 +802,21 @@ def check_shared_state():
           and 'blog' in s['hidden_sections'], 'Assistent: Abschnitte nach Zielgruppe und Zielen')
     check(s['profile']['name'] == 'Pruefstand' and s['design']['layout'] == 'list'
           and s['design']['font'] != 'evil', 'Assistent: vorhandener Name bleibt, Stil geprüft übernommen')
+
+    # Schriften: Dateien vorhanden, Überschriften-Schrift geprüft und ausgeliefert
+    check(all((app.FONTS_DIR / fn).is_file() for _, _, files in app.WEB_FONTS.values() for _, fn in files),
+          'Schriften: alle Dateien liegen bei')
+    check(app.HEADING_SELECTOR not in app.font_css({'font': 'inter'})[1]
+          and app.font_css({'font': 'inter', 'heading_font': 'inter'}) == app.font_css({'font': 'inter'}),
+          'Schriften: ohne eigene Überschriften-Schrift bleibt alles wie bisher')
+    ac.post('/api/design', json={'font': 'atkinson', 'heading_font': 'caveat'}, **ing4)
+    ac.post('/api/design', json={'heading_font': 'evil'}, **ing4)
+    html = app.public_app.test_client().get('/').get_data(as_text=True)
+    check(app.load_site()['design']['heading_font'] == 'caveat'
+          and app.HEADING_SELECTOR + "{font-family:'Caveat', cursive;}" in html
+          and "--font: 'Atkinson Hyperlegible', sans-serif" in html,
+          'Schriften: Überschriften-Schrift auf der Website, ungültige abgelehnt')
+    s = app.load_site()
     check([x['title_de'] for x in s['sections']['services']] == ['Kinderturnen', 'Yoga']
           and s['sections']['about']['lead_de'] == 'Wir turnen.', 'Assistent: leere Abschnitte gefüllt')
     ac.post('/api/setup/apply', json=dict(ans, offers=['Anders'], ai={}), **ing4)

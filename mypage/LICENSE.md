@@ -29,4 +29,5 @@ Internet Registries (APNIC, RIPE NCC, ARIN, LACNIC, AFRINIC) zurück. Diese Date
 Das Image basiert auf `python:3.14-alpine` (PSF-Lizenz bzw. die Lizenzen der Alpine-Pakete)
 und enthält die per `pip` installierten Abhängigkeiten mit ihren jeweiligen Lizenzen
 (u. a. Flask, Jinja2, Waitress, Requests — alle BSD/MIT-artig). Die mitgelieferten
-Schriften unter `fonts/` behalten ihre eigenen Lizenzen.
+Schriften unter `fonts/` stehen unter der SIL Open Font License 1.1; Urheber und Lizenztext
+stehen in [fonts/OFL.txt](fonts/OFL.txt).

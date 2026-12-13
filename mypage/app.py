@@ -639,6 +639,13 @@ WEB_FONTS = {
     'montserrat':   ("Montserrat",   "sans-serif",  [(400, 'Montserrat-400.woff2'), (700, 'Montserrat-700.woff2')]),
     'lato':         ("Lato",         "sans-serif",  [(400, 'Lato-400.woff2'), (700, 'Lato-700.woff2')]),
     'merriweather': ("Merriweather", "serif",       [(400, 'Merriweather-400.woff2'), (700, 'Merriweather-700.woff2')]),
+    'playfair':     ("Playfair Display", "serif",   [(400, 'PlayfairDisplay-400.woff2'), (700, 'PlayfairDisplay-700.woff2')]),
+    'bitter':       ("Bitter",       "serif",       [(400, 'Bitter-400.woff2'), (700, 'Bitter-700.woff2')]),
+    'spacegrotesk': ("Space Grotesk", "sans-serif", [(400, 'SpaceGrotesk-400.woff2'), (700, 'SpaceGrotesk-700.woff2')]),
+    'quicksand':    ("Quicksand",    "sans-serif",  [(400, 'Quicksand-400.woff2'), (700, 'Quicksand-700.woff2')]),
+    'atkinson':     ("Atkinson Hyperlegible", "sans-serif",
+                     [(400, 'AtkinsonHyperlegible-400.woff2'), (700, 'AtkinsonHyperlegible-700.woff2')]),
+    'caveat':       ("Caveat",       "cursive",     [(400, 'Caveat-400.woff2'), (700, 'Caveat-700.woff2')]),
 }
 SYSTEM_FONTS = {
     'system':  "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
@@ -715,7 +722,7 @@ DEFAULT_SITE = {
         'banner_enabled': False, 'banner_dismissible': True,
         'banner_text_de': '', 'banner_text_en': '',
         'banner_link_url': '', 'banner_link_label_de': '', 'banner_link_label_en': '',
-        'font': 'system', 'custom_css': '',
+        'font': 'system', 'heading_font': '', 'custom_css': '',
         'custom_font': '', 'custom_font_name': '',
         'support_url': '', 'support_label': '',
         'booking_url': '', 'booking_label': '',
@@ -1962,17 +1969,35 @@ admin_app.jinja_env.globals['link_platform'] = link_platform
 admin_app.jinja_env.globals['support_platform'] = support_platform
 
 
+# Was mit der Überschriften-Schrift erscheint: echte Überschriften und die Titel
+# der Karten und Listen, die in den Templates keine h-Elemente sind.
+HEADING_SELECTOR = ('h1,h2,h3,h4,h5,h6,.card-title,.svc-title,.svc-acc-title,.min-title,.post-title,'
+                    '.lib-name,.trav-name,.day-title,.about-hl-title,.album-title,.related-post-title')
+
+
 def font_css(design: dict) -> tuple[str, str]:
-    """Liefert (font-family-Stack, @font-face-CSS) für die gewählte Schrift."""
-    f = design.get('font') or 'system'
+    """Liefert (font-family-Stack für den Text, CSS mit @font-face und Überschriften-Schrift)."""
+    text = design.get('font') or 'system'
+    family, css = _font_face(text, design)
+    head = design.get('heading_font')
+    if head and head != text:
+        head_family, head_css = _font_face(head, design)
+        css += f"{head_css}{HEADING_SELECTOR}{{font-family:{head_family};}}\n"
+    return family, css
+
+
+def _font_face(f: str, design: dict) -> tuple[str, str]:
+    """Liefert (font-family-Stack, @font-face-CSS) für eine Schrift."""
     if f in SYSTEM_FONTS:
         return SYSTEM_FONTS[f], ''
     if f in WEB_FONTS:
         family, fallback, files = WEB_FONTS[f]
         faces = ''
+        # Caveat zeichnet sehr kleine Buchstaben, neben anderen Schriften wirkt sie sonst winzig
+        size = 'size-adjust:130%;' if f == 'caveat' else ''
         for weight, fn in files:
             faces += (f"@font-face{{font-family:'{family}';font-style:normal;"
-                      f"font-weight:{weight};font-display:swap;"
+                      f"font-weight:{weight};font-display:swap;{size}"
                       f"src:url('/fonts/{fn}') format('woff2');}}\n")
         return f"'{family}', {fallback}", faces
     if f == 'custom' and design.get('custom_font'):
@@ -7540,6 +7565,8 @@ def api_design():
         d['hero_image'] = _clean_str(raw['hero_image'], 500)
     if raw.get('font') in (set(SYSTEM_FONTS) | set(WEB_FONTS) | {'custom'}):
         d['font'] = raw['font']
+    if raw.get('heading_font') in (set(SYSTEM_FONTS) | set(WEB_FONTS) | {'custom', ''}):
+        d['heading_font'] = raw['heading_font']
     if raw.get('reveal_effect') in ('off', 'fade', 'slide', 'zoom', 'blur'):
         d['reveal_effect'] = raw['reveal_effect']
     if 'card_deck' in raw:

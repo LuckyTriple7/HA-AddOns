@@ -147,8 +147,8 @@ TRAVEL_HOW = (
 PARTS = {
     'profile': {'api': 'api/profile', 'keys': 'tagline_de tagline_en bio_de bio_en avatar cta'.split()},
     'design': {'api': 'api/design', 'keys': (
-        'accent mode layout hero_layout avatar_shape hero_image font reveal_effect reveal_stagger '
-        'custom_css site_title footer_text favicon meta_title_de meta_title_en meta_description_de meta_description_en '
+        'accent mode layout hero_layout avatar_shape hero_image font heading_font reveal_effect '
+        'reveal_stagger custom_css site_title footer_text favicon meta_title_de meta_title_en meta_description_de meta_description_en '
         'banner_enabled banner_dismissible banner_text_de banner_text_en banner_link_url '
         'banner_link_label_de banner_link_label_en show_nav show_counter share_enabled '
         'search_enabled blog_enabled library_enabled projects_enabled forms_enabled '

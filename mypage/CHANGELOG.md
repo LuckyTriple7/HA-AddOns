@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.54.0] - 2026-12-13
+- **Sechs neue Schriften** unter *Design*: Playfair Display (elegant), Bitter (Serife für lange Texte), Space Grotesk (modern), Quicksand (rund), Atkinson Hyperlegible (besonders gut lesbar) und Caveat (Handschrift). Das Add-on liefert sie selbst aus, es geht keine Anfrage an Google
+- **Schrift für Überschriften:** Überschriften und Kartentitel können eine eigene Schrift bekommen. Standard ist „Wie der Text“, bestehende Seiten sehen also aus wie bisher
+- Die Lizenztexte aller mitgelieferten Schriften liegen jetzt bei (`fonts/OFL.txt`)
+- Fix: Die Vorschau-Kachel „Eigene Schrift“ erschien auch dann, wenn keine Schrift hochgeladen war
+
 ## [0.53.1] - 2026-12-13
 - Beim Erzeugen von PDFs steht die Warnung „Using fontTools instead of HarfBuzz-Subset“ nicht mehr im Log, die fehlende Bibliothek ist jetzt im Image. Auch die Meldungen zu jedem Arbeitsschritt („Step 5 - Creating layout …“) entfallen
 
