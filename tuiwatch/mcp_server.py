@@ -38,6 +38,8 @@ INSTRUCTIONS = (
     "Zuerst list_offers aufrufen, Details und Preisverlauf dann mit get_offer. "
     "Gebuchte Reisen („Meine Reisen“) mit list_trips und get_trip. "
     "Packliste der nächsten Reise mit get_packing_list, abhaken mit check_packing_items. "
+    "Gespeicherte Reiseführer und Klimatabellen: erst list_travel_guides, dann "
+    "get_travel_guide bzw. get_climate_table. "
     "Bei Fragen zu fehlenden Preisen zuerst get_problems und get_api_status.")
 
 
@@ -455,6 +457,47 @@ def t_get_promo_codes(args: dict):
     return A._aktionscodes_payload()
 
 
+def t_list_travel_guides(args: dict):
+    """Gespeicherte Reiseführer und Klimatabellen, je Reiseziel ein Eintrag."""
+    out: dict = {}
+    with A.db() as con:
+        for key, rows in (
+                ('guide_created', con.execute('SELECT giata, label, ts FROM guide')),
+                ('climate_created', con.execute('SELECT giata, label, ts FROM climate'))):
+            for r in rows:
+                d = out.setdefault(r['giata'], {
+                    'destination_id': r['giata'], 'destination': r['label'],
+                    'guide_created': None, 'climate_created': None})
+                d[key] = _iso(r['ts'])
+    items = sorted(out.values(), key=lambda d: d['destination'].casefold())
+    return {'count': len(items), 'destinations': items}
+
+
+def _stored_destination(load, args: dict, missing: str) -> dict:
+    """Gespeicherten Eintrag lesen, nie per KI erzeugen (das kostet Geld)."""
+    try:
+        giata = int(args.get('destination_id'))
+    except (TypeError, ValueError):
+        raise ToolError('destination_id fehlt oder ist keine Zahl')
+    got = load(giata)
+    if not got:
+        raise ToolError(missing)
+    return {'destination_id': giata, 'destination': got['label'], 'created': _iso(got['ts']),
+            'model': got['model'], **got['data']}
+
+
+def t_get_travel_guide(args: dict):
+    import ai_routes
+    return _stored_destination(ai_routes._guide_load, args,
+                               'Für dieses Ziel ist kein Reiseführer gespeichert')
+
+
+def t_get_climate_table(args: dict):
+    import ai_routes
+    return _stored_destination(ai_routes._climate_load, args,
+                               'Für dieses Ziel ist keine Klimatabelle gespeichert')
+
+
 def t_check_offer(args: dict):
     o = _find_offer(args.get('offer_id'))
     if not o:
@@ -500,6 +543,7 @@ def t_pause_offer(args: dict):
 
 
 _ID = {'type': 'integer', 'description': 'ID des Angebots (aus list_offers)'}
+_DEST_ID = {'type': 'integer', 'description': 'ID des Reiseziels (aus list_travel_guides)'}
 TOOLS = [
     {'name': 'list_offers', 'handler': t_list_offers, 'write': False,
      'description': 'Alle verfolgten TUI-Angebote mit aktuellem Preis, Wunschpreis, '
@@ -579,6 +623,24 @@ TOOLS = [
     {'name': 'get_promo_codes', 'handler': t_get_promo_codes, 'write': False,
      'description': 'Aktuelle TUI-Aktionscodes (Gutscheine) mit Wert und Bedingungen.',
      'inputSchema': {'type': 'object', 'properties': {}, 'additionalProperties': False}},
+    {'name': 'list_travel_guides', 'handler': t_list_travel_guides, 'write': False,
+     'description': 'Reiseziele mit gespeichertem Reiseführer und/oder gespeicherter Klimatabelle, '
+                    'jeweils mit Erstellungsdatum (null = nicht vorhanden).',
+     'inputSchema': {'type': 'object', 'properties': {}, 'additionalProperties': False}},
+    {'name': 'get_travel_guide', 'handler': t_get_travel_guide, 'write': False,
+     'description': 'Vollständiger gespeicherter Reiseführer eines Ziels: zusammenfassung und sections '
+                    'mit titel, einleitung und punkte (label, text). volatil = kann sich kurzfristig '
+                    'ändern. Texte enthalten teils Markdown-Links auf Quellen; Marker wie [7] ohne '
+                    'Link beim Übernehmen weglassen. KI-generiert.',
+     'inputSchema': {'type': 'object', 'properties': {'destination_id': _DEST_ID},
+                     'required': ['destination_id'], 'additionalProperties': False}},
+    {'name': 'get_climate_table', 'handler': t_get_climate_table, 'write': False,
+     'description': 'Gespeicherte Klimatabelle eines Ziels: je Monat (1-12) Tag-, Nacht- und '
+                    'Wassertemperatur in °C (wasser 0 = kein Badeziel), Sonnenstunden pro Tag, '
+                    'Regentage, Hinweis; dazu beste_monate und zusammenfassung. Langjährige '
+                    'Mittelwerte, KI-generiert.',
+     'inputSchema': {'type': 'object', 'properties': {'destination_id': _DEST_ID},
+                     'required': ['destination_id'], 'additionalProperties': False}},
     {'name': 'check_offer', 'handler': t_check_offer, 'write': True,
      'description': 'Preis eines Angebots jetzt neu abfragen (läuft im Hintergrund).',
      'inputSchema': {'type': 'object', 'properties': {'offer_id': _ID},

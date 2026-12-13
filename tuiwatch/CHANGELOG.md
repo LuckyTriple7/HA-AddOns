@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.130.0] - 2026-12-13
+
+- MCP-Server: Gespeicherte Reiseführer und Klimatabellen lassen sich abrufen (`list_travel_guides`, `get_travel_guide`, `get_climate_table`), z. B. um sie in die MyPage-Bibliothek zu übernehmen. In LiteLLM müssen die drei neuen Werkzeuge am Server freigeschaltet werden
+
 ## [0.129.1] - 2026-12-13
 
 - Behoben: Preiskalender bei Zielen mit Nachtflug (z. B. Mauritius). Ein Klick auf einen Tag öffnete tui.com ohne Treffer, und ein per Rechtsklick übernommener Termin meldete „Kein Angebot“, weil der Abflug am Vortag fehlte
