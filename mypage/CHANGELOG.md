@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.53.0] - 2026-12-13
+- KI-Zugang (MCP): Das neue Werkzeug `replace_text` ändert eine einzelne Textstelle, ohne den ganzen Text neu zu senden. Korrekturen dauern damit Sekunden statt Minuten. Mit Bestätigung zeigt der Admin nur die betroffene Zeile als „Bisher“ und „Neu“. In LiteLLM muss das Werkzeug freigeschaltet werden
+
 ## [0.52.1] - 2026-12-13
 - Das Aufklappmenü der Bibliothek zeigt hinter jedem Titel die Kategorie. Gleichnamige Einträge, etwa Steckbrief und Klimatabelle, lassen sich so unterscheiden
 

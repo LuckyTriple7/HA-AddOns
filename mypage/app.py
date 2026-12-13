@@ -14407,7 +14407,7 @@ def _reference_blob(site: dict) -> str:
             + json.dumps(_ai_prompts_load(), ensure_ascii=False)
             # Bilder in Änderungen, die noch auf Freigabe warten
             + json.dumps([c for c in _mcp_pending()
-                          if c['tool'] in ('save_content', 'update_site_part')], ensure_ascii=False))
+                          if c['tool'] in ('save_content', 'replace_text', 'update_site_part')], ensure_ascii=False))
 
 
 # Dateinamen der Uploads sind UUIDs mit fester Endung — dieselbe Annahme, auf

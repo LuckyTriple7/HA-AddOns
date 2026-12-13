@@ -880,6 +880,7 @@ mcp_servers:
 |---|---|
 | `site_overview` | Adresse, aktive Module, Anzahl der Inhalte |
 | `list_content`, `get_content`, `save_content`, `delete_content` | Beiträge, Seiten, Projekte, Bibliothek-Einträge und -Kategorien, Alben, Formulare, Reisen und Reisetage |
+| `replace_text` | Eine einzelne Textstelle ändern, ohne den ganzen Text neu zu senden. Die Stelle muss im Feld genau einmal vorkommen |
 | `travel_interview` | Fragen, Auswahlwerte und Schreibregeln für einen Reisetag |
 | `get_site_part`, `update_site_part` | Profiltexte, Aussehen, Wartungsmodus und Modul-Schalter, Abschnitte der Startseite samt Umfrage, Bibliothek-Überschrift, Weiterleitungen |
 | `reorder_content` | Reihenfolge von Projekten, Seiten, Alben, Formularen, Bibliothek-Einträgen und -Kategorien |
