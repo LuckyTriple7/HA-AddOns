@@ -369,10 +369,11 @@ def _merge(old: dict, new: dict) -> dict:
 
 
 class Server:
-    def __init__(self, *, load_site, load_travel, api, upload_link, review, load_pending, save_pending, audit):
+    def __init__(self, *, load_site, load_travel, api, upload_link, review, load_pending, save_pending, audit,
+                 origin):
         self._load_site, self._api, self._upload_link = load_site, api, upload_link
         self._load_travel = load_travel
-        self._review, self._audit = review, audit
+        self._review, self._audit, self._origin = review, audit, origin
         self._load_pending, self._save_pending = load_pending, save_pending
         # Agenten rufen Werkzeuge gern gleichzeitig auf. Jede Änderung liest
         # site.json ganz ein und schreibt sie ganz zurück — ohne Sperre ginge die
@@ -459,7 +460,8 @@ class Server:
         pending = self._load_pending()
         if len(pending) >= PENDING_MAX:
             raise ToolError('too many changes are waiting for approval')
-        change = {'id': secrets.token_hex(6), 'ts': int(time.time()), 'tool': name, 'args': args}
+        change = {'id': secrets.token_hex(6), 'ts': int(time.time()), 'tool': name, 'args': args,
+                  'origin': self._origin()}
         if not self._save_pending(pending + [change]):
             raise ToolError('the change could not be stored')
         return {'pending': True, 'change_id': change['id'],
@@ -516,7 +518,7 @@ class Server:
                 day = {**item, **new}
                 trip = next((t for t in self._items('trip') if t.get('id') == day.get('trip')), {})
                 title = f'{trip.get("name", "")} · {day.get("day_number", "")}'
-            out.append({'id': c['id'], 'ts': c['ts'], 'tool': c['tool'],
+            out.append({'id': c['id'], 'ts': c['ts'], 'tool': c['tool'], 'origin': c.get('origin') or {},
                         'create': c['tool'] == 'save_content' and not args.get('id'),
                         'target': args.get('kind') or args.get('part') or args.get('url') or args.get('name')
                         or args.get('version'),
@@ -820,7 +822,8 @@ class Server:
         return self._request('POST', 'api/seo/post-check', self._item('post', id))
 
     def _t_list_pending_changes(self) -> list:
-        return self._load_pending()
+        # Die Adresse des Absenders geht das KI-Modell nichts an.
+        return [{k: v for k, v in c.items() if k != 'origin'} for c in self._load_pending()]
 
     def _t_withdraw_change(self, change_id: str) -> dict:
         if not self._save_pending(self._take(change_id)[1]):

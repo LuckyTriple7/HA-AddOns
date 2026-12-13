@@ -7121,7 +7121,10 @@ _mcp = mcp_server.Server(
     upload_link=_mcp_upload_link, review=_mcp_review,
     load_pending=_mcp_pending,
     save_pending=lambda items: _json_save(MCP_PENDING_PATH, _mcp_lock, items, mode=0o600),
-    audit=lambda detail: log_audit('mcp', detail))
+    audit=lambda detail: log_audit('mcp', detail),
+    # Das Programm nennt sich selbst: ein Hinweis, kein Nachweis.
+    origin=lambda: {'ip': get_client_ip(request),
+                    'agent': _clean_str(request.headers.get('User-Agent'), 200)})
 
 
 def _mcp_token_ok() -> bool:

@@ -3047,6 +3047,7 @@
             <span id="files-sel-count"></span>
             <select id="files-sel-target"></select>
             <button type="button" class="btn secondary" onclick="mediaMoveSelection()">{{ t.media_move_btn }}</button>
+            <button type="button" class="btn danger" id="files-sel-del" onclick="mediaDeleteSelection()">{{ t.media_del_btn }}</button>
             <button type="button" class="btn secondary" onclick="mediaClearSelection()">{{ t.media_sel_clear }}</button>
           </div>
           <h4 style="margin:14px 0 6px">{{ t.files_images }} <span class="hint" id="files-img-count" style="font-weight:normal"></span></h4>
@@ -4731,6 +4732,8 @@
         const head = add(row, '', act + ': ' + (c.title ? c.title + ' (' + c.target + ')' : c.target)
           + ' · ' + new Date(c.ts * 1000).toLocaleString());
         head.style.fontWeight = '600';
+        if (c.origin.ip) add(row, 'hint', T.mcp_origin.replace('{ip}', () => c.origin.ip)
+          .replace('{agent}', () => c.origin.agent || '–'));
         const body = document.createElement('div');
         body.style.cssText = 'max-height:320px;overflow:auto';
         body.tabIndex = 0;
@@ -10520,6 +10523,23 @@
       const d = await r.json();
       toast(T.media_moved.replace('{n}', d.moved)
               .replace('{f}', d.folder || T.media_folder_none));
+      FILES_SEL.clear();
+      loadFileBrowser();
+    }
+    async function mediaDeleteSelection() {
+      const names = [...FILES_SEL];
+      if (!names.length || !confirm(T.media_del_confirm.replace('{n}', names.length))) return;
+      const btn = el('files-sel-del');
+      btn.disabled = true;
+      let done = 0;
+      for (const name of names) {   // benutzte Bilder lehnt der Server ab
+        const r = await apiJson('api/uploads/delete', 'POST', { name }).catch(() => null);
+        if (r && r.ok) done++;
+      }
+      btn.disabled = false;
+      const failed = names.length - done;
+      toast((failed ? T.media_del_partial : T.media_del_done)
+        .replace('{n}', done).replace('{f}', failed), !!failed);
       FILES_SEL.clear();
       loadFileBrowser();
     }

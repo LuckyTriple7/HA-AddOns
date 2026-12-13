@@ -33,7 +33,8 @@ def check(cond, msg):
 
 
 def rpc(method, params=None, token=None, **headers):
-    h = {'Authorization': 'Bearer ' + (TOKEN if token is None else token), **headers}
+    h = {'Authorization': 'Bearer ' + (TOKEN if token is None else token),
+         'User-Agent': 'Pruefprogramm/1', **headers}
     return app.admin_app.test_client().post('/mcp', headers=h, json={
         'jsonrpc': '2.0', 'id': 1, 'method': method, 'params': params or {}})
 
@@ -88,6 +89,8 @@ def main():
     check('wartet.webp' in app._reference_blob(app.load_site()), 'Bild einer wartenden Aenderung gilt als verwendet')
     w = waiting()
     check(len(w) == 1 and w[0]['create'] and w[0]['title'] == 'Wartet', 'steht im Admin-Panel')
+    check(w[0]['origin'] == {'ip': '127.0.0.1', 'agent': 'Pruefprogramm/1'}, 'Herkunft: Adresse und Programm')
+    check('origin' not in tool('list_pending_changes')[0][0], 'Herkunft geht nicht an das KI-Modell')
     cid = '/api/mcp/pending/' + w[0]['id']
     check(app.admin_app.test_client().post(cid, headers={'Authorization': 'Bearer ' + TOKEN}).status_code == 401,
           'das KI-Programm kann sich nicht selbst freigeben')
