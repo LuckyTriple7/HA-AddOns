@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.50.1] - 2026-12-13
+- Fix: In der Statistik „Datenvolumen (30 Tage)“ rutschte das Wort „Bots“ am PC in eine zweite Zeile
+
 ## [0.50.0] - 2026-12-13
 - **KI-Zugang (MCP): Herkunft einer Änderung.** Bei jeder wartenden Änderung steht jetzt, von welcher IP-Adresse sie kam und welches Programm sie eingereicht hat. Bei schon wartenden Änderungen fehlt die Angabe. Das KI-Modell bekommt sie nicht zu sehen
 - **Mehrere Bilder auf einmal löschen:** Unter *System → Dateien* hat die Leiste für ausgewählte Bilder jetzt einen Knopf „Löschen“. Benutzte Bilder bleiben erhalten

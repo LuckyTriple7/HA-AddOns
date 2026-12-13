@@ -346,6 +346,9 @@
     .bar-fill { height: 100%; background: color-mix(in srgb, var(--text) 28%, transparent); border-radius: 4px; min-width: 2px; }
     #s-bars .bar-fill { background: var(--accent); }
     .bar-num { width: 90px; text-align: right; color: var(--muted); flex-shrink: 0; font-family: var(--mono); font-size: 0.75rem; }
+    /* Längster Fall: „1023 KB + 1023 KB Bots“ = 22 Zeichen; am Handy bleibt der Umbruch, sonst fehlt Platz für den Balken. */
+    #s-traffic-bars .bar-num { width: 22ch; white-space: nowrap; }
+    @media (max-width: 600px) { #s-traffic-bars .bar-num { width: 130px; white-space: normal; } }
 
     .collapsible { max-height: 340px; overflow: hidden; position: relative; transition: max-height .3s ease; }
     .collapsible.open { max-height: 4000px; }
@@ -11075,7 +11078,7 @@
         return `<div class="bar-row">
            <span class="bar-date">${d.date}</span>
            <div class="bar-track"><div class="bar-fill" style="width:${Math.round((human + bot) / max * 100)}%"></div></div>
-           <span class="bar-num" style="width:130px">${fmtBytes(human)} + ${fmtBytes(bot)} ${T.stat_traffic_bots}</span>
+           <span class="bar-num">${fmtBytes(human)} + ${fmtBytes(bot)} ${T.stat_traffic_bots}</span>
          </div>`;
       }).join('');
     }
