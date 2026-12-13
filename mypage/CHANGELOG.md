@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.52.1] - 2026-12-13
+- Das Aufklappmenü der Bibliothek zeigt hinter jedem Titel die Kategorie. Gleichnamige Einträge, etwa Steckbrief und Klimatabelle, lassen sich so unterscheiden
+
 ## [0.52.0] - 2026-12-13
 - **Fotoalben haben einen eigenen Menüpunkt** unter *Inhalt*. Alben, Bildschutz, Wasserzeichen und Diashow-Tempo sind dorthin umgezogen. Unter *Inhalte* bleiben Position, Titel, Sichtbarkeit und Mitglieder-Schloss des Abschnitts. Auf der Website ändert sich nichts
 

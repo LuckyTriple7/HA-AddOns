@@ -97,6 +97,7 @@
       .nav-sub { position: absolute; top: 100%; left: 0; z-index: 11; min-width: 200px; width: max-content; max-width: 320px; max-height: calc(100vh - var(--hdr-h, 104px) - 16px); overflow-y: auto; padding: 6px 0; background: var(--surf); border: 1px solid var(--border); border-radius: 0 0 10px 10px; box-shadow: 0 10px 28px rgba(0,0,0,.25); }
       .nav-drop.right .nav-sub { left: auto; right: 0; }
       .site-nav .nav-sub.nav-sub a { display: block; padding: 8px 14px; border-bottom: 0; white-space: normal; overflow-wrap: anywhere; }
+      .nav-sub small { margin-left: 6px; font-size: .8em; color: var(--muted); }
       .site-nav .nav-sub.nav-sub a:hover, .site-nav .nav-sub.nav-sub a:focus-visible { background: var(--bg); color: var(--accent); }
       .nav-drop:not(.shut):hover .nav-sub { display: block; }
       .nav-drop.open:not(.shut) .nav-sub { display: block; }
@@ -806,7 +807,7 @@
     {% if nav_items %}
     <nav class="site-nav" aria-label="Sektionen">
       <div class="wrap site-nav-inner">
-        {% for it in nav_items %}{% if it.sub %}<div class="nav-drop"><a href="#{{ it.anchor }}">{{ it.label }}</a><div class="nav-sub">{% for s in it.sub %}<a href="{{ s.href }}"{% if s.ext %} target="_blank" rel="noopener"{% endif %}>{{ s.label }}</a>{% endfor %}</div></div>{% else %}<a href="{% if it.href %}{{ it.href }}{% else %}#{{ it.anchor }}{% endif %}">{{ it.label }}</a>{% endif %}{% endfor %}
+        {% for it in nav_items %}{% if it.sub %}<div class="nav-drop"><a href="#{{ it.anchor }}">{{ it.label }}</a><div class="nav-sub">{% for s in it.sub %}<a href="{{ s.href }}"{% if s.ext %} target="_blank" rel="noopener"{% endif %}>{{ s.label }}{% if s.cat %} <small>{{ s.cat }}</small>{% endif %}</a>{% endfor %}</div></div>{% else %}<a href="{% if it.href %}{{ it.href }}{% else %}#{{ it.anchor }}{% endif %}">{{ it.label }}</a>{% endif %}{% endfor %}
       </div>
     </nav>
     {% endif %}

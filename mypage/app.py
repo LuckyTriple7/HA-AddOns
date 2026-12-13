@@ -19058,9 +19058,10 @@ def public_index():
             for p in sorted_posts(site, public_only=True)[:15] if loc(p, 'title')
         ] + [{'label': t.get('blog_all', 'Blog') + ' →', 'ext': False, 'href': '/blog'}]
     if _library(site).get('nav_menu'):
+        cat_names = {c.get('id'): loc(c, 'name') for c in _library(site).get('categories', [])}
         nav_subs['library'] = [
             {'label': ('🔒 ' if e.get('members_only') else '') + loc(e, 'title'), 'ext': False,
-             'href': '/bibliothek/' + e['slug']}
+             'href': '/bibliothek/' + e['slug'], 'cat': cat_names.get(e.get('cat'), '')}
             for e in _lib_public_entries(site)[:30] if loc(e, 'title') and e.get('slug')
         ] + [{'label': t.get('library_all', 'Alle anzeigen') + ' →', 'ext': False, 'href': '/bibliothek'}]
     if site['design'].get('show_nav', True):

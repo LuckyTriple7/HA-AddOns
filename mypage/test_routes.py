@@ -364,7 +364,9 @@ def main():
                       {'id': 'a2', 'title_de': 'Ostsee', 'images': ['/uploads/y.webp']}]
     site['posts'] = [{'id': f'post{i:02d}', 'title_de': f'Beitrag {i}', 'date': f'2026-01-{i:02d}', 'published': True}
                      for i in range(1, 18)] + [{'id': 'postx', 'title_de': 'Geplant', 'date': '2999-01-01', 'published': True}]
+    app._library(site)['categories'] = [{'id': 'k1', 'name_de': 'Klimatabellen'}]
     app._library(site)['entries'] = [{'id': 'e1', 'slug': 'kreta', 'title_de': 'Kreta', 'visible': True},
+                                     {'id': 'e3', 'slug': 'kreta-klima', 'title_de': 'Kreta', 'visible': True, 'cat': 'k1'},
                                      {'id': 'e2', 'slug': 'weg', 'title_de': 'Versteckt', 'visible': False}]
     app.save_site(site)
     adm.post('/api/sections', json={'photos_nav_menu': True, 'blog_nav_menu': True}, **_ing)
@@ -375,8 +377,9 @@ def main():
           'Aufklappmenü: Alben, gesperrtes führt zur Anmeldung')
     check('/blog/post17"' in nav and '/blog/post03"' in nav and '/blog/post02"' not in nav
           and 'Geplant' not in nav and '<a href="/blog">' in nav, 'Aufklappmenü: 15 neueste Beiträge, keine geplanten')
-    check('<a href="/bibliothek/kreta">Kreta</a><a href="/bibliothek">' in nav and 'Versteckt' not in nav,
-          'Aufklappmenü: Bibliothek ohne versteckte Einträge')
+    check('<a href="/bibliothek/kreta">Kreta</a><a href="/bibliothek/kreta-klima">Kreta <small>Klimatabellen</small></a>'
+          '<a href="/bibliothek">' in nav and 'Versteckt' not in nav,
+          'Aufklappmenü: Bibliothek mit Kategorie, ohne versteckte Einträge')
     site = app.load_site()
     for k, v in saved.items():
         site[k] = v
