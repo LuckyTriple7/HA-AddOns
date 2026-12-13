@@ -34,6 +34,7 @@ COPY mcp_server.py .
 COPY travelblog.py .
 COPY visitexplorer.py .
 COPY pdfimport.py .
+COPY linkcheck.py .
 COPY setup_wizard.py .
 COPY game_66.py .
 COPY game_20ab.py .

@@ -3155,6 +3155,16 @@
           <div id="nf-list"></div>
         </details>
 
+        <details class="panel fold" id="sy-links" data-load="loadLinkcheck">
+          <summary><h3>{{ t.lc_heading }}</h3><span class="count" id="lc-info"></span></summary>
+          <p class="hint">{{ t.lc_hint }}</p>
+          <div class="media-bar">
+            <button type="button" class="btn secondary small" id="lc-start" onclick="loadLinkcheck(true)">{{ t.lc_start }}</button>
+            <label class="checkbox filter"><input type="checkbox" id="lc-blocked" onchange="renderLinkcheck()"> {{ t.lc_show_blocked }}</label>
+          </div>
+          <div id="lc-list" aria-live="polite"></div>
+        </details>
+
         <details class="panel fold" id="sy-redirects" data-load="ensureSiteUrls">
           <summary><h3>{{ t.redirects_heading }}</h3><span class="count" id="redirects-info"></span></summary>
           <p class="hint">{{ t.redirects_hint }}</p>
@@ -5868,6 +5878,7 @@
       '#d-accent': 'farbe akzent color theme',
       '#d-default_lang': 'sprache language deutsch englisch',
       '#sy-redirects': 'weiterleitung redirect umleitung 301',
+      '#sy-links': 'tote links defekt kaputt prüfen broken dead link check',
       '#sy-notfound': '404 nicht gefunden not found fehlerseite',
       '[data-set="smtp_host"]': 'mail email smtp server versand postausgang outgoing',
       '#sy-autobackup': 'backup sicherung datensicherung restore wiederherstellen',
@@ -9363,6 +9374,60 @@
           // (PDF-Erzeugung ist bereit, nur ungenutzt).
           o.textContent = T['health_' + c.id + '_off' + (c.detail ? '_' + c.detail : '')] || T.health_off;
           row.appendChild(o);
+        }
+        box.appendChild(row);
+      });
+    }
+
+    // ── Links zu fremden Websites prüfen ──
+    let LC = null, lcTimer = null;
+    async function loadLinkcheck(start) {
+      clearTimeout(lcTimer);
+      const r = await (start === true ? apiJson('api/linkcheck', 'POST', {}) : api('api/linkcheck'));
+      if (!r.ok) { toast(T.error_load, true); return; }
+      LC = await r.json();
+      renderLinkcheck();
+      if (LC.running) lcTimer = setTimeout(loadLinkcheck, 1500);
+    }
+    function renderLinkcheck() {
+      if (!LC) return;
+      const bad = LC.rows.filter(r => r.state === 'dead' || r.state === 'error');
+      const rows = el('lc-blocked').checked ? LC.rows : bad;
+      const box = el('lc-list');
+      el('lc-start').disabled = LC.running;
+      el('lc-info').textContent = LC.running ? T.lc_running.replace('{n}', LC.done).replace('{t}', LC.total)
+        : (LC.at ? T.lc_info.replace('{n}', bad.length).replace('{t}', LC.total) : '');
+      box.innerHTML = '';
+      if (!rows.length) {
+        if (LC.at) box.innerHTML = '<p class="hint">' + escHtml(T.lc_none) + '</p>';
+        return;
+      }
+      rows.forEach(r => {
+        const row = document.createElement('div');
+        row.className = 'health-row' + (r.state === 'dead' ? ' err' : r.state === 'error' ? ' warn' : '');
+        const tag = document.createElement('span');
+        tag.className = 'nf-tag';
+        tag.textContent = T['lc_' + r.state] + (/^\d+$/.test(r.detail) ? ' ' + r.detail
+          : T['lc_why_' + r.detail] ? ': ' + T['lc_why_' + r.detail] : '');
+        const a = document.createElement('a');
+        a.className = 'nf-path';
+        a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = r.url;
+        row.append(tag, a);
+        r.places.forEach(p => {
+          const name = (T['media_kind_' + p.kind] || T['sp_kind_' + p.kind] || T['lc_kind_' + p.kind]) + (p.label ? ': ' + p.label : '');
+          const b = document.createElement(p.id && SP_KIND_TAB[p.kind] ? 'button' : 'span');
+          b.textContent = name;
+          if (b.tagName === 'BUTTON') {
+            b.type = 'button'; b.className = 'btn secondary small';
+            b.onclick = () => spOpenContent({ ckind: p.kind, id: p.id, trip: p.trip });
+          } else b.className = 'hint';
+          row.appendChild(b);
+        });
+        if (r.n > r.places.length) {
+          const more = document.createElement('span');
+          more.className = 'hint';
+          more.textContent = T.nf_ip_more.replace('{n}', r.n - r.places.length);
+          row.appendChild(more);
         }
         box.appendChild(row);
       });

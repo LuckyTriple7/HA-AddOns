@@ -51,6 +51,7 @@ import markdown.extensions.toc as md_toc_ext
 import nh3
 from markupsafe import Markup, escape
 
+import linkcheck
 import litellm_client
 import mcp_server
 import pdfimport
@@ -14978,6 +14979,35 @@ def api_site_urls():
     if err:
         return err
     return jsonify({'urls': _public_urls(load_site())})
+
+
+def _link_entities(site: dict) -> list:
+    """(Ort, Teilbaum) für jeden Inhalt mit Links. `id`/`trip` öffnen im Admin den Eintrag."""
+    out = [({'kind': kind, 'label': _clean_str(label, 80), 'id': obj.get('id') or ''}, obj)
+           for kind, label, _url, obj in _usage_entities(site) if obj and kind != 'travel']
+    out += [({'kind': 'form', 'label': _clean_str(f.get('title_de') or f.get('title_en'), 80), 'id': f.get('id')}, f)
+            for f in site.get('forms', [])]
+    lib = {k: v for k, v in _library(site).items() if k != 'entries'}
+    out += [({'kind': 'legal', 'label': '', 'id': ''}, site.get('legal')), ({'kind': 'library', 'label': '', 'id': ''}, lib)]
+    for trip in load_travel().get('trips') or []:
+        name = trip.get('name') or trip.get('destination') or ''
+        out.append(({'kind': 'trip', 'label': _clean_str(name, 80), 'id': trip.get('id'), 'trip': trip.get('id')},
+                    {k: v for k, v in trip.items() if k != 'days'}))
+        out += [({'kind': 'day', 'label': _clean_str(f"{name} — {d.get('day_number') or d.get('date') or ''}", 80),
+                  'id': d.get('id'), 'trip': trip.get('id')}, d) for d in trip.get('days') or []]
+    return out
+
+
+@admin_app.route('/api/linkcheck', methods=['GET', 'POST'])
+def api_linkcheck():
+    """Links zu fremden Websites prüfen: POST startet, GET liefert Stand und Ergebnis."""
+    err = _api_auth()
+    if err:
+        return err
+    if request.method == 'POST':
+        own = _own_domain()
+        linkcheck.start(_link_entities(load_site()), lambda host: _is_own_host(host, own))
+    return jsonify(linkcheck.status())
 
 
 @admin_app.route('/api/stats/notfound')

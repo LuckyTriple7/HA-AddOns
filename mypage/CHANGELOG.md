@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.57.0] - 2026-12-13
+- **Tote Links finden:** Unter *System → Links zu anderen Websites prüfen* ruft MyPage auf Knopfdruck alle Links zu fremden Websites auf und zeigt die defekten mit Grund und Fundstelle. Ein Klick öffnet den betroffenen Eintrag. Websites, die automatische Prüfungen ablehnen, zählen nicht als defekt
+
 ## [0.56.0] - 2026-12-13
 - **Akzentfarbe bleibt lesbar:** MyPage dunkelt sie im hellen Modus ab und hellt sie im dunklen auf, wenn Links und Untertitel sonst schwer zu lesen wären. Auf Knöpfen in Akzentfarbe steht je nach Farbe weiße oder dunkle Schrift. Abschaltbar unter *Design → Akzentfarbe lesbar halten*
 - „Zum Inhalt springen“: Wer mit der Tastatur oder einem Screenreader unterwegs ist, überspringt damit Kopfleiste und Menü

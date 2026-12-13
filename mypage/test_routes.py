@@ -817,6 +817,43 @@ def check_shared_state():
           and app.HEADING_SELECTOR + "{font-family:'Caveat', cursive;}" in html
           and "--font: 'Atkinson Hyperlegible', sans-serif" in html,
           'Schriften: Überschriften-Schrift auf der Website, ungültige abgelehnt')
+    # Linkprüfung: Adressen sauber herauslösen, eigenes Netz nie aufrufen
+    lc = app.linkcheck
+    check(lc.find_urls({'a': ['[x](https://a.example/b), <https://c.example/d?x=1&amp;y=2> und https://e.example/F_(G).',
+                              '![](/uploads/x.webp) https://a.example/b#teil']})
+          == {'https://a.example/b', 'https://c.example/d?x=1&y=2', 'https://e.example/F_(G)'},
+          'Linkprüfung: Adressen aus Markdown')
+
+    class Antwort:
+        def __init__(self, code, ziel=None):
+            self.status_code, self.headers = code, {'Location': ziel} if ziel else {}
+        __enter__ = lambda s: s
+        __exit__ = lambda s, *a: None
+    web = {'https://ok.example/': Antwort(200), 'https://weg.example/': Antwort(404),
+           'https://zu.example/': Antwort(403), 'https://um.example/': Antwort(302, '/neu'),
+           'https://um.example/neu': Antwort(200), 'https://falle.example/': Antwort(301, 'http://intern.example/geheim')}
+    besucht = []
+    orig_lc = (lc.requests.get, lc.socket.getaddrinfo)
+    lc.requests.get = lambda url, **kw: besucht.append(url) or web[url]
+    lc.socket.getaddrinfo = lambda host, *a, **kw: [(0, 0, 0, '', ('192.168.1.5' if 'intern' in host else '93.184.216.34', 0))]
+    try:
+        check([lc.check(f'https://{h}.example/')[0] for h in ('ok', 'weg', 'zu', 'um', 'falle')]
+              == ['ok', 'dead', 'blocked', 'ok', 'local'] and not any('intern' in u for u in besucht),
+              'Linkprüfung: Zustände richtig, kein Aufruf ins eigene Netz')
+        s = app.load_site()
+        s['posts'][0]['text_de'] += ' [alt](https://weg.example/)'
+        app.save_site(s)
+        ac.post('/api/linkcheck', **ing4)
+        for _ in range(100):
+            d = ac.get('/api/linkcheck', **ing4).get_json()
+            if not d['running']:
+                break
+            lc.time.sleep(0.1)
+        weg = [r for r in d['rows'] if r['url'] == 'https://weg.example/']
+        check(weg and weg[0]['state'] == 'dead' and weg[0]['places'][0]['id'] == s['posts'][0]['id'],
+              'Linkprüfung: Fundstelle am Eintrag')
+    finally:
+        lc.requests.get, lc.socket.getaddrinfo = orig_lc
     # Akzentfarbe: in beiden Modi lesbar, abschaltbar; Sprunglink zeigt auf den Inhalt
     for farbe in ('#58a6ff', '#ffff00', '#000000', '#ffffff', '#2563eb', '#808080'):
         (dunkel, auf_d), (hell, auf_h) = re.findall(r'--accent:(#\w{6});--on-accent:(#\w{6})',
