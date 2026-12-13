@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.53.1] - 2026-12-13
+- Beim Erzeugen von PDFs steht die Warnung „Using fontTools instead of HarfBuzz-Subset“ nicht mehr im Log, die fehlende Bibliothek ist jetzt im Image. Auch die Meldungen zu jedem Arbeitsschritt („Step 5 - Creating layout …“) entfallen
+
 ## [0.53.0] - 2026-12-13
 - KI-Zugang (MCP): Das neue Werkzeug `replace_text` ändert eine einzelne Textstelle, ohne den ganzen Text neu zu senden. Korrekturen dauern damit Sekunden statt Minuten. Mit Bestätigung zeigt der Admin nur die betroffene Zeile als „Bisher“ und „Neu“. In LiteLLM muss das Werkzeug freigeschaltet werden
 

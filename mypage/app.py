@@ -108,8 +108,9 @@ logging.basicConfig(format='[%(levelname)s] [%(asctime)s] %(message)s',
 log = logging.getLogger(__name__)
 logging.getLogger('werkzeug').setLevel(logging.ERROR)
 # fontTools protokolliert beim PDF-Erzeugen jeden Teilschritt der Schrift-Optimierung
-# ("glyf pruned", "GDEF pruned", …) auf INFO — pro PDF dutzende Zeilen. Nur Warnungen.
-for _noisy in ('fontTools', 'fontTools.subset', 'fontTools.ttLib'):
+# ("glyf pruned", "GDEF pruned", …) auf INFO — pro PDF dutzende Zeilen. WeasyPrint
+# meldet dort jeden Arbeitsschritt und jede Seite. Nur Warnungen.
+for _noisy in ('fontTools', 'fontTools.subset', 'fontTools.ttLib', 'weasyprint.progress'):
     logging.getLogger(_noisy).setLevel(logging.WARNING)
 # google-genai meldet bei jeder Anfrage „AFC is enabled with max remote calls: 10"
 # auf INFO — eine Einstellung, die MyPage gar nicht nutzt. Nur Warnungen.
