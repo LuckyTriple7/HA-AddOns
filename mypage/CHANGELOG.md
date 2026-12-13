@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.49.1] - 2026-12-13
+- Fix: Listen im Text „Über mich/uns“ standen über den linken Rand hinaus und hatten eine andere Farbe als der übrige Text
+
 ## [0.49.0] - 2026-12-13
 - **Wartungsmodus mit geplantem Ende:** Unter *System → Betrieb → Wartungsmodus* lässt sich jetzt optional ein Datum mit Uhrzeit wählen. Zu diesem Zeitpunkt geht die Website von selbst online
 - Hinweistext und geplantes Ende lassen sich auch bei laufendem Wartungsmodus speichern, ohne ihn aus- und wieder einzuschalten
