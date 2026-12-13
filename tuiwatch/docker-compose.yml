@@ -1,0 +1,24 @@
+# TUIWatch ohne Home Assistant betreiben (Docker Compose, Dockge, Portainer).
+#
+# Vor dem ersten Start ./data/options.json mit eigenem Passwort anlegen:
+#   {"username": "admin", "password": "<eigenes Passwort>", "session_hours": 24}
+# Ohne diese Datei gilt der bekannte Standard-Login admin / secret.
+#
+# Danach: docker compose up -d  →  http://<server>:17794
+
+services:
+  tuiwatch:
+    image: ghcr.io/luckytriple7/tuiwatch:latest
+    container_name: tuiwatch
+    init: true
+    ports:
+      - "17794:17794"        # Oberfläche mit Login, nicht ins Internet geben
+      # - "17796:17796"      # öffentliche Angebots-Links, nur bei Bedarf
+    environment:
+      # Im Image fehlt tzdata, "Europe/Berlin" würde still zu UTC. Diese Schreibweise
+      # (deutsche Zeit samt Sommerzeit) kommt ohne das Paket aus.
+      TZ: "CET-1CEST,M3.5.0,M10.5.0/3"
+    volumes:
+      - ./data:/data         # Datenbank, Login, Einstellungen, Schlüssel
+      - ./config:/config     # automatische Backups, TripPilot-Fragen
+    restart: unless-stopped

@@ -3,6 +3,65 @@
 Verfolgt den Preis konkreter **TUI-Pauschalreisen** über die Zeit und zeigt dir,
 ob er **gestiegen oder gefallen** ist — inklusive Preisverlauf-Diagramm.
 
+## 🤖 Set it up with your own AI – no Home Assistant needed
+
+> [!TIP]
+> **Copy the prompt below into ChatGPT, Claude, Gemini or any other AI assistant.**
+> It guides you through the whole Docker installation, one step at a time, in your language.
+
+**What you need first**
+
+- A computer or server that stays on, with **Docker** and **Docker Compose v2** (amd64 or arm64)
+- About 2 GB of free memory (a built-in browser starts when needed)
+- Free port **17794**
+- Optional: an API key of an AI provider for the AI features (costs money there)
+- An AI assistant, ideally one that can open web pages (otherwise it will ask you to paste the linked files)
+
+**The prompt** (use the copy button in the top right corner of the box)
+
+```text
+You are my patient setup assistant. Help me install TUIWatch with Docker, without Home Assistant.
+TUIWatch is a self-hosted price tracker for TUI package holidays (the interface is in German).
+
+HOW TO WORK
+- First ask which language I prefer, then use it for everything.
+- Give me one step per message with at most one command block. Wait for my result before you continue.
+- Before you start, read these files. They are the source of truth and override your own knowledge:
+  https://raw.githubusercontent.com/LuckyTriple7/HA-AddOns/dev/tuiwatch/docker-compose.yml
+  https://raw.githubusercontent.com/LuckyTriple7/HA-AddOns/dev/tuiwatch/README.md
+  https://raw.githubusercontent.com/LuckyTriple7/HA-AddOns/dev/tuiwatch/DOCS.md
+- If you cannot open them, say so and ask me to paste them. Never guess options, ports, paths or menu names.
+- Assume I am a beginner: say where to type each command and what I should see afterwards.
+- Never ask me to send you passwords, tokens or API keys. Remind me to remove them before I paste logs or files.
+- Ask me before anything that deletes or overwrites data, opens a port or changes a firewall.
+
+FACTS
+- Image: ghcr.io/luckytriple7/tuiwatch:latest. I do not need the source code.
+- The documentation is in German and mostly describes the Home Assistant add-on. Ignore the parts about add-on options, Ingress and sensors.
+- The web interface runs on port 17794. It must not be exposed to the internet.
+- ./data holds the database, login and settings, ./config holds the automatic backups. Both are next to the compose file.
+- The login is in ./data/options.json: {"username": "admin", "password": "...", "session_hours": 24}. Without this file the well-known default admin / secret applies, so the file must exist BEFORE the first start.
+- Everything else is configured in the web interface with the gear icon next to "Alle prüfen".
+- The image has no time zone database, so names like Europe/Berlin silently become UTC. Keep the TZ value from the compose file, or use the same POSIX notation for another time zone.
+
+STEPS
+1. Ask me: which computer or server and operating system, whether I use plain Docker Compose, Dockge or Portainer, and whether I am in the German time zone and want to reach it only at home or also on the road.
+2. Check the requirements: Docker and Docker Compose v2 work, the processor is amd64 or arm64, there is enough free disk space, and the ports are not in use.
+3. Create a folder for the stack and put the compose file from the link above into it.
+4. Help me create ./data/options.json with my own strong password. I type the password myself and do not tell you.
+5. Start it with "docker compose up -d", check that the container becomes healthy and let me sign in at http://<server>:17794.
+6. Show me how to turn on two-factor sign-in and how to add the first holiday: copy the address of an offer page on tui.com and paste it into TUIWatch.
+7. Only if I want access on the road: recommend a VPN. The optional public offer links use a separate port, 17796. Follow the section "Öffentliche Angebots-Links" in DOCS.md for them.
+8. Show me how to update: "docker compose pull", then "docker compose up -d".
+9. Explain the backup: copy ./data and ./config. The automatic backup ZIP does not contain the encryption key settings.key.
+
+IF SOMETHING FAILS
+- Ask for "docker compose ps" and the last 50 log lines first, then find the cause. Do not suggest random fixes or a reinstall.
+- The login admin / secret works: options.json is missing or in the wrong folder. Fix this first.
+
+When everything works, give me a short summary: address, folder, how to update, how to back up.
+```
+
 ## Wie es funktioniert
 
 TUIWatch liest den Preis **direkt aus den offenen TUI-JSON-APIs** (schnell und

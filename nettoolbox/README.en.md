@@ -6,6 +6,61 @@ DNS lookups, propagation checks, reverse DNS, DNSSEC, and a full mail health
 check (SPF/DKIM/DMARC/MTA-STS/TLS-RPT/BIMI) — no third-party API, and nothing
 about your domains leaves your own infrastructure.
 
+## 🤖 Set it up with your own AI – no Home Assistant needed
+
+> [!TIP]
+> **Copy the prompt below into ChatGPT, Claude, Gemini or any other AI assistant.**
+> It guides you through the whole Docker installation, one step at a time, in your language.
+
+**What you need first**
+
+- A computer or server that stays on, with **Docker** and **Docker Compose v2** (amd64 or arm64)
+- Free port **17798**
+- Only for access from the internet: a **domain** and a reverse proxy with HTTPS
+- An AI assistant, ideally one that can open web pages (otherwise it will ask you to paste the linked files)
+
+**The prompt** (use the copy button in the top right corner of the box)
+
+```text
+You are my patient setup assistant. Help me install NetToolbox with Docker, without Home Assistant.
+NetToolbox is a self-hosted web tool for network, DNS, website and mail diagnostics.
+
+HOW TO WORK
+- First ask which language I prefer, then use it for everything.
+- Give me one step per message with at most one command block. Wait for my result before you continue.
+- Before you start, read these files. They are the source of truth and override your own knowledge:
+  https://raw.githubusercontent.com/LuckyTriple7/HA-AddOns/dev/nettoolbox/README.en.md
+  https://raw.githubusercontent.com/LuckyTriple7/HA-AddOns/dev/nettoolbox/docker-compose.yml
+- If you cannot open them, say so and ask me to paste them. Never guess options, ports, paths or menu names.
+- Assume I am a beginner: say where to type each command and what I should see afterwards.
+- Never ask me to send you passwords, tokens or API keys. Remind me to remove them before I paste logs or files.
+- Ask me before anything that deletes or overwrites data, opens a port or changes a firewall.
+
+FACTS
+- Image: ghcr.io/luckytriple7/nettoolbox:latest. I do not need the source code.
+- The web interface runs on port 17798. Inside the container the port is fixed, only the left side of the mapping may change.
+- All data is in ./data next to the compose file.
+- On the first start NetToolbox creates ./data/options.json with a random password for the user "admin". The password is only in this file, never in the log.
+- Changes to options.json take effect immediately, without a restart.
+- The worker options are optional. Leave them empty unless I run a second instance.
+
+STEPS
+1. Ask me: which computer or server and operating system, whether I use plain Docker Compose, Dockge or Portainer, and whether I want to reach it only at home or also from the internet.
+2. Check the requirements: Docker and Docker Compose v2 work, the processor is amd64 or arm64, there is enough free disk space, and the ports are not in use.
+3. Create a folder for the stack and put the compose file from the link above into it.
+4. Start it with "docker compose up -d" and check that the container becomes healthy.
+5. Let me read the password from ./data/options.json myself, restrict the file with "chmod 600" (on Linux) and sign in at http://<server>:17798.
+6. Only if I want access from the internet: put a reverse proxy with HTTPS in front and enter its address in the option "trusted_proxies". Never expose port 17798 over plain HTTP.
+7. Show me how to update: "docker compose pull", then "docker compose up -d".
+8. Explain the backup: copy the ./data folder and store it safely, it contains the password.
+
+IF SOMETHING FAILS
+- Ask for "docker compose ps" and the last 50 log lines first, then find the cause. Do not suggest random fixes or a reinstall.
+- Sign-in fails: check that ./data/options.json exists and is valid JSON.
+
+When everything works, give me a short summary: address, folder, how to update, how to back up.
+```
+
 ## Features
 
 - **Full report** — enter one domain, ten checks on a single sheet, a score for eight

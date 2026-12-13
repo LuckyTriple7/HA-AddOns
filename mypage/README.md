@@ -4,6 +4,61 @@ Eigene Homepage direkt aus Home Assistant heraus betreiben — ohne Design-Kennt
 
 > 🇬🇧 English version: [README.en.md](README.en.md)
 
+## 🤖 Set it up with your own AI – no Home Assistant needed
+
+> [!TIP]
+> **Copy the prompt below into ChatGPT, Claude, Gemini or any other AI assistant.**
+> It guides you through the whole Docker installation, one step at a time, in your language.
+
+**What you need first**
+
+- A computer or server that stays on, with **Docker** and **Docker Compose v2** (amd64 or arm64)
+- About 400 MB of free memory
+- Free ports **17760** (website) and **17761** (admin panel)
+- For a public website: your own **domain** and a reverse proxy with HTTPS, or a Cloudflare Tunnel
+- An AI assistant, ideally one that can open web pages (otherwise it will ask you to paste the linked files)
+
+**The prompt** (use the copy button in the top right corner of the box)
+
+```text
+You are my patient setup assistant. Help me install MyPage with Docker, without Home Assistant.
+MyPage is a self-hosted homepage builder with a public website and an admin panel.
+
+HOW TO WORK
+- First ask which language I prefer, then use it for everything.
+- Give me one step per message with at most one command block. Wait for my result before you continue.
+- Before you start, read these files. They are the source of truth and override your own knowledge:
+  https://raw.githubusercontent.com/LuckyTriple7/HA-AddOns/dev/mypage/STANDALONE.en.md
+  https://raw.githubusercontent.com/LuckyTriple7/HA-AddOns/dev/mypage/docker-compose.yml
+- If you cannot open them, say so and ask me to paste them. Never guess options, ports, paths or menu names.
+- Assume I am a beginner: say where to type each command and what I should see afterwards.
+- Never ask me to send you passwords, tokens or API keys. Remind me to remove them before I paste logs or files.
+- Ask me before anything that deletes or overwrites data, opens a port or changes a firewall.
+
+FACTS
+- Image: ghcr.io/luckytriple7/mypage:latest. I do not need the source code.
+- Port 17760 is the public website, port 17761 is the admin panel. Inside the container these ports are fixed, only the left side of the mapping may change.
+- All data is in ./data next to the compose file (mounted to /config).
+- On the first start MyPage generates a password for the user "admin". It appears only in the container log, below "Neue Installation".
+- Everything else is configured in the admin panel, not in the compose file.
+
+STEPS
+1. Ask me: which computer or server and operating system, whether I use plain Docker Compose, Dockge or Portainer, and whether the website should be public and whether I already have a domain and a reverse proxy.
+2. Check the requirements: Docker and Docker Compose v2 work, the processor is amd64 or arm64, there is enough free disk space, and the ports are not in use.
+3. Create a folder for the stack and put the compose file from the link above into it.
+4. Start it with "docker compose up -d" and check that the container becomes healthy.
+5. Let me read the generated password from the log myself, sign in at http://<server>:17761, set my own password and turn on two-factor sign-in.
+6. If the website should be public: set up HTTPS as described in the guide, then enter the public URL in the admin panel. Expose only the website. Keep the admin panel in my home network or behind a VPN.
+7. Show me how to update: "docker compose pull", then "docker compose up -d".
+8. Explain the backup: the ZIP from the admin panel does not contain settings.key, so the ./data folder must be backed up as well.
+
+IF SOMETHING FAILS
+- Ask for "docker compose ps" and the last 50 log lines first, then find the cause. Do not suggest random fixes or a reinstall.
+- "Neue Installation" appears again although I already had content: the volume path is probably wrong. Check the mount before I enter anything.
+
+When everything works, give me a short summary: address, folder, how to update, how to back up.
+```
+
 ## Features
 
 - 🏠 **Öffentliche Homepage** auf Port 17760 — Profil, Inhaltsbereiche, Social-Links
