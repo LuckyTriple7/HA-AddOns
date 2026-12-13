@@ -306,3 +306,87 @@ def test_travel_guides_and_climate(m):
     assert call(c, "get_climate_table", {"destination_id": 2})["structuredContent"]["months"] == climate["months"]
     assert call(c, "get_travel_guide", {"destination_id": 2})["isError"] is True
     assert call(c, "get_climate_table")["isError"] is True
+
+
+# ── Selbst geschriebene Inhalte speichern (0.131.0) ───────────────────────────
+
+def _guide(n=5, **extra):
+    return dict({"destination_id": 7, "model": "Claude", "zusammenfassung": ["kurz"],
+                 "sections": [{"titel": f"T{i}", "punkte": [{"text": "x", "volatil": True}]}
+                              for i in range(n)]}, **extra)
+
+
+def _climate(**extra):
+    return dict({"destination_id": 7, "beste_monate": [6, 5], "zusammenfassung": "mild", "months": [
+        {"monat": i, "temp_tag": 20.5, "temp_nacht": 10, "wasser": 18, "sonnenstunden": 7,
+         "regentage": 3} for i in range(12, 0, -1)]}, **extra)
+
+
+def test_save_guide_and_climate(m, monkeypatch):
+    import offers_routes
+    c = m.app.test_client()
+    assert rpc(c, "tools/call", {"name": "save_travel_guide", "arguments": _guide()}
+               ).get_json()["error"]["code"] == -32602          # Aktionen nicht erlaubt
+    m._cfg["mcp_allow_actions"] = True
+    monkeypatch.setattr(offers_routes, "_dest_index", [])
+    assert call(c, "find_destination", {"query": "kor"})["isError"] is True
+    assert call(c, "save_travel_guide", _guide())["isError"] is True      # Ziel unbekannt
+    monkeypatch.setattr(offers_routes, "_dest_index",
+                        [{"giata": "7", "label": "Korfu", "path": "Griechenland"}])
+    assert call(c, "find_destination", {"query": "kor"})["structuredContent"]["destinations"] == [
+        {"destination_id": 7, "destination": "Korfu", "path": "Griechenland"}]
+    assert call(c, "save_travel_guide", _guide())["structuredContent"] == {
+        "destination_id": 7, "destination": "Korfu", "replaced": False}
+    got = call(c, "get_travel_guide", {"destination_id": 7})["structuredContent"]
+    assert got["model"] == "Claude (MCP)"
+    assert got["sections"][0] == {"titel": "T0", "einleitung": "",
+                                  "punkte": [{"label": "", "text": "x", "volatil": True}]}
+    # Überschreiben nur ausdrücklich
+    assert call(c, "save_travel_guide", _guide(6))["isError"] is True
+    assert len(call(c, "get_travel_guide", {"destination_id": 7})["structuredContent"]["sections"]) == 5
+    assert call(c, "save_travel_guide", _guide(6, replace=True))["structuredContent"]["replaced"] is True
+    assert len(call(c, "get_travel_guide", {"destination_id": 7})["structuredContent"]["sections"]) == 6
+    call(c, "save_climate_table", _climate())
+    clim = call(c, "get_climate_table", {"destination_id": 7})["structuredContent"]
+    assert [x["monat"] for x in clim["months"]] == list(range(1, 13))
+    assert clim["beste_monate"] == [5, 6] and clim["months"][0]["hinweis"] == ""
+
+
+def test_save_rejects_bad_content(m, monkeypatch):
+    import offers_routes
+    monkeypatch.setattr(offers_routes, "_dest_index", [{"giata": 7, "label": "Korfu", "path": ""}])
+    m._cfg["mcp_allow_actions"] = True
+    c = m.app.test_client()
+    dup, bad_temp, flag = _climate(), _climate(), _climate()
+    dup["months"][0]["monat"] = 1
+    bad_temp["months"][0]["temp_tag"] = "20"
+    flag["months"][0]["regentage"] = True
+    for args in (dup, bad_temp, flag, _climate(months=_climate()["months"][:11]),
+                 _climate(months=["x"] * 12), _climate(beste_monate=[13]), _climate(destination_id="x")):
+        res = call(c, "save_climate_table", args)
+        assert res["isError"] is True and "Interner Fehler" not in res["content"][0]["text"]
+    for args in (_guide(4), _guide(sections=["x"] * 5), _guide(zusammenfassung=[1]),
+                 _guide(sections=[{"titel": "T", "punkte": [{"text": " "}]}] * 5)):
+        res = call(c, "save_travel_guide", args)
+        assert res["isError"] is True and "Interner Fehler" not in res["content"][0]["text"]
+    assert call(c, "list_travel_guides")["structuredContent"]["count"] == 0
+
+
+def test_save_region_comparison(m):
+    m._cfg["mcp_allow_actions"] = True
+    c = m.app.test_client()
+    args = {"destinations": ["Korfu", "Madeira"], "month": 6, "text": "| a | b |", "model": "Claude"}
+    res = call(c, "save_region_comparison", args)["structuredContent"]
+    assert res["title"] == "Korfu · Madeira · Juni"
+    with m.db() as con:
+        row = con.execute("SELECT * FROM ai_analyses WHERE id=?", (res["id"],)).fetchone()
+    assert row["kind"] == "region_compare" and row["summary"] == "| a | b |"
+    assert row["model"] == "Claude (MCP)" and "Korfu" in row["prompt"]
+    # „Claude (MCP)“ ist nur ein Name: Folgefragen brauchen ein echtes Modell
+    import ai_routes
+    assert ai_routes._ai_model_label(row["model"]) == "Claude (MCP)"
+    key, model = ai_routes._followup_config(row["model"])
+    assert (key, model) == ai_routes._ai_config("compare") and "MCP" not in model
+    for bad in ({"destinations": ["Korfu"]}, {"destinations": ["Korfu", "korfu"]},
+                {"month": 13}, {"text": ""}):
+        assert call(c, "save_region_comparison", dict(args, **bad))["isError"] is True

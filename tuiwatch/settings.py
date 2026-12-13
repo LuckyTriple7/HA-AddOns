@@ -334,7 +334,7 @@ FIELDS: dict = {
         "Wird nur über „Neues Token erzeugen“ gesetzt (siehe UI_HIDDEN_KEYS)."),
     "mcp_allow_actions": ("bool", False, None, "mcp",
         "Aktionen erlauben",
-        "Erlaubt dem KI-Client neben dem Lesen auch Änderungen: Preis jetzt prüfen, Wunschpreis setzen, Angebot pausieren/fortsetzen. Aus = nur lesen. Standard aus."),
+        "Erlaubt dem KI-Client neben dem Lesen auch Änderungen: Preis jetzt prüfen, Wunschpreis setzen, Angebot pausieren/fortsetzen, Packliste abhaken, selbst geschriebene Reiseführer, Klimatabellen und Regionenvergleiche speichern. Aus = nur lesen. Standard aus."),
     # ── security ──
     "trusted_proxies": ("str", "", 400, "security",
         "Eigene Reverse-Proxys",

@@ -13,12 +13,15 @@ Absicherung, bewusst getrennt vom Login der Oberfläche:
   dieselbe Sperre wie der Login.
 - Browser-Anfragen von fremden Seiten (Origin ≠ eigener Host) werden abgelehnt.
 - Standardmäßig nur lesende Werkzeuge; Aktionen (prüfen, Wunschpreis,
-  pausieren, Packliste abhaken) nur mit `mcp_allow_actions`.
+  pausieren, Packliste abhaken, Reiseführer/Klimatabelle/Regionenvergleich
+  speichern) nur mit `mcp_allow_actions`.
 """
 from __future__ import annotations
 
 import json
+import math
 import secrets
+import time
 from datetime import date, datetime
 from urllib.parse import urlparse
 
@@ -39,7 +42,9 @@ INSTRUCTIONS = (
     "Gebuchte Reisen („Meine Reisen“) mit list_trips und get_trip. "
     "Packliste der nächsten Reise mit get_packing_list, abhaken mit check_packing_items. "
     "Gespeicherte Reiseführer und Klimatabellen: erst list_travel_guides, dann "
-    "get_travel_guide bzw. get_climate_table. "
+    "get_travel_guide bzw. get_climate_table. Selbst geschriebene speichern "
+    "save_travel_guide und save_climate_table (ID neuer Ziele über find_destination), "
+    "Regionenvergleiche save_region_comparison — sofern Aktionen erlaubt sind. "
     "Bei Fragen zu fehlenden Preisen zuerst get_problems und get_api_status.")
 
 
@@ -498,6 +503,154 @@ def t_get_climate_table(args: dict):
                                'Für dieses Ziel ist keine Klimatabelle gespeichert')
 
 
+# ── Selbst geschriebene Inhalte speichern (0.131.0) ───────────────────────────
+# Der KI-Client liefert den fertigen Inhalt, TUIWatch prüft nur die Form und ruft
+# selbst keine KI auf. Geprüft wird streng: was hier durchrutscht, zeigen später
+# Oberfläche, E-Mail und Share-Links ungeprüft an.
+
+def _text(v, what: str, limit: int, *, required: bool = True) -> str:
+    if v is None and not required:
+        return ''
+    if not isinstance(v, str):
+        raise ToolError(f'{what}: Text erwartet')
+    v = v.strip()
+    if required and not v:
+        raise ToolError(f'{what} ist leer')
+    if len(v) > limit:
+        raise ToolError(f'{what} ist zu lang (höchstens {limit} Zeichen)')
+    return v
+
+
+def _items(v, what: str, low: int, high: int) -> list:
+    if not isinstance(v, list) or not low <= len(v) <= high:
+        raise ToolError(f'{what}: Liste mit {low} bis {high} Einträgen erwartet')
+    return v
+
+
+def _object(v, what: str) -> dict:
+    if not isinstance(v, dict):
+        raise ToolError(f'{what}: Objekt erwartet')
+    return v
+
+
+def _number(v, what: str, low: float, high: float, *, whole: bool = False):
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) \
+            or not low <= v <= high or (whole and v != int(v)):
+        raise ToolError(f'{what}: {"ganze " if whole else ""}Zahl von {low} bis {high} erwartet')
+    return int(v) if whole else v
+
+
+def _model_name(args: dict) -> str:
+    name = _text(args.get('model'), 'model', 60, required=False)
+    return f'{name} (MCP)' if name else 'MCP'
+
+
+def t_find_destination(args: dict):
+    import offers_routes
+    q = _text(args.get('query'), 'query', 100)
+    if len(q) < 2:
+        raise ToolError('query braucht mindestens zwei Zeichen')
+    if not offers_routes._dest_index:
+        if not offers_routes._dest_index_building:
+            A._spawn(offers_routes._build_dest_index)
+        raise ToolError('Der Reiseziel-Index wird gerade aufgebaut, bitte in einigen Minuten erneut versuchen')
+    items = [{'destination_id': int(i['giata']), 'destination': i.get('label') or '',
+              'path': i.get('path') or ''}
+             for i in offers_routes._search_dest_index(q)]
+    return {'count': len(items), 'destinations': items}
+
+
+def _save_destination(table: str, args: dict, data: dict) -> dict:
+    """`table` kommt nur aus den beiden Aufrufern unten. Der Name des Ziels stammt
+    immer aus TUIWatch, nie vom Client — eine vertippte ID fiele sonst nicht auf."""
+    import ai_routes
+    import offers_routes
+    load, other, sql = {
+        'guide': (ai_routes._guide_load, ai_routes._climate_load,
+                  'INSERT OR REPLACE INTO guide (giata, label, ts, model, data) VALUES (?,?,?,?,?)'),
+        'climate': (ai_routes._climate_load, ai_routes._guide_load,
+                    'INSERT OR REPLACE INTO climate (giata, label, ts, model, data) VALUES (?,?,?,?,?)'),
+    }[table]
+    giata = _number(args.get('destination_id'), 'destination_id', 1, 2**53, whole=True)
+    model = _model_name(args)
+    old = load(giata)
+    if old and args.get('replace') is not True:
+        raise ToolError(f"Für {old['label']} ist schon etwas gespeichert. Zum Überschreiben "
+                        'replace=true setzen; die alte Fassung geht dabei verloren')
+    label = (old or other(giata) or {}).get('label') or next(
+        (i.get('label') for i in offers_routes._dest_index if str(i.get('giata')) == str(giata)), '')
+    if not label:
+        raise ToolError('Unbekannte destination_id, bitte mit find_destination nachschlagen')
+    with A.db() as con:
+        con.execute(sql, (giata, label, int(time.time()), model,
+                          json.dumps(data, ensure_ascii=False)))
+    A.log.info("MCP: %s für Ziel %d %s", 'Reiseführer' if table == 'guide' else 'Klimatabelle',
+               giata, 'überschrieben' if old else 'gespeichert')
+    return {'destination_id': giata, 'destination': label, 'replaced': bool(old)}
+
+
+def t_save_travel_guide(args: dict):
+    sections = []
+    for n, raw in enumerate(_items(args.get('sections'), 'sections', 5, 30), 1):
+        sec, where = _object(raw, f'Abschnitt {n}'), f'Abschnitt {n}'
+        points = []
+        for k, raw_p in enumerate(_items(sec.get('punkte'), f'{where}, punkte', 1, 60), 1):
+            p, at = _object(raw_p, f'{where}, Punkt {k}'), f'{where}, Punkt {k}'
+            if not isinstance(p.get('volatil', False), bool):
+                raise ToolError(f'{at}, volatil: true oder false erwartet')
+            points.append({'label': _text(p.get('label'), f'{at}, label', 200, required=False),
+                           'text': _text(p.get('text'), f'{at}, text', 3000),
+                           'volatil': p.get('volatil', False)})
+        sections.append({'titel': _text(sec.get('titel'), f'{where}, titel', 200),
+                         'einleitung': _text(sec.get('einleitung'), f'{where}, einleitung', 3000,
+                                             required=False),
+                         'punkte': points})
+    summary = [_text(t, f'zusammenfassung {n}', 1000) for n, t in
+               enumerate(_items(args.get('zusammenfassung'), 'zusammenfassung', 1, 15), 1)]
+    return _save_destination('guide', args, {'sections': sections, 'zusammenfassung': summary})
+
+
+def t_save_climate_table(args: dict):
+    months = []
+    for n, raw in enumerate(_items(args.get('months'), 'months', 12, 12), 1):
+        m, at = _object(raw, f'Monat {n}'), f'Monat {n}'
+        months.append({
+            'monat': _number(m.get('monat'), f'{at}, monat', 1, 12, whole=True),
+            'temp_tag': _number(m.get('temp_tag'), f'{at}, temp_tag', -60, 60),
+            'temp_nacht': _number(m.get('temp_nacht'), f'{at}, temp_nacht', -60, 60),
+            'wasser': _number(m.get('wasser'), f'{at}, wasser', -2, 40),
+            'sonnenstunden': _number(m.get('sonnenstunden'), f'{at}, sonnenstunden', 0, 24),
+            'regentage': _number(m.get('regentage'), f'{at}, regentage', 0, 31, whole=True),
+            'hinweis': _text(m.get('hinweis'), f'{at}, hinweis', 200, required=False)})
+    if len({m['monat'] for m in months}) != 12:
+        raise ToolError('months: jeder Monat von 1 bis 12 muss genau einmal vorkommen')
+    months.sort(key=lambda m: m['monat'])
+    best = sorted({_number(b, 'beste_monate', 1, 12, whole=True)
+                   for b in _items(args.get('beste_monate'), 'beste_monate', 1, 12)})
+    return _save_destination('climate', args, {
+        'months': months, 'beste_monate': best,
+        'zusammenfassung': _text(args.get('zusammenfassung'), 'zusammenfassung', 3000)})
+
+
+def t_save_region_comparison(args: dict):
+    import ai_routes
+    names = [_text(d, 'destinations', 100) for d in
+             _items(args.get('destinations'), 'destinations', 2, 5)]
+    if len({n.casefold() for n in names}) != len(names):
+        raise ToolError('destinations: jedes Ziel nur einmal nennen')
+    month = ai_routes._MONTHS_DE[_number(args.get('month'), 'month', 1, 12, whole=True) - 1]
+    text = _text(args.get('text'), 'text', 60000)
+    # Den Standard-Prompt mitspeichern: ohne ihn gehen im KI-Verlauf weder
+    # „Wiederholen“ noch Folgefragen.
+    prompt = ai_routes._region_compare_prompt(
+        [{'label': n} for n in names], month,
+        A._prompt_instructions('region_compare', ai_routes._DEFAULT_REGION_COMPARE_INSTRUCTIONS))
+    title = ' · '.join(names + [month])
+    aid = ai_routes._save_ai_analysis('region_compare', title, _model_name(args), text, {}, prompt)
+    A.log.info("MCP: Regionenvergleich #%d gespeichert", aid)
+    return {'id': aid, 'title': title, 'hint': 'In TUIWatch im KI-Verlauf zu finden'}
+
+
 def t_check_offer(args: dict):
     o = _find_offer(args.get('offer_id'))
     if not o:
@@ -544,6 +697,13 @@ def t_pause_offer(args: dict):
 
 _ID = {'type': 'integer', 'description': 'ID des Angebots (aus list_offers)'}
 _DEST_ID = {'type': 'integer', 'description': 'ID des Reiseziels (aus list_travel_guides)'}
+_WRITE_DEST_ID = {'type': 'integer',
+                  'description': 'ID des Reiseziels (aus list_travel_guides oder find_destination)'}
+_REPLACE = {'type': 'boolean', 'default': False,
+            'description': 'Vorhandenes überschreiben; die alte Fassung geht verloren'}
+_MODEL = {'type': 'string', 'description': 'Name deines Modells, z. B. „Claude“; wird als Urheber angezeigt'}
+_STR = {'type': 'string'}
+_NUM = {'type': 'number'}
 TOOLS = [
     {'name': 'list_offers', 'handler': t_list_offers, 'write': False,
      'description': 'Alle verfolgten TUI-Angebote mit aktuellem Preis, Wunschpreis, '
@@ -641,6 +801,63 @@ TOOLS = [
                     'Mittelwerte, KI-generiert.',
      'inputSchema': {'type': 'object', 'properties': {'destination_id': _DEST_ID},
                      'required': ['destination_id'], 'additionalProperties': False}},
+    {'name': 'find_destination', 'handler': t_find_destination, 'write': False,
+     'description': 'Reiseziele (Länder, Regionen, Inseln) nach Namen suchen und ihre destination_id '
+                    'erhalten. path = übergeordnete Regionen.',
+     'inputSchema': {'type': 'object', 'properties': {'query': _STR},
+                     'required': ['query'], 'additionalProperties': False}},
+    {'name': 'save_travel_guide', 'handler': t_save_travel_guide, 'write': True,
+     'description': 'Einen von dir geschriebenen Reiseführer (deutsch) vollständig speichern, sofort '
+                    'gültig. Aktuelle Angaben vorher recherchieren. Aufbau wie get_travel_guide; '
+                    'übliche Abschnitte: Allgemeine Informationen, Einreise, Klima, Gesundheit, Geld, '
+                    'Mobilität, Internet & Kommunikation, Informationsfreiheit & digitaler Alltag, '
+                    'Sicherheit, LGBTQ-Reisende, Kultur & Etikette, Don\'t Dos, Insider-Tipps, '
+                    'Praktische Informationen, Nützliche Wörter (20, label = Landessprache). Zum '
+                    'Überarbeiten erst get_travel_guide lesen, dann alles mit replace=true senden.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'destination_id': _WRITE_DEST_ID,
+         'sections': {'type': 'array', 'minItems': 5, 'maxItems': 30, 'items': {
+             'type': 'object', 'properties': {
+                 'titel': _STR, 'einleitung': _STR,
+                 'punkte': {'type': 'array', 'minItems': 1, 'maxItems': 60, 'items': {
+                     'type': 'object', 'properties': {
+                         'label': {'type': 'string', 'description': 'Bezeichnung, darf leer sein'},
+                         'text': _STR,
+                         'volatil': {'type': 'boolean', 'default': False,
+                                     'description': 'Kann sich kurzfristig ändern (Einreise, Kurs, Preise)'}},
+                     'required': ['text']}}},
+             'required': ['titel', 'punkte']}},
+         'zusammenfassung': {'type': 'array', 'minItems': 1, 'maxItems': 15, 'items': _STR},
+         'replace': _REPLACE, 'model': _MODEL},
+         'required': ['destination_id', 'sections', 'zusammenfassung'], 'additionalProperties': False}},
+    {'name': 'save_climate_table', 'handler': t_save_climate_table, 'write': True,
+     'description': 'Eine von dir zusammengestellte Klimatabelle speichern, sofort gültig: alle zwölf '
+                    'Monate, langjährige Mittelwerte aus recherchierten Quellen, keine Vorhersage. '
+                    'Temperaturen in °C, wasser 0 = kein Badeziel, sonnenstunden pro Tag, regentage '
+                    'im Monat, hinweis höchstens acht Wörter oder leer.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'destination_id': _WRITE_DEST_ID,
+         'months': {'type': 'array', 'minItems': 12, 'maxItems': 12, 'items': {
+             'type': 'object', 'properties': {
+                 'monat': {'type': 'integer', 'minimum': 1, 'maximum': 12},
+                 'temp_tag': _NUM, 'temp_nacht': _NUM, 'wasser': _NUM, 'sonnenstunden': _NUM,
+                 'regentage': {'type': 'integer'}, 'hinweis': _STR},
+             'required': ['monat', 'temp_tag', 'temp_nacht', 'wasser', 'sonnenstunden', 'regentage']}},
+         'beste_monate': {'type': 'array', 'minItems': 1, 'maxItems': 12, 'items': {'type': 'integer'}},
+         'zusammenfassung': {'type': 'string', 'description': 'Zwei bis drei Sätze'},
+         'replace': _REPLACE, 'model': _MODEL},
+         'required': ['destination_id', 'months', 'beste_monate', 'zusammenfassung'],
+         'additionalProperties': False}},
+    {'name': 'save_region_comparison', 'handler': t_save_region_comparison, 'write': True,
+     'description': 'Einen von dir geschriebenen Vergleich von 2 bis 5 Reisezielen für einen Reisemonat '
+                    'im KI-Verlauf speichern (immer als neuer Eintrag). text ist Markdown auf Deutsch '
+                    'mit Vergleichstabelle und Fazit; übliche Kriterien: Wetter im Monat, Sicherheit, '
+                    'Preisniveau, beste Reisezeit, Strand/Natur, Eignung für Familien und Nachtleben.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'destinations': {'type': 'array', 'minItems': 2, 'maxItems': 5, 'items': _STR},
+         'month': {'type': 'integer', 'minimum': 1, 'maximum': 12},
+         'text': _STR, 'model': _MODEL},
+         'required': ['destinations', 'month', 'text'], 'additionalProperties': False}},
     {'name': 'check_offer', 'handler': t_check_offer, 'write': True,
      'description': 'Preis eines Angebots jetzt neu abfragen (läuft im Hintergrund).',
      'inputSchema': {'type': 'object', 'properties': {'offer_id': _ID},

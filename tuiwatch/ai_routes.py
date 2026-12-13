@@ -1097,6 +1097,20 @@ def _provider_for_model(model: str) -> str:
     return 'anthropic'
 
 
+def _is_mcp_model(model: str) -> bool:
+    """Über den MCP-Server gespeichert (mcp_server._model_name): nur ein Name für
+    die Anzeige, kein aufrufbares Modell."""
+    return model == 'MCP' or (model or '').endswith(' (MCP)')
+
+
+def _followup_config(model: str) -> tuple:
+    """(API-Key, Modell) für Folgefragen: das Modell des Eintrags, bei per MCP
+    gespeicherten Einträgen das für Vergleiche eingestellte."""
+    if _is_mcp_model(model):
+        return _ai_config('compare')
+    return _ai_config_for(_provider_for_model(model))[0], model
+
+
 def _ai_active_provider(cfg: dict | None = None) -> str:
     """Welcher Provider ('anthropic'/'gemini'/'perplexity') gerade aktiv ist. Ist
     nur ein API-Key hinterlegt, gilt automatisch dieser (verhindert die Falle,
@@ -1182,6 +1196,8 @@ def _ai_config(feature: str | None = None):
 
 def _ai_model_label(model: str) -> str:
     """Anzeigename „Anbieter (Modell)“ für Ladetexte, z. B. „LiteLLM (qwen-flash)“."""
+    if _is_mcp_model(model):
+        return model
     return (f"{_AI_PROVIDER_LABEL[_provider_for_model(model)]} "
             f"({litellm_client.strip_prefix(model)})")
 
@@ -3359,7 +3375,8 @@ def api_ai_history_get(aid: int):
         d['usage'] = json.loads(d.get('usage') or '{}')
     except (TypeError, ValueError):
         d['usage'] = {}
-    d['model_label'] = _ai_model_label(d['model']) if d.get('model') else ''
+    # Wer Folgefragen beantwortet, nicht zwingend der Urheber
+    d['model_label'] = _ai_model_label(_followup_config(d['model'])[1]) if d.get('model') else ''
     return jsonify(d)
 
 
@@ -3565,8 +3582,7 @@ def api_ai_history_followup(aid: int):
     if not row['prompt'] or not row['summary']:
         return jsonify({'error': 'no_prompt',
                         'note': 'Dieser Eintrag hat keine gespeicherte Konversation.'}), 400
-    model = row['model']
-    api_key, _default_model = _ai_config_for(_provider_for_model(model))
+    api_key, model = _followup_config(row['model'])
     if not api_key:
         return jsonify({'error': 'no_api_key'}), 400
     if (preview := _prompt_preview_response(data, question)):
@@ -3583,8 +3599,8 @@ def api_ai_history_followup(aid: int):
     usage['estimated_usd'] = _ai_call_cost(model, usage)
     totals = _record_ai_usage(model, usage)
     with A.db() as con:
-        con.execute('UPDATE ai_analyses SET summary=?, usage=?, conversation=?, ts=? WHERE id=?',
-                    (text, json.dumps(usage), json.dumps(messages, ensure_ascii=False),
+        con.execute('UPDATE ai_analyses SET summary=?, model=?, usage=?, conversation=?, ts=? WHERE id=?',
+                    (text, model, json.dumps(usage), json.dumps(messages, ensure_ascii=False),
                      int(time.time()), aid))
     return jsonify({'summary': text, 'usage': usage, 'totals': totals, 'id': aid})
 

@@ -5797,7 +5797,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     // das Wiedersehen kostet nichts.
     function aiUsageLine(usage, cached, totals, note){
       let html = '';
-      if(usage){
+      if(usage && Object.keys(usage).length){
         const parts = [(usage.input_tokens||0)+' Input-', (usage.output_tokens||0)+' Output-Tokens'];
         if(usage.cache_read_input_tokens) parts.push(usage.cache_read_input_tokens+' aus Prompt-Cache');
         if(usage.web_search_requests) parts.push('<svg class="i"><use href="#i-search"/></svg> '+usage.web_search_requests+' Websuchen');

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.131.0] - 2026-12-13
+
+- MCP-Server: KI-Clients wie Claude können selbst geschriebene Reiseführer, Klimatabellen und Regionenvergleiche speichern (`save_travel_guide`, `save_climate_table`, `save_region_comparison`), ohne KI-Aufruf in TUIWatch. `find_destination` liefert die ID neuer Ziele. Speichern braucht **Aktionen erlauben**, Vorhandenes wird nur ausdrücklich überschrieben. In LiteLLM müssen die vier neuen Werkzeuge freigeschaltet werden
+
 ## [0.130.0] - 2026-12-13
 
 - MCP-Server: Gespeicherte Reiseführer und Klimatabellen lassen sich abrufen (`list_travel_guides`, `get_travel_guide`, `get_climate_table`), z. B. um sie in die MyPage-Bibliothek zu übernehmen. In LiteLLM müssen die drei neuen Werkzeuge am Server freigeschaltet werden

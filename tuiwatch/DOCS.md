@@ -1036,13 +1036,21 @@ mcp_servers:
   `get_trip`, `get_packing_list`, `next_trip`, `get_status`, `get_problems`, `get_api_status`,
   `search_flights`, `list_flight_destinations`, `get_notifications`,
   `get_price_calendar`, `get_market_trend`, `get_promo_codes`,
-  `list_travel_guides`, `get_travel_guide`, `get_climate_table`; mit **Aktionen erlauben** zusätzlich
-  `check_offer`, `set_target_price`, `pause_offer`, `check_packing_items`.
+  `list_travel_guides`, `get_travel_guide`, `get_climate_table`, `find_destination`;
+  mit **Aktionen erlauben** zusätzlich `check_offer`, `set_target_price`,
+  `pause_offer`, `check_packing_items`, `save_travel_guide`, `save_climate_table`,
+  `save_region_comparison`.
 - Packliste: ohne `trip_id` gilt immer die **nächste Reise**; abhaken geht per
   ID oder Bezeichnung („Sonnencreme“), mehrdeutige Bezeichnungen bleiben
   unverändert und kommen mit Kandidaten zurück.
 - Reiseführer und Klimatabellen: geliefert wird nur, was schon gespeichert ist.
   Der Abruf erzeugt nichts neu und kostet keinen KI-Aufruf in TUIWatch.
+- Selbst geschriebene Inhalte speichern (seit 0.131.0): Der KI-Client liefert den
+  fertigen Text, TUIWatch prüft die Form und speichert **sofort, ohne Freigabe**.
+  Die ID eines neuen Ziels liefert `find_destination`. Vorhandene Reiseführer und
+  Klimatabellen werden nur mit `replace: true` überschrieben, die alte Fassung ist
+  dann weg. Regionenvergleiche landen als neuer Eintrag im KI-Verlauf. Als Modell
+  steht z. B. „Claude (MCP)“ dabei.
 - Neues Token erzeugen macht das alte sofort ungültig.
 - Keine Personendaten: Namen und Geburtsdaten der Reisenden, Sonderwünsche und
   die Buchungsnummer gehen nicht an das KI-Modell.
