@@ -854,7 +854,7 @@ wird **gespeichert** (Zeitstempel + **„Neu abfragen"**).
 ## Preiskalender
 
 Der Button **Kalender** je Angebot zeigt ein Monats-Raster mit dem günstigsten Preis
-pro Abreisetag (ab/Person) — wie der Preiskalender auf tui.com. Er **öffnet direkt im
+pro Anreisetag im Hotel (ab/Person) — wie der Preiskalender auf tui.com. Er **öffnet direkt im
 Reisemonat** deines Angebots. Hervorgehoben werden der **günstigste Termin insgesamt**
 (grün, mit **🐷 Sparschwein-Icon**) und der **günstigste Termin in deinem gewählten
 Zeitraum**; Tage außerhalb deines

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.129.1] - 2026-12-13
+
+- Behoben: Preiskalender bei Zielen mit Nachtflug (z. B. Mauritius). Ein Klick auf einen Tag öffnete tui.com ohne Treffer, und ein per Rechtsklick übernommener Termin meldete „Kein Angebot“, weil der Abflug am Vortag fehlte
+
 ## [0.129.0] - 2026-12-12
 
 - Saison-Dashboard: „Hotels im Vergleich“ lässt sich nach Region filtern

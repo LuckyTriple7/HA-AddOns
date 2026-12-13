@@ -8514,8 +8514,17 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
 
     function fmtD(iso){ const m=/(\d{4})-(\d{2})-(\d{2})/.exec(iso||''); return m?`${m[3]}.${m[2]}.${m[1]}`:iso; }
     function addDays(iso, n){ const m=/(\d{4})-(\d{2})-(\d{2})/.exec(iso||''); if(!m) return iso; const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3])); d.setUTCDate(d.getUTCDate()+(n||0)); return d.toISOString().slice(0,10); }
-    // TUI erwartet als Reisezeitraum Hin- bis Rückreise: endDate = Anreise + Nächte.
-    function dayUrl(base, iso, nights){ try{ const u=new URL(base); u.searchParams.set('startDate',iso); u.searchParams.set('endDate', nights>0?addDays(iso,nights):iso); return u.toString(); }catch(e){ return base; } }
+    // Fliegt das Angebot über Nacht hin? Dann liegt der Abflug vor dem Anreisetag.
+    function overnightOut(offer){
+      const v = (offer.flight_options||[]).find(x=>x.selected) || {};
+      const m = /(\d{2})\.(\d{2})\.(\d{4})/.exec(v.out||'');
+      return !!m && `${m[3]}-${m[2]}-${m[1]}` < (v.arrival_date||'').slice(0,10);
+    }
+    // Der Kalender nennt den Anreisetag im Hotel, TUI sucht ab dem Abflugtag: bei
+    // Nachtflügen muss startDate einen Tag früher liegen. endDate = Anreise + Nächte.
+    // shortcut: richtet sich nach dem verfolgten Flug; mischt ein Ziel Tag- und Nachtflüge,
+    // kann der Vortag mit ins Fenster rutschen — dann nach arrivalDate filtern.
+    function dayUrl(offer, iso, nights){ const base=offer.url||''; try{ const u=new URL(base); u.searchParams.set('startDate',overnightOut(offer)?addDays(iso,-1):iso); u.searchParams.set('endDate', nights>0?addDays(iso,nights):iso); return u.toString(); }catch(e){ return base; } }
     async function saveCalDay(ev, iso){
       ev.preventDefault();
       const offer = (curOffers||[]).find(x=>x.id===calId) || {};
@@ -8525,7 +8534,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const name = (offer.hotel || offer.label || 'TUI-Angebot') + ' · ' + fmtD(iso);
       if(!confirm('Diesen Termin als neues Angebot tracken?\n\n'+name)) return false;
       const r = await fetch(api('/api/offers'), {method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({url: dayUrl(base, iso, nights), label: name})});
+        body:JSON.stringify({url: dayUrl(offer, iso, nights), label: name})});
       if(r.status===409){ toast('Dieser Termin wird bereits verfolgt'); return false; }
       if(r.status===400){ toast('Keine gültige tui.com-URL'); return false; }
       if(!r.ok){ toast('Fehler beim Hinzufügen'); return false; }
@@ -8794,7 +8803,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           cls.push('clk');
           const tip = (lyTitle ? lyTitle + ' · ' : '')
             + 'Linksklick: Termin auf tui.com öffnen · Rechtsklick: als neues Angebot tracken';
-          cells += `<a class="${cls.join(' ')}" data-iso="${iso}" href="${esc(dayUrl(base,iso,nights))}" target="_blank" rel="noopener" oncontextmenu="return saveCalDay(event,'${iso}')" title="${esc(tip)}"${style}>${inner}</a>`;
+          cells += `<a class="${cls.join(' ')}" data-iso="${iso}" href="${esc(dayUrl(offer,iso,nights))}" target="_blank" rel="noopener" oncontextmenu="return saveCalDay(event,'${iso}')" title="${esc(tip)}"${style}>${inner}</a>`;
         } else if(pastPrice!=null){
           // Kein tui.com-Link: der Termin ist abgereist. Der Tagesverlauf bleibt
           // über das Trend-Symbol erreichbar, dafür ist die Historie ja da.
