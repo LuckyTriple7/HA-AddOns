@@ -59,12 +59,13 @@
   </style>
 </head>
 <body>
+{% include '_skip.html' %}
   <header>
     <div class="wrap header-inner">
       <a class="brand" href="/bereich">&larr; {{ t.member_area }}</a>
     </div>
   </header>
-  <main class="wrap">
+  <main class="wrap" id="inhalt" tabindex="-1">
     <div class="card">
       <h1>🏆 {{ t.lb_title }}</h1>
       <p class="sub">{{ t.lb_intro }}</p>

@@ -123,6 +123,7 @@
   </style>
 </head>
 <body>
+{% include '_skip.html' %}
 {% include '_banner.html' %}
   <header>
     <div class="wrap header-inner">
@@ -144,7 +145,7 @@
     </nav>
     {% endif %}
   </header>
-  <main class="wrap">
+  <main class="wrap" id="inhalt" tabindex="-1">
     <div class="crumb"><a href="/reiseblog">{{ heading }}</a></div>
     <h1>{{ trip.name }}</h1>
     <div class="trip-meta">

@@ -155,7 +155,7 @@ PARTS = {
         'booking_url booking_label support_url support_label default_lang allow_indexing '
         'maintenance maintenance_until maintenance_text_de maintenance_text_en travel_enabled contact_enabled '
         'contact_collapsed comments_enabled feed_lang feed_projects feed_library indexnow '
-        'entity_type icon_accent mini_games easter_eggs egg_message egg_tagline').split()},
+        'entity_type icon_accent accent_auto mini_games easter_eggs egg_message egg_tagline').split()},
     'sections': {'api': 'api/sections', 'keys': (
         'about skills timeline section_titles news links faq services events facts partners '
         'videos downloads tips countdown freetext poll').split(),

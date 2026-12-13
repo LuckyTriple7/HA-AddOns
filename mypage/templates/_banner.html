@@ -4,9 +4,9 @@
   {% if banner.dismissible %}<button type="button" class="mp-banner-x" onclick="mpBannerClose()" aria-label="{{ t.banner_close }}">&times;</button>{% endif %}
 </div>
 <style>
-  .mp-banner { background: var(--accent); color: #fff; font-size: 0.9rem; line-height: 1.4; padding: 8px 16px; display: flex; justify-content: center; align-items: center; gap: 14px; text-align: center; }
-  .mp-banner a { color: #fff; text-decoration: underline; font-weight: 600; }
-  .mp-banner-x { background: none; border: none; color: #fff; font-size: 1.35rem; line-height: 1; cursor: pointer; padding: 0 2px; opacity: .85; flex: 0 0 auto; }
+  .mp-banner { background: var(--accent); color: var(--on-accent, #fff); font-size: 0.9rem; line-height: 1.4; padding: 8px 16px; display: flex; justify-content: center; align-items: center; gap: 14px; text-align: center; }
+  .mp-banner a { color: var(--on-accent, #fff); text-decoration: underline; font-weight: 600; }
+  .mp-banner-x { background: none; border: none; color: var(--on-accent, #fff); font-size: 1.35rem; line-height: 1; cursor: pointer; padding: 0 2px; opacity: .85; flex: 0 0 auto; }
   .mp-banner-x:hover { opacity: 1; }
 </style>
 {% if banner.dismissible %}

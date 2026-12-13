@@ -116,13 +116,14 @@
   </style>
 </head>
 <body>
+{% include '_skip.html' %}
   <header>
     <div class="wrap header-inner">
       <a class="brand" href="/">&larr; {{ site.design.site_title or site.profile.name or 'MyPage' }}</a>
       {% if member %}<a class="logout" href="/bereich/logout">{{ t.member_logout }} ({{ member.email }})</a>{% endif %}
     </div>
   </header>
-  <main class="wrap">
+  <main class="wrap" id="inhalt" tabindex="-1">
     {% if not member %}
     {% if view == 'forgot' %}
     <div class="card login-card">

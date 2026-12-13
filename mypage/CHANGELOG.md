@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.56.0] - 2026-12-13
+- **Akzentfarbe bleibt lesbar:** MyPage dunkelt sie im hellen Modus ab und hellt sie im dunklen auf, wenn Links und Untertitel sonst schwer zu lesen wären. Auf Knöpfen in Akzentfarbe steht je nach Farbe weiße oder dunkle Schrift. Abschaltbar unter *Design → Akzentfarbe lesbar halten*
+- „Zum Inhalt springen“: Wer mit der Tastatur oder einem Screenreader unterwegs ist, überspringt damit Kopfleiste und Menü
+- Die Schrift für Überschriften gilt auch für den Seitennamen oben links
+- Fix: Die Suchseite nutzte die gewählte Schriftart nicht
+
 ## [0.55.0] - 2026-12-13
 - **Datenschutz:** Dein Name aus dem Profil und alle E-Mail-Adressen gehen nicht mehr an das KI-Modell. MyPage schickt Platzhalter und setzt die echten Angaben in der Antwort wieder ein. Das gilt für alle KI-Texte, auch Seiten-Assistent, Übersetzung und Reiseberichte. Namen anderer Personen erkennt MyPage nicht, darauf weist jetzt ein Hinweis im Assistenten hin
 

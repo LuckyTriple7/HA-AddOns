@@ -75,7 +75,7 @@
     .captcha-q { font-weight: 600; white-space: nowrap; }
     .captcha-row input { width: 110px; }
     .hp { position: absolute; left: -5000px; width: 1px; height: 1px; overflow: hidden; }
-    .submit-btn { background: var(--accent); color: #fff; border: none; padding: 12px 26px; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
+    .submit-btn { background: var(--accent); color: var(--on-accent, #fff); border: none; padding: 12px 26px; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
     .submit-btn:hover { filter: brightness(1.08); }
     .banner { padding: 12px 16px; border-radius: 8px; margin-bottom: 22px; }
     .banner.err { background: color-mix(in srgb, #f85149 18%, var(--surf)); border: 1px solid #f85149; }
@@ -86,6 +86,7 @@
   </style>
 </head>
 <body>
+{% include '_skip.html' %}
 {% include '_banner.html' %}
   <header>
     <div class="wrap header-inner">
@@ -107,7 +108,7 @@
     </nav>
     {% endif %}
   </header>
-  <main class="wrap">
+  <main class="wrap" id="inhalt" tabindex="-1">
     <h1 class="form-title">{{ title }}</h1>
 
     {% if ok %}

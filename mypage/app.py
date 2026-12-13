@@ -6,6 +6,7 @@ Zwei Server in einem Prozess:
   - Port 17761: Admin-Panel (Login + Brute-Force-Schutz, auch via HA Ingress)
 """
 import base64
+import colorsys
 import bisect
 import copy
 import csv
@@ -732,6 +733,7 @@ DEFAULT_SITE = {
         'easter_eggs': False, 'egg_message': '', 'egg_tagline': '',
         'mini_games': False,
         'reveal_effect': 'off', 'reveal_stagger': True,
+        'accent_auto': True,                # Akzentfarbe je Modus lesbar machen
         'icon_accent': True,                # Lucide-Symbole in Akzentfarbe
         'card_deck': 'knoll',
         'meta_title_de': '', 'meta_title_en': '',   # Titel der Startseite im Suchtreffer
@@ -1969,21 +1971,54 @@ admin_app.jinja_env.globals['link_platform'] = link_platform
 admin_app.jinja_env.globals['support_platform'] = support_platform
 
 
+def _contrast(a: tuple, b: tuple) -> float:
+    """Kontrast zweier RGB-Farben (0–1 je Kanal) nach WCAG, 1 bis 21."""
+    def lum(c):
+        r, g, b = (x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def _rgb(hexcol: str) -> tuple:
+    return tuple(int(hexcol[i:i + 2], 16) / 255 for i in (1, 3, 5))
+
+
+def accent_css(design: dict) -> str:
+    """Akzentfarbe je Modus so weit abdunkeln bzw. aufhellen, dass sie als Text lesbar ist.
+
+    Maßstab ist die ungünstigste Fläche (`--surf2`) und das 4,5-fache aus WCAG AA.
+    `--on-accent` ist die Schrift auf Knöpfen in Akzentfarbe.
+    """
+    accent = design.get('accent') or ''
+    if design.get('accent_auto') is False or not re.fullmatch(r'#[0-9A-Fa-f]{6}', accent):
+        return ''
+    css = ''
+    for sel, ground, step in ((':root', '#1c2230', 0.01), ('[data-theme="light"]', '#f0f2f5', -0.01)):
+        col, (h, li, s) = _rgb(accent), colorsys.rgb_to_hls(*_rgb(accent))
+        while _contrast(col, _rgb(ground)) < 4.5 and 0 < li + step < 1:
+            li += step
+            col = colorsys.hls_to_rgb(h, li, s)
+        on = max(('#ffffff', '#0d1117'), key=lambda c: min(_contrast(_rgb(c), col), 4.5))
+        css += f"{sel}{{--accent:#{''.join(f'{round(x * 255):02x}' for x in col)};--on-accent:{on};}}\n"
+    return css
+
+
 # Was mit der Überschriften-Schrift erscheint: echte Überschriften und die Titel
 # der Karten und Listen, die in den Templates keine h-Elemente sind.
-HEADING_SELECTOR = ('h1,h2,h3,h4,h5,h6,.card-title,.svc-title,.svc-acc-title,.min-title,.post-title,'
+HEADING_SELECTOR = ('h1,h2,h3,h4,h5,h6,.brand,.card-title,.svc-title,.svc-acc-title,.min-title,.post-title,'
                     '.lib-name,.trav-name,.day-title,.about-hl-title,.album-title,.related-post-title')
 
 
 def font_css(design: dict) -> tuple[str, str]:
-    """Liefert (font-family-Stack für den Text, CSS mit @font-face und Überschriften-Schrift)."""
+    """Liefert (font-family-Stack für den Text, CSS mit @font-face, Überschriften-Schrift und Akzentfarben)."""
     text = design.get('font') or 'system'
     family, css = _font_face(text, design)
     head = design.get('heading_font')
     if head and head != text:
         head_family, head_css = _font_face(head, design)
         css += f"{head_css}{HEADING_SELECTOR}{{font-family:{head_family};}}\n"
-    return family, css
+    return family, css + accent_css(design)
 
 
 def _font_face(f: str, design: dict) -> tuple[str, str]:
@@ -7599,7 +7634,7 @@ def api_design():
                  'dm_ha_notify', 'directory_enabled', 'search_enabled', 'weekly_review',
                  'travel_enabled', 'forms_enabled', 'feed_projects', 'feed_library',
                  'blog_enabled', 'library_enabled', 'projects_enabled',
-                 'visit_archive', 'icon_accent'):
+                 'visit_archive', 'icon_accent', 'accent_auto'):
         if flag in raw:
             d[flag] = bool(raw[flag])
     if 'default_lang' in raw:

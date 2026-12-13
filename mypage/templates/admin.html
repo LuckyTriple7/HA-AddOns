@@ -2239,6 +2239,14 @@
             </select>
           </div>
           <div class="opt">
+            <label>{{ t.field_accent_auto }}</label>
+            <select id="d-accent_auto">
+              <option value="1">{{ t.yes }}</option>
+              <option value="0">{{ t.no }}</option>
+            </select>
+            <p class="hint">{{ t.accent_auto_hint }}</p>
+          </div>
+          <div class="opt">
             <label>{{ t.field_icon_accent }}</label>
             <select id="d-icon_accent">
               <option value="1">{{ t.yes }}</option>
@@ -9979,6 +9987,7 @@
       el('d-favicon').value = d.favicon || '';
       el('d-layout').value = d.layout || 'cards';
       el('d-entity_type').value = d.entity_type || 'person';
+      el('d-accent_auto').value = d.accent_auto === false ? '0' : '1';
       el('d-icon_accent').value = d.icon_accent === false ? '0' : '1';
       el('d-hero_layout').value = d.hero_layout || 'side';
       el('d-avatar_shape').value = d.avatar_shape || 'circle';
@@ -10143,6 +10152,7 @@
         mode:            el('d-mode').value,
         layout:          el('d-layout').value,
         entity_type:     el('d-entity_type').value,
+        accent_auto:     el('d-accent_auto').value === '1',
         icon_accent:     el('d-icon_accent').value === '1',
         hero_layout:     el('d-hero_layout').value,
         avatar_shape:    el('d-avatar_shape').value,

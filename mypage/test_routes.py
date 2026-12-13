@@ -16,6 +16,7 @@ Tests je Funktion; dieser hier ist das Netz darunter.
 """
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -816,6 +817,16 @@ def check_shared_state():
           and app.HEADING_SELECTOR + "{font-family:'Caveat', cursive;}" in html
           and "--font: 'Atkinson Hyperlegible', sans-serif" in html,
           'Schriften: Überschriften-Schrift auf der Website, ungültige abgelehnt')
+    # Akzentfarbe: in beiden Modi lesbar, abschaltbar; Sprunglink zeigt auf den Inhalt
+    for farbe in ('#58a6ff', '#ffff00', '#000000', '#ffffff', '#2563eb', '#808080'):
+        (dunkel, auf_d), (hell, auf_h) = re.findall(r'--accent:(#\w{6});--on-accent:(#\w{6})',
+                                                    app.accent_css({'accent': farbe}))
+        k = lambda a, b: app._contrast(app._rgb(a), app._rgb(b))
+        check(min(k(dunkel, '#1c2230'), k(hell, '#f0f2f5'), k(dunkel, auf_d), k(hell, auf_h)) >= 4.4,
+              f'Kontrast: {farbe} wird lesbar ({dunkel}, {hell})')
+    check(app.accent_css({'accent': '#58a6ff', 'accent_auto': False}) == '', 'Kontrast: abschaltbar')
+    check('href="#inhalt"' in html and 'id="inhalt"' in html and '--on-accent:' in html,
+          'Kontrast: Farben und Sprunglink auf der Website')
     s = app.load_site()
     check([x['title_de'] for x in s['sections']['services']] == ['Kinderturnen', 'Yoga']
           and s['sections']['about']['lead_de'] == 'Wir turnen.', 'Assistent: leere Abschnitte gefüllt')
