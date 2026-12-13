@@ -610,6 +610,14 @@ def main():
         check(app.get_client_ip(rq) == '8.8.8.8',
               'hinter dem Proxy zaehlt die gemeldete Adresse weiterhin')
 
+    # Die Meldung steht in einer Datei: auch nach einem Neustart (frische
+    # Prozess-Variablen) muss der erste echte Besucher sie loeschen.
+    app.health_note('client_ip', 'alt')
+    app._last_ip_warning, app._ip_note_maybe = 0.0, True
+    app._clear_ip_warning()
+    check('client_ip' not in app.health_notes(),
+          'alte Besucher-Adressen-Meldung verschwindet auch nach einem Neustart')
+
     # Zweite Sperre auf die Verbindung selbst: Sie greift auch dann, wenn die
     # gemeldete Adresse jedes Mal eine andere ist.
     peer = {'REMOTE_ADDR': '198.51.100.7'}

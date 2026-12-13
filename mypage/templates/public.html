@@ -65,7 +65,7 @@
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
     }
-    .header-inner { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; }
     .brand { font-weight: 700; font-size: 1.05rem; color: var(--text); }
     .brand:hover { text-decoration: none; }
     .header-actions { display: flex; align-items: center; gap: 6px; }
@@ -74,7 +74,7 @@
     .hdr-search input:focus { outline: none; border-color: var(--accent); width: 150px; }
     .hdr-search button { background: var(--surf); border: 1px solid var(--border); color: var(--muted); padding: 4px 8px; border-radius: 0 5px 5px 0; cursor: pointer; font-size: 0.78rem; line-height: 1.4; }
     .hdr-search button:hover { color: var(--text); border-color: var(--accent); }
-    @media (max-width: 560px) { .hdr-search input { width: 84px; } .hdr-search input:focus { width: 110px; } }
+    @media (max-width: 560px) { .hdr-search input { width: 48px; } .hdr-search input:focus { width: 84px; } }
     .lang-btn { background: none; border: 1px solid var(--border); color: var(--muted); padding: 2px 9px; border-radius: 5px; font-size: 0.75rem; text-decoration: none; }
     .lang-btn:hover { text-decoration: none; color: var(--text); }
     .lang-btn.active { border-color: var(--accent); color: var(--accent); }
@@ -439,7 +439,7 @@
     [id^="angebot-"], .album-card { scroll-margin-top: calc(var(--hdr-h, 104px) + 16px); }
     .svc-acc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
     .svc-acc-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-    @media (max-width: 760px) { .svc-acc-grid { display: flex; flex-direction: column; } .svc-acc-col { display: contents; } }
+    @media (max-width: 760px) { .svc-acc-grid { display: flex; flex-direction: column; align-items: stretch; } .svc-acc-col { display: contents; } }
     .svc-acc { background: var(--surf); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
     .svc-acc summary, .svc-acc-sum { display: flex; gap: 10px; align-items: center; padding: 12px 16px; font-weight: 600; list-style: none; }
     .svc-acc summary { cursor: pointer; padding-right: 40px; position: relative; }

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.47.3] - 2026-12-13
+- Fix: Am Handy waren aufklappbare Angebote unterschiedlich breit, jetzt füllen alle die Breite
+- Fix: In der Kopfzeile klebten Seitenname und Hell/Dunkel-Knopf am Handy ohne Abstand am Bildschirmrand
+- Fix: Die Meldung „Echte Besucher-Adresse“ im Systemzustand blieb nach einem Neustart stehen, obwohl die Adressen längst wieder ankamen
+
 ## [0.47.2] - 2026-12-13
 - Fix: Erzeugte Vorschau-Links (trotz Wartungsmodus) waren nach dem Neuladen nicht mehr zu sehen. Das Admin-Panel listet jetzt alle noch gültigen Links mit Ablaufzeit. Links aus älteren Versionen gelten weiter, erscheinen aber nicht in der Liste
 

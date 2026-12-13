@@ -3334,6 +3334,8 @@ def get_client_ip(req) -> str:
 
 _PROXY_IP_HEADERS = ('CF-Connecting-IP', 'True-Client-IP', 'X-Real-IP', 'X-Forwarded-For')
 _last_ip_warning = 0.0
+# Ab Start True: die Meldung liegt in einer Datei und überlebt den Neustart.
+_ip_note_maybe = True
 
 
 def _warn_missing_client_ip(req, ip: str) -> None:
@@ -3343,11 +3345,12 @@ def _warn_missing_client_ip(req, ip: str) -> None:
     die Ursache (Proxy reicht die Adresse nicht durch) stünde nirgends. Die
     tatsächlich vorhandenen Kopfzeilen mitzuloggen macht die Suche kurz.
     """
-    global _last_ip_warning
+    global _last_ip_warning, _ip_note_maybe
     now = time.time()
     if now - _last_ip_warning < 3600:
         return
     _last_ip_warning = now
+    _ip_note_maybe = True
     seen = [h for h in _PROXY_IP_HEADERS if req.headers.get(h)]
     log.warning(
         "Besucher-IP ist nicht öffentlich (%s) — der Proxy reicht die echte Adresse "
@@ -3358,8 +3361,9 @@ def _warn_missing_client_ip(req, ip: str) -> None:
 
 
 def _clear_ip_warning() -> None:
-    global _last_ip_warning
-    if _last_ip_warning:
+    global _last_ip_warning, _ip_note_maybe
+    if _ip_note_maybe:
+        _ip_note_maybe = False
         _last_ip_warning = 0.0
         health_note('client_ip', ok=True)
 
