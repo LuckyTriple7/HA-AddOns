@@ -339,7 +339,17 @@ def test_settings_model_kind_and_bound_secret(app_mod):
     assert items["litellm_api_key"]["secret"] is True
 
 
-def test_provider_route_reports_litellm(app_mod):
+def test_provider_route_names_model_per_feature(app_mod):
+    _write_options(app_mod, anthropic_api_key="a-key", anthropic_model="claude-opus-5-5",
+                   litellm_url=URL, litellm_api_key="sk-l", litellm_model="qwen-flash",
+                   ai_provider="litellm", ai_model_compare="claude-opus-5-5")
+    c = app_mod.app.test_client()
+    names = c.get("/api/ai/provider", headers=ING).get_json()["names"]
+    assert names["summary"] == names["litellm"] == "LiteLLM (qwen-flash)"
+    assert names["compare"] == names["anthropic"] == "Claude (claude-opus-5-5)"
+
+
+def test_provider_route_reports_litellm(app_mod, fake_http):
     _write_options(app_mod, anthropic_api_key="a-key", litellm_url=URL, litellm_api_key="sk-l")
     data = app_mod.app.test_client().get("/api/ai/provider", headers=ING).get_json()
     assert data["litellm_configured"] is True

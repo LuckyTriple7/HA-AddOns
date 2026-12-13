@@ -13,6 +13,8 @@ import zipfile
 
 import pytest
 
+from legacy_backup import legacy_zip   # noqa: E402
+
 pytest.importorskip("flask")
 
 ING = {"X-Ingress-Path": "/test"}
@@ -88,9 +90,8 @@ def test_backup_restore_roundtrip(app_mod):
     assert att.status_code == 200
 
     # Backup ziehen → ZIP mit data.json + PDF + Anhang
-    b = c.get("/api/backup", headers=ING)
-    assert b.status_code == 200 and b.mimetype == "application/zip"
-    zf = zipfile.ZipFile(io.BytesIO(b.data))
+    b = legacy_zip(m)
+    zf = zipfile.ZipFile(io.BytesIO(b))
     names = zf.namelist()
     assert "data.json" in names
     assert any(n.startswith("trips/") and n.endswith(".pdf") for n in names)
@@ -112,7 +113,7 @@ def test_backup_restore_roundtrip(app_mod):
 
     # Restore aus der ZIP
     rr = c.post("/api/restore", headers=ING,
-                data={"file": (io.BytesIO(b.data), "tuiwatch-backup.zip")},
+                data={"file": (io.BytesIO(b), "tuiwatch-backup.zip")},
                 content_type="multipart/form-data")
     assert rr.status_code == 200
     jd = rr.get_json()
@@ -143,7 +144,7 @@ def test_backup_restore_roundtrip(app_mod):
 
     # Zweiter Restore → nichts doppelt (nicht-destruktiv)
     rr2 = c.post("/api/restore", headers=ING,
-                 data={"file": (io.BytesIO(b.data), "b.zip")},
+                 data={"file": (io.BytesIO(b), "b.zip")},
                  content_type="multipart/form-data")
     assert rr2.get_json()["skipped"] == 1
     assert rr2.get_json()["attachments"] == 0
@@ -171,9 +172,8 @@ def test_backup_restore_includes_ai_history_and_settings(app_mod):
     m._meta_set("custom_prompt_advisor_enabled", "1")
     m._meta_set("custom_prompt_advisor_text", "Mein eigener Prompt")
 
-    b = c.get("/api/backup", headers=ING)
-    assert b.status_code == 200
-    data = json.loads(zipfile.ZipFile(io.BytesIO(b.data)).read("data.json"))
+    b = legacy_zip(m)
+    data = json.loads(zipfile.ZipFile(io.BytesIO(b)).read("data.json"))
     assert len(data["ai_analyses"]) == 1 and data["ai_analyses"][0]["title"] == "Europa · Strand"
     assert data["meta"]["custom_prompt_advisor_text"] == "Mein eigener Prompt"
     assert "travel_dna" in data["meta"] and "ai_usage_totals" in data["meta"]
@@ -184,7 +184,7 @@ def test_backup_restore_includes_ai_history_and_settings(app_mod):
         con.execute("DELETE FROM meta")
 
     rr = c.post("/api/restore", headers=ING,
-                data={"file": (io.BytesIO(b.data), "tuiwatch-backup.zip")},
+                data={"file": (io.BytesIO(b), "tuiwatch-backup.zip")},
                 content_type="multipart/form-data")
     assert rr.status_code == 200
     jd = rr.get_json()
@@ -205,7 +205,7 @@ def test_backup_restore_includes_ai_history_and_settings(app_mod):
                                             "cache_read_input_tokens": 0})
     totals_before = m._ai_usage_totals()["calls"]
     rr2 = c.post("/api/restore", headers=ING,
-                 data={"file": (io.BytesIO(b.data), "b.zip")},
+                 data={"file": (io.BytesIO(b), "b.zip")},
                  content_type="multipart/form-data")
     assert rr2.get_json()["settings"] == 0
     assert m._ai_usage_totals()["calls"] == totals_before
@@ -243,8 +243,7 @@ def test_auto_backup_rotation(app_mod, tmp_path, monkeypatch):
     assert (bdir / "eigenes-backup.zip").exists()
     newest = max(bdir.glob("tuiwatch-backup-*.zip"), key=lambda p: p.name)
     zf = zipfile.ZipFile(io.BytesIO(newest.read_bytes()))
-    data = json.loads(zf.read("data.json"))
-    assert len(data["offers"]) == 1 and data["offers"][0]["url"] == _URL
+    assert zf.read("tuiwatch.db").startswith(b"SQLite format 3")
 
 
 def test_maybe_auto_backup_respects_interval(app_mod, tmp_path, monkeypatch):

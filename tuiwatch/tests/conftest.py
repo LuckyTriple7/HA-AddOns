@@ -20,6 +20,10 @@ os.environ.setdefault("TUIWATCH_TRUST_INGRESS", "1")
 # liegenden (evtl. veralteten) questions.json statt der mitgelieferten Fragen.
 os.environ.setdefault("TUIWATCH_TRIPPILOT_DIR", tempfile.mkdtemp(prefix="tuiwatch-trippilot-"))
 
+# Ein Restore sichert vorher den aktuellen Stand; ohne eigenes Verzeichnis landete
+# der im echten /config/backups.
+os.environ.setdefault("TUIWATCH_BACKUP_DIR", tempfile.mkdtemp(prefix="tuiwatch-backups-"))
+
 HERE = os.path.dirname(__file__)
 ROOT = os.path.dirname(HERE)              # …/tuiwatch
 FX = os.path.join(HERE, "fixtures")

@@ -17,6 +17,7 @@ from flask import Blueprint, jsonify, request
 
 import app as A
 import litellm_client
+import nextcloud
 import trippilot_questions as TQ
 
 bp = Blueprint('ai_routes', __name__)
@@ -805,6 +806,59 @@ def _booking_score_history(offer_id: int, limit: int = 20) -> list[dict]:
     return list(reversed(out))
 
 
+_HIT_FLAT_PCT = 1.0        # bis ±1 % gilt ein Preis als „gleich“ (steht so im Prompt)
+_HIT_WINDOW = 2 * 86400    # so weit darf ein Messpunkt vom Stichtag entfernt sein
+_HIT_HORIZONS = {'7': 'erwartung_7_tage', '30': 'erwartung_30_tage'}
+
+
+def _booking_score_hit_rate() -> dict:
+    """Trefferquote der KI über alle Angebote: gespeicherte 7-/30-Tage-Erwartungen
+    gegen den später gemessenen Preis. Je Zeitraum `n` geprüfte Vorhersagen, `hits`
+    Treffer und `flat` = so oft blieb der Preis gleich. `flat` ist der Maßstab: wer
+    immer „gleich“ tippt, trifft genau so oft.
+
+    Nicht prüfbar (zählt nicht mit): Stichtag noch offen, kein Preis nahe dem
+    Stichtag, Zimmerwechsel dazwischen. Mehrere Scores am selben Tag zählen einmal."""
+    out = {h: {'n': 0, 'hits': 0, 'flat': 0} for h in _HIT_HORIZONS}
+    now = time.time()
+    with A.db() as con:
+        rows = con.execute(
+            "SELECT offer_id, ts, summary FROM ai_analyses WHERE kind='booking_score' "
+            'AND offer_id IS NOT NULL ORDER BY ts, id').fetchall()
+        per_day = {(r['offer_id'], time.strftime('%Y-%m-%d', time.localtime(r['ts']))): r
+                   for r in rows}
+        for r in per_day.values():
+            res = A._json_loads_safe(r['summary'], {})
+            if not isinstance(res, dict):
+                continue
+            base = con.execute(
+                'SELECT ts, price FROM price_history WHERE offer_id=? AND ok=1 AND price>0 '
+                'AND ts BETWEEN ? AND ? ORDER BY ts DESC LIMIT 1',
+                (r['offer_id'], r['ts'] - _HIT_WINDOW, r['ts'])).fetchone()
+            if not base:
+                continue
+            for h, field in _HIT_HORIZONS.items():
+                due = r['ts'] + int(h) * 86400
+                if due > now or res.get(field) not in ('steigend', 'fallend', 'gleich'):
+                    continue
+                then = con.execute(
+                    'SELECT ts, price FROM price_history WHERE offer_id=? AND ok=1 AND price>0 '
+                    'AND ts BETWEEN ? AND ? ORDER BY ABS(ts-?) LIMIT 1',
+                    (r['offer_id'], due - _HIT_WINDOW, due + _HIT_WINDOW, due)).fetchone()
+                if not then or con.execute(
+                        "SELECT 1 FROM offer_events WHERE offer_id=? AND type IN ('room','room_auto') "
+                        'AND ts BETWEEN ? AND ? LIMIT 1',
+                        (r['offer_id'], base['ts'], then['ts'])).fetchone():
+                    continue
+                pct = (then['price'] - base['price']) / base['price'] * 100
+                actual = ('steigend' if pct > _HIT_FLAT_PCT else
+                          'fallend' if pct < -_HIT_FLAT_PCT else 'gleich')
+                out[h]['n'] += 1
+                out[h]['hits'] += res[field] == actual
+                out[h]['flat'] += actual == 'gleich'
+    return out
+
+
 _AI_PROVIDERS = ('anthropic', 'gemini', 'perplexity', 'litellm')  # feste Reihenfolge —
                                                         # bestimmt u. a. den Fallback,
                                                         # wenn der gewählte Provider
@@ -1126,6 +1180,20 @@ def _ai_config(feature: str | None = None):
     return _ai_config_for(_ai_active_provider(cfg))
 
 
+def _ai_model_label(model: str) -> str:
+    """Anzeigename „Anbieter (Modell)“ für Ladetexte, z. B. „LiteLLM (qwen-flash)“."""
+    return (f"{_AI_PROVIDER_LABEL[_provider_for_model(model)]} "
+            f"({litellm_client.strip_prefix(model)})")
+
+
+def _ai_names(cfg: dict) -> dict:
+    """Welches Modell antwortet: je Funktion (`_AI_FEATURE_MODEL_KEYS`) und je
+    eingerichtetem Anbieter (dessen Standardmodell, für „Wiederholen“)."""
+    models = {f: _ai_config(f)[1] for f in _AI_FEATURE_MODEL_KEYS}
+    models.update({p: _ai_config_for(p)[1] for p in _configured_ai_providers(cfg)})
+    return {k: _ai_model_label(m) for k, m in models.items() if m}
+
+
 _AI_TAG_VOCAB = [
     "Familie", "Strand", "Party & Nachtleben", "Ruhe & Erholung", "Wellness & Spa",
     "Sport & Aktiv", "Luxus", "Budget", "Alleinreisende", "Kultur & Sightseeing",
@@ -1225,6 +1293,8 @@ _BOOKING_SCORE_SCHEMA = {
 
 _BOOKING_SCORE_INSTRUCTIONS = (
     "Score 0-100: 0 = auf keinen Fall jetzt buchen, 100 = sehr guter Buchungszeitpunkt.\n"
+    f"Erwartung für 7/30 Tage: 'gleich' heißt höchstens {_HIT_FLAT_PCT:g} % Abweichung vom "
+    "heutigen Preis, darüber 'steigend' bzw. 'fallend'.\n"
     "Berücksichtige u. a. Preisentwicklung, Änderungsgeschwindigkeit, Abstand zu "
     "Tiefst-/Höchstpreis, Saison, Tage bis Abflug, Wochentag, deutsche Schulferien "
     "(grob, aus deinem Wissen), sowie ggf. per Websuche gefundene aktuelle Nachrichten "
@@ -1379,6 +1449,7 @@ def _offer_booking_facts(con, offer_id: int) -> dict | None:
             departure_days = (dep - date.today()).days
         except ValueError:
             pass
+    moves = A._calendar_moves(con, offer_id)
     return {
         'hotel': o['label'] or o['hotel'] or f"Angebot #{offer_id}",
         'details': o['details'] or '', 'region': region, 'country': o['country'] or '',
@@ -1400,8 +1471,25 @@ def _offer_booking_facts(con, offer_id: int) -> dict | None:
         # Größte Kalender-Bewegungen (calendar_history) wie bei der KI-Kalenderanalyse:
         # breite Anstiege über viele Reisetermine = Warten riskant, breite Rückgänge =
         # Warten kann sich lohnen — direktes Signal für "jetzt buchen oder warten?".
-        'calendar_moves': A._calendar_top_moves(A._calendar_moves(con, offer_id), limit=8),
+        'calendar_moves': A._calendar_top_moves(moves, limit=8),
+        'calendar_breadth': _calendar_breadth(moves),
     }
+
+
+def _calendar_breadth(moves: dict) -> dict | None:
+    """Wie viele künftige Reisetage zuletzt teurer bzw. günstiger wurden (letzte 14 Tage).
+    Die größten Einzelbewegungen allein sagen nicht, ob der ganze Kalender steigt."""
+    today, since = date.today().isoformat(), time.time() - 14 * 86400
+    recent = [mv['delta'] for d, mv in moves.items() if d >= today and mv['ts'] >= since]
+    if not recent:
+        return None
+    return {'up': sum(1 for x in recent if x > 0), 'down': sum(1 for x in recent if x < 0)}
+
+
+def _few_offers(t: dict) -> str:
+    """Warnhinweis für den Prompt, wenn ein „Markttrend“ nur aus ein, zwei Angeboten stammt."""
+    n = t.get('offers') or 0
+    return f"; nur {n} Angebot{'' if n == 1 else 'e'}, also kein Marktsignal" if 0 < n < 3 else ''
 
 
 def _booking_window_facts(con, o) -> dict | None:
@@ -1551,11 +1639,11 @@ def _booking_score_prompt(facts: dict) -> str:
     rt = facts['region_trend']
     if rt:
         lines.append(f"Markttrend der Destination (14 Tage, alle getrackten Angebote): "
-                      f"{rt['dir']} ({rt['pct']:+.1f} %, {rt['n']} Datenpunkte)")
+                      f"{rt['dir']} ({rt['pct']:+.1f} %, {rt['n']} Datenpunkte{_few_offers(rt)})")
     ri = facts['region_index']
     if ri:
         lines.append(f"Markt-Index der Destination seit Aufzeichnungsbeginn: "
-                      f"{ri['index']} ({ri['pct']:+.1f} %, {ri['n']} Datenpunkte)")
+                      f"{ri['index']} ({ri['pct']:+.1f} %, {ri['n']} Datenpunkte{_few_offers(ri)})")
     s = facts['seasonal']
     if s:
         lines.append(
@@ -1584,6 +1672,10 @@ def _booking_score_prompt(facts: dict) -> str:
                 f"{s['prior_year_month_avg']} €, {A._month_name_de(s['target_month'])} "
                 f"(Zielmonat) aktuell im Schnitt bei {s['target_month_avg']} € "
                 f"({yoy_pct:+.1f} %).")
+    cb = facts.get('calendar_breadth')
+    if cb:
+        lines.append(f"Preiskalender dieses Hotels/Zimmers, Breite der Bewegung in den letzten "
+                      f"14 Tagen: {cb['up']} künftige Reisetage teurer, {cb['down']} günstiger.")
     mv = facts.get('calendar_moves') or []
     if mv:
         ups = sum(1 for m in mv if m['delta'] > 0)
@@ -1612,7 +1704,8 @@ def _booking_score_prompt(facts: dict) -> str:
             lines.append(
                 f"Der heutige Marktpreis liegt im Perzentil {bw['rank']:.0f} des bisher "
                 f"beobachteten Verlaufs dieser Messreihe ({bw['rank_days']} Tage; "
-                f"0 = so günstig wie noch nie, 100 = Höchststand).")
+                f"0 = so günstig wie noch nie, 100 = Höchststand, 50 = auch bei "
+                f"unverändertem Preis).")
         if bw.get('curve'):
             lines.append("Typische Marktbewegung je Vorlauf-Fenster (Prozent über das "
                           "gesamte Fenster, gepoolt über alle Messreihen):")
@@ -1641,10 +1734,10 @@ def _region_outlook_prompt(region: str, trend: dict | None, index: dict | None) 
     if trend:
         lines.append(f"Markttrend (14 Tage, alle aktuell getrackten Angebote dieser "
                       f"Destination): {trend['dir']} ({trend['pct']:+.1f} %, "
-                      f"{trend['n']} Datenpunkte)")
+                      f"{trend['n']} Datenpunkte{_few_offers(trend)})")
     if index:
         lines.append(f"Markt-Index seit Aufzeichnungsbeginn: {index['index']} "
-                      f"({index['pct']:+.1f} %, {index['n']} Datenpunkte)")
+                      f"({index['pct']:+.1f} %, {index['n']} Datenpunkte{_few_offers(index)})")
     return ("Du bist ein Reisepreis-Analyst. Schätze allgemein ein, ob jetzt ein guter "
             "Zeitpunkt ist, eine Pauschalreise in dieses Reiseziel zu buchen — "
             "unabhängig von einem bestimmten Hotel.\n\n" + "\n".join(lines)
@@ -1786,7 +1879,8 @@ def api_ai_booking_score(offer_id: int):
     if cached and time.time() - cached['ts'] < A._BOOKING_SCORE_TTL:
         return jsonify({'result': cached['result'], 'usage': cached['usage'],
                         'totals': _ai_usage_totals(), 'id': cached.get('id'), 'cached': True,
-                        'history': _booking_score_history(offer_id)})
+                        'history': _booking_score_history(offer_id),
+                        'hit_rate': _booking_score_hit_rate()})
     with A.db() as con:
         facts = _offer_booking_facts(con, offer_id)
     if facts is None:
@@ -1817,7 +1911,8 @@ def api_ai_booking_score(offer_id: int):
     with A._ai_cache_lock:
         A._booking_score_cache[offer_id] = {'result': result, 'usage': usage, 'id': aid, 'ts': time.time()}
     return jsonify({'result': result, 'usage': usage, 'totals': totals, 'id': aid, 'cached': False,
-                    'history': _booking_score_history(offer_id)})
+                    'history': _booking_score_history(offer_id),
+                    'hit_rate': _booking_score_hit_rate()})
 
 
 @bp.route('/api/ai/region-outlook', methods=['POST'])
@@ -2693,7 +2788,7 @@ def api_ai_provider():
             return jsonify({'error': 'not_both_configured'}), 400
         A._meta_set('ai_provider_active', provider)
     return jsonify({'active': _ai_active_provider(cfg), 'both_configured': multi,
-                    'configured_providers': configured,
+                    'configured_providers': configured, 'names': _ai_names(cfg),
                     'anthropic_configured': 'anthropic' in configured,
                     'gemini_configured': 'gemini' in configured,
                     'perplexity_configured': 'perplexity' in configured,
@@ -3264,6 +3359,7 @@ def api_ai_history_get(aid: int):
         d['usage'] = json.loads(d.get('usage') or '{}')
     except (TypeError, ValueError):
         d['usage'] = {}
+    d['model_label'] = _ai_model_label(d['model']) if d.get('model') else ''
     return jsonify(d)
 
 
@@ -3369,6 +3465,73 @@ def _ai_followup_messages(row) -> list[dict]:
         conv = [{"role": "user", "content": row['prompt']},
                 {"role": "assistant", "content": row['summary']}]
     return conv
+
+
+# Wie aiKindLabel() in app.js; nicht aufgeführte Arten (Hotel-Fazit) heißen „Fazit“.
+_AI_KIND_LABELS = {
+    'compare': 'Vergleich', 'ask': 'Portfolio-Frage', 'ask_general': 'Reisefrage',
+    'search_advice': 'Reisezeit-Check', 'advisor': 'TripPilot',
+    'region_compare': 'Regionen-Vergleich', 'calendar_outlook': 'Kalender-Analyse',
+}
+
+
+def _save_note(kind: str, title: str, ts: int, model: str, body: str):
+    """Markdown mit Frontmatter in den Notizen-Ordner legen → fertige Route-Antwort."""
+    if not A.nc_notes_configured():
+        return jsonify({'error': 'not_configured'}), 400
+    when = datetime.fromtimestamp(ts)
+    # json.dumps: gültiger YAML-String, egal welche Sonderzeichen im Modellnamen stehen
+    head = (f"---\ncreated: {when:%Y-%m-%d %H:%M}\ntags:\n  - tuiwatch\n"
+            f"art: {json.dumps(kind, ensure_ascii=False)}\n"
+            f"modell: {json.dumps(_ai_model_label(model) if model else '', ensure_ascii=False)}\n---\n")
+    cfg = A.load_config()
+    ok, detail = nextcloud.save_note(
+        cfg['nc_notes_url'].strip(), cfg['nc_user'].strip(), cfg['nc_app_password'].strip(),
+        f"{when:%Y-%m-%d} {kind} {title}", f"{head}{body.strip()}\n")
+    if not ok:
+        return jsonify({'error': 'save_failed', 'note': detail}), 502
+    return jsonify({'saved': True, 'name': detail})
+
+
+def _ai_note_body(row, kind: str, title: str) -> str:
+    # Eintrag 0 ist der Prompt, 1 die Antwort, danach Folgefragen und ihre Antworten
+    parts = [('## Frage\n\n' if m.get('role') == 'user' else '') + (m.get('content') or '')
+             for m in _ai_followup_messages(row)[1:]]
+    return f"# {kind}: {title}\n\n" + '\n\n'.join(p.strip() for p in parts)
+
+
+@bp.route('/api/ai/history/<int:aid>/note', methods=['POST'])
+def api_ai_history_note(aid: int):
+    """Gespeicherte Analyse samt Folgefragen als Markdown-Notiz in den Nextcloud-Ordner
+    (`nc_notes_url`, z. B. ein Obsidian-Vault) legen."""
+    if (err := A._require_api()):
+        return err
+    with A.db() as con:
+        row = con.execute('SELECT * FROM ai_analyses WHERE id=?', (aid,)).fetchone()
+    if not row:
+        return jsonify({'error': 'not_found'}), 404
+    if row['kind'] in _AI_FOLLOWUP_UNSUPPORTED_KINDS:
+        return jsonify({'error': 'unsupported_kind'}), 400
+    kind = _AI_KIND_LABELS.get(row['kind'], 'Fazit')
+    title = ' '.join((row['title'] or '').split())
+    return _save_note(kind, title, row['ts'], row['model'], _ai_note_body(row, kind, title))
+
+
+@bp.route('/api/<any(climate, guide):what>/<int:giata>/note', methods=['POST'])
+def api_destination_note(what: str, giata: int):
+    """Klimatabelle bzw. Reiseführer als Notiz ablegen. Den Markdown-Text schickt die
+    Oberfläche mit (climateMarkdown/guideMarkdown in app.js), Ziel, Datum und Modell
+    kommen aus der Datenbank."""
+    if (err := A._require_api()):
+        return err
+    md = (request.get_json(silent=True) or {}).get('markdown')
+    if not isinstance(md, str) or not md.strip() or len(md) > 200_000:
+        return jsonify({'error': 'invalid'}), 400
+    got = _climate_load(giata) if what == 'climate' else _guide_load(giata)
+    if not got:
+        return jsonify({'error': 'not_found'}), 404
+    return _save_note('Klimatabelle' if what == 'climate' else 'Reiseführer',
+                      got['label'], got['ts'], got.get('model') or '', md)
 
 
 @bp.route('/api/ai/history/<int:aid>/followup', methods=['POST'])

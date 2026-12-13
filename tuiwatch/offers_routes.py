@@ -196,6 +196,8 @@ def api_update_offer(offer_id: int):
         if 'archived' in data:
             arch = 1 if data.get('archived') else 0
             con.execute('UPDATE offers SET archived=? WHERE id=?', (arch, offer_id))
+            if not arch:    # „wird wieder verfolgt" gilt auch nach einer Auto-Pause
+                con.execute('UPDATE offers SET paused=0 WHERE id=?', (offer_id,))
             A.log.info("Angebot #%d %s", offer_id,
                      "archiviert" if arch else "reaktiviert")
         if 'notify_muted' in data:
@@ -314,7 +316,7 @@ def api_update_offer(offer_id: int):
         A._log_event(offer_id, t, txt)
     if 'archived' in data:
         A.push_ha_sensors()  # Übersicht/Summary-Sensor neu berechnen
-    if 'transfer_included' in data:
+    if 'transfer_included' in data or ('archived' in data and not data.get('archived')):
         A._spawn(A.check_offer, offer_id)
     return jsonify({'id': offer_id, 'ok': True})
 
@@ -583,17 +585,6 @@ def api_search_email():
     return jsonify({'sent': True, 'to': to, 'count': len(rows)})
 
 
-# Spalten des Preisverlaufs, die ins Backup wandern (einziger Nutzer dieser Liste).
-# price_hotel/price_flight_* (Preis-Split) und vac_ok (Ergebnis der
-# Verfügbarkeitsprüfung, v0.69.0) kamen per Migration dazu und fehlten hier —
-# ein Restore hat den Verlauf dadurch stillschweigend abgeflacht.
-_HISTORY_COLS = ('ts', 'price', 'old_price', 'discount', 'available', 'ok', 'note',
-                 'price_hotel', 'price_flight_out', 'price_flight_ret', 'vac_ok')
-_EVENT_COLS = ('ts', 'type', 'text')
-# Spalten einer gespeicherten Suche fürs Backup — inklusive der Suchabo-Felder,
-# die früher fehlten (siehe _build_backup_zip).
-_SEARCH_BACKUP_COLS = ('name', 'payload', 'ts', 'watch', 'max_price', 'last_checked',
-                       'seen', 'hits', 'check_hours')
 # Feste Whitelist der beim Restore einspielbaren Angebots-Spalten (Spaltennamen kommen
 # damit NIE aus den Backup-Daten → keine per String gebaute Query aus Nutzerquellen).
 # Spalten, die ein Restore aus dem Backup uebernehmen darf. Feste Whitelist:
@@ -705,6 +696,7 @@ def api_search():
     boards = [str(b).strip() for b in (data.get('boards') or []) if str(b).strip()]
     airlines = [str(a).strip() for a in (data.get('airlines') or []) if str(a).strip()]
     location = [int(i) for i in (data.get('location') or []) if str(i).strip().isdigit()]
+    brands = [str(b).strip() for b in (data.get('brands') or []) if str(b).strip()]
 
     def _num(key):
         try:
@@ -739,7 +731,7 @@ def api_search():
                            airlines=airlines, location=location, direct=direct,
                            adults_only=adults_only, transfer_included=transfer_included,
                            min_category=min_category, min_recommend=min_recommend,
-                           max_price=max_price,
+                           max_price=max_price, brands=brands,
                            offset=offset, verbose=A._verbose())
     elif search_region:
         try:
@@ -787,7 +779,7 @@ def api_search():
                                   airlines=airlines, location=location, direct=direct,
                                   adults_only=adults_only, transfer_included=transfer_included,
                                   min_category=min_category, min_recommend=min_recommend,
-                                  max_price=max_price,
+                                  max_price=max_price, brands=brands,
                                   offset=offset, verbose=A._verbose())
     else:
         url = (data.get('url') or '').strip()
@@ -800,7 +792,7 @@ def api_search():
                            airlines=airlines, location=location, direct=direct,
                            adults_only=adults_only, transfer_included=transfer_included,
                            min_category=min_category, min_recommend=min_recommend,
-                           max_price=max_price,
+                           max_price=max_price, brands=brands,
                            offset=offset, verbose=A._verbose())
     if res is None:
         return jsonify({'error': 'search_failed'}), 502

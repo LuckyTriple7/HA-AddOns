@@ -40,6 +40,7 @@ def _search_from_fav_payload(p: dict, *, offset: int = 0) -> dict | None:
         airlines=[str(a) for a in (p.get('airlines') or []) if str(a).strip()],
         location=[int(i) for i in (p.get('location') or []) if str(i).strip().isdigit()],
         direct=bool(p.get('direct')), adults_only=bool(p.get('adults_only')),
+        brands=[str(b) for b in (p.get('brands') or []) if str(b).strip()],
         offset=offset, verbose=A._verbose())
     if not res or not res.get('ok'):
         return res

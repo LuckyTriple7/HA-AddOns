@@ -1,5 +1,5 @@
 ARG BUILD_FROM
-FROM lscr.io/linuxserver/nextcloud:35.0.3-ls1
+FROM lscr.io/linuxserver/nextcloud:35.0.4-ls7
 
 # cifs-utils für SMB-Mounts, jq für options.json
 RUN apk add --no-cache \

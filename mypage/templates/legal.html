@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="{{ lang }}" data-theme="{{ site.design.mode }}">
 <head>
+  {% include '_theme.html' %}
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ title }} – {{ site.design.site_title or site.profile.name or 'MyPage' }}</title>
@@ -28,10 +29,10 @@
     a:hover { text-decoration: underline; }
     .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px; }
     header { border-bottom: 1px solid var(--border); }
-    .header-inner { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; }
     .brand { font-weight: 700; color: var(--text); }
     .brand:hover { text-decoration: none; }
-    main { padding: 40px 0 60px; }
+    main.wrap { padding: 40px 20px 60px; }
     h1 { font-size: 1.6rem; margin-bottom: 24px; }
     /* Rechtstexte sind Markdown. Ohne eigene Abstände klebt in der Ausgabe
        alles aneinander, und ein Dokument mit vier Gliederungsebenen wird
@@ -67,9 +68,5 @@
   <footer>
     <div class="wrap">&copy; {{ year }} {{ site.profile.name or 'MyPage' }}</div>
   </footer>
-  <script>
-    const saved = localStorage.getItem('mp-public-theme');
-    if (saved) document.documentElement.setAttribute('data-theme', saved);
-  </script>
 </body>
 </html>

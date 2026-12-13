@@ -607,6 +607,19 @@ def _setup_snapshot(site: dict) -> str:
                                                  if x.get('desc_de') else ' (ohne Beschreibung)'))
     if not sec.get('services'):
         lines.append('(keine)')
+    # Nur Überschriften, keine Freitexte: darin könnten Namen stehen.
+    public = set(vis) - set(site.get('members_sections') or [])
+    if 'timeline' in public and sec.get('timeline'):
+        lines.append('Werdegang: ' + '; '.join(
+            f"{x.get('year') or ''} {x.get('title_de') or x.get('title_en') or ''}".strip()
+            for x in sec['timeline'][:20]))
+    if 'skills' in public and sec.get('skills'):
+        lines.append('Fähigkeiten: ' + ', '.join(sec['skills'][:30]))
+    projects = _app.projects_public(site) if 'projects' in public else []
+    if projects:
+        lines.append('Projekte: ' + ', '.join(
+            (p.get('title') or '') + (' (mit Link)' if p.get('repo_url') or p.get('url') else '')
+            for p in projects[:30]))
     lines.append('Abschnitte, die Besucher sehen: ' + (', '.join(
         k for k in vis if _setup_section_filled(site, k)) or '(keine)'))
     lines.append('Eingeschaltet, aber noch ohne Inhalt (für Besucher unsichtbar, erscheinen erst mit Inhalt): '
@@ -627,11 +640,14 @@ def api_setup_analyze():
         return jsonify({'error': 'rate_limited'}), 429
     model = _app._ai_setup_model()
     site = _setup_build(_app.load_site(), a)
+    private = (site['design'].get('entity_type') or 'person') == 'person' and not site['sections'].get('services')
     sys = (
         "Du bist ein erfahrener Berater für kleine Websites (Selbstständige, Vereine, "
         "kleine Betriebe). Du bekommst den Inhalt einer Website und die Angaben des "
-        "Betreibers über sich. Gib 4 bis 8 konkrete, priorisierte Empfehlungen, was an "
-        "der Seite geändert werden sollte. Achte besonders auf: Angaben des Betreibers, "
+        "Betreibers über sich. Gib 1 bis 8 konkrete, priorisierte Empfehlungen, was an "
+        "der Seite geändert werden sollte. Nenne nur, was Besuchern wirklich hilft; wenige sind "
+        "besser als gesuchte. Was schon in einem anderen Abschnitt steht (z. B. Erfahrung im "
+        "Werdegang), gilt als vorhanden. Achte besonders auf: Angaben des Betreibers, "
         "die auf der Seite fehlen (z. B. Erfahrung, Qualifikation, Alleinstellungsmerkmale); "
         "ob Zielgruppe und Angebot zum Umfang passen (z. B. nebenberuflich, kleines Team); "
         "allgemeine, austauschbare Formulierungen; doppelte Aussagen; fehlende Abschnitte, "
@@ -649,6 +665,9 @@ def api_setup_analyze():
         "Angaben oder auf der Seite steht. Kein Markdown. Sortiere nach Priorität. "
         + ("Antworte auf Deutsch." if a['lang'] == 'de' else "Answer in English.")
     )
+    if private:
+        sys += (" Das ist eine private Seite ohne Angebote: Empfiehl keine Zielgruppen, Kennzahlen, "
+                "Referenzen, Angebote oder Werbesprache.")
     extra = _app._ai_instructions()
     if extra:
         sys += "\n\nZusätzliche Vorgaben für diese Website:\n" + extra
@@ -709,7 +728,8 @@ def api_setup_apply():
     if err:
         return err
     a = _setup_answers(request.get_json(silent=True))
-    _app.save_site(_setup_build(_app.load_site(), a))     # save_site legt vorher eine Revision an
+    request.environ['mypage.ai_change'] = True     # save_site legt vorher immer einen eigenen Stand an
+    _app.save_site(_setup_build(_app.load_site(), a))
     _app.log_audit('setup_wizard', a['audience'])
     return jsonify({'ok': True})
 

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="{{ lang }}" data-theme="{{ 'light' if site.design.mode == 'light' else 'dark' }}">
 <head>
+  {% include '_theme.html' %}
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ heading }} – {{ site.design.site_title or site.profile.name or 'MyPage' }}</title>
@@ -57,7 +58,7 @@
     a:hover { text-decoration: underline; }
     .wrap { max-width: 940px; margin: 0 auto; padding: 0 20px; }
     header { border-bottom: 1px solid var(--border); }
-    .header-inner { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; }
     .brand { font-weight: 700; color: var(--text); }
     .brand:hover { text-decoration: none; }
     .header-actions { display: flex; align-items: center; gap: 6px; }
@@ -72,9 +73,11 @@
     .site-nav { border-top: 1px solid var(--border); }
     .site-nav-inner { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; padding: 2px 20px; }
     .site-nav-inner::-webkit-scrollbar { display: none; }
+    /* Rechts ausblenden = „hier geht es weiter“; der Innenabstand hält den letzten Eintrag frei */
+    .site-nav-inner { padding-right: 36px; -webkit-mask-image: linear-gradient(to left, transparent, #000 36px); mask-image: linear-gradient(to left, transparent, #000 36px); }
     .site-nav a { color: var(--muted); font-size: 0.85rem; padding: 9px 11px; white-space: nowrap; border-bottom: 2px solid transparent; }
     .site-nav a:hover { color: var(--text); text-decoration: none; border-bottom-color: var(--accent); }
-    main { padding: 36px 0 60px; }
+    main.wrap { padding: 36px 20px 60px; }
     h1 { font-size: 1.7rem; margin-bottom: 10px; }
     .trav-intro { color: var(--muted); font-size: 0.92rem; margin-bottom: 22px; }
     .trav-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
@@ -142,8 +145,6 @@
     <div class="wrap">&copy; {{ year }} {{ site.profile.name or 'MyPage' }}</div>
   </footer>
   <script>
-    const saved = localStorage.getItem('mp-public-theme');
-    if (saved) document.documentElement.setAttribute('data-theme', saved);
     function toggleTheme() {
       const cur = document.documentElement.getAttribute('data-theme');
       const next = cur === 'light' ? 'dark' : 'light';

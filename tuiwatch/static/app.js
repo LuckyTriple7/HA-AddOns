@@ -674,7 +674,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       bulkRun(id=>fetch(api('/api/offers/'+id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({archived:true})}), ids_msg('werden archiviert…'));
     }
     function bulkDelete(){
-      if(!confirm(selected.size+' Angebot(e) inklusive Verlauf unwiderruflich löschen?')) return;
+      if(!confirm(selected.size+' Angebot(e) inklusive Verlauf unwiderruflich löschen?' + DEL_HINT
+        + ' Wenn du die Daten behalten willst, archiviere sie stattdessen.')) return;
       bulkRun(id=>fetch(api('/api/offers/'+id),{method:'DELETE'}), ids_msg('werden gelöscht…'));
     }
     function bulkForeign(){
@@ -1540,6 +1541,16 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       sum.textContent = sel.length ? (sel.length+' gewählt') : 'alle';
       sum.classList.toggle('set', sel.length>0);
     }
+    // TUI-Marken und „Weitere Ketten" im Feld „Hotelketten" sind für die Suche dieselbe Liste.
+    function setBrands(names){
+      document.querySelectorAll('.srch-brand').forEach(c=>{ c.checked = names.includes(c.value); });
+      updateChainSummary();
+    }
+    function updateChainSummary(){
+      const sel = [...document.querySelectorAll('.srch-brand:checked')].map(c=>c.value), sum = $('#srch-chain-sum');
+      sum.textContent = !sel.length ? 'alle' : sel.length===1 ? sel[0] : sel.length+' gewählt';
+      sum.classList.toggle('set', sel.length>0);
+    }
     function setSearchMode(mode){     // 'mask' | 'offer'
       const off = (mode==='offer');
       $('#srch-favbar').style.display = off?'none':'';
@@ -1558,13 +1569,15 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     }
     function openSearch(){            // Maske (Toolbar)
       srchOfferId = null;
-      setSearchMode('mask'); ensureAirports(); ensureAirlines(); renderFavs();
+      setSearchMode('mask'); ensureAirports(); ensureAirlines();
+      const favs = renderFavs();
       $('#srch-vom').min = isoPlus(0);
       if(!$('#srch-vom').value) $('#srch-vom').value = isoPlus(21);
       if(!$('#srch-bis').value) $('#srch-bis').value = isoPlus(51);
       syncBisMin();
       updateNightsHint();
       $('#srch-bg').classList.add('show');
+      return favs;
     }
     function openSearchFromOffer(id){ // Region-Modus (aus Angebot)
       const o = (curOffers||[]).find(x=>x.id===id) || {};
@@ -1583,6 +1596,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       document.querySelectorAll('.srch-board').forEach(c=>{ c.checked = bt.includes(c.value.toUpperCase()); });
       const la = (urlParam(o.url,'locationAttributes')||'').split(/[;,]/).map(s=>s.trim()).filter(Boolean);
       document.querySelectorAll('.srch-loc').forEach(c=>{ c.checked = la.includes(c.value); });
+      setBrands([]);
       $('#srch-direct').checked = (urlParam(o.url,'maxStopOvers')==='0');
       $('#srch-adults').checked = (urlParam(o.url,'facilityAttributes')||'').split(/[;,]/).includes('13');
       $('#srch-transfer').checked = (urlParam(o.url,'transferIncluded')!=='false');
@@ -1616,6 +1630,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       $('#srch-transfer').checked=true;
       document.querySelectorAll('.srch-board').forEach(c=>{ c.checked=false; });
       document.querySelectorAll('.srch-loc').forEach(c=>{ c.checked=false; });
+      setBrands([]);
       $('#srch-stars').value=3; $('#srch-rec').value=80; $('#srch-url').value='';
       $('#srch-maxprice').value='';
       $('#srch-qual-off').checked=false; toggleQualFilter();
@@ -2575,12 +2590,14 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       // Barometer-Werte tragen zusätzlich `hotels` (Breite der Basis) — beim
       // Angebots-Trend sind die Datenpunkte einzelne Preisänderungen, beim Preisbarometer
       // ganze Tage, deshalb unterschiedliche Beschriftung.
+      const few = t.offers && t.offers<3
+        ? ` <span class="hint" title="Aus so wenigen Angeboten lässt sich kein Markttrend ablesen">nur ${t.offers} Angebot${t.offers===1?'':'e'}</span>` : '';
       const title = t.hotels
         ? `Marktweiter Trend über die letzten 14 Tage (${t.n} Barometer-Tage, zuletzt ${t.hotels} Hotels verglichen)`
         : `Marktweiter Trend über die letzten 14 Tage (${t.n} Datenpunkte)`;
-      if(t.dir==='down') return `<span class="trend down" title="${title}">↘ fällt${pct}${days}</span>`;
-      if(t.dir==='up')   return `<span class="trend up" title="${title}">↗ steigt${pct}${days}</span>`;
-      return `<span class="trend flat" title="${title}">→ stabil${days}</span>`;
+      if(t.dir==='down') return `<span class="trend down" title="${title}">↘ fällt${pct}${days}</span>${few}`;
+      if(t.dir==='up')   return `<span class="trend up" title="${title}">↗ steigt${pct}${days}</span>${few}`;
+      return `<span class="trend flat" title="${title}">→ stabil${days}</span>${few}`;
     }
     function marketIndexLine(i){
       if(!i) return '';
@@ -2765,6 +2782,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       }
       loadBasket();
     }
+    let _basketClosedOpen = false;     // überlebt das Neuzeichnen während eines Laufs
     function renderBasket(b){
       if(!b || !b.enabled){
         $('#basket-body').innerHTML = '<div class="cmp-load">Das Preisbarometer ist in den Add-on-Einstellungen abgeschaltet.</div>';
@@ -2775,19 +2793,25 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       // umbenannt) bleiben stehen — ihr Index und ihr Beitrag zur Booking-Kurve sind
       // weiter wertvoll. Ohne Kennzeichnung sähen sie aber wie eine kaputte aktive
       // Reihe aus: leerer Zeitraum, „keine Daten" beim Trend, und niemand wüsste warum.
-      const rows = (b.by_region||[]).map(r=>{
+      const row = r=>{
         const when = r.closed
           ? `<div class="hint"><svg class="i"><use href="#i-archive"/></svg> abgeschlossen${r.last_day?` · zuletzt ${fmtD(r.last_day)}`:''}</div>`
           : `<div class="hint">${esc(r.period||'')}</div>`;
         return `<tr${r.closed?' style="opacity:.7"':''}><td>${esc(r.region)}${when}</td>`
         + `<td>${marketTrendBadge(r.trend)}${marketIndexLine(r.index)}</td>`
-        + (bk.enabled ? `<td>${ampelBadge(r.signal)}</td>` : '')
+        + (bk.enabled && !r.closed ? `<td>${ampelBadge(r.signal)}</td>` : '')
         + `<td>${troughCell(r.trough)}</td>`
         + `<td>${(r.trend||{}).hotels||''}</td>`
         + `<td><button class="btn sec" onclick="resetBasketRegion(${esc(JSON.stringify(r.region))})" title="${r.closed
             ? 'Diese abgeschlossene Messreihe endgültig entfernen'
             : 'Barometer-Daten dieser Suche löschen und neu beginnen'}"><svg class="i"><use href="#i-trash"/></svg></button></td></tr>`;
-      }).join('');
+      };
+      const table = (list, ampel) =>
+        `<table class="hist"><tr><th>Messreihe / Reisezeitraum</th><th>Trend (14 Tage) / Index (gesamt)</th>`
+        + (ampel ? '<th>Buchen?</th>' : '')
+        + `<th title="Vorlauf beim bisher günstigsten Stand, in Klammern die Bewegung seither">Tiefpunkt</th>`
+        + `<th>Hotels</th><th></th></tr>${list.map(row).join('')}</table>`;
+      const active = (b.by_region||[]).filter(r=>!r.closed), closed = (b.by_region||[]).filter(r=>r.closed);
       // Messreihen ohne zwei vergleichbare Tage stehen nicht in der Tabelle — ohne
       // diese Liste sähe es so aus, als würden sie gar nicht erfasst.
       const waiting = (b.baskets||[]).filter(x => !(b.by_region||[]).some(r=>r.region===x.key));
@@ -2795,11 +2819,10 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         `<li>${esc(x.key)}${x.period ? ` <span class="hint">(${esc(x.period)})</span>` : ''}</li>`).join('');
       $('#basket-body').innerHTML =
         `<div class="trend-global"><b>Gesamt:</b> ${marketTrendBadge(b.global.trend)}${marketIndexLine(b.global.index)}</div>`
-        + (rows ? `<table class="hist"><tr><th>Gespeicherte Suche / Reisezeitraum</th><th>Trend (14 Tage) / Index (gesamt)</th>`
-                + (bk.enabled ? '<th>Buchen?</th>' : '')
-                + `<th title="Vorlauf beim bisher günstigsten Stand, in Klammern die Bewegung seither">Tiefpunkt</th>`
-                + `<th>Hotels</th><th></th></tr>${rows}</table>`
-                : '<div class="cmp-load">Noch keine Suche mit zwei vergleichbaren Barometer-Tagen.</div>')
+        + (active.length ? table(active, bk.enabled)
+                : '<div class="cmp-load">Noch keine laufende Messreihe mit zwei vergleichbaren Barometer-Tagen.</div>')
+        + (closed.length ? `<details class="cal-moves" style="margin-top:10px" ${_basketClosedOpen?'open':''} ontoggle="_basketClosedOpen=this.open">`
+            + `<summary class="hint"><b>Abgeschlossene Messreihen</b> (${closed.length})</summary>${table(closed, false)}</details>` : '')
         + bookingCurveTable(bk)
         + troughSection(b)
         + (waitRows ? `<h3 style="margin:16px 0 4px;font-size:15px">Sammelt noch</h3>`
@@ -2812,6 +2835,267 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       // sonst wirkt das Fenster stehengeblieben.
       if(b.running){ renderBasketProgress(b.progress); startBasketPoll(); }
     }
+    // ── Saison-Dashboard ──────────────────────────────────────────────────────────
+    // Günstigster/teuerster Reisemonat aus den ohnehin gesammelten Preiskalendern.
+    // Farben: --viz-1 = günstig, --viz-2 = teuer.
+    let _season = null, _seasonHotel = null, _seasonSeries = 0, _seasonRegion = '';
+    function openSeason(){
+      $('#season-bg').classList.add('show');
+      $('#season-body').innerHTML = '<div class="cmp-load">Lade…</div>';
+      loadSeason();
+    }
+    function closeSeason(){ $('#season-bg').classList.remove('show'); }
+    $('#season-bg').addEventListener('click', e=>{ if(e.target.id==='season-bg') closeSeason(); });
+    // Ein Zuhörer für alle Diagramme: die Zone unter dem Zeiger (bzw. Finger) trägt
+    // ihren Text selbst, angezeigt wird er in der Zeile über dem Diagramm.
+    ['mouseover','click'].forEach(ev=>$('#season-bg').addEventListener(ev, e=>{
+      const b = e.target.closest('.cc-band[data-tip]'); if(!b) return;
+      b.closest('.sea-fig').querySelector('.clim-tip').textContent = b.dataset.tip;
+    }));
+    async function loadSeason(){
+      try {
+        const [r] = await Promise.all([fetch(api('/api/season-dashboard')), renderFavs()]);
+        if(!r.ok) throw new Error(r.status);
+        _season = await r.json();
+      } catch(e){ $('#season-body').innerHTML = '<div class="cmp-load" style="color:var(--amber)"><svg class="i"><use href="#i-warn"/></svg> Laden fehlgeschlagen</div>'; return; }
+      renderSeason();
+    }
+    const seaEur = v => Math.round(v).toLocaleString('de-DE') + ' €';
+    const seaMonth = ym => MONTHS_DE[+ym.slice(5)-1] + ' ' + ym.slice(0,4);
+    function seaFig(svg, hint){
+      return `<div class="sea-fig"><div class="clim-tip">${esc(hint)}</div><div class="sea-scroll">${svg}</div></div>`;
+    }
+    function renderSeason(){
+      const d = _season, box = $('#season-body');
+      if(!d.hotels.length){
+        box.innerHTML = '<div class="cmp-load">Noch keine Preiskalender vorhanden. Öffne bei einem Angebot den Knopf „Kalender“, danach sammelt TUIWatch von selbst weiter.</div>'
+          + seasonSeriesHtml();
+        drawSeasonSeries();
+        return;
+      }
+      if(!d.hotels.some(h=>h.id===_seasonHotel)) _seasonHotel = d.hotels[0].id;
+      const o = d.overall, c = o.cheapest, p = o.priciest;
+      const tile = (v,l) => `<div class="tstat"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+      const tiles = c ? `<div class="trips-stats">`
+        + tile(MONTHS_DE[c.cal-1], `Günstigster Monat · ${pctStr(c.pct)} zum Jahresmittel`)
+        + tile(MONTHS_DE[p.cal-1], `Teuerster Monat · ${pctStr(p.pct)} zum Jahresmittel`)
+        + tile(o.hotels, o.hotels===1 ? 'Hotel ausgewertet' : 'Hotels ausgewertet') + `</div>`
+        : `<div class="hint">Für den Vergleich über alle Hotels braucht es mindestens ein Hotel mit Preisen aus ${d.min_months} verschiedenen Monaten.</div>`;
+      box.innerHTML = tiles
+        + (c ? seaFig(seasonProfileChart(o.profile), 'Abstand zum Jahresmittel, gemittelt über alle Hotels') : '')
+        + `<div class="sea-sec"><h3>Hotels im Vergleich</h3>`
+        + `<div class="hint">Abstand jedes Monats zum Jahresmittel des Hotels in Prozent. Blau ist günstiger, orange teurer. Ein Klick auf den Namen zeigt das Hotel unten im Detail.</div>`
+        + seasonRegionSelect(d.hotels)
+        + `<div class="sea-scroll" id="season-heat">${seasonHeat(d.hotels)}</div></div>`
+        + `<div class="sea-sec"><h3>Ein Hotel im Detail</h3>`
+        + `<select id="season-hotel" aria-label="Hotel" onchange="pickSeasonHotel(+this.value)">`
+        + d.hotels.map(h=>`<option value="${h.id}">${esc(seasonName(h))}</option>`).join('')
+        + `</select><div id="season-detail"></div></div>`
+        + seasonSeriesHtml();
+      drawSeasonHotel();
+      drawSeasonSeries();
+    }
+    function seasonName(h){
+      return h.name + (h.nights ? `, ${h.nights} Nächte` : '') + (h.room ? `, ${h.room}` : '')
+        + (h.archived ? ' (archiviert)' : '');
+    }
+    function pickSeasonHotel(id, scroll){
+      _seasonHotel = id;
+      $('#season-hotel').value = id;
+      document.querySelectorAll('.sea-heat tr[data-id]').forEach(tr=>tr.classList.toggle('sel', +tr.dataset.id===id));
+      drawSeasonHotel();
+      if(scroll) $('#season-hotel').scrollIntoView({block:'start', behavior:'smooth'});
+    }
+    // Balken über/unter der Nulllinie: zwölf Kalendermonate, Abstand zum Jahresmittel.
+    function seasonProfileChart(prof){
+      const W=680, H=190, L=44, R=10, T=18, B=22, by = new Map(prof.map(x=>[x.cal,x]));
+      const max = Math.max(5, ...prof.map(x=>Math.abs(x.pct)));
+      const mid = T+(H-T-B)/2, sc = (H-T-B)/2/max, step = (W-L-R)/12, bw = Math.min(24, step-6);
+      let g = [max,0,-max].map(v=>{ const y = mid-v*sc;
+        return `<line class="cc-grid" x1="${L}" y1="${y}" x2="${W-R}" y2="${y}"/><text class="cc-axis" x="${L-6}" y="${y+3}" text-anchor="end">${pctStr(v,0)}</text>`; }).join('');
+      for(let m=1; m<=12; m++){
+        const x = L+step*(m-.5), p = by.get(m);
+        g += `<text class="cc-axis" x="${x}" y="${H-5}" text-anchor="middle">${MONTHS_DE[m-1].slice(0,3)}</text>`;
+        if(p){
+          const h = Math.max(1, Math.abs(p.pct)*sc);
+          g += `<rect x="${x-bw/2}" y="${p.pct>0?mid-h:mid}" width="${bw}" height="${h}" rx="3" fill="var(--viz-${p.pct>0?2:1})"/>`;
+        }
+        const tip = `${MONTHS_DE[m-1]}: ` + (p ? `${pctStr(p.pct)} zum Jahresmittel (${p.hotels} ${p.hotels===1?'Hotel':'Hotels'})` : 'noch keine Daten');
+        g += `<rect class="cc-band" data-tip="${esc(tip)}" x="${x-step/2}" y="${T-8}" width="${step}" height="${H-T-B+16}"/>`;
+      }
+      return `<svg class="climchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Preisabstand je Kalendermonat zum Jahresmittel">${g}</svg>`;
+    }
+    // „Malediven: Nord Male Atoll" zählt zu „Malediven", sonst zerfiele die Auswahl
+    // in lauter Einzelhotels.
+    const seaRegion = h => (h.region||'').split(':')[0].trim() || 'Ohne Region';
+    function seasonRegionSelect(hotels){
+      const n = new Map();
+      hotels.forEach(h=>n.set(seaRegion(h), (n.get(seaRegion(h))||0)+1));
+      if(!n.has(_seasonRegion)) _seasonRegion = '';
+      if(n.size < 2) return '';
+      return `<select aria-label="Region" onchange="pickSeasonRegion(this.value)"><option value="">Alle Regionen (${hotels.length})</option>`
+        + [...n].sort((a,b)=>a[0].localeCompare(b[0],'de')).map(([r,c])=>
+            `<option value="${esc(r)}"${r===_seasonRegion?' selected':''}>${esc(r)} (${c})</option>`).join('')
+        + '</select>';
+    }
+    function pickSeasonRegion(region){
+      _seasonRegion = region;
+      $('#season-heat').innerHTML = seasonHeat(_season.hotels);
+    }
+    function seasonHeat(all){
+      const hotels = all.filter(h=>!_seasonRegion || seaRegion(h)===_seasonRegion);
+      const head = '<tr><th>Hotel</th>' + MONTHS_DE.map(m=>`<th>${m.slice(0,3)}</th>`).join('') + '</tr>';
+      return `<table class="sea-heat">${head}` + hotels.map(h=>{
+        const by = new Map(h.profile.map(x=>[x.cal,x]));
+        let tds = '';
+        for(let m=1; m<=12; m++){
+          const p = by.get(m);
+          if(!p){ tds += '<td class="hint">–</td>'; continue; }
+          const a = Math.round(Math.min(Math.abs(p.pct),30)/30*55);
+          const tip = `${MONTHS_DE[m-1]}: Ø ${seaEur(p.avg)} aus ${p.years} ${p.years===1?'Reisejahr':'Reisejahren'}`;
+          tds += `<td title="${esc(tip)}" style="background:color-mix(in srgb, var(--viz-${p.pct>0?2:1}) ${a}%, transparent)">${p.pct>0?'+':(p.pct<0?'−':'')}${Math.abs(Math.round(p.pct))}</td>`;
+        }
+        return `<tr data-id="${h.id}"${h.id===_seasonHotel?' class="sel"':''}><td title="${esc(seasonName(h))}"><a href="#" class="cal-jump" onclick="pickSeasonHotel(${h.id}, true); return false">${esc(h.name)}</a>${h.archived?' <span class="hint">Archiv</span>':''}</td>${tds}</tr>`;
+      }).join('') + '</table>';
+    }
+    // Ø-Preis je Reisemonat. Balken beginnen bei 0 €, sonst übertriebe die Fläche den
+    // Unterschied. Beschriftet sind nur günstigster und teuerster buchbarer Monat.
+    function seasonBars(h){
+      const ms = h.months, W=680, H=220, L=52, R=10, T=22, B=34;
+      const max = Math.max(...ms.map(m=>m.avg)), step = (W-L-R)/ms.length, bw = Math.max(2, Math.min(24, step-4));
+      const y = v => H-B-(v/max)*(H-T-B), every = Math.ceil(ms.length/20);
+      let g = [0,.5,1].map(k=>`<line class="cc-grid" x1="${L}" y1="${y(max*k)}" x2="${W-R}" y2="${y(max*k)}"/><text class="cc-axis" x="${L-6}" y="${y(max*k)+3}" text-anchor="end">${seaEur(max*k)}</text>`).join('');
+      ms.forEach((m,i)=>{
+        const x = L+step*(i+.5), mark = m.month===h.cheapest ? 1 : (m.month===h.priciest ? 2 : 0);
+        g += `<rect x="${x-bw/2}" y="${y(m.avg)}" width="${bw}" height="${H-B-y(m.avg)}" rx="3" `
+          + (mark ? `fill="var(--viz-${mark})"` : `fill="var(--muted)" opacity="${m.past?.22:.5}"`) + '/>';
+        if(mark) g += `<text class="sea-val" x="${Math.min(W-R-22, Math.max(L+22, x))}" y="${y(m.avg)-5}" text-anchor="middle">${seaEur(m.avg)}</text>`;
+        if(i%every===0) g += `<text class="cc-axis" x="${x}" y="${H-B+13}" text-anchor="middle">${MONTHS_DE[+m.month.slice(5)-1].slice(0,3)}</text>`;
+        if(i===0 || m.month.endsWith('-01')) g += `<text class="cc-axis" x="${x}" y="${H-5}" text-anchor="middle">${m.month.slice(0,4)}</text>`;
+        const tip = `${seaMonth(m.month)}: Ø ${seaEur(m.avg)}, von ${seaEur(m.min)} bis ${seaEur(m.max)} (${m.dates} ${m.dates===1?'Termin':'Termine'}${m.past?', abgereist':''})`;
+        g += `<rect class="cc-band" data-tip="${esc(tip)}" x="${x-step/2}" y="${T-8}" width="${step}" height="${H-T-B+8}"/>`;
+      });
+      return `<svg class="climchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Durchschnittspreis je Reisemonat">${g}</svg>`;
+    }
+    // Linien über eine Zahlenachse. series: [{name, color, pts:[{x,y}]}], xTicks: [{x,label}].
+    function seasonLines(series, xTicks, fmtX, fmtY){
+      const W=680, H=200, L=52, R=14, T=12, B=24, all = series.flatMap(s=>s.pts);
+      let lo = Math.min(...all.map(p=>p.y)), hi = Math.max(...all.map(p=>p.y));
+      const pad = Math.max((hi-lo)*.1, Math.abs(hi)*.01, .5); lo -= pad; hi += pad;
+      const x0 = Math.min(...all.map(p=>p.x)), x1 = Math.max(...all.map(p=>p.x));
+      const px = v => L+(x1>x0 ? (v-x0)/(x1-x0) : .5)*(W-L-R), py = v => H-B-(v-lo)/(hi-lo)*(H-T-B);
+      let g = [0,.5,1].map(k=>{ const v = lo+(hi-lo)*k;
+        return `<line class="cc-grid" x1="${L}" y1="${py(v)}" x2="${W-R}" y2="${py(v)}"/><text class="cc-axis" x="${L-6}" y="${py(v)+3}" text-anchor="end">${fmtY(v)}</text>`; }).join('');
+      g += xTicks.filter(t=>t.x>=x0 && t.x<=x1).map(t=>{ const x = px(t.x);
+        return `<text class="cc-axis" x="${x}" y="${H-6}" text-anchor="${x<L+30?'start':(x>W-R-30?'end':'middle')}">${esc(t.label)}</text>`; }).join('');
+      series.forEach(s=>{
+        g += `<polyline class="cc-line" stroke="${s.color}" points="${s.pts.map(p=>px(p.x).toFixed(1)+','+py(p.y).toFixed(1)).join(' ')}"/>`;
+        const e = s.pts[s.pts.length-1];
+        g += `<circle class="cc-dot" cx="${px(e.x)}" cy="${py(e.y)}" r="4" fill="${s.color}"/>`;
+      });
+      const N = 60, bw = (W-L-R)/N, span = (x1-x0)/N;
+      for(let i=0; i<N; i++){
+        const v = x0+span*(i+.5);
+        const hits = series.map(s=>{
+          const p = s.pts.reduce((a,b)=>Math.abs(b.x-v)<Math.abs(a.x-v)?b:a);
+          return Math.abs(p.x-v) <= Math.max(span, 4) ? {s,p} : null;
+        }).filter(Boolean);
+        if(!hits.length) continue;
+        const tip = `${fmtX(hits[0].p.x)}: ` + hits.map(({s,p})=>(s.name ? s.name+' ' : '')+fmtY(p.y)).join(' · ');
+        g += `<rect class="cc-band" data-tip="${esc(tip)}" x="${L+bw*i}" y="${T-6}" width="${bw}" height="${H-T-B+6}"/>`;
+      }
+      return `<svg class="climchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Preisverlauf">${g}</svg>`;
+    }
+    async function drawSeasonHotel(){
+      const h = _season.hotels.find(x=>x.id===_seasonHotel), box = $('#season-detail');
+      if(!h || !box) return;
+      const find = ym => h.months.find(m=>m.month===ym), c = find(h.cheapest), p = find(h.priciest);
+      const summary = c ? `<div class="trips-stats">`
+        + `<div class="tstat"><div class="v">${esc(seaMonth(c.month))}</div><div class="l">Günstigster buchbarer Monat · Ø ${seaEur(c.avg)}</div></div>`
+        + `<div class="tstat"><div class="v">${esc(seaMonth(p.month))}</div><div class="l">Teuerster buchbarer Monat · Ø ${seaEur(p.avg)}</div></div>`
+        + `<div class="tstat"><div class="v">${seaEur(p.avg-c.avg)}</div><div class="l">Unterschied</div></div></div>`
+        : `<div class="hint">Noch nicht genug buchbare Monate mit mindestens ${_season.min_dates} Terminen.</div>`;
+      const rows = h.months.map(m=>`<tr><td>${esc(seaMonth(m.month))}${m.past?' <span class="hint">abgereist</span>':''}</td><td>${seaEur(m.avg)}</td><td>${seaEur(m.min)} bis ${seaEur(m.max)}</td><td>${m.dates}</td></tr>`).join('');
+      box.innerHTML = summary
+        + seaFig(seasonBars(h), 'Durchschnittspreis je Reisemonat, blasse Balken sind bereits abgereist')
+        + `<details><summary class="hint">Als Tabelle</summary><table class="hist"><tr><th>Reisemonat</th><th>Ø-Preis</th><th>Spanne</th><th>Termine</th></tr>${rows}</table></details>`
+        + `<div id="season-index" style="margin-top:14px"></div>`;
+      let pts = [];
+      try { pts = (await fetch(api(`/api/season-dashboard/${h.id}/index`)).then(r=>r.json())).points || []; } catch(e){}
+      const ix = $('#season-index');
+      if(_seasonHotel!==h.id || !ix) return;      // inzwischen anderes Hotel gewählt
+      if(pts.length < 2){ ix.innerHTML = '<div class="hint">Die Preisentwicklung erscheint, sobald der Kalender an zwei Tagen Preise verglichen hat.</div>'; return; }
+      const t = iso => Date.parse(iso)/864e5, de = v => new Date(v*864e5).toLocaleDateString('de-DE');
+      const data = pts.map(q=>({x:t(q.day), y:q.index})), a = data[0].x, b = data[data.length-1].x;
+      ix.innerHTML = seaFig(seasonLines([{name:'Index', color:'var(--viz-1)', pts:data}],
+        [a,(a+b)/2,b].map(v=>({x:v, label:de(v)})), de, v=>v.toLocaleString('de-DE',{maximumFractionDigits:1})),
+        'Preisentwicklung des ganzen Kalenders seit Beobachtungsbeginn (Start = 100)');
+    }
+    // Messreihen: gleiche Suche, verschiedene Reisejahre, übereinandergelegt nach Vorlauf.
+    function seasonSeriesHtml(){
+      const s = _season.series || [];
+      const add = `<button class="btn sec" onclick="newSeries()" title="Neue Suche anlegen — gespeichert wird sie täglich gemessen"><svg class="i"><use href="#i-search"/></svg> Neue Messreihe</button>`;
+      if(!s.length) return `<div class="sea-sec"><h3>Messreihen im Jahresvergleich</h3><div class="hint" style="margin-bottom:6px">Noch keine Messreihe. Eine gespeicherte Suche wird ab dem nächsten Lauf täglich gemessen.</div>${add}</div>`;
+      if(_seasonSeries >= s.length) _seasonSeries = 0;
+      return `<div class="sea-sec"><h3>Messreihen im Jahresvergleich</h3>`
+        + `<div class="hint">Mittlerer Preis aller Hotels einer gespeicherten Suche, je näher die Abreise rückt. Jedes Reisejahr ist eine Linie. Nach Ablauf läuft die Suche automatisch für das nächste Jahr weiter.</div>`
+        + `<select id="season-series" aria-label="Messreihe" onchange="_seasonSeries=+this.value; drawSeasonSeries()">`
+        + s.map((x,i)=>`<option value="${i}"${i===_seasonSeries?' selected':''}>${esc(x.name)}${x.seasons.length>1?` (${x.seasons.length} Reisejahre)`:''}</option>`).join('')
+        + `</select> <button class="btn sec" id="season-edit" onclick="editSeries()"><svg class="i"><use href="#i-pencil"/></svg> Bearbeiten</button> ${add}`
+        + `<div id="season-lines"></div></div>`;
+    }
+    // Bearbeiten lassen sich nur Messreihen aus gespeicherten Suchen; ihr Name ist der
+    // der Suche. Reihen aus getrackten Angeboten legt TUIWatch selbst an.
+    const seriesFav = () => srchFavs.find(f=>f.name===((_season.series||[])[_seasonSeries]||{}).name);
+    // Auch das Markttrend-Fenster schließen: von dort geöffnet, läge es über der Suche.
+    function leaveSeason(){ closeSeason(); closeMarketTrend(); }
+    function newSeries(){ leaveSeason(); resetSearch(); openSearch(); }
+    async function editSeries(){
+      const fav = seriesFav(); if(!fav) return;
+      leaveSeason();
+      await openSearch();
+      $('#srch-favsel').value = fav.id;
+      loadFav();
+    }
+    // Misst die Suche nach dem Ändern etwas anderes? Nur Felder, die der tägliche Lauf
+    // auswertet (watch._search_from_fav_payload).
+    function seriesChanged(a, b){
+      const list = v => (v||[]).map(String).sort().join(',');
+      const key = p => JSON.stringify([+(p.dest||{}).giata, p.vom||'', p.bis||'', p.exact?'exact':+(p.dur||7),
+        +(p.trav||2), p.airport||'', p.tui!==false, !!p.direct, !!p.adults_only, list(p.boards),
+        list(p.airlines), list(p.location), list(p.brands), +(p.stars||0), +(p.rec||0)]);
+      return key(a) !== key(b);
+    }
+    async function askSeriesReset(name){
+      let b;
+      try { b = await fetch(api('/api/market-basket')).then(r=>r.json()); } catch(e){ return; }
+      const key = (b.baskets||[]).map(x=>x.key).find(k=>k===name || k.startsWith(name+' · Saison '));
+      const measured = (b.by_region||[]).some(r=>r.region===key) || (b.pending||[]).includes(key);
+      if(b.enabled && key && measured)
+        resetBasketRegion(key, 'Die Suche ist gespeichert und misst jetzt etwas anderes. Alte und neue Preise '
+          + 'vermischen sich, wenn die Messreihe nicht neu beginnt.\n\n');
+    }
+    function drawSeasonSeries(){
+      const s = (_season.series||[])[_seasonSeries], box = $('#season-lines');
+      if(!s || !box) return;
+      const ed = $('#season-edit');
+      ed.disabled = !seriesFav();
+      ed.title = ed.disabled ? 'Keine gespeicherte Suche dazu: Die Reihe stammt aus einem getrackten Angebot, oder die Suche wurde gelöscht'
+        : 'Gespeicherte Suche dieser Messreihe öffnen';
+      // Höchstens drei Linien (neueste Jahre); die Farbe hängt am Jahr, nicht an der
+      // Position — sonst färbte sich 2027 um, sobald 2028 dazukommt.
+      const shown = s.seasons.slice(-3).map(x=>({name:String(x.year), color:`var(--viz-${x.year%3+1})`,
+        pts:x.points.map(p=>({x:-p.dte, y:p.price})).sort((a,b)=>a.x-b.x)}));
+      const ticks = [360,270,180,120,90,60,30,0].map(d=>({x:-d, label:d?`${d} Tage`:'Abreise'}));
+      const rows = s.seasons.map(x=>{
+        const lo = x.points.reduce((a,b)=>b.price<a.price?b:a), l = x.points[x.points.length-1];
+        return `<tr><td>${x.year}</td><td>${seaEur(lo.price)} <span class="hint">${lo.dte} Tage vor Abreise</span></td><td>${seaEur(l.price)} <span class="hint">${fmtD(l.day)}, ${l.hotels} Hotels</span></td><td>${x.points.length}</td></tr>`;
+      }).join('');
+      box.innerHTML = (shown.length>1 ? `<div class="clim-legend">${shown.map(x=>`<span><i style="background:${x.color}"></i>${x.name}</span>`).join('')}</div>` : '')
+        + seaFig(seasonLines(shown, ticks, v=>v?`${-v} Tage vor Abreise`:'Abreisetag', seaEur), 'Mittlerer Preis nach Tagen bis zur Abreise')
+        + `<table class="hist"><tr><th>Reisejahr</th><th>Günstigster Stand</th><th>Zuletzt</th><th>Messtage</th></tr>${rows}</table>`;
+    }
+
     function setTrendGlow(t){
       const b = document.getElementById('trend-btn'); if(!b) return;
       b.classList.remove('trend-active-up', 'trend-active-down');
@@ -2866,8 +3150,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         startBasketPoll();
       } catch(e){ toast('Barometer-Lauf fehlgeschlagen'); }
     }
-    async function resetBasketRegion(region){
-      if(!confirm(`Barometer-Daten für „${region}" löschen und neu beginnen?\n`
+    async function resetBasketRegion(region, intro=''){
+      if(!confirm(intro+`Barometer-Daten für „${region}" löschen und neu beginnen?\n`
         + `Die Messreihe wird beim nächsten Lauf neu erfasst, Trend und Index beginnen von vorn.\n`
         + `Der aufgezeichnete Tiefpunkt bleibt erhalten.`)) return;
       try {
@@ -2955,6 +3239,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       ['settings-bg', closeSettings],
       ['promptcfg-bg', closePromptCfg],
       ['aktion-bg', closeAktion],
+      ['season-bg', closeSeason],   // liegt über dem Markttrend, daher davor prüfen
       ['basket-bg', closeBasket],   // liegt über dem Markttrend, daher davor prüfen
       ['trend-bg', closeMarketTrend],
       ['trips-summary-bg', closeTripsSummary],
@@ -3142,6 +3427,34 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       if(d && d.id) showTripDetail(d.id);
     }
 
+    // Nachname aus „Herr Max Mustermann" bzw. „Frau Eva von der Aue".
+    function tripLastName(name){
+      const m = /(?:\s[a-zäöüß]+)*\s\S+$/.exec(String(name||'').trim());
+      return m ? m[0].trim() : '';
+    }
+    // Buchung auf der TUI-fly-Seite öffnen. Als Formular (POST), damit Buchungsnummer und
+    // Name weder im Browserverlauf noch bei den Trackern der Seite in der URL landen. Die
+    // HA-App gibt nur Links nach draußen weiter, kein POST: dort vorausgefüllte Seite.
+    function openTuiFlight(){
+      const d = (_lastTripDetail||{}).data || {};
+      const url = 'https://www.tui.com/flug/webcheckin/';
+      const f = {'retrieveBooking.recordLocator': d.buchungsnummer,
+                 'retrieveBooking.lastName': tripLastName(((d.reisende||[])[0]||{}).name),
+                 'retrieveBooking.searchType': 'RecordLocator'};
+      if(/Home Assistant\//.test(navigator.userAgent)){
+        const a = document.createElement('a');
+        a.href = url+'?'+new URLSearchParams(f); a.target = '_blank'; a.rel = 'noopener noreferrer';
+        document.body.appendChild(a); a.click(); a.remove();
+        return;
+      }
+      const form = document.createElement('form');
+      form.method = 'post'; form.action = url; form.target = '_blank'; form.rel = 'noopener noreferrer';
+      for(const [k,v] of Object.entries(f)){
+        const i = document.createElement('input');
+        i.type = 'hidden'; i.name = k; i.value = v; form.appendChild(i);
+      }
+      document.body.appendChild(form); form.submit(); form.remove();
+    }
     async function showTripDetail(id){
       let t;
       try { const r = await fetch(api('/api/trips/'+id)); if(!r.ok){ toast('Reise nicht gefunden'); return; } t = await r.json(); }
@@ -3176,7 +3489,9 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const todayIso = new Date().toISOString().slice(0,10);
       const upcomingFl = (d.fluege||[]).some(f=>{ const m=/^(\d{2})\.(\d{2})\.(\d{4})$/.exec(f.datum||''); return m && `${m[3]}-${m[2]}-${m[1]}`>=todayIso; });
       const flBtn = upcomingFl?` <button class="btn sec" style="font-size:.75rem;padding:2px 8px" onclick="checkTripFlights(${id})" title="Flüge jetzt mit dem Flugplan des Heimatflughafens abgleichen (STR, FRA, MUC, FKB)"><svg class="i"><use href="#i-repeat"/></svg> Flugplan prüfen</button>`:'';
-      const fluege = (d.fluege||[]).length?`<div class="dsec">Flüge${flBtn}</div><table class="tdt"><tr><th>Typ</th><th>Datum</th><th>Strecke</th><th>Zeit</th><th>Airline</th>${hasChk?'<th>Flugplan</th>':''}</tr>${
+      const tuiBtn = upcomingFl && d.buchungsnummer && tripLastName(((d.reisende||[])[0]||{}).name)
+        ? ` <button class="btn sec" style="font-size:.75rem;padding:2px 8px" onclick="openTuiFlight()" title="Buchung auf tui.com öffnen: einchecken, Sitzplatz, Gepäck (TUI fly und einige Partner-Airlines)"><svg class="i"><use href="#i-plane"/></svg> Bei TUI fly öffnen</button>` : '';
+      const fluege = (d.fluege||[]).length?`<div class="dsec">Flüge${flBtn}${tuiBtn}</div><table class="tdt"><tr><th>Typ</th><th>Datum</th><th>Strecke</th><th>Zeit</th><th>Airline</th>${hasChk?'<th>Flugplan</th>':''}</tr>${
         d.fluege.map((f,i)=>`<tr><td>${esc(f.typ||'')}</td><td>${esc(f.datum||'')}</td><td>${esc((f.von||'')+' → '+(f.nach||''))}</td><td>${esc((f.abflug_zeit||'')+(f.ankunft_zeit?('–'+f.ankunft_zeit):''))}</td><td>${esc(f.flugnummer||'')}</td>${hasChk?'<td>'+flightCheckCell(fchk[i])+'</td>':''}</tr>`).join('')}</table>`:'';
       const extras = (d.extras||[]).length?`<div class="dsec">Extras</div><table class="tdt"><tr><th>Typ</th><th>Details</th><th>Preis</th></tr>${
         d.extras.map(e=>{ const det=[e.plaetze,e.gewicht,e.strecke,e.details,(e.anzahl?('x'+e.anzahl):'')].filter(Boolean).join(' '); const pr=(e.preis==='inkl.')?'inkl.':((e.preis!=null)?e.preis+' €':''); return `<tr><td>${esc(e.typ||'')}</td><td>${esc(det)}</td><td>${esc(pr)}</td></tr>`; }).join('')}</table>`:'';
@@ -3650,7 +3965,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     }
     async function dbgAiSuggest(){
       if(_dbgTid==null) return;
-      toast(aiProviderName()+' liest das PDF…');
+      await ensureAiProviderLoaded();
+      toast(aiProviderName('trips')+' liest das PDF…');
       let d;
       try {
         const r = await fetch(api('/api/trips/'+_dbgTid+'/fields/suggest'), {method:'POST'});
@@ -3915,6 +4231,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         transfer_included: $('#srch-transfer').checked,
         boards: [...document.querySelectorAll('.srch-board:checked')].map(c=>c.value),
         location: [...document.querySelectorAll('.srch-loc:checked')].map(c=>+c.value),
+        brands: [...document.querySelectorAll('.srch-brand:checked')].map(c=>c.value),
         airlines: selectedAirlines(),
         stars: $('#srch-stars').value, rec: $('#srch-rec').value,
         max_price: $('#srch-maxprice').value,
@@ -3939,13 +4256,15 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       if(id===''){ toast('Keine gespeicherte Suche gewählt'); return; }
       if(!srchDest){ toast('Bitte zuerst ein Reiseziel wählen'); return; }
       const fav = srchFavs.find(x=>String(x.id)===String(id)); if(!fav) return;
+      const payload = curFav();
       let ok=false;
       try {
         const r = await fetch(api('/api/searches'), {method:'POST', headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({name: fav.name, payload: curFav()})});
+          body: JSON.stringify({name: fav.name, payload})});
         ok = r.ok;
       } catch(e){}
-      if(ok){ await renderFavs(); $('#srch-favsel').value=id; favBtnState(); toast('Änderungen gespeichert'); }
+      if(ok){ await renderFavs(); $('#srch-favsel').value=id; favBtnState(); toast('Änderungen gespeichert');
+        if(seriesChanged(fav.payload||{}, payload)) askSeriesReset(fav.name); }
       else { toast('Speichern fehlgeschlagen'); }
     }
     function loadFav(){
@@ -3954,7 +4273,11 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const fav = srchFavs.find(x=>String(x.id)===String(id)); if(!fav) return;
       const f = fav.payload||{};
       if(f.dest){ srchDest=f.dest; const b=$('#srch-dest'); b.textContent=f.dest.label; b.classList.add('set'); }
-      if(f.airport){ ensureAirports().then(()=>{ $('#srch-airport').value=f.airport; }); }
+      if(f.airport){ ensureAirports().then(()=>{
+        const a = $('#srch-airport'); a.value = f.airport;
+        // Liste nicht geladen oder ohne diesen Code: sonst ginge er beim Speichern verloren
+        if(a.value!==f.airport){ a.add(new Option(f.airport, f.airport)); a.value = f.airport; }
+      }); }
       $('#srch-vom').value=f.vom||''; $('#srch-bis').value=f.bis||''; syncBisMin();
       $('#srch-dur').value=f.dur||7; $('#srch-exact').checked=!!f.exact; applyExact();
       $('#srch-trav').value=f.trav||2;
@@ -3964,6 +4287,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       $('#srch-transfer').checked=f.transfer_included!==false;
       document.querySelectorAll('.srch-board').forEach(c=>{ c.checked=(f.boards||[]).includes(c.value); });
       document.querySelectorAll('.srch-loc').forEach(c=>{ c.checked=(f.location||[]).includes(+c.value); });
+      setBrands(f.brands||[]);
       ensureAirlines().then(()=>setAirlines(f.airlines||[]));
       $('#srch-stars').value=f.stars||''; $('#srch-rec').value=f.rec||'';
       $('#srch-maxprice').value=f.max_price||'';
@@ -4020,7 +4344,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           } catch(e){}
           if(!aiEnabled()) return null;
         }
-        const busy = aiProviderName()+' stellt die Klimadaten zusammen…';
+        await ensureAiProviderLoaded();
+        const busy = aiProviderName('guide')+' stellt die Klimadaten zusammen…';
         if(!silent) $('#climate-body').innerHTML = progBar(busy);
         const body = {giata, label, refresh};
         // Der Hintergrund-Abruf nach einer Suche ist ein automatischer Lauf — dort
@@ -4599,6 +4924,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     async function fetchGuide(giata, label, {refresh=false}={}){
       if(guideBusy) return null;
       guideBusy = true;
+      stopSpeak();
       $('#guide-foot').style.display = 'none';   // siehe fetchClimate
       try {
         if(!refresh){
@@ -4608,7 +4934,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           } catch(e){}
           if(!aiEnabled()) return null;
         }
-        const busy = aiProviderName()+' stellt den Reiseführer zusammen — das dauert '
+        await ensureAiProviderLoaded();
+        const busy = aiProviderName('guide')+' stellt den Reiseführer zusammen — das dauert '
           + 'eine Weile…';
         $('#guide-body').innerHTML = progBar(busy);
         const body = {giata, label, refresh};
@@ -4777,6 +5104,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     }
     // Ohne Argumente: aus der Suche heraus das dortige Ziel, sonst die Liste.
     async function openGuide(giata, label){
+      stopSpeak();
       if(giata == null && srchDest){ giata = srchDest.giata; label = srchDest.label; }
       $('#guide-bg').classList.add('show');
       if(giata == null){ guideTarget = null; renderGuideList(); return; }
@@ -4803,6 +5131,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       openGuide(d.giata, d.label);
     }
     function closeGuide(){
+      stopSpeak();
       if(_guidePreviewClose) _guidePreviewClose();   // siehe closeClimate
       $('#guide-bg').classList.remove('show');
     }
@@ -4922,7 +5251,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const aiGen = aiOpenPanel();
       const attempt = async () => {
         await ensureAiProviderLoaded();
-        const busy = aiProviderName()+' prüft Reisezeit und Alternativen…';
+        const busy = aiProviderName('analysis')+' prüft Reisezeit und Alternativen…';
         $('#ai-body').innerHTML = progBar(busy);
         let resp, d;
         try {
@@ -4946,12 +5275,14 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     }
 
     async function runSearch(){
+      document.querySelectorAll('.airline-dd[open]').forEach(d=>{ d.open = false; });
       const url = $('#srch-url').value.trim();
       const boards = [...document.querySelectorAll('.srch-board:checked')].map(c=>c.value);
       const location = [...document.querySelectorAll('.srch-loc:checked')].map(c=>+c.value);
       const body = { operator_tui: $('#srch-tui').checked, direct: $('#srch-direct').checked,
         adults_only: $('#srch-adults').checked, transfer_included: $('#srch-transfer').checked, boards,
         location, airlines: selectedAirlines(),
+        brands: [...document.querySelectorAll('.srch-brand:checked')].map(c=>c.value),
         min_stars: $('#srch-qual-off').checked ? 0 : (parseFloat($('#srch-stars').value)||0),
         min_recommend: $('#srch-qual-off').checked ? 0 : (parseFloat($('#srch-rec').value)||0),
         max_price: parseFloat($('#srch-maxprice').value)||0 };
@@ -5541,7 +5872,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       // Konversationen (mit Folgefragen) als Frage/Antwort-Folge, sonst die
       // Antwort selbst. Beides ist bereits Markdown, wie es die KI geliefert hat.
       _aiMdParts = Array.isArray(conv) && conv.length > 2
-        ? conv.filter(m => m && m.content).map(m =>
+        ? conv.slice(1).filter(m => m && m.content).map(m =>   // conv[0] ist der Prompt
             (m.role === 'user' ? '### Frage\n\n' : '') + m.content)
         : [result.summary || ''];
     }
@@ -5559,12 +5890,16 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       bubble.style.marginTop = '16px';
       bubble.innerHTML = '<b>Du:</b> '+esc(q);
       thread.appendChild(bubble);
-      status.innerHTML = progBar(aiProviderName()+' antwortet…');
+      // Folgefragen laufen mit dem Modell des Eintrags, nicht mit dem aktuell eingestellten
+      let who = 'KI';
+      try { who = (await fetch(api('/api/ai/history/'+aiCurrentId)).then(r=>r.json())).model_label || who; } catch(e){}
+      if(aiStale(aiGen)) return;
+      status.innerHTML = progBar(who+' antwortet…');
       let resp, d;
       try {
         const r = await aiFetchPreviewCore(api('/api/ai/history/'+aiCurrentId+'/followup'), {method:'POST',
           headers:{'Content-Type':'application/json'}, body: JSON.stringify({question: q})},
-          showFollowupPromptPreview, () => { status.innerHTML = progBar(aiProviderName()+' antwortet…'); });
+          showFollowupPromptPreview, () => { status.innerHTML = progBar(who+' antwortet…'); });
         if(r.cancelled){ bubble.remove(); status.innerHTML = ''; input.disabled = false; input.value = q; return; }
         resp = r.resp; d = r.d;
       } catch(e){
@@ -5608,6 +5943,17 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         </div>`;
     }
     function scoreErwartung(v){ return v==='steigend' ? '↗ steigend' : v==='fallend' ? '↘ fallend' : '→ gleich'; }
+    // Trefferquote der KI-Erwartungen über alle Angebote. Prozent erst ab 10 geprüften
+    // Vorhersagen, darunter nur „x von y“ — sonst wirkt eine Zufallszahl genau.
+    function scoreHitRateHtml(hr){
+      if(!hr) return '';
+      const part = (h) => {
+        const s = hr[h], q = v => s.n >= 10 ? `${v} von ${s.n} (${Math.round(v/s.n*100)} %)` : `${v} von ${s.n}`;
+        return s.n ? `${h} Tage: ${q(s.hits)}, immer „gleich“ getippt: ${q(s.flat)}` : `${h} Tage: noch nichts prüfbar`;
+      };
+      const tip = 'Frühere Erwartungen der KI (alle Angebote) verglichen mit dem später gemessenen Preis. Bis 1 % Abweichung gilt als „gleich“. Nur wenn die KI öfter trifft als „immer gleich“, bringt ihre Erwartung etwas.';
+      return `<div class="hint" style="margin-top:8px" title="${esc(tip)}"><b>Trefferquote bisher</b><br>${part('7')}<br>${part('30')}</div>`;
+    }
     // Buchungsscore/Region-Ausblick: strukturiertes Ergebnis (kein Markdown-Fazit) —
     // eigene Darstellung mit Score-Balken + Daten-/Annahme-Kennzeichnung je Begründung.
     function renderBookingScore(box, payload){
@@ -5626,6 +5972,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         <div class="twprog" style="max-width:none;margin:10px 0"><i style="width:${r.score}%;background:${scoreColor(r.score)}"></i></div>
         <div class="hint">Erwartung 7 Tage: ${scoreErwartung(r.erwartung_7_tage)} · 30 Tage: ${scoreErwartung(r.erwartung_30_tage)}</div>
         ${scoreHistoryHtml(payload.history)}
+        ${scoreHitRateHtml(payload.hit_rate)}
         <ul class="ai-list" style="margin-top:10px">${begr}</ul>
         ${aiUsageLine(payload.usage, payload.cached, payload.totals)}`;
       $('#ai-foot').style.display = 'none';
@@ -5639,10 +5986,10 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const aiGen = aiOpenPanel();
       const attempt = async () => {
         await ensureAiProviderLoaded();
-        $('#ai-body').innerHTML = progBar(aiProviderName()+' berechnet den Buchungsscore…');
+        $('#ai-body').innerHTML = progBar(aiProviderName('analysis')+' berechnet den Buchungsscore…');
         let resp, d;
         try {
-          const r = await aiFetchPreviewable(api('/api/ai/booking-score/'+id), {method:'POST'}, aiProviderName()+' berechnet den Buchungsscore…');
+          const r = await aiFetchPreviewable(api('/api/ai/booking-score/'+id), {method:'POST'}, aiProviderName('analysis')+' berechnet den Buchungsscore…');
           if(r.cancelled) return;
           resp = r.resp; d = r.d;
         } catch(e){ if(aiStale(aiGen)) return; _aiRetryFn = attempt; $('#ai-body').innerHTML = aiErrorBlock('Buchungsscore fehlgeschlagen.', true); return; }
@@ -5668,11 +6015,11 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const aiGen = aiOpenPanel();
       const attempt = async () => {
         await ensureAiProviderLoaded();
-        $('#ai-body').innerHTML = progBar(aiProviderName()+' schätzt die Destination ein…');
+        $('#ai-body').innerHTML = progBar(aiProviderName('analysis')+' schätzt die Destination ein…');
         let resp, d;
         try {
           const rp = await aiFetchPreviewable(api('/api/ai/region-outlook'), {method:'POST', headers:{'Content-Type':'application/json'},
-            body: JSON.stringify({region: r.region})}, aiProviderName()+' schätzt die Destination ein…');
+            body: JSON.stringify({region: r.region})}, aiProviderName('analysis')+' schätzt die Destination ein…');
           if(rp.cancelled) return;
           resp = rp.resp; d = rp.d;
         } catch(e){ if(aiStale(aiGen)) return; _aiRetryFn = attempt; $('#ai-body').innerHTML = aiErrorBlock('Region-Ausblick fehlgeschlagen.', true); return; }
@@ -5700,10 +6047,10 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const aiGen = aiOpenPanel();
       const attempt = async () => {
         await ensureAiProviderLoaded();
-        $('#ai-body').innerHTML = progBar(aiProviderName()+' fasst die Kalenderpreise zusammen…');
+        $('#ai-body').innerHTML = progBar(aiProviderName('analysis')+' fasst die Kalenderpreise zusammen…');
         let resp, d;
         try {
-          const r = await aiFetchPreviewable(api('/api/ai/calendar-outlook/'+id), {method:'POST'}, aiProviderName()+' fasst die Kalenderpreise zusammen…');
+          const r = await aiFetchPreviewable(api('/api/ai/calendar-outlook/'+id), {method:'POST'}, aiProviderName('analysis')+' fasst die Kalenderpreise zusammen…');
           if(r.cancelled) return;
           resp = r.resp; d = r.d;
         } catch(e){ if(aiStale(aiGen)) return; _aiRetryFn = attempt; $('#ai-body').innerHTML = aiErrorBlock('Kalender-Analyse fehlgeschlagen.', true); return; }
@@ -5747,6 +6094,62 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       copyText(md, 'Als Markdown kopiert');
     }
 
+    function saveAiNote(btn){
+      if(aiCurrentId == null){ toast('Diese Analyse kann nicht als Notiz abgelegt werden'); return; }
+      saveNote(btn, '/api/ai/history/'+aiCurrentId+'/note');
+    }
+    function saveClimateNote(btn){
+      if(!climateData || !((climateData.data||{}).months||[]).length){ toast('Keine Klimatabelle geladen'); return; }
+      saveNote(btn, '/api/climate/'+climateData.giata+'/note', climateMarkdown(climateData));
+    }
+    function saveGuideNote(btn){
+      if(!guideData || !((guideData.data||{}).sections||[]).length){ toast('Kein Reiseführer geladen'); return; }
+      saveNote(btn, '/api/guide/'+guideData.giata+'/note', guideMarkdown(guideData));
+    }
+    async function saveNote(btn, path, markdown){
+      btn.disabled = true;   // sonst legt ein Doppelklick zwei Notizen an
+      try {
+        const r = await fetch(api(path), {method:'POST',
+          headers:{'Content-Type':'application/json'}, body: JSON.stringify({markdown})});
+        const d = await r.json().catch(()=>({}));
+        toast(r.ok ? 'Notiz abgelegt: '+d.name : 'Notiz nicht abgelegt'+(d.note ? ': '+d.note : ''));
+      } catch(e){ toast('Notiz nicht abgelegt'); }
+      btn.disabled = false;
+    }
+
+    // ── Vorlesen (Sprachausgabe des Browsers) ─────────────────────────────────
+    // In der Android-WebView gibt es sie nicht — dort bleibt der Knopf ausgeblendet.
+    const CAN_SPEAK = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+    document.body.classList.toggle('speech-disabled', !CAN_SPEAK);
+    let _speak = null;   // {btn, queue}; hält auch die Utterances fest, sonst räumt Chrome sie vor onend weg
+    function stopSpeak(){
+      if(!_speak) return;
+      const s = _speak; _speak = null;   // zuerst: cancel() löst onend/onerror der alten Stücke aus
+      speechSynthesis.cancel();
+      s.btn.querySelector('span').textContent = 'Vorlesen';
+    }
+    function toggleSpeak(btn, md){
+      if(_speak){ stopSpeak(); return; }
+      const parts = aiSpeechParts(md);
+      if(!parts.length){ toast('Nichts zum Vorlesen'); return; }
+      const me = {btn, queue: parts.map(t => {
+        const u = new SpeechSynthesisUtterance(t); u.lang = 'de-DE'; return u;
+      })};
+      _speak = me;
+      btn.querySelector('span').textContent = 'Stopp';
+      me.queue[me.queue.length-1].onend = () => { if(_speak === me) stopSpeak(); };
+      me.queue.forEach(u => {
+        u.onerror = () => { if(_speak === me){ stopSpeak(); toast('Vorlesen nicht möglich'); } };
+        speechSynthesis.speak(u);
+      });
+    }
+    function speakAi(btn){ toggleSpeak(btn, (_aiMdParts || []).join('\n\n')); }
+    function speakGuide(btn){
+      if(!guideData || !((guideData.data||{}).sections||[]).length){ toast('Kein Reiseführer geladen'); return; }
+      toggleSpeak(btn, guideMarkdown({...guideData, climate: null}));
+    }
+    window.addEventListener('pagehide', stopSpeak);
+
     function exportAiPdf(){
       const w = window.open('', '_blank');
       if(!w){ toast('Pop-up blockiert – bitte für TUIWatch erlauben'); return; }
@@ -5781,11 +6184,11 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       if(r._ai){ renderAiResult('#ai-body', r._ai); return; }
       const attempt = async () => {
         await ensureAiProviderLoaded();
-        $('#ai-body').innerHTML = progBar(aiProviderName()+' durchsucht das Web nach Bewertungen…');
+        $('#ai-body').innerHTML = progBar(aiProviderName('summary')+' durchsucht das Web nach Bewertungen…');
         let resp, d;
         try {
           const rp = await aiFetchPreviewable(api('/api/ai/hotel-summary'), {method:'POST', headers:{'Content-Type':'application/json'},
-            body: JSON.stringify(hotelFacts(r))}, aiProviderName()+' durchsucht das Web nach Bewertungen…');
+            body: JSON.stringify(hotelFacts(r))}, aiProviderName('summary')+' durchsucht das Web nach Bewertungen…');
           if(rp.cancelled) return;
           resp = rp.resp; d = rp.d;
         } catch(e){ if(aiStale(aiGen)) return; _aiRetryFn = attempt; $('#ai-body').innerHTML = aiErrorBlock('KI-Zusammenfassung fehlgeschlagen.', true); return; }
@@ -5821,7 +6224,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     }
     async function autoTagSelected(){
       const ids = [...selected]; if(!ids.length) return;
-      toast(aiProviderName()+' vergibt Tags für '+ids.length+' Angebot(e)…');
+      await ensureAiProviderLoaded();
+      toast(aiProviderName('auto_tags')+' vergibt Tags für '+ids.length+' Angebot(e)…');
       let resp, d;
       try {
         resp = await fetch(api('/api/ai/auto-tags'), {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ids})});
@@ -5840,11 +6244,11 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       if(_aiCompareCache[cacheKey]){ renderAiResult('#ai-body', _aiCompareCache[cacheKey]); return; }
       const attempt = async () => {
         await ensureAiProviderLoaded();
-        $('#ai-body').innerHTML = progBar(aiProviderName()+' vergleicht '+facts.length+' Hotels und durchsucht das Web…');
+        $('#ai-body').innerHTML = progBar(aiProviderName('compare')+' vergleicht '+facts.length+' Hotels und durchsucht das Web…');
         let resp, d;
         try {
           const r = await aiFetchPreviewable(api('/api/ai/hotel-compare'), {method:'POST', headers:{'Content-Type':'application/json'},
-            body: JSON.stringify({hotels: facts})}, aiProviderName()+' vergleicht '+facts.length+' Hotels und durchsucht das Web…');
+            body: JSON.stringify({hotels: facts})}, aiProviderName('compare')+' vergleicht '+facts.length+' Hotels und durchsucht das Web…');
           if(r.cancelled) return;
           resp = r.resp; d = r.d;
         } catch(e){ if(aiStale(aiGen)) return; _aiRetryFn = attempt; $('#ai-body').innerHTML = aiErrorBlock('KI-Vergleich fehlgeschlagen.', true); return; }
@@ -5871,9 +6275,9 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     // Abgebrochen wird die Anfrage bewusst NICHT — sie ist ohnehin bezahlt, läuft
     // serverseitig zu Ende und landet im KI-Verlauf und im Zwischenspeicher.
     let _aiGen = 0;
-    function aiOpenPanel(){ $('#ai-bg').classList.add('show'); return ++_aiGen; }
+    function aiOpenPanel(){ stopSpeak(); $('#ai-bg').classList.add('show'); return ++_aiGen; }
     function aiStale(gen){ return gen !== _aiGen; }
-    function closeAiSummary(){ $('#ai-bg').classList.remove('show'); _aiRetryFn = null; _aiGen++; }
+    function closeAiSummary(){ stopSpeak(); $('#ai-bg').classList.remove('show'); _aiRetryFn = null; _aiGen++; }
     $('#ai-bg').addEventListener('click', e=>{ if(e.target.id==='ai-bg') closeAiSummary(); });
 
     // ── Regionen vergleichen (KI) ──────────────────────────────────────────
@@ -5986,7 +6390,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       if(_aiCompareCache[cacheKey]){ renderAiResult('#ai-body', _aiCompareCache[cacheKey]); return; }
       const attempt = async () => {
         await ensureAiProviderLoaded();
-        const busy = aiProviderName()+' vergleicht '+regions.length+' Ziele für '+monthLabel+' und durchsucht das Web…';
+        const busy = aiProviderName('compare')+' vergleicht '+regions.length+' Ziele für '+monthLabel+' und durchsucht das Web…';
         $('#ai-body').innerHTML = progBar(busy);
         let resp, d;
         try {
@@ -6619,9 +7023,10 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       document.body.classList.toggle('check24-disabled', !G.check24);
       document.body.classList.toggle('flights-disabled', !G.strFlights && !G.fraFlights && !G.mucFlights && !G.fkbFlights);
       document.body.classList.toggle('share-disabled', !G.share);
+      document.body.classList.toggle('notes-disabled', !G.notes);
       if(G.ai){
         if(aiWasOff) loadAiUsageFooter();
-        _aiActiveProvider = null; _aiProviderLoadPromise = null;   // Anbieter evtl. neu
+        _aiNames = null; _aiProviderLoadPromise = null;   // Anbieter evtl. neu
         loadAiProviderFooter();
       }
       renderAll(curOffers || []);   // Prüfintervall-Anzeige, Check24-Klick am Preis
@@ -7252,11 +7657,11 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       // statt eine neue zu vergeben.
       const aiGen = _aiGen;
       const attempt = async () => {
-        $('#ai-body').innerHTML = progBar('Wird mit '+(AI_PROVIDER_NAME[provider]||provider)+' wiederholt…');
+        $('#ai-body').innerHTML = progBar('Wird mit '+aiProviderName(provider)+' wiederholt…');
         let resp, d;
         try {
           const r = await aiFetchPreviewable(api('/api/ai/history/'+id+'/repeat'), {method:'POST',
-            headers:{'Content-Type':'application/json'}, body: JSON.stringify({provider})}, 'Wird wiederholt…');
+            headers:{'Content-Type':'application/json'}, body: JSON.stringify({provider})}, 'Wird mit '+aiProviderName(provider)+' wiederholt…');
           if(r.cancelled) return;
           resp = r.resp; d = r.d;
         } catch(e){ if(aiStale(aiGen)) return; _aiRetryFn = attempt; $('#ai-body').innerHTML = aiErrorBlock('Wiederholen fehlgeschlagen.', true); return; }
@@ -7320,7 +7725,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const aiGen = aiOpenPanel();
       const attempt = async () => {
         await ensureAiProviderLoaded();
-        const busy = aiProviderName()+c.busy;
+        const busy = aiProviderName('ask')+c.busy;
         $('#ai-body').innerHTML = progBar(busy);
         let resp, d;
         try {
@@ -7494,11 +7899,11 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const aiGen = aiOpenPanel();
       const attempt = async () => {
         await ensureAiProviderLoaded();
-        $('#ai-body').innerHTML = progBar(aiProviderName()+' sucht passende Ziele…');
+        $('#ai-body').innerHTML = progBar(aiProviderName('advisor')+' sucht passende Ziele…');
         let resp, d;
         try {
           const r = await aiFetchPreviewable(api('/api/ai/travel-advisor'), {method:'POST',
-            headers:{'Content-Type':'application/json'}, body: JSON.stringify(advState)}, aiProviderName()+' sucht passende Ziele…');
+            headers:{'Content-Type':'application/json'}, body: JSON.stringify(advState)}, aiProviderName('advisor')+' sucht passende Ziele…');
           if(r.cancelled) return;
           resp = r.resp; d = r.d;
         } catch(e){ if(aiStale(aiGen)) return; _aiRetryFn = attempt; $('#ai-body').innerHTML = aiErrorBlock('Anfrage fehlgeschlagen.', true); return; }
@@ -8109,8 +8514,17 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
 
     function fmtD(iso){ const m=/(\d{4})-(\d{2})-(\d{2})/.exec(iso||''); return m?`${m[3]}.${m[2]}.${m[1]}`:iso; }
     function addDays(iso, n){ const m=/(\d{4})-(\d{2})-(\d{2})/.exec(iso||''); if(!m) return iso; const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3])); d.setUTCDate(d.getUTCDate()+(n||0)); return d.toISOString().slice(0,10); }
-    // TUI erwartet als Reisezeitraum Hin- bis Rückreise: endDate = Anreise + Nächte.
-    function dayUrl(base, iso, nights){ try{ const u=new URL(base); u.searchParams.set('startDate',iso); u.searchParams.set('endDate', nights>0?addDays(iso,nights):iso); return u.toString(); }catch(e){ return base; } }
+    // Fliegt das Angebot über Nacht hin? Dann liegt der Abflug vor dem Anreisetag.
+    function overnightOut(offer){
+      const v = (offer.flight_options||[]).find(x=>x.selected) || {};
+      const m = /(\d{2})\.(\d{2})\.(\d{4})/.exec(v.out||'');
+      return !!m && `${m[3]}-${m[2]}-${m[1]}` < (v.arrival_date||'').slice(0,10);
+    }
+    // Der Kalender nennt den Anreisetag im Hotel, TUI sucht ab dem Abflugtag: bei
+    // Nachtflügen muss startDate einen Tag früher liegen. endDate = Anreise + Nächte.
+    // shortcut: richtet sich nach dem verfolgten Flug; mischt ein Ziel Tag- und Nachtflüge,
+    // kann der Vortag mit ins Fenster rutschen — dann nach arrivalDate filtern.
+    function dayUrl(offer, iso, nights){ const base=offer.url||''; try{ const u=new URL(base); u.searchParams.set('startDate',overnightOut(offer)?addDays(iso,-1):iso); u.searchParams.set('endDate', nights>0?addDays(iso,nights):iso); return u.toString(); }catch(e){ return base; } }
     async function saveCalDay(ev, iso){
       ev.preventDefault();
       const offer = (curOffers||[]).find(x=>x.id===calId) || {};
@@ -8120,7 +8534,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const name = (offer.hotel || offer.label || 'TUI-Angebot') + ' · ' + fmtD(iso);
       if(!confirm('Diesen Termin als neues Angebot tracken?\n\n'+name)) return false;
       const r = await fetch(api('/api/offers'), {method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({url: dayUrl(base, iso, nights), label: name})});
+        body:JSON.stringify({url: dayUrl(offer, iso, nights), label: name})});
       if(r.status===409){ toast('Dieser Termin wird bereits verfolgt'); return false; }
       if(r.status===400){ toast('Keine gültige tui.com-URL'); return false; }
       if(!r.ok){ toast('Fehler beim Hinzufügen'); return false; }
@@ -8389,7 +8803,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           cls.push('clk');
           const tip = (lyTitle ? lyTitle + ' · ' : '')
             + 'Linksklick: Termin auf tui.com öffnen · Rechtsklick: als neues Angebot tracken';
-          cells += `<a class="${cls.join(' ')}" data-iso="${iso}" href="${esc(dayUrl(base,iso,nights))}" target="_blank" rel="noopener" oncontextmenu="return saveCalDay(event,'${iso}')" title="${esc(tip)}"${style}>${inner}</a>`;
+          cells += `<a class="${cls.join(' ')}" data-iso="${iso}" href="${esc(dayUrl(offer,iso,nights))}" target="_blank" rel="noopener" oncontextmenu="return saveCalDay(event,'${iso}')" title="${esc(tip)}"${style}>${inner}</a>`;
         } else if(pastPrice!=null){
           // Kein tui.com-Link: der Termin ist abgereist. Der Tagesverlauf bleibt
           // über das Trend-Symbol erreichbar, dafür ist die Historie ja da.
@@ -8469,8 +8883,13 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       toast('Hinzugefügt – wird geprüft…');
       loadOffers();
     }
+    // Archivieren behält die Daten, Löschen nicht — das steht genau da, wo man es braucht.
+    const DEL_HINT = '\n\nDamit gehen auch der gesammelte Preiskalender und die Auswertung im Saison-Dashboard verloren.';
     async function delOffer(id){
-      if(!confirm('Dieses Angebot inklusive Verlauf löschen?')) return;
+      const o = (curOffers||[]).find(x=>x.id===id) || {};
+      if(!confirm('Dieses Angebot inklusive Verlauf unwiderruflich löschen?' + DEL_HINT
+        + (o.archived ? ' Solange es im Archiv bleibt, sammelt es weiter Preise.'
+                      : ' Wenn du die Daten behalten willst, archiviere es stattdessen.'))) return;
       await fetch(api('/api/offers/'+id), {method:'DELETE'});
       loadOffers();
     }
@@ -8556,7 +8975,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       } catch(e){ toast('Export fehlgeschlagen'); }
     }
     async function resetOffer(id){
-      if(!confirm('Alle bisher getrackten Preise dieses Angebots löschen und neu bei null beginnen?')) return;
+      if(!confirm('Alle bisher getrackten Preise dieses Angebots löschen und neu bei null beginnen?' + DEL_HINT)) return;
       await fetch(api('/api/reset/'+id), {method:'POST'});
       toast('Zurückgesetzt – wird neu geprüft…');
       loadOffers();
@@ -8798,11 +9217,11 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const f = input.files && input.files[0]; input.value=''; if(!f) return;
       return postRestore(f, {});
     }
-    // Ein Restore kann zwei Rueckfragen ausloesen: vorhandene Einstellungen ersetzen
-    // und einen vorhandenen Schluessel ersetzen. Beantwortet der Benutzer eine davon,
-    // laeuft derselbe Upload noch einmal mit dem Zusatzfeld. Das ist unbedenklich:
-    // der Restore ist ein Upsert per URL/Buchungsnummer, ein zweiter Lauf legt
-    // nichts doppelt an (er meldet die Angebote dann als „übersprungen“).
+    // Ein Restore kann Rueckfragen ausloesen: Datenbank, Einstellungen, Schluessel
+    // ersetzen. Beantwortet der Benutzer eine davon, laeuft derselbe Upload noch
+    // einmal mit dem Zusatzfeld. Ist die Datenbank schon ersetzt, steht dabei
+    // `db=keep`, sonst liefe der Tausch ein zweites Mal. Alte JSON-Backups ergaenzen
+    // nur Fehlendes, dort ist der zweite Lauf ohnehin folgenlos.
     async function postRestore(f, extra){
       extra = extra || {};
       const fd = new FormData(); fd.append('file', f);
@@ -8810,20 +9229,38 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       let r; try { r = await fetch(api('/api/restore'), {method:'POST', body:fd}); }
       catch(e){ toast('Wiederherstellung fehlgeschlagen'); return; }
       if(r.status===413){ toast('Backup-Datei zu groß bzw. verdächtig stark komprimiert'); return; }
+      if(r.status===409){
+        const d = await r.json().catch(()=>({}));
+        if(d.error !== 'confirm_replace'){
+          toast('Es läuft gerade eine Preisprüfung — bitte in einer Minute noch einmal versuchen'); return;
+        }
+        if(!confirm('Dieses Backup ersetzt ALLE Daten in TUIWatch: Angebote, Preisverläufe, Reisen, Suchen und KI-Verlauf. '
+                  + 'Was nach dem Backup dazukam, ist danach nicht mehr da.\n\n'
+                  + 'Der jetzige Stand wird vorher automatisch im Backup-Ordner gesichert. Fortfahren?')) return;
+        toast('Wiederherstellung läuft…');
+        return postRestore(f, Object.assign({}, extra, {db:'replace'}));
+      }
       if(r.status===403){
         const d = await r.json().catch(()=>({}));
         toast(KEY_ERR[d.error] || 'Passwort falsch'); return;
       }
-      if(!r.ok){ toast('Wiederherstellung fehlgeschlagen'); return; }
+      if(!r.ok){
+        const d = await r.json().catch(()=>({}));
+        toast(d.error === 'safety_backup' ? 'Abgebrochen: Der jetzige Stand ließ sich nicht sichern. Es wurde nichts geändert'
+            : d.error === 'invalid' ? 'Das ist kein brauchbares TUIWatch-Backup. Es wurde nichts geändert'
+            : 'Wiederherstellung fehlgeschlagen');
+        return;
+      }
       const d = await r.json();
-      const parts = [d.added+' Angebote'];
+      if(d.replaced) extra = Object.assign({}, extra, {db:'keep'});
+      const parts = extra.db === 'keep' && !d.replaced ? [] : [d.added+' Angebote'];
       if(d.trips) parts.push(d.trips+' Reisen');
       if(d.searches) parts.push(d.searches+' Suchen');
       if(d.ai_history) parts.push(d.ai_history+' KI-Verlauf');
       if(d.settings) parts.push(d.settings+' KI-Einstellungen');
       if(d.options_restored) parts.push('Einstellungen');
       if(d.key_restored) parts.push('Schlüssel');
-      toast('Wiederhergestellt: '+parts.join(', ')+(d.skipped?(' ('+d.skipped+' übersprungen)'):''));
+      if(parts.length) toast('Wiederhergestellt: '+parts.join(', ')+(d.skipped?(' ('+d.skipped+' übersprungen)'):''));
       loadOffers();
       if(d.key_error === 'exists' && extra.replace_key !== '1'){
         if(confirm('Im Backup steckt ein anderer Schlüssel als der hier hinterlegte. Wird er ersetzt, '
@@ -9158,15 +9595,13 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     setInterval(whenVisible(loadAiUsageFooter), 300000);
 
     const AI_PROVIDER_LABEL = { anthropic: 'Claude', gemini: 'Gemini', perplexity: 'Perplexity', litellm: 'LiteLLM' };
-    const AI_PROVIDER_NAME = Object.fromEntries(
-      Object.entries(AI_PROVIDER_LABEL).map(([k,v]) => [k, v]));
-    let _aiActiveProvider = null;  // zuletzt bekannter aktiver Provider, für "<Name> durchsucht…" in Ladetexten
+    let _aiNames = null;  // "Anbieter (Modell)" je Funktion und je Anbieter, für "<Name> durchsucht…" in Ladetexten
     let _aiProviderLoadPromise = null;
-    function aiProviderName(){ return AI_PROVIDER_NAME[_aiActiveProvider] || 'KI'; }
-    // Stellt sicher, dass _aiActiveProvider gesetzt ist, bevor ein Ladetext gebaut wird
+    function aiProviderName(key){ return (_aiNames||{})[key] || AI_PROVIDER_LABEL[key] || 'KI'; }
+    // Stellt sicher, dass _aiNames gesetzt ist, bevor ein Ladetext gebaut wird
     // (verhindert Race Condition beim Seitenaufruf, bei der aiProviderName() noch 'KI' liefert)
     function ensureAiProviderLoaded(){
-      if(_aiActiveProvider) return Promise.resolve();
+      if(_aiNames) return Promise.resolve();
       if(!_aiProviderLoadPromise) _aiProviderLoadPromise = loadAiProviderFooter();
       return _aiProviderLoadPromise;
     }
@@ -9174,7 +9609,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       if(!G.ai) return;
       try {
         const d = await fetch(api('/api/ai/provider')).then(r=>r.json());
-        _aiActiveProvider = d.active;
+        _aiNames = d.names;
         const el = $('#ai-provider-foot');
         if(!d.both_configured){ el.style.display = 'none'; return; }
         el.style.display = '';
@@ -9193,9 +9628,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         const next = list[(list.indexOf(cur.active) + 1) % list.length];
         await fetch(api('/api/ai/provider'), {method:'POST',
           headers:{'Content-Type':'application/json'}, body: JSON.stringify({provider: next})});
-        _aiActiveProvider = next;
         toast((AI_PROVIDER_LABEL[next] || next) + ' aktiv');
-        loadAiProviderFooter();
+        await loadAiProviderFooter();
       } catch(e){ toast('Umschalten fehlgeschlagen'); }
     }
     loadAiProviderFooter();

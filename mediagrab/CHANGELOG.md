@@ -1,6 +1,12 @@
 # Changelog — MediaGrab
 
 
+## [1.1.17] — 2026-12-13
+
+### Geändert
+- Rebuild für yt-dlp 2026.12.12
+
+
 ## [1.1.16] — 2026-12-06
 
 ### Behoben

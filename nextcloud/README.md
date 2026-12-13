@@ -47,14 +47,15 @@ Das Add-on läuft **nicht** als HA-Ingress-Panel — der direkte Portzugriff ist
 | `memory_limit` | `512M` | PHP-Speicherlimit |
 | `upload_max_filesize` | `512M` | Maximale Upload-Dateigröße |
 | `post_max_size` | `512M` | Maximale POST-Größe (muss ≥ upload_max_filesize sein) |
+| `opcache_memory_consumption` | `256` | PHP-OPcache-Speicher in MB |
 | `disable_updates` | `false` | Nextcloud-Webupdate deaktivieren |
-| `run_db_indices` | `false` | Fehlende DB-Indizes beim Start hinzufügen (`occ db:add-missing-indices`) — danach wieder deaktivieren |
 | `maintenance_window_start` | `1` | Startzeit Wartungsfenster in UTC (0–23, z.B. 1 = 2–3 Uhr DE) |
 | `loglevel` | `3` | Log-Level: 0=Debug, 1=Info, 2=Warning, 3=Error, 4=Fatal |
 | `skeletondirectory` | — | Vorlageordner für neue Benutzer (leer = keine Demo-Dateien) |
 | `trashbin_retention_obligation` | `auto, 30` | Aufbewahrung gelöschter Dateien (z.B. `auto, 30` = max. 30 Tage) |
 | `versions_retention_obligation` | `auto, 30` | Aufbewahrung von Datei-Versionen (z.B. `auto, 30` = max. 30 Tage) |
-| `mariadb_discovery` | `false` | HA MariaDB Add-on automatisch erkennen und nutzen (aus = SQLite) |
+| `update_wopi_ip` | `false` | Externe IP und die Netze aus `trusted_proxies` automatisch in die WOPI-Allowlist eintragen (für Collabora hinter Reverse-Proxy mit dynamischer ISP-IP) |
+| `ai_workers` | `0` | Anzahl KI-Worker (`occ taskprocessing:worker`); holen Assistent-Aufträge sofort ab statt alle 5 Minuten per Cron. Empfohlen 4, 0 = aus |
 | `smb_1_server` | — | IP/Hostname des SMB-Servers (Slot 1) |
 | `smb_1_share` | — | Name des SMB-Shares (Slot 1) |
 | `smb_1_user` | — | Benutzername für den SMB-Share (Slot 1) |
@@ -131,7 +132,6 @@ Dieses Add-on wurde von [alexbelgium/hassio-addons](https://github.com/alexbelgi
 - **SMB-Netzwerkspeicher**: Bis zu 3 Shares direkt in der HA-Konfiguration — kein manuelles Mounten erforderlich
 - **Web-Terminal**: occ-Befehle direkt im Browser über HA Ingress ausführbar
 - **Automatische Updates**: GitHub Actions Workflow prüft täglich auf neue Nextcloud-Versionen und baut das Image automatisch neu
-- **MariaDB Auto-Discovery**: Erkennt das HA MariaDB Add-on automatisch
 - **Vereinfachte Ersteinrichtung**: Web-Installer-Ansatz ohne manuelle Datenbankanbindung
 
 ---
@@ -182,14 +182,15 @@ The add-on does **not** run as an HA Ingress panel — direct port access is req
 | `memory_limit` | `512M` | PHP memory limit |
 | `upload_max_filesize` | `512M` | Maximum upload file size |
 | `post_max_size` | `512M` | Maximum POST size (must be ≥ upload_max_filesize) |
+| `opcache_memory_consumption` | `256` | PHP OPcache memory in MB |
 | `disable_updates` | `false` | Disable Nextcloud web update |
-| `run_db_indices` | `false` | Add missing DB indices on startup (`occ db:add-missing-indices`) — disable again afterwards |
 | `maintenance_window_start` | `1` | Maintenance window start in UTC (0–23, e.g. 1 = 2–3 AM DE) |
 | `loglevel` | `3` | Log level: 0=Debug, 1=Info, 2=Warning, 3=Error, 4=Fatal |
 | `skeletondirectory` | — | Template folder for new users (empty = no demo files) |
 | `trashbin_retention_obligation` | `auto, 30` | Deleted files retention (e.g. `auto, 30` = max. 30 days) |
 | `versions_retention_obligation` | `auto, 30` | File version retention (e.g. `auto, 30` = max. 30 days) |
-| `mariadb_discovery` | `false` | Auto-detect and use HA MariaDB add-on (off = SQLite) |
+| `update_wopi_ip` | `false` | Automatically write the external IP and the networks from `trusted_proxies` into the WOPI allowlist (for Collabora behind a reverse proxy with dynamic ISP IP) |
+| `ai_workers` | `0` | Number of AI workers (`occ taskprocessing:worker`); pick up Assistant tasks immediately instead of every 5 minutes via cron. Recommended 4, 0 = off |
 | `smb_1_server` | — | IP/hostname of SMB server (slot 1) |
 | `smb_1_share` | — | Name of SMB share (slot 1) |
 | `smb_1_user` | — | Username for SMB share (slot 1) |
@@ -266,7 +267,6 @@ This add-on was inspired by [alexbelgium/hassio-addons](https://github.com/alexb
 - **SMB network storage**: Up to 3 shares configured directly in HA — no manual mounting required
 - **Web terminal**: Run occ commands directly in the browser via HA Ingress
 - **Automatic updates**: GitHub Actions workflow checks daily for new Nextcloud versions and rebuilds the image automatically
-- **MariaDB auto-discovery**: Automatically detects the HA MariaDB add-on
 - **Simplified first setup**: Web installer approach without manual database configuration
 
 ## Lizenz

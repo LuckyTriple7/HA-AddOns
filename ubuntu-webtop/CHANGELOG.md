@@ -1,3 +1,18 @@
+## [2.0.16] - 2026-12-13
+
+### Aktualisiert
+
+- Claude Desktop: 3.3.25+claude19.9903.0 → 3.3.25+claude19.9903.1
+- Tailscale: 1.106.4 → 1.106.5
+
+## [2.0.15] - 2026-12-11
+
+### Aktualisiert
+
+- Bitwarden: 2026.11.0 → 2026.11.1
+- GitHub CLI: 2.106.1 → 2.107.0
+- Claude Desktop: 3.3.23+claude18.57950.1 → 3.3.25+claude19.9903.0
+
 ## [2.0.14] - 2026-12-10
 
 ### Aktualisiert

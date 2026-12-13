@@ -57,13 +57,10 @@ configuration:
     description: "Retention rule for file versions, e.g. 'auto, 30'. Default: auto, 30."
   update_wopi_ip:
     name: Auto-update WOPI IP
-    description: Automatically updates the Collabora WOPI IP on startup to the current container IP. Default false.
+    description: Checks the external IP every 150 seconds and writes it, together with the networks from trusted_proxies, into the WOPI allowlist for Collabora. Default false.
   ai_workers:
     name: AI workers
     description: Number of background processes that pick up AI tasks (Assistant, Talk, summaries) immediately instead of every 5 minutes via cron. Nextcloud recommends 4. 0 = off. Default 0.
-  mariadb_discovery:
-    name: MariaDB Auto-Discovery
-    description: Automatically detects a running MariaDB 2 instance and configures Nextcloud accordingly. Default false (SQLite).
   smb_1_server:
     name: SMB Server 1
     description: Hostname or IP of the first SMB/CIFS server, e.g. 192.168.1.10. Leave empty to disable SMB mount 1.

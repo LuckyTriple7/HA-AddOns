@@ -22,9 +22,12 @@ Warum es so und nicht anders gerechnet wird:
   würde deshalb vor allem die Zusammensetzung messen, nicht den Preis. Verglichen wird
   daher je Hotel (giataId) gegen SEIN eigenes Vortagesergebnis; nur Hotels, die in
   beiden Snapshots vorkommen, zählen.
-* **Median statt Mittelwert** über die Hotel-Deltas. Die Such-API liefert je Hotel das
-  günstigste Angebot; dessen Zimmerkategorie steht in keinem Feld und kann wechseln.
-  Solche Ausreißer würden einen Mittelwert verzerren, den Median praktisch nicht.
+* **Gekappter Mittelwert statt Median** über die Hotel-Deltas. An einem normalen Tag
+  ändert nur ein Teil der Hotels den Preis; bewegt sich weniger als die Hälfte, ist der
+  Median 0 — verkettet blieb der Index bei 100, während der Markt um 20 % stieg. Der
+  Mittelwert misst das richtig. Einzelne Sprünge werden bei ±`BASKET_CAP_PCT` gekappt:
+  die Such-API liefert je Hotel das günstigste Angebot, dessen Zimmerkategorie steht in
+  keinem Feld und kann wechseln.
 * **Board/Nächte müssen übereinstimmen.** Verpflegung und Dauer sind zwar feste
   Suchparameter, das günstigste Hotelangebot kann trotzdem von HP auf AI springen —
   ein Preissprung ohne Marktsignal. Solche Paare werden übersprungen. Das Abreise-
@@ -33,7 +36,7 @@ Warum es so und nicht anders gerechnet wird:
   die Zahl, um die es geht — wandert er, ist das die gesuchte Information.
 * **Verkettung erst auf Tagesebene.** `A._compound_pct` verkettet ALLE übergebenen
   Werte — die hunderten Hotel-Deltas eines Tages direkt hineinzugeben ergäbe Unsinn.
-  Deshalb wird pro Messreihe und Tag EIN Median abgelegt (`basket_moves`) und erst
+  Deshalb wird pro Messreihe und Tag EIN Wert abgelegt (`basket_moves`) und erst
   diese Tageswerte werden über die Zeit verkettet.
 
 Abgeholt wird jede Suche vollständig (siehe `_fetch_basket`) — ein fester Seiten-Deckel
@@ -41,6 +44,7 @@ hätte wegen der Preis-aufsteigenden Sortierung stets nur die günstigsten N Hot
 erfasst, deren Randbelegung täglich wechselt und den Median verfälscht hätte.
 """
 import json
+import re
 import statistics
 import threading
 import time
@@ -55,7 +59,7 @@ import issues
 bp = Blueprint('market_basket', __name__)
 
 BASKET_LEAD_DAYS_DEFAULT = 91   # nur Rückfallebene, siehe _offer_targets
-BASKET_NIGHTS = 7               # dito: Dauer, wenn kein eigener Wert ermittelbar ist
+BASKET_NIGHTS = 7               # Dauer aller Angebots-Messreihen; bei Suchen nur Ersatzwert
 BASKET_TRAVELLERS = 2
 BASKET_PAGE_SIZE = 50           # entspricht resultsPerPage der Such-API
 BASKET_MAX_PAGES = 20           # Reißleine (1000 Hotels); normal endet die Schleife an `total`
@@ -63,6 +67,7 @@ BASKET_MAX_REGIONS_DEFAULT = 20  # Deckel für die tägliche API-Last (Option, s
 BASKET_MIN_MATCHED = 10         # Obergrenze der Mindestbreite, siehe _min_matched
 BASKET_MIN_MATCHED_FLOOR = 5    # darunter ist ein Median nicht mehr aussagekräftig
 BASKET_MIN_MATCHED_SHARE = 0.6  # Anteil der Messreihe, der wiederauftauchen muss
+BASKET_CAP_PCT = 15.0           # stärkere Tagessprünge eines Hotels zählen nur so viel
 BASKET_MIN_DAYS = 2             # weniger Tagesbewegungen → kein Trend
 BASKET_MAX_GAP_DAYS = 7         # größere Lücke (Add-on aus) → Kette neu beginnen
 BASKET_RETENTION_DAYS = 120     # Snapshots älter als das werden verworfen
@@ -135,6 +140,11 @@ def init_basket_db(con) -> None:
     mcols = {r['name'] for r in con.execute('PRAGMA table_info(basket_moves)').fetchall()}
     if 'days_to_dep' not in mcols:
         con.execute('ALTER TABLE basket_moves ADD COLUMN days_to_dep INTEGER')
+    # Tagesbewegung als gekappter Mittelwert (`_mean_change`). `pct_median` bleibt
+    # daneben stehen: es ist NOT NULL und der einzige Wert für Tage, deren Snapshots
+    # schon verworfen waren. Gelesen wird immer COALESCE(pct, pct_median).
+    if 'pct' not in mcols:
+        con.execute('ALTER TABLE basket_moves ADD COLUMN pct REAL')
     # Preisniveau je Messreihe und Tag, verdichtet auf fünf Zahlen. Rein informativ
     # („was kostet dieser Markt gerade") — die Trendrechnung läuft weiter über die
     # Matched Pairs, weil rohe Perzentile die wechselnde Hotel-Zusammensetzung
@@ -195,7 +205,34 @@ def init_basket_db(con) -> None:
             A.log.info("Preisbarometer: %d Snapshots der Einzeltermin-Fassung verworfen "
                        "(Angebots-Messreihen laufen jetzt je Monat)", n)
     _backfill_booking(con)
+    _backfill_mean(con)
     _backfill_troughs(con)
+
+
+def _backfill_mean(con) -> None:
+    """Einmalig `pct` für alle Tage nachrechnen, deren Snapshots noch da sind, und die
+    Tiefpunkte daraus neu bestimmen. Ältere Tage behalten ihren Median."""
+    if con.execute("SELECT 1 FROM meta WHERE key='basket_mean_backfill'").fetchone():
+        return
+    n, snaps = 0, {}
+    for r in con.execute('SELECT basket, day, prev_day FROM basket_moves '
+                         'ORDER BY basket, day').fetchall():
+        keep = {}
+        for d in (r['prev_day'], r['day']):     # Vortag steckt meist noch in `snaps`
+            k = (r['basket'], d)
+            keep[k] = snaps[k] if k in snaps else _load_snapshot(con, *k)
+        snaps = keep
+        pcts = [p for p, _ in _pair_changes(keep[(r['basket'], r['day'])],
+                                            keep[(r['basket'], r['prev_day'])])]
+        if pcts:
+            con.execute('UPDATE basket_moves SET pct=? WHERE basket=? AND day=?',
+                        (_mean_change(pcts), r['basket'], r['day']))
+            n += 1
+    for r in con.execute("SELECT DISTINCT basket FROM basket_moves WHERE basket!=''").fetchall():
+        _update_trough(con, r['basket'])
+    con.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('basket_mean_backfill','1')")
+    if n:
+        A.log.info("Preisbarometer: %d Tagesbewegungen als gekappter Mittelwert neu berechnet", n)
 
 
 def _backfill_booking(con) -> None:
@@ -296,6 +333,92 @@ def _expired(p: dict) -> bool:
         return False
 
 
+# ── Folgesaison: abgelaufene Messreihen laufen für das nächste Reisejahr weiter ─
+# Jede Saison bekommt einen EIGENEN Schlüssel, statt die alte Reihe zu verlängern:
+# zwischen „letzter Tag Mai 2027" und „erster Tag Mai 2028" liegt ein Sprung von
+# fast einem Jahr Vorlauf. In einer gemeinsamen Kette würden Index, Position,
+# Tiefpunkt und Ampel beide Reisejahre vermischen. So bleibt die alte Reihe als
+# abgeschlossene Historie stehen, und `seasons_payload` legt die Jahre übereinander.
+
+SEASON_SUFFIX = ' · Saison '
+_SEASON_RE = re.compile(r' · Saison \d{4}$')
+_OFFER_KEY_RE = re.compile(r' \((\w+) \d{4}, (\d+) Nächte\)$')
+
+
+def _add_years(d: date, n: int) -> date:
+    try:
+        return d.replace(year=d.year + n)
+    except ValueError:          # 29. Februar
+        return d.replace(year=d.year + n, day=28)
+
+
+def _season(key: str, payload: dict) -> tuple[str, dict]:
+    """(Schlüssel, Payload) der laufenden Saison einer gespeicherten Suche.
+
+    Läuft der eingegebene Reisezeitraum noch, kommt beides unverändert zurück. Ist er
+    vorbei, rückt er um ganze Jahre vor. Lässt das Fenster weniger als eine Woche
+    Spielraum für die Abreise, bleibt zusätzlich der Wochentag erhalten — sonst würde
+    aus einer Samstags-Anreise ein Sonntag, an dem vielleicht gar kein Flug geht."""
+    if not _expired(payload):
+        return key, payload
+    end = date.fromisoformat((payload.get('bis') or payload.get('vom')).strip()[:10])
+    try:
+        start = date.fromisoformat((payload.get('vom') or '').strip()[:10])
+    except ValueError:
+        start = end
+    try:
+        nights = int(payload.get('dur') or BASKET_NIGHTS)
+    except (TypeError, ValueError):
+        nights = BASKET_NIGHTS
+    fixed_day = bool(payload.get('exact')) or (end - start).days - nights < 6
+    n, vom, bis = 0, start, end
+    while bis < date.today():
+        n += 1
+        vom, bis = _add_years(start, n), _add_years(end, n)
+        if fixed_day:
+            vom = start + timedelta(days=round((vom - start).days / 7) * 7)
+            bis = vom + (end - start)
+    return (f'{key}{SEASON_SUFFIX}{start.year + n}',
+            dict(payload, vom=vom.isoformat(), bis=bis.isoformat()))
+
+
+def _measured_keys(con) -> set:
+    """Schlüssel aller Messreihen, zu denen je gemessen wurde (`basket_levels`
+    überlebt den Snapshot-Prune)."""
+    return {r['basket'] for r in con.execute(
+        'SELECT DISTINCT basket FROM basket_levels').fetchall()}
+
+
+def _offer_key(label: str, dep: date) -> str:
+    return f"{label} ({_MONTHS_DE[dep.month - 1]} {dep.year}, {BASKET_NIGHTS} Nächte)"
+
+
+def _offer_season(o, rg: int, measured: set) -> dict | None:
+    """Laufende Saison der Messreihe eines getrackten Angebots, ohne Netzzugriff.
+
+    Ein abgereistes Angebot (auch archiviert) läuft im selben Monat des nächsten
+    Jahres weiter — aber nur, wenn seine Reihe überhaupt gemessen wurde. Sonst holte
+    jedes alte Archiv-Angebot ungefragt eine neue tägliche Suche ins Programm. Wer
+    die alte Reihe löscht, beendet damit auch die Fortsetzung. Bis 0.123.0 trugen die
+    Reihen die Dauer des Angebots; auch eine solche zählt als gemessen."""
+    dep = _offer_departure(o['return_date'], A.duration_from_url(o['url']) or BASKET_NIGHTS)
+    label = (o['region'] or '').strip() or str(rg)
+    base = _offer_key(label, dep)
+    rolled = dep < date.today()
+    if rolled:
+        month = base[:base.rindex(',') + 1]     # „Kreta (Mai 2027,"
+        if not any(k.startswith(month) for k in measured):
+            return None
+        n = 1
+        while _add_years(dep, n) < date.today():
+            n += 1
+        dep = _add_years(dep, n)
+    elif o['archived']:
+        return None
+    return {'key': _offer_key(label, dep), 'base': base, 'label': label,
+            'dep': dep, 'rolled': rolled}
+
+
 def _basket_targets() -> list:
     """Die täglich abzufragenden Messreihen. Jeder trägt seinen kompletten
     Such-Payload — also die echten Reisetermine des Nutzers, nicht ein künstlich
@@ -304,7 +427,9 @@ def _basket_targets() -> list:
     Quelle 1 sind die **gespeicherten Suchen** (Schlüssel = ihr Name; das ist die
     vom Nutzer selbst kuratierte Liste „was mich interessiert" samt Terminen und
     Filtern). Quelle 2 sind die Regionen der **getrackten Angebote**, für die kein
-    Suchabo existiert. Abgelaufene Zeiträume fallen raus. Gedeckelt auf
+    Suchabo existiert. Abgelaufene Zeiträume laufen für das nächste Reisejahr weiter
+    (`_season`/`_offer_season`) und stehen hinten an, damit sie beim Deckel nie eine
+    aktuelle Suche verdrängen. Gedeckelt auf
     `_max_regions()`; wird abgeschnitten, sagt es das Log — sonst würde eine neu
     angelegte Suche stillschweigend nie im Preisbarometer landen."""
     limit = _max_regions()
@@ -317,23 +442,24 @@ def _basket_targets() -> list:
             giata = int((payload.get('dest') or {}).get('giata'))
         except (TypeError, ValueError, json.JSONDecodeError):
             continue
-        if _expired(payload):
-            A.log.debug("Preisbarometer: Suche „%s“ übersprungen (Reisezeitraum vorbei)", r['name'])
-            continue
-        key = (r['name'] or '').strip() or f"Suche {giata}"
+        base = (r['name'] or '').strip() or f"Suche {giata}"
+        key, payload = _season(base, payload)
         if key in seen:
             continue
         seen.add(key)
-        out.append({'key': key, 'giata': giata, 'payload': payload,
-                    'period': _period(payload), 'source': 'search'})
+        out.append({'key': key, 'base': base, 'rolled': key != base, 'giata': giata,
+                    'payload': payload, 'period': _period(payload), 'source': 'search'})
     out += _offer_targets(seen)
+    out.sort(key=lambda t: t['rolled'])     # stabil: Folgesaisons ans Ende
     # Störungen zu Messreihen, die es nicht mehr gibt (Suche gelöscht, Angebot
     # entfernt, Termin vorbei), verschwinden mit ihrem Bezugsobjekt.
-    issues.drop_missing('basket', [t['key'] for t in out])
+    # Eine pausierte Reihe bleibt auch in der Folgesaison pausiert, ihr Eintrag muss
+    # deshalb stehen bleiben — sonst liefe sie nach Ablauf ungefragt wieder an.
     muted = issues.muted_keys('basket')
+    issues.drop_missing('basket', {t['key'] for t in out} | (muted & {t['base'] for t in out}))
     if muted:
-        skipped = [t['key'] for t in out if t['key'] in muted]
-        out = [t for t in out if t['key'] not in muted]
+        skipped = [t['key'] for t in out if muted & {t['key'], t['base']}]
+        out = [t for t in out if not muted & {t['key'], t['base']}]
         A.log.info("Preisbarometer: %d Messreihe(n) pausiert (über die Störungsliste): %s",
                    len(skipped), ", ".join(skipped))
     if len(out) > limit:
@@ -366,13 +492,17 @@ def _offer_targets(seen: set) -> list:
     = Rückreisedatum minus Dauer aus der URL); nur wenn dort nichts steht, greift
     ersatzweise die konstante Vorlaufzeit `market_basket_lead_days`.
 
-    Gebündelt wird je **Region, Abreisemonat und Dauer**, nicht je Einzeltermin.
+    Gebündelt wird je **Region und Abreisemonat**, nicht je Einzeltermin.
     Fünf getrackte Gran-Canaria-Angebote mit Abreise am 3., 7., 31. Mai sowie 7. und
     14. Juni ergaben sonst fünf Messreihen à ~220 Hotels und fünf Ergebnisseiten —
     25 Abrufe täglich für praktisch denselben Markt. Als Zeitraum dient der ganze
     Monat; die Suche liefert je Hotel den günstigsten Termin darin, was für einen
-    Markttrend genau die richtige Zahl ist. Die Dauer bleibt im Schlüssel, weil eine
-    Woche und zwei Wochen unterschiedliche Preisniveaus haben.
+    Markttrend genau die richtige Zahl ist.
+
+    Gesucht wird immer mit `BASKET_NIGHTS`, nicht mit der Dauer des Angebots: eine Woche
+    verkauft praktisch jedes Hotel in jedem Monat, 4 oder 11 Nächte nicht — solche
+    Reihen hatten oft zu wenige vergleichbare Hotels. Die Dauer steht im Schlüssel, damit
+    ältere Reihen mit anderer Dauer nicht mit den heutigen verkettet werden.
 
     Die Zuordnung Hotel→Region geht über die Breadcrumb-API (ein Aufruf je Hotel)
     und wird dauerhaft in `meta` gecacht — Hotels wechseln die Region nicht."""
@@ -382,14 +512,17 @@ def _offer_targets(seen: set) -> list:
         cache = {}
     with A.db() as con:
         offers = con.execute(
-            'SELECT url, region, return_date FROM offers '
-            'WHERE COALESCE(archived,0)=0 ORDER BY id').fetchall()
+            'SELECT url, region, return_date, COALESCE(archived,0) archived FROM offers '
+            'ORDER BY archived, id').fetchall()
+        measured = _measured_keys(con)
     out, dirty, grouped = [], False, set()
     for o in offers:
         hotel_giata = A._giata_from_url(o['url'])
         if not hotel_giata:
             continue
         if hotel_giata not in cache:
+            if o['archived']:
+                continue    # nie gemessen, also auch nichts fortzusetzen
             try:
                 cache[hotel_giata] = A.region_giata_from_breadcrumb(hotel_giata)
             except Exception as e:
@@ -399,27 +532,27 @@ def _offer_targets(seen: set) -> list:
         rg = cache.get(hotel_giata)
         if not rg:
             continue
-        nights = A.duration_from_url(o['url']) or BASKET_NIGHTS
-        dep = _offer_departure(o['return_date'], nights)
-        if dep < date.today():
+        season = _offer_season(o, rg, measured)
+        if not season:
             continue
-        group = (int(rg), dep.year, dep.month, nights)
+        dep, label = season['dep'], season['label']
+        group = (int(rg), dep.year, dep.month)
         if group in grouped:
             continue
         grouped.add(group)
-        label = (o['region'] or '').strip() or str(rg)
-        vom, bis = _month_window(dep, nights)
-        key = f"{label} ({_MONTHS_DE[dep.month - 1]} {dep.year}, {nights} Nächte)"
+        vom, bis = _month_window(dep, BASKET_NIGHTS)
+        key = season['key']
         if key in seen:
             continue
         seen.add(key)
         payload = {'dest': {'giata': int(rg), 'label': label},
                    'vom': vom.isoformat(), 'bis': bis.isoformat(),
-                   'dur': nights, 'trav': BASKET_TRAVELLERS}
+                   'dur': BASKET_NIGHTS, 'trav': BASKET_TRAVELLERS}
         # Angezeigt wird der Abreise-Bereich, nicht das Suchfenster — dessen Ende ist
         # um die Reisedauer verschoben (Rückreise-Rand) und läse sich sonst falsch.
-        last_dep = bis - timedelta(days=nights)
-        out.append({'key': key, 'giata': int(rg), 'payload': payload, 'source': 'offer',
+        last_dep = bis - timedelta(days=BASKET_NIGHTS)
+        out.append({'key': key, 'base': season['base'], 'rolled': season['rolled'],
+                    'giata': int(rg), 'payload': payload, 'source': 'offer',
                     'period': f"Abreise {vom.strftime('%d.%m.')} – "
                               f"{last_dep.strftime('%d.%m.%Y')}"})
     if dirty:
@@ -540,6 +673,33 @@ def _store_levels(con, basket: str, day: str, ts: int, rows: list) -> bool:
     return True
 
 
+def _load_snapshot(con, basket: str, day: str) -> dict:
+    return {r['giata']: r for r in con.execute(
+        'SELECT giata, price, board, nights, dep_date FROM basket_snapshots '
+        'WHERE basket=? AND day=?', (basket, day)).fetchall()}
+
+
+def _pair_changes(cur: dict, old: dict) -> list:
+    """[(Prozent, Abreisedatum)] der Hotels, die in beiden Snapshots stehen."""
+    out = []
+    for g, c in cur.items():
+        o = old.get(g)
+        if not o or not o['price']:
+            continue
+        # Zimmerkategorie ist unsichtbar, Verpflegung/Dauer aber nicht — ein Wechsel
+        # dort ist ein anderer Angebotstyp, kein Marktsignal. Das Abreisedatum wird
+        # bewusst NICHT verglichen: wandert der günstigste Termin innerhalb des
+        # gesuchten Zeitraums, ist genau das die gesuchte Information.
+        if (o['board'] or '') != (c['board'] or '') or o['nights'] != c['nights']:
+            continue
+        out.append(((c['price'] - o['price']) / o['price'] * 100, c['dep_date']))
+    return out
+
+
+def _mean_change(pcts: list) -> float:
+    return sum(max(-BASKET_CAP_PCT, min(BASKET_CAP_PCT, p)) for p in pcts) / len(pcts)
+
+
 def _compute_move(con, basket: str, day: str) -> dict | None:
     """Tagesbewegung einer Messreihe aus dem Vergleich mit dem letzten vorhandenen
     Snapshot. Rückgabe None, wenn es keinen Vorgänger gibt, die Lücke zu groß ist
@@ -559,29 +719,12 @@ def _compute_move(con, basket: str, day: str) -> dict | None:
                    basket, gap, prev_day)
         return None
 
-    def _snap(d):
-        return {r['giata']: r for r in con.execute(
-            'SELECT giata, price, board, nights, dep_date FROM basket_snapshots '
-            'WHERE basket=? AND day=?', (basket, d)).fetchall()}
-
-    cur, old = _snap(day), _snap(prev_day)
-    pcts, dtes = [], []
-    for g, c in cur.items():
-        o = old.get(g)
-        if not o or not o['price']:
-            continue
-        # Zimmerkategorie ist unsichtbar, Verpflegung/Dauer aber nicht — ein Wechsel
-        # dort ist ein anderer Angebotstyp, kein Marktsignal. Das Abreisedatum wird
-        # bewusst NICHT verglichen: wandert der günstigste Termin innerhalb des
-        # gesuchten Zeitraums, ist genau das die gesuchte Information.
-        if (o['board'] or '') != (c['board'] or '') or o['nights'] != c['nights']:
-            continue
-        pcts.append((c['price'] - o['price']) / o['price'] * 100)
-        # Vorlaufzeit derselben Grundgesamtheit, aus der auch der Median stammt —
-        # so beschreibt sie genau die Hotels, die diese Bewegung erzeugt haben.
-        dte = _days_to_dep(c['dep_date'], day)
-        if dte is not None:
-            dtes.append(dte)
+    cur, old = _load_snapshot(con, basket, day), _load_snapshot(con, basket, prev_day)
+    pairs = _pair_changes(cur, old)
+    pcts = [p for p, _ in pairs]
+    # Vorlaufzeit derselben Grundgesamtheit, aus der auch die Bewegung stammt — so
+    # beschreibt sie genau die Hotels, die sie erzeugt haben.
+    dtes = [d for d in (_days_to_dep(dep, day) for _, dep in pairs) if d is not None]
     # Mindestbreite an der KLEINEREN der beiden Snapshot-Größen messen: schrumpft der
     # Preisbarometer (Saisonende, Hotels ausgebucht), soll die Schwelle mitschrumpfen und
     # nicht am größeren Vortag hängen bleiben.
@@ -590,14 +733,15 @@ def _compute_move(con, basket: str, day: str) -> dict | None:
         A.log.info("Messreihe „%s“: nur %d von %d vergleichbaren Hotels (min. %d) — "
                    "Tag verworfen", basket, len(pcts), min(len(cur), len(old)), need)
         return None
-    med = statistics.median(pcts)
+    pct = _mean_change(pcts)
     dte = int(round(statistics.median(dtes))) if dtes else None
     con.execute(
         'INSERT OR REPLACE INTO basket_moves (ts, day, basket, prev_day, gap_days, '
-        'pct_median, n_matched, n_total, days_to_dep) VALUES (?,?,?,?,?,?,?,?,?)',
-        (int(time.time()), day, basket, prev_day, gap, med, len(pcts), len(cur), dte))
+        'pct_median, pct, n_matched, n_total, days_to_dep) VALUES (?,?,?,?,?,?,?,?,?,?)',
+        (int(time.time()), day, basket, prev_day, gap, statistics.median(pcts), pct,
+         len(pcts), len(cur), dte))
     return {'day': day, 'prev_day': prev_day, 'gap_days': gap,
-            'pct_median': round(med, 2), 'n_matched': len(pcts), 'n_total': len(cur),
+            'pct': round(pct, 2), 'n_matched': len(pcts), 'n_total': len(cur),
             'days_to_dep': dte}
 
 
@@ -626,6 +770,11 @@ def run_basket(target: dict) -> dict:
     Tagesbewegung berechnen. Rückgabe für Log/API."""
     key = target['key']
     rows = _fetch_basket(target['payload'])
+    if not rows and target.get('rolled'):
+        # Die nächste Saison ist oft noch gar nicht im Verkauf — das ist keine Störung,
+        # sondern der Normalfall, bis TUI sie freischaltet.
+        A.log.info("Messreihe „%s“: noch keine Angebote für diesen Zeitraum", key)
+        return {'basket': key, 'hotels': 0, 'move': None}
     if not rows:
         A.log.warning("Messreihe „%s“ (%s): Suche lieferte keine Treffer",
                       key, target.get('period') or '?')
@@ -651,7 +800,7 @@ def run_basket(target: dict) -> dict:
     _invalidate_curve()
     A.log.info("Messreihe „%s“ (%s): %d Hotels erfasst%s", key,
                target.get('period') or '?', len(rows),
-               (f", Tagesbewegung {move['pct_median']:+.2f} % aus {move['n_matched']} Hotels"
+               (f", Tagesbewegung {move['pct']:+.2f} % aus {move['n_matched']} Hotels"
                 if move else " (noch keine Tagesbewegung)"))
     return {'basket': key, 'hotels': len(rows), 'move': move}
 
@@ -729,20 +878,20 @@ def _moves_query(basket: str | None, cutoff_day: str | None) -> tuple[str, list]
     """Fester Query-Text mit `(? IS NULL OR …)`-Paaren statt laufzeitabhängiger
     String-Verkettung — gleiche Begründung wie bei `A._market_moves_query`: CodeQL
     stuft dynamisch zusammengebautes SQL pauschal als riskant ein."""
-    q = ('SELECT day, basket, pct_median, n_matched FROM basket_moves '
+    q = ('SELECT day, basket, COALESCE(pct, pct_median) pct, n_matched FROM basket_moves '
          'WHERE (? IS NULL OR day>=?) AND (? IS NULL OR basket=?) ORDER BY day ASC')
     return q, [cutoff_day, cutoff_day, basket, basket]
 
 
 def _daily_series(con, basket: str | None, cutoff_day: str | None) -> list:
     """Tageswerte als [(tag, prozent, hotelzahl)]. Über alle Messreihen hinweg
-    (basket None) werden deren Mediane eines Tages nach Hotelzahl gewichtet
+    (basket None) werden deren Tageswerte nach Hotelzahl gewichtet
     gemittelt — eine Messreihe mit 200 Hotels soll den Gesamtwert stärker prägen als
     einer mit 15."""
     q, params = _moves_query(basket, cutoff_day)
     by_day: dict[str, list] = defaultdict(list)
     for r in con.execute(q, params).fetchall():
-        by_day[r['day']].append((r['pct_median'], max(1, r['n_matched'])))
+        by_day[r['day']].append((r['pct'], max(1, r['n_matched'])))
     out = []
     for day in sorted(by_day):
         vals = by_day[day]
@@ -820,6 +969,7 @@ BOOKING_OPEN_WIDTH = 60          # Rechenbreite des offenen Buckets (nur für di
 BOOKING_CURVE_MIN_SAMPLES = 8    # weniger Punkte → kein Bucket-Wert, es wird nichts geraten
 BOOKING_CURVE_MIN_SERIES = 2     # aus einer einzigen Messreihe ist es keine Marktkurve
 BOOKING_POSITION_MIN_DAYS = 7    # Perzentilrang braucht eine Mindesthistorie
+BOOKING_FULL_SPREAD = 3.0        # % Spanne im Verlauf, ab der der Rang voll zählt
 BOOKING_MIN_COVERAGE = 0.5       # Anteil der Resttage, den die Kurve abdecken muss
 BOOKING_CURVE_TTL = 300          # s; die Kurve ändert sich höchstens 1×/Tag
 BOOKING_LASTMINUTE_DAYS = 14     # darunter nie „warten" empfehlen
@@ -860,16 +1010,12 @@ def _bucket_width(lo: int, hi: int | None) -> int:
 def booking_curve(con) -> list:
     """Die Preiskurve über die Vorlaufzeit, ein Eintrag je Bucket.
 
-    Je Tagesbewegung wird auf **Prozent pro Tag** normiert (`pct_median / gap_days`).
-    Ohne diese Normierung wäre ein Wert aus einer 4-Tage-Lücke (Add-on war aus) mit
-    einem echten Tagesschritt gleichgewichtet und würde die Kurve nach außen ziehen.
-    Die Verkettung in `_daily_series` braucht diese Korrektur nicht — dort ist die
-    Lücke als ein Kettenglied ja korrekt —, hier schon, weil eine Rate entsteht.
+    Je Bucket **Summe der Bewegungen durch Summe der Tage**, also Prozent pro Tag. Eine
+    Bewegung über eine 4-Tage-Lücke (Add-on war aus) zählt damit als vier Tage.
 
-    Je Bucket der **Median** der Tagesraten, nicht ein gewichtetes Mittel: gepoolt
-    stehen hier Messreihen sehr verschiedener Größe nebeneinander, und einzelne
-    Ausreißertage (Aktionscode-Woche, Kontingentwechsel) würden ein Mittel
-    dominieren. Die Tageswerte selbst sind bereits Mediane.
+    Bewusst kein Median über die Tage: Preise ändern sich in Schüben, an den meisten
+    Tagen passiert fast nichts. Der Median zeigte deshalb in jedem Fenster 0 %, obwohl
+    sich die Reihen um bis zu 18 % bewegt hatten.
 
     Buckets unter `BOOKING_CURVE_MIN_SAMPLES` Punkten liefern `rate=None` — eine
     Kurve wird nicht erfunden. `thin` markiert Buckets, die zwar genug Punkte haben,
@@ -879,7 +1025,7 @@ def booking_curve(con) -> list:
     if _curve_cache['data'] is not None and now - _curve_cache['ts'] < BOOKING_CURVE_TTL:
         return _curve_cache['data']
     rows = con.execute(
-        'SELECT basket, pct_median, gap_days, days_to_dep FROM basket_moves '
+        'SELECT basket, COALESCE(pct, pct_median) pct, gap_days, days_to_dep FROM basket_moves '
         'WHERE days_to_dep IS NOT NULL').fetchall()
     rates: dict[int, list] = defaultdict(list)
     series: dict[int, set] = defaultdict(set)
@@ -887,13 +1033,13 @@ def booking_curve(con) -> list:
         i = _bucket_index(int(r['days_to_dep']))
         if i is None:
             continue
-        rates[i].append(r['pct_median'] / max(1, r['gap_days'] or 1))
+        rates[i].append((r['pct'], max(1, r['gap_days'] or 1)))
         series[i].add(r['basket'])
     out = []
     for i, (lo, hi, label) in enumerate(BOOKING_BUCKETS):
         vals, n_series = rates.get(i, []), len(series.get(i, ()))
         enough = len(vals) >= BOOKING_CURVE_MIN_SAMPLES
-        rate = statistics.median(vals) if enough else None
+        rate = sum(p for p, _ in vals) / sum(g for _, g in vals) if enough else None
         width = _bucket_width(lo, hi)
         out.append({
             'lo': lo, 'hi': hi, 'label': label, 'width': width,
@@ -917,7 +1063,8 @@ def expected_remaining(curve: list, days_to_dep: int | None) -> dict | None:
 
         E = (Π_b (1 + r_b/100)^{d_b} − 1) · 100
 
-    Buckets ohne Datenlage zählen als Faktor 1 (neutral), gehen aber nicht als
+    Buckets ohne Datenlage (oder aus nur einer Messreihe, `thin`) zählen als Faktor 1
+    (neutral), gehen aber nicht als
     abgedeckt in `coverage` ein. Deckt die Kurve weniger als `BOOKING_MIN_COVERAGE`
     der Resttage ab, gibt es keine Aussage — lieber nichts sagen als eine Prognose,
     die zur Hälfte aus Annahmen besteht.
@@ -930,7 +1077,7 @@ def expected_remaining(curve: list, days_to_dep: int | None) -> dict | None:
         # Resttage, deren Vorlauf in diesen Bucket fällt: ℓ läuft von D bis 1 herunter.
         hi = min(b['hi'] if b['hi'] is not None else days_to_dep, days_to_dep)
         overlap = max(0, hi - max(b['lo'], 1) + 1)
-        if not overlap or b['rate'] is None:
+        if not overlap or b['rate'] is None or b['thin']:
             continue
         factor *= (1 + b['rate'] / 100) ** overlap
         covered += overlap
@@ -950,8 +1097,9 @@ def basket_position(con, basket: str) -> dict | None:
     Medianpreis misst deshalb zu einem guten Teil die Zusammensetzung. Der verkettete
     Index ist davon per Konstruktion frei.
 
-    `rank` = Anteil der bisherigen Tage, an denen es gleich teuer oder günstiger war.
-    0 heißt „so günstig wie noch nie beobachtet", 100 „Höchststand"."""
+    `rank` = Anteil der bisherigen Tage, an denen es günstiger war; gleich teure Tage
+    zählen halb. 0 heißt „so günstig wie noch nie beobachtet", 100 „Höchststand", ein
+    Verlauf ohne jede Bewegung 50. `spread` ist die Spanne des Verlaufs in Prozent."""
     series = _daily_series(con, basket, None)
     if len(series) < BOOKING_POSITION_MIN_DAYS:
         return None
@@ -960,9 +1108,10 @@ def basket_position(con, basket: str) -> dict | None:
         level *= (1 + pct / 100)
         idx.append(level)
     cur = idx[-1]
-    rank = sum(1 for v in idx if v <= cur) / len(idx) * 100
+    rank = sum(1 if v < cur else 0.5 for v in idx if v <= cur) / len(idx) * 100
     return {'rank': round(rank, 1), 'n': len(idx), 'index': round(cur, 1),
-            'min': round(min(idx), 1), 'max': round(max(idx), 1)}
+            'min': round(min(idx), 1), 'max': round(max(idx), 1),
+            'spread': round((max(idx) / min(idx) - 1) * 100, 1)}
 
 
 # ── Tiefpunkte: wann war es am günstigsten? ───────────────────────────────────
@@ -1003,7 +1152,7 @@ def trough_of(con, basket: str) -> dict | None:
     bis zum letzten Beobachtungstag gestiegen ist — also was Warten gekostet hätte.
     Negativ heißt, dass der Tiefpunkt der letzte Tag war (Preise fielen bis zuletzt)."""
     rows = con.execute(
-        'SELECT day, pct_median, days_to_dep FROM basket_moves WHERE basket=? '
+        'SELECT day, COALESCE(pct, pct_median) pct, days_to_dep FROM basket_moves WHERE basket=? '
         'ORDER BY day ASC', (basket,)).fetchall()
     if len(rows) < BASKET_MIN_DAYS:
         return None
@@ -1015,7 +1164,7 @@ def trough_of(con, basket: str) -> dict | None:
         dtes.setdefault(r['day'], r['days_to_dep'])
     idx, level = [], 100.0
     for r in rows:
-        level *= (1 + r['pct_median'] / 100)
+        level *= (1 + r['pct'] / 100)
         idx.append((r['day'], level))
     # `min` nimmt bei Gleichstand den frühesten Tag — die erste Gelegenheit zählt.
     t_day, t_level = min(idx, key=lambda x: x[1])
@@ -1174,7 +1323,9 @@ def booking_signal(con, basket: str, curve: list | None = None,
     eine Buchungsentscheidung nicht anvertrauen will.
 
         T = clip(−pct14 / 5)      fallende Preise = guter Moment
-        P = clip((50 − rank)/50)  günstig im eigenen Verlauf = guter Moment
+        P = clip((50 − rank)/50) · min(1, Spanne / BOOKING_FULL_SPREAD)
+                                  günstig im eigenen Verlauf = guter Moment; in einem
+                                  fast ruhigen Verlauf besagt der Rang wenig
         E = clip(exp_pct / 10)    erwarteter Anstieg = jetzt buchen
         S = (0.25·T + 0.35·P + 0.40·E) / Σ verfügbarer Gewichte
 
@@ -1205,7 +1356,7 @@ def booking_signal(con, basket: str, curve: list | None = None,
         score += v * BOOKING_WEIGHTS['trend']
         total += BOOKING_WEIGHTS['trend']
     if pos:
-        v = _clip((50 - pos['rank']) / 50)
+        v = _clip((50 - pos['rank']) / 50) * min(1.0, pos['spread'] / BOOKING_FULL_SPREAD)
         comps['position'] = {'value': round(v, 2), 'rank': pos['rank'], 'n': pos['n'],
                              'index': pos['index'], 'weight': BOOKING_WEIGHTS['position']}
         score += v * BOOKING_WEIGHTS['position']
@@ -1292,28 +1443,28 @@ def basket_key_for_offer(con, url: str, region: str, return_date: str) -> str | 
     rg = cache.get(hotel_giata)
     if not rg:
         return None
-    nights = A.duration_from_url(url) or BASKET_NIGHTS
-    dep = _offer_departure(return_date, nights)
+    dep = _offer_departure(return_date, A.duration_from_url(url) or BASKET_NIGHTS)
     for r in con.execute('SELECT name, payload FROM saved_searches ORDER BY id').fetchall():
         try:
             payload = json.loads(r['payload']) or {}
             if int((payload.get('dest') or {}).get('giata')) != int(rg):
                 continue
+            key, payload = _season((r['name'] or '').strip() or f"Suche {int(rg)}", payload)
             vom = date.fromisoformat((payload.get('vom') or '')[:10])
             bis = date.fromisoformat((payload.get('bis') or payload.get('vom') or '')[:10])
         except (TypeError, ValueError, json.JSONDecodeError):
             continue
         if vom <= dep <= bis:
-            return (r['name'] or '').strip() or f"Suche {int(rg)}"
-    label = (region or '').strip() or str(rg)
-    return f"{label} ({_MONTHS_DE[dep.month - 1]} {dep.year}, {nights} Nächte)"
+            return key
+    return _offer_key((region or '').strip() or str(rg), dep)
 
 
 def _active_keys(con) -> set:
     """Schlüssel der Messreihen, die noch eine lebende Quelle haben.
 
-    Alles andere ist **abgeschlossen**: der Reisezeitraum ist vorbei, oder die
-    gespeicherte Suche wurde gelöscht bzw. umbenannt (der Schlüssel ist ihr Name).
+    Alles andere ist **abgeschlossen**: der Reisezeitraum ist vorbei (dann läuft die
+    Folgesaison unter eigenem Schlüssel weiter), oder die gespeicherte Suche wurde
+    gelöscht bzw. umbenannt (der Schlüssel ist ihr Name).
     Solche Reihen bekommen keine Ampel mehr — sonst stünde bis zu 14 Tage nach
     Ablauf noch „guter Buchungszeitpunkt" an einer Reise, die niemand mehr buchen
     kann. Ihr Index und ihr Beitrag zur Booking-Kurve bleiben dagegen erhalten:
@@ -1322,7 +1473,7 @@ def _active_keys(con) -> set:
 
     Bewusst OHNE Netzzugriff, denn diese Funktion hängt über `_signal_map` am
     5-Sekunden-Poll der Angebotsliste: die gespeicherten Suchen kommen aus der DB,
-    die Angebots-Messreihen über `basket_key_for_offer` (nur `meta`-Cache). Deshalb
+    die Angebots-Messreihen über `_offer_season` (nur `meta`-Cache). Deshalb
     hier eine eigene, schlanke Ermittlung statt `_basket_targets()`, das für
     unbekannte Hotels Breadcrumb-Abrufe auslösen würde. Dass beide Wege denselben
     Schlüssel bilden, sichert `test_active_keys_match_targets` ab."""
@@ -1333,17 +1484,24 @@ def _active_keys(con) -> set:
             giata = int((payload.get('dest') or {}).get('giata'))
         except (TypeError, ValueError, json.JSONDecodeError):
             continue
-        if _expired(payload):
-            continue
-        keys.add((r['name'] or '').strip() or f"Suche {giata}")
-    for o in con.execute('SELECT url, region, return_date FROM offers '
-                         'WHERE COALESCE(archived,0)=0').fetchall():
+        keys.add(_season((r['name'] or '').strip() or f"Suche {giata}", payload)[0])
+    try:
+        cache = json.loads(A._meta_get('basket_region_map') or '{}')
+    except (TypeError, json.JSONDecodeError):
+        cache = {}
+    measured = _measured_keys(con)
+    for o in con.execute('SELECT url, region, return_date, COALESCE(archived,0) archived '
+                         'FROM offers').fetchall():
         try:
-            k = basket_key_for_offer(con, o['url'], o['region'], o['return_date'])
+            rg = cache.get(A._giata_from_url(o['url']))
+            season = _offer_season(o, rg, measured) if rg else None
+            if not season:
+                continue
         except Exception:
             continue
-        if k:
-            keys.add(k)
+        # Nicht basket_key_for_offer: das liefert die gespeicherte Suche, wenn eine
+        # passt — gemessen wird die Angebots-Reihe aber trotzdem (_offer_targets).
+        keys.add(season['key'])
     return keys
 
 
@@ -1419,6 +1577,33 @@ def basket_payload() -> dict:
                         'ready': sum(1 for b in curve if b['rate'] is not None),
                         'total': len(curve)},
             'troughs': troughs}
+
+
+def _season_base(key: str) -> str:
+    """Saisonunabhängiger Name einer Messreihe — der Gruppenschlüssel des
+    Jahresvergleichs. „Mai Teneriffa · Saison 2028" → „Mai Teneriffa",
+    „Kreta (Mai 2027, 7 Nächte)" → „Kreta (Mai, 7 Nächte)"."""
+    return _OFFER_KEY_RE.sub(r' (\1, \2 Nächte)', _SEASON_RE.sub('', key))
+
+
+def seasons_payload(con) -> list:
+    """Medianpreis je Messreihe über die Vorlaufzeit, gruppiert nach Reisejahr —
+    die Linien im Dashboard („2028 ist bei gleichem Vorlauf teurer als 2027").
+
+    Das Reisejahr steckt in den Daten selbst (Messtag + Vorlauf), nicht im Schlüssel:
+    die erste Saison einer Suche trägt dort keins."""
+    groups: dict[str, dict] = defaultdict(dict)
+    for r in con.execute(
+            "SELECT basket, day, days_to_dep, n_hotels, p50 FROM basket_levels "
+            "WHERE basket!='' AND days_to_dep IS NOT NULL AND p50 IS NOT NULL "
+            "ORDER BY day").fetchall():
+        s = groups[_season_base(r['basket'])].setdefault(
+            r['basket'], {'key': r['basket'], 'points': []})
+        s['points'].append({'day': r['day'], 'dte': r['days_to_dep'],
+                            'price': round(r['p50']), 'hotels': r['n_hotels']})
+        s['year'] = (date.fromisoformat(r['day']) + timedelta(days=r['days_to_dep'])).year
+    return [{'name': name, 'seasons': sorted(g.values(), key=lambda s: s['year'])}
+            for name, g in sorted(groups.items())]
 
 
 def _last_level(con, basket: str) -> dict | None:

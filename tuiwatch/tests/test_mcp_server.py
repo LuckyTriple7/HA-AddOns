@@ -286,3 +286,23 @@ def test_packing_list_next_trip_and_check(m):
     # Wieder öffnen
     call(c, "check_packing_items", {"item_ids": [first["id"]], "checked": False})
     assert call(c, "get_packing_list", {"only_open": True})["structuredContent"]["open"] == pl["total"] - 1
+
+
+def test_travel_guides_and_climate(m):
+    guide = {"sections": [{"titel": "Geld", "einleitung": "", "punkte": []}], "zusammenfassung": ["x"]}
+    climate = {"months": [{"monat": 1, "temp_tag": 19}], "beste_monate": [5], "zusammenfassung": "mild"}
+    with m.db() as con:
+        for giata, label in ((1, "Madeira"), (2, "Algarve")):
+            con.execute("INSERT INTO climate (giata, label, ts, model, data) VALUES (?,?,?,?,?)",
+                        (giata, label, 1750000000, "m", json.dumps(climate)))
+        con.execute("INSERT INTO guide (giata, label, ts, model, data) VALUES (?,?,?,?,?)",
+                    (1, "Madeira", 1750000000, "m", json.dumps(guide)))
+    c = m.app.test_client()
+    dests = call(c, "list_travel_guides")["structuredContent"]["destinations"]
+    assert [d["destination"] for d in dests] == ["Algarve", "Madeira"]
+    assert dests[0]["guide_created"] is None and dests[1]["guide_created"]
+    got = call(c, "get_travel_guide", {"destination_id": 1})["structuredContent"]
+    assert got["destination"] == "Madeira" and got["sections"] == guide["sections"]
+    assert call(c, "get_climate_table", {"destination_id": 2})["structuredContent"]["months"] == climate["months"]
+    assert call(c, "get_travel_guide", {"destination_id": 2})["isError"] is True
+    assert call(c, "get_climate_table")["isError"] is True

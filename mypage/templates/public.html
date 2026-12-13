@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ site.design.site_title or site.profile.name or 'MyPage' }}</title>
+  {% set og_title = loc(site.design, 'meta_title') or site.design.site_title or site.profile.name or 'MyPage' %}{% set og_type = 'profile' %}
+  <title>{{ og_title }}</title>
   <meta name="description" content="{{ meta_desc }}">
-  {% set og_title = site.design.site_title or site.profile.name or 'MyPage' %}{% set og_type = 'profile' %}
   {% include '_og.html' %}
   {% if site.design.favicon %}<link rel="icon" href="{{ site.design.favicon }}">
   {% elif site.profile.avatar %}<link rel="icon" href="{{ site.profile.avatar }}">{% endif %}
@@ -65,7 +65,7 @@
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
     }
-    .header-inner { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; }
     .brand { font-weight: 700; font-size: 1.05rem; color: var(--text); }
     .brand:hover { text-decoration: none; }
     .header-actions { display: flex; align-items: center; gap: 6px; }
@@ -74,7 +74,7 @@
     .hdr-search input:focus { outline: none; border-color: var(--accent); width: 150px; }
     .hdr-search button { background: var(--surf); border: 1px solid var(--border); color: var(--muted); padding: 4px 8px; border-radius: 0 5px 5px 0; cursor: pointer; font-size: 0.78rem; line-height: 1.4; }
     .hdr-search button:hover { color: var(--text); border-color: var(--accent); }
-    @media (max-width: 560px) { .hdr-search input { width: 84px; } .hdr-search input:focus { width: 110px; } }
+    @media (max-width: 560px) { .hdr-search input { width: 48px; } .hdr-search input:focus { width: 84px; } }
     .lang-btn { background: none; border: 1px solid var(--border); color: var(--muted); padding: 2px 9px; border-radius: 5px; font-size: 0.75rem; text-decoration: none; }
     .lang-btn:hover { text-decoration: none; color: var(--text); }
     .lang-btn.active { border-color: var(--accent); color: var(--accent); }
@@ -83,8 +83,25 @@
     .site-nav { border-top: 1px solid var(--border); }
     .site-nav-inner { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; padding: 2px 20px; }
     .site-nav-inner::-webkit-scrollbar { display: none; }
+    /* Rechts ausblenden = „hier geht es weiter“; der Innenabstand hält den letzten Eintrag frei */
+    .site-nav-inner { padding-right: 36px; -webkit-mask-image: linear-gradient(to left, transparent, #000 36px); mask-image: linear-gradient(to left, transparent, #000 36px); }
+    @media (min-width: 761px) { .site-nav-inner { width: fit-content; min-width: min(1000px, 100%); max-width: 100%; flex-wrap: wrap; padding-right: 20px; -webkit-mask-image: none; mask-image: none; } .site-nav-inner.site-nav-inner a { padding-top: 6px; padding-bottom: 6px; } }
     .site-nav a { color: var(--muted); font-size: 0.85rem; padding: 9px 11px; white-space: nowrap; border-bottom: 2px solid transparent; }
     .site-nav a:hover { color: var(--text); text-decoration: none; border-bottom-color: var(--accent); }
+    /* Aufklappmenü nur mit Maus am breiten Bildschirm; sonst bleibt der Eintrag eine einfache Sprungmarke */
+    .nav-drop { display: flex; position: relative; }
+    .nav-sub { display: none; }
+    @media (min-width: 761px) and (hover: hover) {
+      .site-nav-inner { overflow: visible; }
+      .nav-drop > a::after { content: '▾'; margin-left: 5px; font-size: .75em; }
+      .nav-sub { position: absolute; top: 100%; left: 0; z-index: 11; min-width: 200px; width: max-content; max-width: 320px; max-height: calc(100vh - var(--hdr-h, 104px) - 16px); overflow-y: auto; padding: 6px 0; background: var(--surf); border: 1px solid var(--border); border-radius: 0 0 10px 10px; box-shadow: 0 10px 28px rgba(0,0,0,.25); }
+      .nav-drop.right .nav-sub { left: auto; right: 0; }
+      .site-nav .nav-sub.nav-sub a { display: block; padding: 8px 14px; border-bottom: 0; white-space: normal; overflow-wrap: anywhere; }
+      .nav-sub small { margin-left: 6px; font-size: .8em; color: var(--muted); }
+      .site-nav .nav-sub.nav-sub a:hover, .site-nav .nav-sub.nav-sub a:focus-visible { background: var(--bg); color: var(--accent); }
+      .nav-drop:not(.shut):hover .nav-sub { display: block; }
+      .nav-drop.open:not(.shut) .nav-sub { display: block; }
+    }
     .icon-moon { display: block; } .icon-sun { display: none; }
     [data-theme="light"] .icon-moon { display: none; } [data-theme="light"] .icon-sun { display: block; }
 
@@ -143,7 +160,7 @@
     .social svg { width: 15px; height: 15px; fill: currentColor; }
 
     /* Projekte */
-    .section-title { font-size: 1.4rem; margin: 24px 0 20px; display: flex; align-items: center; gap: 10px; scroll-margin-top: 120px; }
+    .section-title { font-size: 1.4rem; margin: 24px 0 20px; display: flex; align-items: center; gap: 10px; scroll-margin-top: calc(var(--hdr-h, 104px) + 16px); }
     .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; padding-bottom: 48px; }
     .card {
@@ -385,6 +402,8 @@
     .about-body { max-width: 72ch; }
     .about-lead { font-size: 1.2rem; line-height: 1.5; font-weight: 500; color: var(--text); margin-bottom: 14px; text-wrap: pretty; }
     .about-text p { color: var(--muted); margin-bottom: 12px; text-wrap: pretty; }
+    .about-text ul, .about-text ol { color: var(--muted); margin: 0 0 12px 22px; }
+    .about-text li { margin-bottom: 4px; }
     .about-img img { width: 100%; height: auto; border-radius: 12px; display: block; border: 1px solid var(--border); }
     .about-hl { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 24px; }
     .about-hl-card { background: var(--surf); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
@@ -420,9 +439,10 @@
     .svc-item-price { font-weight: 700; color: var(--accent); white-space: nowrap; font-size: 0.9rem; }
     .svc-item .svc-desc { margin: 4px 0 0; font-size: 0.88rem; }
     /* Angebote aufklappbar: nur Titel, Beschreibung per Klick */
+    [id^="angebot-"], .album-card { scroll-margin-top: calc(var(--hdr-h, 104px) + 16px); }
     .svc-acc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
     .svc-acc-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-    @media (max-width: 760px) { .svc-acc-grid { display: flex; flex-direction: column; } .svc-acc-col { display: contents; } }
+    @media (max-width: 760px) { .svc-acc-grid { display: flex; flex-direction: column; align-items: stretch; } .svc-acc-col { display: contents; } }
     .svc-acc { background: var(--surf); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
     .svc-acc summary, .svc-acc-sum { display: flex; gap: 10px; align-items: center; padding: 12px 16px; font-weight: 600; list-style: none; }
     .svc-acc summary { cursor: pointer; padding-right: 40px; position: relative; }
@@ -521,7 +541,7 @@
     /* collapsed: eine Zeile, das Karussell steckt dahinter */
     .lib-collapse {
       background: var(--surf); border: 1px solid var(--border); border-radius: 12px;
-      padding: 0 18px; margin: 24px 0 20px; scroll-margin-top: 120px;
+      padding: 0 18px; margin: 24px 0 20px; scroll-margin-top: calc(var(--hdr-h, 104px) + 16px);
     }
     .lib-collapse > summary {
       cursor: pointer; list-style: none; padding: 14px 0;
@@ -787,11 +807,39 @@
     {% if nav_items %}
     <nav class="site-nav" aria-label="Sektionen">
       <div class="wrap site-nav-inner">
-        {% for it in nav_items %}<a href="{% if it.href %}{{ it.href }}{% else %}#{{ it.anchor }}{% endif %}">{{ it.label }}</a>{% endfor %}
+        {% for it in nav_items %}{% if it.sub %}<div class="nav-drop"><a href="#{{ it.anchor }}">{{ it.label }}</a><div class="nav-sub">{% for s in it.sub %}<a href="{{ s.href }}"{% if s.ext %} target="_blank" rel="noopener"{% endif %}>{{ s.label }}{% if s.cat %} <small>{{ s.cat }}</small>{% endif %}</a>{% endfor %}</div></div>{% else %}<a href="{% if it.href %}{{ it.href }}{% else %}#{{ it.anchor }}{% endif %}">{{ it.label }}</a>{% endif %}{% endfor %}
       </div>
     </nav>
     {% endif %}
   </header>
+  <script>
+    // Höhe des festen Kopfs: Die Leiste darf umbrechen, Sprungziele bleiben trotzdem sichtbar
+    (() => {
+      const h = document.querySelector('header');
+      const drops = [...h.querySelectorAll('.nav-drop')];
+      const set = () => {
+        document.documentElement.style.setProperty('--hdr-h', h.offsetHeight + 'px');
+        drops.forEach(d => d.classList.toggle('right', d.getBoundingClientRect().left + 330 > document.documentElement.clientWidth));
+      };
+      set(); addEventListener('resize', set);
+      // Aufklappmenüs: nach Klick und mit Escape zu, beim nächsten Überfahren oder Fokussieren wieder auf
+      const shut = () => drops.forEach(d => d.classList.add('shut'));
+      drops.forEach(d => {
+        d.addEventListener('click', shut);
+        for (const ev of ['pointerenter', 'pointerleave']) d.addEventListener(ev, () => d.classList.remove('shut'));
+        d.addEventListener('focusin', e => { if (!d.contains(e.relatedTarget)) d.classList.remove('shut'); if (e.target.matches(':focus-visible')) d.classList.add('open'); });
+        d.addEventListener('focusout', e => { if (!d.contains(e.relatedTarget)) d.classList.remove('open'); });
+      });
+      if (drops.length) addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
+      // Angesprungenes Angebot aufklappen
+      const openTarget = hash => {
+        const t = /^#angebot-\d+$/.test(hash) && document.getElementById(hash.slice(1));
+        if (t && t.tagName === 'DETAILS') t.open = true;
+      };
+      h.addEventListener('click', e => { const a = e.target.closest('.nav-sub a'); if (!a) return; openTarget(a.hash); const m = /^#album-(\d+)$/.exec(a.getAttribute('href')); if (m) openAlbum(m[1] - 1); });
+      addEventListener('DOMContentLoaded', () => openTarget(location.hash));
+    })();
+  </script>
 
   <main class="wrap">
     {% if nl == 'sent' %}<div class="nl-banner ok">{{ t.nl_sent }}</div>{% endif %}
@@ -1102,7 +1150,7 @@
     {% if _svl == 'list' %}
     <div class="svc-list">
       {% for s in sections.services %}
-      <div class="svc-item">
+      <div class="svc-item" id="angebot-{{ loop.index }}">
         {% if s.icon %}<span class="svc-item-icon">{{ icon_html(s.icon) }}</span>{% endif %}
         <div class="svc-item-body">
           <div class="svc-item-head"><span class="svc-title">{{ loc(s, 'title') }}</span>{% if s.price %}<span class="svc-item-price">{{ s.price }}</span>{% endif %}</div>
@@ -1119,12 +1167,12 @@
       <div class="svc-acc-col">
       {% for s in sections.services %}{% if loop.index0 % 2 == col %}
       {% if loc(s, 'desc') %}
-      <details class="svc-acc" style="order:{{ loop.index0 }}">
+      <details class="svc-acc" style="order:{{ loop.index0 }}" id="angebot-{{ loop.index }}">
         <summary>{% if s.icon %}<span class="svc-item-icon">{{ icon_html(s.icon) }}</span>{% endif %}<span class="svc-acc-title">{{ loc(s, 'title') }}</span>{% if s.price %}<span class="svc-item-price">{{ s.price }}</span>{% endif %}</summary>
         <p class="svc-desc">{{ loc(s, 'desc') }}</p>
       </details>
       {% else %}
-      <div class="svc-acc svc-acc-plain" style="order:{{ loop.index0 }}"><div class="svc-acc-sum">{% if s.icon %}<span class="svc-item-icon">{{ icon_html(s.icon) }}</span>{% endif %}<span class="svc-acc-title">{{ loc(s, 'title') }}</span>{% if s.price %}<span class="svc-item-price">{{ s.price }}</span>{% endif %}</div></div>
+      <div class="svc-acc svc-acc-plain" id="angebot-{{ loop.index }}" style="order:{{ loop.index0 }}"><div class="svc-acc-sum">{% if s.icon %}<span class="svc-item-icon">{{ icon_html(s.icon) }}</span>{% endif %}<span class="svc-acc-title">{{ loc(s, 'title') }}</span>{% if s.price %}<span class="svc-item-price">{{ s.price }}</span>{% endif %}</div></div>
       {% endif %}
       {% endif %}{% endfor %}
       </div>
@@ -1133,7 +1181,7 @@
     {% else %}
     <div class="svc-grid">
       {% for s in sections.services %}
-      <div class="svc-card">
+      <div class="svc-card" id="angebot-{{ loop.index }}">
         {% if s.icon %}<div class="svc-icon">{{ icon_html(s.icon) }}</div>{% endif %}
         <div class="svc-title">{{ loc(s, 'title') }}</div>
         {% if loc(s, 'desc') %}<p class="svc-desc">{{ loc(s, 'desc') }}</p>{% endif %}
@@ -1271,7 +1319,7 @@
           </div>
         </a>
         {% else %}
-        <article class="album-card" onclick="openAlbum({{ loop.index0 }})">
+        <article class="album-card" id="album-{{ loop.index }}" onclick="openAlbum({{ loop.index0 }})">
           <div class="album-cover">
             <img src="{{ a.images[0] }}"{{ img_srcset(a.images[0], SIZES_CARD) }} alt="{{ alt_for(a.images[0], '', loc(a, 'title')) }}" loading="lazy">
             <span class="album-count">{{ a.images|length }} 📷</span>
@@ -1491,9 +1539,9 @@
   {% if albums %}
   <div class="slideshow" id="slideshow" aria-hidden="true">
     <button class="ss-close" onclick="closeAlbum()" aria-label="{{ t.aria_close }}">✕</button>
-    <button class="ss-nav ss-prev" onclick="ssStep(-1)" aria-label="{{ t.aria_back }}">‹</button>
+    <button class="ss-nav ss-prev" onclick="ssManual(-1)" aria-label="{{ t.aria_back }}">‹</button>
     <div class="ss-stage" id="ss-stage" onclick="zoomCurrentSlide()"></div>
-    <button class="ss-nav ss-next" onclick="ssStep(1)" aria-label="{{ t.aria_next }}">›</button>
+    <button class="ss-nav ss-next" onclick="ssManual(1)" aria-label="{{ t.aria_next }}">›</button>
     <div class="ss-bar">
       <button class="ss-play" id="ss-play" onclick="ssToggle()" aria-label="Play/Pause">⏸</button>
       <span class="ss-caption" id="ss-caption"></span>
@@ -1776,12 +1824,13 @@
       });
     }
     let ssAlbum = null, ssIdx = 0, ssTimer = null, ssPlaying = true;
-    const SS_INTERVAL = 4500;
+    const SS_INTERVAL = {{ ((site.album_seconds or 4.5) * 1000)|int }};
 
     function openAlbum(i) {
       ssAlbum = ALBUMS[i];
       if (!ssAlbum || !ssAlbum.images.length) return;
       ssIdx = 0; ssPlaying = true;
+      document.getElementById('ss-play').textContent = '⏸';
       const stage = document.getElementById('ss-stage');
       // Zwei übereinanderliegende Layer für weiche Fade-Übergänge
       stage.innerHTML = '<img class="ss-img" id="ss-a"><img class="ss-img" id="ss-b">';
@@ -1789,6 +1838,7 @@
       document.getElementById('ss-a').src = ssAlbum.images[0];
       document.getElementById('ss-a').classList.add('show');
       updateCaption();
+      ssPreload();
       const box = document.getElementById('slideshow');
       box.classList.add('open');
       box.setAttribute('aria-hidden', 'false');
@@ -1814,7 +1864,18 @@
     function ssStep(d) {
       ssIdx = (ssIdx + d + ssAlbum.images.length) % ssAlbum.images.length;
       showSlide();
-      if (ssPlaying) ssRestart();
+      ssPreload();
+    }
+    // Wer selbst blättert, hält den automatischen Wechsel an: sonst fällt ein
+    // Tastendruck mit ihm zusammen und ein Bild wird übersprungen.
+    function ssManual(d) {
+      if (ssPlaying) ssToggle();
+      ssStep(d);
+    }
+    // Nachbarbilder vorladen, damit schnelles Blättern kein ungeladenes Bild überspringt
+    function ssPreload() {
+      const n = ssAlbum.images.length;
+      [1, n - 1].forEach(o => { new Image().src = ssAlbum.images[(ssIdx + o) % n]; });
     }
     function ssRestart() {
       clearInterval(ssTimer);
@@ -1862,8 +1923,8 @@
       if (zb && zb.classList.contains('open')) { if (e.key === 'Escape') closeZoom(); return; }
       if (!document.getElementById('slideshow') || !document.getElementById('slideshow').classList.contains('open')) return;
       if (e.key === 'Escape') closeAlbum();
-      else if (e.key === 'ArrowRight') ssStep(1);
-      else if (e.key === 'ArrowLeft') ssStep(-1);
+      else if (e.key === 'ArrowRight') ssManual(1);
+      else if (e.key === 'ArrowLeft') ssManual(-1);
       else if (e.key === ' ') { e.preventDefault(); ssToggle(); }
     });
   </script>

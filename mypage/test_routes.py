@@ -329,6 +329,65 @@ def main():
     check('<details class="svc-acc" style="order:' in h and 'svc-acc-plain' in h,
           'Aufklappbar: ohne Beschreibung kein Aufklapp-Element')
     adm.post('/api/sections', json={'services_layout': 'quatsch'}, **_ing)
+    for sent, want in ((8, 8.0), ('', 8.0), (0, 2.0), (99, 30.0), ('4.5', 4.5)):
+        adm.post('/api/sections', json={'album_seconds': sent}, **_ing)
+        got = app.load_site().get('album_seconds')
+        check(got == want, f'Diashow-Tempo {sent!r} → {want} ({got})')
+    check('class="nav-drop"' not in h, 'Aufklappmenü: ab Werk aus')
+    for hrs in (1, 8):
+        adm.post('/api/preview-link', json={'hours': hrs}, **_ing)
+    pl = adm.get('/api/preview-link', **_ing).get_json()['links']
+    tok = pl[0]['url'].split('=', 1)[1]
+    check(len(pl) == 2 and pl[0]['expires'] > pl[1]['expires'] and app.preview_token_hours(tok) == 8
+          and adm.get('/api/preview-link').status_code == 401, 'Vorschau-Links: bleiben sichtbar, neuester zuerst')
+    adm.post('/api/preview-link/revoke', json={}, **_ing)
+    check(adm.get('/api/preview-link', **_ing).get_json()['links'] == [] and app.preview_token_hours(tok) is None,
+          'Vorschau-Links: Zurückziehen leert die Liste und sperrt')
+    old_projects = app.load_site().get('projects', [])
+    site = app.load_site()
+    site['projects'] = [{'id': 'navdetail', 'title': 'Mit Seite', 'long_de': 'Text'},
+                        {'id': 'navrepo', 'title': 'Nur Repo', 'repo_url': 'https://github.com/a/b'},
+                        {'id': 'navdraft', 'title': 'Entwurf', 'long_de': 'x', 'published': False}]
+    app.save_site(site)
+    adm.post('/api/sections', json={'services_nav_menu': True, 'projects_nav_menu': True}, **_ing)
+    h = pub.get('/').get_data(as_text=True)
+    nav = h.split('<nav class="site-nav"', 1)[1].split('</nav>', 1)[0]
+    check(nav.count('class="nav-drop"') == 2 and '<a href="/p/navdetail">' in nav
+          and '<a href="https://github.com/a/b" target="_blank"' in nav and 'Entwurf' not in nav,
+          'Aufklappmenü: Projekte mit Detailseite bzw. Repo, ohne Entwürfe')
+    check('href="#angebot-1"' in nav and h.count('id="angebot-1"') == 1, 'Aufklappmenü: Angebot hat ein Sprungziel')
+    site = app.load_site()
+    saved = {k: json.loads(json.dumps(site.get(k))) for k in ('albums', 'posts', 'library')}
+    blog_on, lib_on = site['design'].get('blog_enabled'), site['design'].get('library_enabled')
+    site['design']['blog_enabled'] = site['design']['library_enabled'] = True
+    site['albums'] = [{'id': 'a1', 'title_de': 'Geheim', 'images': ['/uploads/x.webp'], 'members_only': True},
+                      {'id': 'a2', 'title_de': 'Ostsee', 'images': ['/uploads/y.webp']}]
+    site['posts'] = [{'id': f'post{i:02d}', 'title_de': f'Beitrag {i}', 'date': f'2026-01-{i:02d}', 'published': True}
+                     for i in range(1, 18)] + [{'id': 'postx', 'title_de': 'Geplant', 'date': '2999-01-01', 'published': True}]
+    app._library(site)['categories'] = [{'id': 'k1', 'name_de': 'Klimatabellen'}]
+    app._library(site)['entries'] = [{'id': 'e1', 'slug': 'kreta', 'title_de': 'Kreta', 'visible': True},
+                                     {'id': 'e3', 'slug': 'kreta-klima', 'title_de': 'Kreta', 'visible': True, 'cat': 'k1'},
+                                     {'id': 'e2', 'slug': 'weg', 'title_de': 'Versteckt', 'visible': False}]
+    app.save_site(site)
+    adm.post('/api/sections', json={'photos_nav_menu': True, 'blog_nav_menu': True}, **_ing)
+    adm.post('/api/library/settings', json={'nav': True, 'nav_menu': True}, **_ing)
+    h = pub.get('/').get_data(as_text=True)
+    nav = h.split('<nav class="site-nav"', 1)[1].split('</nav>', 1)[0]
+    check('<a href="/bereich">🔒 Geheim</a><a href="#album-2">Ostsee</a>' in nav and h.count('id="album-2"') == 1,
+          'Aufklappmenü: Alben, gesperrtes führt zur Anmeldung')
+    check('/blog/post17"' in nav and '/blog/post03"' in nav and '/blog/post02"' not in nav
+          and 'Geplant' not in nav and '<a href="/blog">' in nav, 'Aufklappmenü: 15 neueste Beiträge, keine geplanten')
+    check('<a href="/bibliothek/kreta">Kreta</a><a href="/bibliothek/kreta-klima">Kreta <small>Klimatabellen</small></a>'
+          '<a href="/bibliothek">' in nav and 'Versteckt' not in nav,
+          'Aufklappmenü: Bibliothek mit Kategorie, ohne versteckte Einträge')
+    site = app.load_site()
+    for k, v in saved.items():
+        site[k] = v
+    site['design']['blog_enabled'], site['design']['library_enabled'] = blog_on, lib_on
+    site['photos_nav_menu'] = site['blog_nav_menu'] = False
+    site['projects'] = old_projects
+    site['services_nav_menu'] = site['projects_nav_menu'] = False
+    app.save_site(site)
     # Symbole: Lucide als Inline-SVG, Emoji bleibt Text, Unbekanntes fällt weg
     check(len(app.LUCIDE) > 1000, f'Lucide-Symbole geladen ({len(app.LUCIDE)})')
     check(app.clean_icon_field('lu:cloud') == 'lu:cloud' and app.clean_icon_field('lu:gibtsnicht') == ''
@@ -442,6 +501,10 @@ def main():
                              'meta_de': 'kurz', 'image': '', 'gallery': []}, alts={})
     check(_lv(ck['de'], 'headings') == 'warn' and _lv(ck['de'], 'desc_short') == 'warn'
           and _lv(ck['de'], 'alts') is None, 'langer Text ohne ## gelb, ohne Bilder keine Alt-Prüfung')
+    ck = app.seo_check_post({'title_de': 'Titel lang genug hier', 'image': '', 'gallery': [],
+                             'text_de': '## Echt\n\n```bash\n# Kommentar\nls\n```\n\n' + 'Wort ' * 400}, alts={})
+    check(_lv(ck['de'], 'h1') is None and _lv(ck['de'], 'headings') == 'good',
+          '# im Codeblock gilt nicht als Überschrift')
     ing2 = dict(headers={'X-Ingress-Path': '/x'}, environ_base={'REMOTE_ADDR': '172.30.32.2'})
     ac = app.admin_app.test_client()
     r = ac.post('/api/seo/post-check', json={'title_de': 'Hallo', 'text_de': 'kurz'}, **ing2)
@@ -553,6 +616,59 @@ def main():
         from flask import request as rq
         check(app.get_client_ip(rq) == '8.8.8.8',
               'hinter dem Proxy zaehlt die gemeldete Adresse weiterhin')
+
+    # Die Meldung steht in einer Datei: auch nach einem Neustart (frische
+    # Prozess-Variablen) muss der erste echte Besucher sie loeschen.
+    app.health_note('client_ip', 'alt')
+    app._last_ip_warning, app._ip_note_maybe = 0.0, True
+    app._clear_ip_warning()
+    check('client_ip' not in app.health_notes(),
+          'alte Besucher-Adressen-Meldung verschwindet auch nach einem Neustart')
+
+    # Direktaufruf ueber die IP-Adresse ist kein Proxy-Fehler
+    for host, hdr, want in (('192.168.1.5:17760', {}, False), ('[fd00::1]:17760', {}, False),
+                            ('meine-domain.de', {}, True),
+                            ('192.168.1.5', {'X-Forwarded-For': '192.168.1.9'}, True)):
+        app.health_note('client_ip', ok=True)
+        app._last_ip_warning = 0.0
+        app.public_app.test_client().get('/', headers={'Host': host, **hdr},
+                                         environ_base={'REMOTE_ADDR': '172.18.0.1'})
+        check(('client_ip' in app.health_notes()) is want, f'Besucher-Adresse: Aufruf ueber {host} {hdr}')
+    app.health_note('client_ip', ok=True)
+
+    # Titel der Startseite: eigenes Feld vor Seitentitel, leere Sprache nimmt die andere
+    def home(q=''):
+        return app.public_app.test_client().get('/' + q).get_data(as_text=True)
+    before = home().split('<title>')[1].split('</title>')[0]
+    adm.post('/api/design', json={'meta_title_de': 'Titel & Ort'}, **_ing)
+    check('<title>Titel &amp; Ort</title>' in home('?lang=en'), 'eigener Titel der Startseite')
+    adm.post('/api/design', json={'meta_title_de': ''}, **_ing)
+    check(f'<title>{before}</title>' in home(), 'ohne eigenen Titel bleibt der Seitentitel')
+
+    # Wartungsmodus mit geplantem Ende
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc)
+
+    def maint(**kw):
+        return adm.post('/api/design', json=kw, **_ing).status_code
+    check(maint(maintenance=True, maintenance_until=(now - timedelta(hours=1)).isoformat()) == 400
+          and maint(maintenance=True, maintenance_until='morgen') == 400
+          and not app.load_site()['design']['maintenance'], 'Ende in der Vergangenheit oder Unsinn abgelehnt')
+    maint(maintenance=True, maintenance_until=(now + timedelta(hours=2)).astimezone(
+        timezone(timedelta(hours=5))).isoformat())
+    r = app.public_app.test_client().get('/')
+    check(r.status_code == 503 and 7000 < int(r.headers['Retry-After']) <= 7200,
+          'Wartung laeuft bis zum geplanten Ende, Zeitzone beachtet')
+    maint(meta_title_de='')
+    check(app.load_site()['design']['maintenance_until'], 'anderes Speichern laesst das geplante Ende stehen')
+    site = app.load_site()
+    site['design']['maintenance_until'] = (now - timedelta(seconds=1)).isoformat()
+    app.save_site(site)
+    check(app.public_app.test_client().get('/').status_code == 200
+          and not app.load_site()['design']['maintenance'], 'nach dem geplanten Ende ist die Website online')
+    maint(maintenance=True, maintenance_until='')
+    check(app.public_app.test_client().get('/').status_code == 503, 'ohne Ende bleibt die Wartung an')
+    maint(maintenance=False)
 
     # Zweite Sperre auf die Verbindung selbst: Sie greift auch dann, wenn die
     # gemeldete Adresse jedes Mal eine andere ist.
@@ -676,7 +792,10 @@ def check_shared_state():
     check(r.status_code == 200 and 'Wir turnen.' in html and '<script>x' not in html,
           f'Assistent: Vorschau zeigt den Entwurf ({r.status_code})')
     check(Path(app.SITE_PATH).read_text(encoding='utf-8') == vorher, 'Assistent: Vorschau speichert nichts')
+    stands = lambda: [x for x in app.list_revisions() if x['ai']]
+    n_rev = len(stands())
     r = ac.post('/api/setup/apply', json=ans, **ing4)
+    check(len(stands()) == n_rev + 1, 'Assistent: eigener frueherer Stand')
     s = app.load_site()
     check(r.status_code == 200 and s['design']['entity_type'] == 'organization'
           and 'events' not in s['hidden_sections'] and 'countdown' not in s['hidden_sections']
@@ -705,7 +824,9 @@ def check_shared_state():
     ids = {f['id'] for f in ac.post('/api/setup/preview', json=imp, **ing4).get_json()['findings']}
     check({'projects_empty', 'dup_text', 'many_services', 'services_nodesc', 'no_cta'} <= ids,
           f'Assistent: Prüfliste findet die typischen Punkte ({sorted(ids)})')
+    n_rev = len(stands())
     ac.post('/api/setup/apply', json=imp, **ing4)
+    check(len(stands()) == n_rev + 1, 'Assistent: eigener Stand auch direkt nach dem vorigen')
     s = app.load_site()
     check(s['sections']['about']['lead_de'].startswith('Wir bieten') and 'projects' not in s['hidden_sections'],
           'Assistent verbessern: ohne Annahme bleibt der Text, nichts wird ausgeblendet')
@@ -853,6 +974,17 @@ def check_shared_state():
         check([x['fix'] for x in d['items']] == ['', '', 'hero']
               and 'ohne Inhalt (für Besucher unsichtbar' in prompts['KI-Seitenanalyse'],
               'Analyse: Beheben nur für Textblöcke, leere Abschnitte als unsichtbar gemeldet')
+        s = app.load_site()
+        s['sections'].update(timeline=[{'year': '2000', 'title_de': 'Technikerin', 'text_de': 'Chef Max Muster'}],
+                             skills=['Python'])
+        s['hidden_sections'] = [k for k in s.get('hidden_sections') or [] if k not in ('timeline', 'skills')]
+        s['members_sections'] = []
+        snap = app.setup_wizard._setup_snapshot(s)
+        check('Werdegang: 2000 Technikerin' in snap and 'Fähigkeiten: Python' in snap and 'Muster' not in snap,
+              'Analyse: kennt Werdegang und Fähigkeiten, aber keine Freitexte daraus')
+        s['members_sections'], s['hidden_sections'] = ['timeline'], s['hidden_sections'] + ['skills']
+        snap = app.setup_wizard._setup_snapshot(s)
+        check('Technikerin' not in snap and 'Python' not in snap, 'Analyse: Mitglieder- und ausgeblendete Abschnitte bleiben draußen')
         calls.clear()
         r = ac.post('/api/setup/ai', json={'improve': True, 'only': 'hero', 'hint': 'Erfahrung nennen'}, **ing4)
         check(r.status_code == 200 and calls == ['KI-Kopfbereich'] and (r.get_json() or {}).get('hero')
@@ -1004,6 +1136,40 @@ def check_shared_state():
     import game_jeopardy as gj
     check([gj._clean_final_wager(1000, s) for s in (300, 0, -400)] == [300, 0, 0]
           and gj._clean_wager(1000, 300) == 1000, 'Jeopardy: Final bis Stand, Daily Double bis 1000')
+
+    # Sterne: auch ohne Import, und ohne zwischendurch Gespeichertes zu ueberschreiben
+    from types import SimpleNamespace as NS
+    from unittest import mock
+    s = app.load_site()
+    s['projects'] = [{'id': 'st1', 'title': 'Hand', 'repo_url': 'https://github.com/wer/was/'},
+                     {'id': 'st2', 'title': 'Ordner', 'repo_url': 'https://github.com/wer/was/tree/dev/x'}]
+    app.save_site(s)
+    asked = []
+
+    def gh(url, **kw):
+        asked.append(url.split('/repos/')[1])
+        cur = app.load_site()
+        cur['projects'][0]['title'] = 'Inzwischen geaendert'
+        app.save_site(cur)
+        return NS(status_code=200, json=lambda: {'stargazers_count': 3, 'pushed_at': '2026-12-01T00:00:00Z'})
+    with mock.patch.object(app.http, 'get', gh), mock.patch.object(app.time, 'sleep'):
+        app._refresh_stars_once()
+    pr = app.load_site()['projects']
+    check(asked == ['wer/was'] and pr[0].get('stars') == 3 and not pr[1].get('stars'),
+          f'Sterne: Repo-Link genuegt, Unterordner zaehlt nicht ({asked})')
+    check(pr[0]['title'] == 'Inzwischen geaendert', 'Sterne: parallel Gespeichertes bleibt')
+
+    # Hell/Dunkel: jede Seite mit data-theme kennt die Wahl des Besuchers und "automatisch"
+    bad = [f.name for f in (HERE / 'templates').glob('*.html')
+           for txt in [f.read_text(encoding='utf-8')] if 'data-theme="{{' in txt
+           and "include '_theme.html'" not in txt
+           and not ('mp-public-theme' in txt and "=== 'auto'" in txt)]
+    check(not bad, f'Hell/Dunkel auf allen Seiten gleich ({bad})')
+    # `.wrap` (Klasse) schlaegt `main` (Element): Abstaende nur ueber `main.wrap`
+    bad = [f.name for f in (Path(app.__file__).parent / 'templates').glob('*.html')
+           if f.name != 'admin.html' and '<main class="wrap">' in (txt := f.read_text(encoding='utf-8'))
+           and '\n    main { padding' in txt]
+    check(not bad, f'Abstand zu Kopf- und Fussbereich greift ({bad})')
 
     # 20ab: naechste Runde / neues Spiel nicht mitten im Spiel per Zug
     import game_20ab as g20

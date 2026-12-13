@@ -18,6 +18,7 @@
        lagen elf Werte zwischen 1px und 20px nebeneinander. */
     :root { --bg:#0e1215; --surf:#171d21; --surf2:#1f272b; --border:#263035; --text:#e4eaec; --muted:#8a9aa1; --accent:#3b9cd9; --blue:#2e8fd6; --blue-h:#4aa6e4; --green:#46b47c; --red:#e4685f; --amber:#d2a03a; }
     [data-theme="light"] { --bg:#f1f4f6; --surf:#ffffff; --surf2:#e9eef1; --border:#d5dde1; --text:#161c1f; --muted:#5e6c72; --accent:#12689b; --blue:#12689b; --blue-h:#0f7bb8; --green:#1c7a52; --red:#c0392f; --amber:#8a6414; }
+    :root:not([data-theme="light"]) { scrollbar-color:#46545b transparent; }
     :root { --r-card:14px; --r-ui:10px; --r-pill:999px;
             --mono:ui-monospace,'Cascadia Mono','SF Mono',Menlo,Consolas,monospace; }
     /* Signatur: Uhrzeiten, Flughafen-Codes und Buchungscodes wie auf der Abflugtafel */
@@ -588,6 +589,8 @@
     /* Auf schmalen Displays lieber zwei Reihen als vier Schnipsel. */
     @media (max-width:560px) { .fpick-opt { flex:1 1 45%; } }
     body.share-disabled .share-feature { display:none !important; }
+    body.speech-disabled .speech-feature { display:none !important; }
+    body.notes-disabled .notes-feature { display:none !important; }
     .shr-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:8px 0; }
     .shr-row label { font-size:var(--fs-sm); }
     .shr-link { display:flex; gap:8px; align-items:center; margin-top:12px; }
@@ -708,11 +711,14 @@
     .srch-dest.set { border-color:var(--accent); color:var(--text); font-weight:500; }
     .srch-field .opt { color:var(--muted); font-weight:400; }
     .airline-dd { position:relative; }
+    .dd-head { position:sticky; top:-6px; background:var(--surf); padding:8px 6px 4px; font-size:var(--fs-xs); color:var(--muted); }
+    .srch-actions { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+    @media (max-width:640px){ .srch-actions > * { flex:1 1 auto; margin-left:0 !important; } }
     .airline-dd > summary { list-style:none; cursor:pointer; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:8px 10px; border-radius:var(--r-ui); font-size:var(--fs-sm); min-width:180px; }
     .airline-dd > summary::-webkit-details-marker { display:none; }
     .airline-dd[open] > summary { border-color:var(--accent); }
     .airline-dd summary.set { border-color:var(--accent); font-weight:600; }
-    .airline-list { position:absolute; left:0; z-index:30; margin-top:4px; background:var(--surf); border:1px solid var(--border); border-radius:var(--r-card); padding:6px; max-height:240px; overflow:auto; min-width:220px; box-shadow:0 6px 18px rgba(0,0,0,.25); }
+    .airline-list { position:absolute; left:0; z-index:30; margin-top:4px; background:var(--surf); border:1px solid var(--border); border-radius:var(--r-card); padding:6px; max-height:240px; overflow:auto; scrollbar-gutter:stable; min-width:220px; box-shadow:0 6px 18px rgba(0,0,0,.25); }
     .airline-list label { display:flex; align-items:center; gap:8px; padding:5px 6px; font-size:var(--fs-sm); cursor:pointer; color:var(--text); white-space:nowrap; text-align:left; }
     .airline-list label:hover { background:var(--surf2); border-radius:var(--r-ui); }
     /* die globale .srch-field input-Regel (width:100%, padding) darf die Checkboxen nicht treffen */
@@ -795,6 +801,19 @@
     .clim-legend { display:flex; gap:14px; flex-wrap:wrap; margin:2px 0 6px; font-size:var(--fs-sm); color:var(--muted); }
     .clim-legend span { display:inline-flex; align-items:center; gap:5px; }
     .clim-legend i { width:14px; height:2px; border-radius:1px; display:inline-block; }
+    /* Saison-Dashboard: blau = günstig, orange = teuer (--viz-1/--viz-2, auch bei
+       Rot-Grün-Schwäche unterscheidbar). Die Zahl steht immer mit in der Zelle. */
+    .sea-sec { margin-top:22px; }
+    .sea-sec h3 { font-size:var(--fs-md); margin:0 0 4px; }
+    .sea-scroll { overflow-x:auto; }
+    .sea-scroll .climchart { min-width:520px; }
+    .sea-sec select { max-width:100%; margin:4px 0 6px; }
+    .sea-heat { border-collapse:separate; border-spacing:2px; font-size:var(--fs-xs); width:100%; }
+    .sea-heat th { color:var(--muted); font-weight:600; padding:2px 4px; text-align:center; }
+    .sea-heat td { text-align:center; padding:5px 3px; border-radius:4px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .sea-heat th:first-child, .sea-heat td:first-child { text-align:left; min-width:150px; max-width:220px; overflow:hidden; text-overflow:ellipsis; position:sticky; left:0; background:var(--surf); }
+    .sea-heat tr.sel td:first-child { font-weight:600; }
+    .sea-val { fill:var(--text); font-size:11px; font-weight:600; }
     .clim-tip { font-size:var(--fs-sm); color:var(--text); min-height:1.2em; margin-bottom:4px; }
     /* Klimatabelle: der gewählte Reisemonat wird hervorgehoben, damit man ihn in
        zwölf Zeilen sofort findet. Warm/kalt nur dezent über die Textfarbe. */
@@ -913,7 +932,7 @@
     #tw-console-search{ flex:1; min-width:70px; background:#161b22; border:1px solid #30363d; color:#c9d1d9; font:inherit; font-size:10px; padding:2px 6px; border-radius:4px; }
     #tw-console-search:focus{ outline:none; border-color:#6e7681; }
     #tw-console-count{ color:#6e7681; font-size:10px; white-space:nowrap; }
-    #tw-console-body{ flex:1; overflow-y:auto; padding:6px 10px; line-height:1.6; color:#c9d1d9; }
+    #tw-console-body{ scrollbar-color:auto; flex:1; overflow-y:auto; padding:6px 10px; line-height:1.6; color:#c9d1d9; }
     #tw-console-body::-webkit-scrollbar{ width:5px; } #tw-console-body::-webkit-scrollbar-thumb{ background:#30363d; border-radius:3px; }
     .twc-info{color:#8b949e;} .twc-warn{color:#d29922;} .twc-error{color:#f85149;} .twc-debug{color:#6e7681;}
     /* Reisen-Datenbank */
@@ -1137,6 +1156,7 @@
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2.5M12 20v2.5M3.9 3.9l1.8 1.8M18.3 18.3l1.8 1.8M1.5 12H4M20 12h2.5M3.9 20.1l1.8-1.8M18.3 5.7l1.8-1.8"/></symbol>
     <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5l12 7.5-12 7.5z"/></symbol>
     <symbol id="i-reset" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></symbol>
     <symbol id="i-repeat" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></symbol>
@@ -1239,6 +1259,8 @@
         <div class="more-menu">
           <div class="mm-group mm-wissen">
             <div class="mm-head">Reise-Wissen</div>
+            <button class="mm-item" onclick="openSeason()"
+                    title="Saison-Dashboard: günstigster und teuerster Reisemonat je Hotel und über alle Hotels, aus den gesammelten Preiskalendern — auch von archivierten Angeboten"><svg class="i"><use href="#i-calendar"/></svg> Saison-Dashboard</button>
             <button class="mm-item ai-feature" onclick="openClimateList()"
                     title="Klimatabellen: Temperaturen, Wassertemperatur, Sonnenstunden und Regentage über zwölf Monate — für alle Ziele, zu denen bereits eine Tabelle gespeichert ist"><svg class="i"><use href="#i-climate"/></svg> Klimatabellen</button>
             <button class="mm-item ai-feature" onclick="openGuideList()"
@@ -1337,8 +1359,8 @@
         <span class="hc-foot" onclick="openSyslog('notify')" title="Verlauf gesendeter Benachrichtigungen + letzte Warnungen/Fehler">Meldungen</span>
         <span class="hc-foot" onclick="openStats()" title="Tracking-Statistik: Ersparnis, größte Preisbewegungen, Wochentags-Muster, Tiefstpreis-Rückschau">Statistik</span>
         <span class="hc-foot share-feature" onclick="openShareList()" title="Öffentliche Links verwalten: Aufrufe, Gültigkeit, widerrufen">Geteilte Links</span>
-        <span class="hc-foot" onclick="backupOffers()" title="Komplettes Backup (Angebote mit Preisverlauf, Meine Reisen inkl. PDF, gespeicherte Suchen) als ZIP">Backup</span>
-        <span class="hc-foot" onclick="document.getElementById('restore-file').click()" title="Backup wiederherstellen (ZIP oder altes JSON) – ergänzt Fehlendes, überschreibt nichts">Restore</span>
+        <span class="hc-foot" onclick="backupOffers()" title="Komplettes Backup (gesamte Datenbank, Reise-PDFs, Einstellungen) als ZIP">Backup</span>
+        <span class="hc-foot" onclick="document.getElementById('restore-file').click()" title="Backup wiederherstellen – ersetzt den kompletten Stand, der jetzige wird vorher gesichert. Backups bis Version 0.122.1 ergänzen nur Fehlendes">Restore</span>
         <span class="hc-foot ai-feature" onclick="openPromptCfg()" title="Eigene KI-Prompt-Vorlagen für TripPilot, Hotelvergleich, KI-Fazit, Tagesausflug &amp; Regionen-Vergleich bearbeiten">KI-Prompts</span>
       </div>
     </footer>
@@ -1440,9 +1462,30 @@
         </div>
         <div class="srch-field">
           <label>Fluggesellschaften <span class="opt">(optional)</span></label>
-          <details class="airline-dd" id="srch-airline-dd">
+          <details class="airline-dd" name="srch-dd" ontoggle="if(this.open)this.lastElementChild.scrollIntoView({block:'nearest'})" id="srch-airline-dd">
             <summary id="srch-airline-sum">alle</summary>
             <div class="airline-list" id="srch-airline-list"></div>
+          </details>
+        </div>
+        <div class="srch-field">
+          <label>Hotelketten <span class="opt">(optional)</span></label>
+          <details class="airline-dd" name="srch-dd" ontoggle="if(this.open)this.lastElementChild.scrollIntoView({block:'nearest'})">
+            <summary id="srch-chain-sum" title="Mehrere Ketten = Hotels einer dieser Ketten">alle</summary>
+            <div class="airline-list">
+              <div class="dd-head">TUI-Marken</div>
+              <label><input type="checkbox" class="srch-brand" value="RIU" onchange="updateChainSummary()"> RIU</label>
+              <label><input type="checkbox" class="srch-brand" value="ROBINSON" onchange="updateChainSummary()"> ROBINSON</label>
+              <label><input type="checkbox" class="srch-brand" value="TUI MAGIC LIFE" onchange="updateChainSummary()"> TUI MAGIC LIFE</label>
+              <label><input type="checkbox" class="srch-brand" value="TUI BLUE" onchange="updateChainSummary()"> TUI BLUE</label>
+              <label><input type="checkbox" class="srch-brand" value="TUI KIDS CLUB" onchange="updateChainSummary()"> TUI KIDS CLUB</label>
+              <label><input type="checkbox" class="srch-brand" value="TIME TO SMILE" onchange="updateChainSummary()"> TIME TO SMILE</label>
+              <label><input type="checkbox" class="srch-brand" value="TUI SUNEO" onchange="updateChainSummary()"> TUI SUNEO</label>
+              <label><input type="checkbox" class="srch-brand" value="Grupotel" onchange="updateChainSummary()"> Grupotel</label>
+              <label><input type="checkbox" class="srch-brand" value="Atlantica" onchange="updateChainSummary()"> Atlantica</label>
+              <div class="dd-head">Weitere Ketten</div>
+              {% for c in hotel_chains %}<label><input type="checkbox" class="srch-brand srch-chain" value="{{ c }}" onchange="updateChainSummary()"> {{ c }}</label>
+              {% endfor %}
+            </div>
           </details>
         </div>
         <div class="srch-field srch-sm">
@@ -1474,13 +1517,15 @@
         <label class="srch-num">Sterne ≥ <input type="number" id="srch-stars" min="0" max="5" step="1" value="3" placeholder="0" style="width:54px"></label>
         <label class="srch-num">Weiterempfehlung ≥ <input type="number" id="srch-rec" min="0" max="100" step="5" value="80" placeholder="0" style="width:60px">%</label>
         <label class="srch-chk" title="Sterne- und Weiterempfehlungs-Filter ignorieren"><input type="checkbox" id="srch-qual-off" onchange="toggleQualFilter()"> Egal</label>
-        <button class="btn sec" onclick="resetSearch()" style="margin-left:auto" title="Eingaben auf Standard zurücksetzen">Zurücksetzen</button>
+      </div>
+      <div class="srch-actions">
         <button class="btn sec ai-feature" onclick="openClimate()"
                 title="Klimatabelle des Reiseziels: Temperaturen, Wassertemperatur, Sonnenstunden und Regentage für alle zwölf Monate"><svg class="i"><use href="#i-climate"/></svg> Klima</button>
         <button class="btn sec ai-feature" onclick="openGuide()"
                 title="Reiseführer zum Reiseziel: Einreise, Gesundheit, Geld, Mobilität, Sicherheit, Kultur, Don't Dos und Insider-Tipps — inklusive Klimatabelle"><svg class="i"><use href="#i-compass"/></svg> Reiseführer</button>
         <button class="btn sec ai-feature" onclick="askSearchAdvice()"
                 title="KI prüft den gewählten Reisezeitraum (Regenzeit, Temperaturen, Haupt-/Nebensaison, Schnäppchenmonate) und schlägt ähnliche Ziele vor"><svg class="i"><use href="#i-ai"/></svg> Reisezeit-Check</button>
+        <button class="btn sec" onclick="resetSearch()" style="margin-left:auto" title="Eingaben auf Standard zurücksetzen">Zurücksetzen</button>
         <button class="btn" onclick="runSearch()">Suchen</button>
       </div>
       <div id="srch-nights-warn" class="srch-warn" style="display:none"></div>
@@ -1639,11 +1684,15 @@
       <div class="sub" id="ai-sub"></div>
       <div id="ai-body"></div>
       <div id="ai-foot" class="cmp-foot" style="display:none">
-        <span class="hint" style="flex:1;min-width:180px">Öffnet die Druckansicht — dort „Als PDF speichern" wählen.</span>
-        <button class="btn sec" onclick="openAiEmailModal()"><svg class="i"><use href="#i-mail"/></svg> E-Mail senden</button>
-        <button class="btn sec" onclick="exportAiPdf()"><svg class="i"><use href="#i-doc"/></svg> PDF exportieren</button>
+        <span class="hint" style="flex:1 1 100%">PDF: öffnet die Druckansicht — dort „Als PDF speichern" wählen.</span>
+        <button class="btn sec speech-feature" onclick="speakAi(this)"
+                title="Text vorlesen lassen (Tabellen und Quellenangaben werden übersprungen)"><svg class="i"><use href="#i-volume"/></svg> <span>Vorlesen</span></button>
+        <button class="btn sec" onclick="openAiEmailModal()" title="Per E-Mail senden"><svg class="i"><use href="#i-mail"/></svg> E-Mail</button>
+        <button class="btn sec" onclick="exportAiPdf()" title="Als PDF exportieren"><svg class="i"><use href="#i-doc"/></svg> PDF</button>
         <button class="btn sec" onclick="copyAiMd()"
                 title="Antwort als Markdown in die Zwischenablage — zum Einfügen in eine Notiz-/Wissenssammlung oder auf einer Webseite"><svg class="i"><use href="#i-clipboard"/></svg> Markdown</button>
+        <button class="btn sec notes-feature" id="ai-note-btn" onclick="saveAiNote(this)"
+                title="Antwort samt Folgefragen als Notiz in den Obsidian-Ordner in Nextcloud legen"><svg class="i"><use href="#i-save"/></svg> Obsidian</button>
       </div>
     </div>
   </div>
@@ -2093,9 +2142,23 @@
       <div class="cmp-foot" style="margin-top:12px">
         <span class="hint" style="flex:1;min-width:220px">Preissprung durch Zimmerwechsel dabei?
           Neu berechnen schließt ihn nachträglich aus.</span>
+        <button class="btn sec" onclick="openSeason()"><svg class="i"><use href="#i-calendar"/></svg> Saison-Dashboard</button>
         <button class="btn sec" onclick="openBasket()"><svg class="i"><use href="#i-thermo"/></svg> Preisbarometer</button>
         <button class="btn sec" onclick="recomputeMarketTrend()"><svg class="i"><use href="#i-refresh"/></svg> Neu berechnen</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Saison-Dashboard — hinter dem Markttrend im DOM, weil es auch von dort geöffnet wird. -->
+  <div class="modal-bg" id="season-bg">
+    <div class="modal" style="max-width:900px">
+      <button class="icon-btn modal-close" onclick="closeSeason()" aria-label="Schließen">
+        <svg class="i"><use href="#i-close"/></svg>
+      </button>
+      <h2>Saison-Dashboard</h2>
+      <div class="sub">Wann ist es günstig, wann teuer? Aus den Preiskalendern aller Hotels,
+        auch der archivierten. Je länger TUIWatch läuft, desto mehr Reisejahre fließen ein.</div>
+      <div id="season-body"></div>
     </div>
   </div>
 
@@ -2110,10 +2173,13 @@
       <h2><svg class="i"><use href="#i-thermo"/></svg> Preisbarometer</h2>
       <div class="sub">Einmal pro Tag läuft jede deiner <b>gespeicherten Suchen</b> erneut —
         mit deinen Reiseterminen, deiner Dauer und deinen Filtern. Verglichen wird jedes Hotel
-        mit sich selbst vom Vortag, der <b>Median</b> über alle Hotels ergibt die Tagesbewegung.
+        mit sich selbst vom Vortag, der <b>Mittelwert</b> über alle Hotels ergibt die Tagesbewegung
+        (einzelne Sprünge zählen höchstens 15 %).
         Deutlich breitere Basis als die eigenen Angebote, und der Trend gilt für genau deinen
         Reisetermin. Getrackte Angebote ohne gespeicherte Suche bekommen eine Messreihe je
-        Region und Abreisemonat.<br><br>
+        Region und Abreisemonat, immer mit 7 Nächten. Ist der Reisezeitraum vorbei, bleibt die Messreihe als Historie
+        stehen und läuft automatisch für denselben Zeitraum im nächsten Jahr weiter
+        („· Saison 2028“) — beendet wird sie, indem du die gespeicherte Suche löschst.<br><br>
         Die Spalte <b>Buchen?</b> beantwortet eine andere Frage als der Trend: nicht „was passiert
         gerade", sondern „ist jetzt ein guter Moment". Sie verrechnet den aktuellen 14-Tage-Trend,
         die Lage im bisherigen Verlauf dieser Messreihe und vor allem die aus der
@@ -2149,6 +2215,8 @@
         <span class="hint" style="flex:1;min-width:220px" id="climate-stand"></span>
         <button class="btn sec" onclick="copyClimateMd()"
                 title="Klimatabelle als Markdown in die Zwischenablage — zum Einfügen in eine Notiz-/Wissenssammlung"><svg class="i"><use href="#i-clipboard"/></svg> Markdown</button>
+        <button class="btn sec notes-feature" onclick="saveClimateNote(this)"
+                title="Klimatabelle als Notiz in den Obsidian-Ordner in Nextcloud legen"><svg class="i"><use href="#i-save"/></svg> Obsidian</button>
         <button class="btn sec" onclick="openClimateEmailModal()"
                 title="Klimatabelle per E-Mail verschicken (kein KI-Aufruf)"><svg class="i"><use href="#i-mail"/></svg> Als E-Mail</button>
         <button class="btn sec" onclick="refreshClimate()"
@@ -2168,11 +2236,15 @@
       <div class="sub" id="guide-sub"></div>
       <div id="guide-body"></div>
       <div class="cmp-foot" style="margin-top:12px" id="guide-foot">
-        <span class="hint" style="flex:1;min-width:220px" id="guide-stand"></span>
+        <span class="hint" style="flex:1 1 100%" id="guide-stand"></span>
+        <button class="btn sec speech-feature" onclick="speakGuide(this)"
+                title="Text vorlesen lassen (Tabellen und Quellenangaben werden übersprungen)"><svg class="i"><use href="#i-volume"/></svg> <span>Vorlesen</span></button>
         <button class="btn sec" onclick="printGuide()"
                 title="Reiseführer ausdrucken oder als PDF speichern"><svg class="i"><use href="#i-print"/></svg> Drucken</button>
         <button class="btn sec" onclick="copyGuideMd()"
                 title="Reiseführer als Markdown in die Zwischenablage — zum Einfügen in eine Notiz-/Wissenssammlung"><svg class="i"><use href="#i-clipboard"/></svg> Markdown</button>
+        <button class="btn sec notes-feature" onclick="saveGuideNote(this)"
+                title="Reiseführer als Notiz in den Obsidian-Ordner in Nextcloud legen"><svg class="i"><use href="#i-save"/></svg> Obsidian</button>
         <button class="btn sec" onclick="openGuideEmailModal()"
                 title="Reiseführer per E-Mail verschicken (kein KI-Aufruf)"><svg class="i"><use href="#i-mail"/></svg> Als E-Mail</button>
         <button class="btn sec" onclick="refreshGuide()"
@@ -2456,13 +2528,14 @@
     const G = { base: {{ (script_root or '')|tojson }}, iv: {{ poll_interval|tojson }}, ai: {{ ai_enabled|tojson }},
                 homeLoc: {{ trippilot_home_location|tojson }}, check24: {{ check24_enabled|tojson }},
                 strFlights: {{ str_flights_enabled|tojson }}, share: {{ share_enabled|tojson }},
-                fraFlights: {{ fra_flights_enabled|tojson }},
+                fraFlights: {{ fra_flights_enabled|tojson }}, notes: {{ notes_enabled|tojson }},
                 mucFlights: {{ muc_flights_enabled|tojson }},
                 fkbFlights: {{ fkb_flights_enabled|tojson }} };
     document.body.classList.toggle('ai-disabled', !G.ai);
     document.body.classList.toggle('check24-disabled', !G.check24);
     document.body.classList.toggle('flights-disabled', !G.strFlights && !G.fraFlights && !G.mucFlights && !G.fkbFlights);
     document.body.classList.toggle('share-disabled', !G.share);
+    document.body.classList.toggle('notes-disabled', !G.notes);
     window.G = G;  // auch für den Konsolen-Script-Block (Ingress-Pfad) erreichbar
   </script>
   <script src="{{ (script_root or '') }}/static/aimd.js?v={{ app_version }}"></script>

@@ -1,5 +1,131 @@
 # Changelog
 
+## [0.130.0] - 2026-12-13
+
+- MCP-Server: Gespeicherte Reiseführer und Klimatabellen lassen sich abrufen (`list_travel_guides`, `get_travel_guide`, `get_climate_table`), z. B. um sie in die MyPage-Bibliothek zu übernehmen. In LiteLLM müssen die drei neuen Werkzeuge am Server freigeschaltet werden
+
+## [0.129.1] - 2026-12-13
+
+- Behoben: Preiskalender bei Zielen mit Nachtflug (z. B. Mauritius). Ein Klick auf einen Tag öffnete tui.com ohne Treffer, und ein per Rechtsklick übernommener Termin meldete „Kein Angebot“, weil der Abflug am Vortag fehlte
+
+## [0.129.0] - 2026-12-12
+
+- Saison-Dashboard: „Hotels im Vergleich“ lässt sich nach Region filtern
+
+## [0.128.1] - 2026-12-12
+
+- Behoben: „Neue Messreihe“ und „Bearbeiten“ öffneten die Suche hinter dem Markttrend-Fenster
+
+## [0.128.0] - 2026-12-12
+
+- **Saison-Dashboard: Messreihen anlegen und bearbeiten.** „Neue Messreihe“ öffnet die leere Suche, „Bearbeiten“ die gespeicherte Suche der gewählten Reihe
+- Werden Termine, Dauer oder Filter einer gespeicherten Suche geändert, fragt TUIWatch, ob ihre Messreihe neu beginnen soll
+- Behoben: Ließ sich die Flughafenliste nicht laden, ging beim Speichern einer Suche der Abflughafen verloren
+- Behoben: Messreihen aus Angeboten galten in der Ampel-Auswertung als abgeschlossen, wenn auch eine gespeicherte Suche zu Ziel und Termin passte
+
+## [0.127.0] - 2026-12-12
+
+- **Meine Reisen: Knopf „Bei TUI fly öffnen“** über der Flugtabelle, solange ein Flug bevorsteht. Öffnet die Buchung auf tui.com mit Buchungsnummer und Nachname, ohne Abtippen. In der Home-Assistant-App ist die Seite vorausgefüllt, dort noch „Zu meinem Flug“ tippen
+
+## [0.126.2] - 2026-12-12
+
+- **Behoben: Buchbare Angebote standen auf „Kein Angebot im gewählten Zeitraum“**, wenn der TUI-Link eine Dauer wie `7-` oder `9-12` enthielt. TUI nimmt diese Schreibweise bei der Preisabfrage nicht mehr an
+- Lehnt TUI eine Abfrage als ungültig ab, steht das jetzt als eigene Meldung am Angebot, nicht mehr als „nicht verfügbar“
+- Reaktivieren aus dem Archiv hebt eine Pause auf und prüft den Preis sofort
+- Automatisch pausierte Angebote müssen einmal von Hand fortgesetzt werden (⋯ → „Fortsetzen“, danach „Jetzt prüfen“)
+
+## [0.126.1] - 2026-12-12
+
+- Preisbarometer: Abgeschlossene Messreihen stehen jetzt zusammengeklappt in einer eigenen Liste unter den laufenden
+
+## [0.126.0] - 2026-12-12
+
+- **KI-Buchungsscore zeigt jetzt seine Trefferquote:** Frühere Erwartungen für 7 und 30 Tage werden mit dem später gemessenen Preis verglichen, über alle Angebote. Daneben steht, wie oft „immer gleich“ richtig gewesen wäre. Bereits gespeicherte Scores zählen mit
+- Die KI bekommt gesagt, was „gleich“ bedeutet: höchstens 1 % Abweichung
+- Einstellung „Maximale Messreihen“: Das Feld nimmt jetzt höchstens 50 an. Höhere Werte hatten schon bisher keine Wirkung
+
+## [0.125.0] - 2026-12-12
+
+- **Preisbarometer erkennt jetzt auch langsame Preisänderungen.** Bisher blieb der Trend bei 0 %, solange an einem Tag weniger als die Hälfte der Hotels den Preis änderte, und die Booking-Kurve stand in allen Fenstern auf 0 %
+- **Ampel korrigiert:** Ein unveränderter Preis galt als Höchststand und konnte „eher warten“ auslösen. Er zählt jetzt neutral, und kleine Schwankungen wiegen weniger
+- Beim ersten Start werden die letzten bis zu 120 Tage neu berechnet. Trend, Index, Kurve, Tiefpunkte und Ampel ändern sich dadurch einmalig sichtbar
+- Abschnitte der Booking-Kurve aus nur einer Messreihe fließen nicht mehr in die Ampel ein
+- Markttrend: Stammt ein Trend aus weniger als drei Angeboten, steht das jetzt dabei
+- KI-Buchungsscore: Die KI erfährt jetzt, wie viele Reisetage im Preiskalender zuletzt teurer oder günstiger wurden, nicht nur die größten Einzelsprünge
+
+## [0.124.0] - 2026-12-12
+
+- **Messreihen aus getrackten Angeboten messen jetzt immer 7 Nächte**, egal wie lang das Angebot ist. Dadurch sind mehr Hotels vergleichbar, und Angebote mit verschiedener Dauer teilen sich eine Messreihe je Region und Abreisemonat. Gespeicherte Suchen behalten ihre eingetragene Dauer
+- Bisherige Messreihen mit anderer Dauer bleiben als „abgeschlossen“ mit allen Daten stehen. Gibt es noch keine Reihe mit 7 Nächten, beginnt eine neue; Trend und Ampel brauchen dort einige Tage
+
+## [0.123.0] - 2026-12-12
+
+- **Backup enthält jetzt eine Kopie der kompletten Datenbank** statt einer JSON-Datei. Damit ist alles gesichert, auch Preiskalender, Messreihen-Rohdaten und Benachrichtigungs-Protokoll
+- **Wiederherstellen ersetzt jetzt den kompletten Stand**, statt nur Fehlendes zu ergänzen. TUIWatch fragt vorher nach und sichert den jetzigen Stand automatisch im Backup-Ordner (`tuiwatch-vor-restore-…zip`, die letzten 5 bleiben)
+- Ältere Backups lassen sich weiterhin einspielen und ergänzen wie bisher nur, was fehlt. Neue Backups brauchen mindestens diese Version
+- Dasselbe ZIP eignet sich für den Umzug zwischen Home-Assistant-Add-on und Docker
+
+## [0.122.1] - 2026-12-12
+
+- Beim Löschen und Zurücksetzen eines Angebots weist TUIWatch jetzt darauf hin, dass auch der Preiskalender und die Auswertung im Saison-Dashboard verloren gehen, und empfiehlt beim Löschen das Archivieren
+- Wiederherstellung großer Backups repariert: Ab etwa 16 MB Datenbankgröße oder bei vielen Reise-PDFs wurde das eigene Backup als zu groß abgelehnt. Vorhandene Backups sind in Ordnung und lassen sich mit dieser Version einspielen
+
+## [0.122.0] - 2026-12-12
+
+- Neu: **Saison-Dashboard** (Menü „Mehr“ und Markttrend-Fenster). Es zeigt grafisch den günstigsten und teuersten Reisemonat, über alle Hotels und je Hotel, aus den gesammelten Preiskalendern. Archivierte Angebote und bereits abgereiste Monate zählen mit
+- **Messreihen laufen weiter:** Ist der Reisezeitraum einer gespeicherten Suche vorbei, bleibt ihre Historie stehen und die Messung geht automatisch für denselben Zeitraum im nächsten Jahr weiter. Das gilt auch für bereits gemessene Reihen aus getrackten Angeboten. Beenden: gespeicherte Suche löschen
+- Messreihen im Jahresvergleich: Im Dashboard liegen die Reisejahre einer Suche als Linien übereinander
+- Markttrend korrigiert: Mehrere Angebote wurden aufaddiert statt gemittelt (fünf Angebote mit je −3 % ergaben −14 %). Trend und Index können sich dadurch einmalig sichtbar ändern
+- Backup sichert jetzt auch Preisniveaus, Tiefpunkte und Vorlaufzeiten der Messreihen
+
+## [0.121.21] - 2026-12-12
+
+- API-Status: Ist der Check24-Vergleich eingeschaltet, prüft der Selbsttest jetzt auch **Check24-Hotelsuche** und **Check24-Preise**. Ändert Check24 seine Antworten, wird die Ampel gelb. Es gibt dafür keine Benachrichtigung, und der HA-Sensor bleibt unverändert
+
+## [0.121.20] - 2026-12-12
+
+- Bildlaufleisten sind im dunklen Design jetzt ebenfalls dunkel
+- Check24-Vergleich findet wieder Hotels: Check24 hat die Antwort seiner Hotelsuche umgebaut, dadurch kam immer „Kein passendes Hotel bei Check24 gefunden“. Bei mehreren Treffern werden die zehn ähnlichsten angezeigt
+
+## [0.121.19] - 2026-12-12
+
+- Hotelsuche: Ein Klick auf „Suchen“ schließt aufgeklappte Listen (Hotelketten, Fluggesellschaften)
+
+## [0.121.18] - 2026-12-12
+
+- Hotelsuche aufgeräumt: Hotelmarken und „Weitere Ketten“ stecken jetzt gemeinsam im Feld **Hotelketten** neben „Fluggesellschaften“, die Knöpfe stehen in einer eigenen Zeile mit „Suchen“ ganz rechts (auf dem Handy über die volle Breite)
+- Hotelsuche: Aufgeklappte Listen werden am Fensterrand nicht mehr abgeschnitten, und es ist immer nur eine Liste offen
+
+## [0.121.17] - 2026-12-12
+
+- KI-Ergebnisse: Knöpfe kürzer beschriftet („E-Mail“, „PDF“), damit die Leiste in eine Zeile passt
+
+## [0.121.16] - 2026-12-12
+
+- Neuer Knopf **Vorlesen** bei KI-Ergebnissen und Reiseführer, nutzt die Sprachausgabe des Browsers. Tabellen und Quellenangaben werden übersprungen. Kann der Browser keine Sprachausgabe, bleibt der Knopf ausgeblendet
+- KI-Verlauf: Der Knopf „Markdown“ kopierte bei Einträgen mit Folgefragen auch den internen Prompt mit
+
+## [0.121.15] - 2026-12-12
+
+- Klimatabelle und Reiseführer haben jetzt ebenfalls den Knopf **Obsidian** und lassen sich als Notiz in den Nextcloud-Ordner legen
+
+## [0.121.14] - 2026-12-12
+
+- KI: Neuer Knopf **Obsidian** bei KI-Ergebnissen und im KI-Verlauf legt die Antwort samt Folgefragen als Markdown-Notiz in einen Nextcloud-Ordner. Aktiv, sobald in den Einstellungen unter „Nextcloud & Obsidian“ der Notizen-Ordner eingetragen ist. Vorhandene Notizen werden nie überschrieben
+
+## [0.121.13] - 2026-12-12
+
+- KI: Der Ladetext nennt jetzt auch das Modell, z. B. „LiteLLM (qwen-flash) vergleicht 3 Hotels…“
+- KI: Ist für eine Funktion ein eigenes Modell eingestellt, nennt der Ladetext dieses statt des aktiven Standard-Anbieters; Folgefragen nennen das Modell der ursprünglichen Antwort
+
+## [0.121.12] - 2026-12-12
+
+- Hotelsuche: neues Dropdown **Weitere Ketten** neben „Hotelmarke“ mit gut 70 Hotelketten inklusive Fernzielen (z. B. Iberostar, Barceló, H10, Hipotels, Rixos, Constance), mehrere wählbar und mit den Marken kombinierbar
+
+## [0.121.11] - 2026-12-12
+
+- Hotelsuche: neuer Filter **Hotelmarke** (RIU, ROBINSON, TUI MAGIC LIFE, TUI BLUE, TUI KIDS CLUB, TIME TO SMILE, TUI SUNEO, Grupotel, Atlantica). Mehrere Marken sind kombinierbar; gespeicherte Suchen und Suchabos merken sich die Auswahl
+
 ## [0.121.10.1] - 2026-12-08
 
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)

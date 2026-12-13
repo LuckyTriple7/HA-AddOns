@@ -456,3 +456,54 @@ def test_region_outlook_success_caches_and_saves_history(m, monkeypatch):
     with m.db() as con:
         row = con.execute("SELECT kind, title FROM ai_analyses WHERE kind='region_outlook'").fetchone()
     assert row is not None and row["title"] == "Balearen"
+
+
+def test_calendar_breadth_counts_recent_future_days_only(m):
+    import time
+    from datetime import date, timedelta
+    import ai_routes
+    def mv(delta, age=0):
+        return {"delta": delta, "ts": time.time() - age * 86400}
+    def day(n):
+        return (date.today() + timedelta(days=n)).isoformat()
+    moves = {day(10): mv(20), day(11): mv(5), day(12): mv(-3), day(13): mv(90, age=40), day(-2): mv(50)}
+    assert ai_routes._calendar_breadth(moves) == {"up": 2, "down": 1}
+    assert ai_routes._calendar_breadth({}) is None
+
+
+def test_prompt_warns_about_trend_from_single_offer(m):
+    import ai_routes
+    t = {"dir": "up", "pct": 3.0, "n": 9, "offers": 1}
+    assert "nur 1 Angebot," in ai_routes._region_outlook_prompt("Kreta", t, None)
+    assert "Angebot," not in ai_routes._region_outlook_prompt("Kreta", dict(t, offers=3), None)
+
+
+def test_hit_rate_compares_forecast_with_measured_price(m):
+    import ai_routes
+    day, now = 86400, int(time.time())
+    t0 = now - 20 * day                       # 7 Tage fällig, 30 Tage noch offen
+
+    def case(con, i, exp7, after, day_off=7, room=False, scores=1):
+        oid = con.execute("INSERT INTO offers (url, created) VALUES (?,?)",
+                          (f"https://example.invalid/hr{i}", now)).lastrowid
+        for ts, price in ((t0 - 60, 1000), (t0 + day_off * day, after)):
+            con.execute("INSERT INTO price_history (offer_id, ts, price, ok) VALUES (?,?,?,1)",
+                        (oid, ts, price))
+        if room:
+            con.execute("INSERT INTO offer_events (offer_id, ts, type) VALUES (?,?,'room_auto')",
+                        (oid, t0 + 3 * day))
+        for _ in range(scores):
+            con.execute("INSERT INTO ai_analyses (kind, title, model, summary, ts, offer_id) "
+                        "VALUES ('booking_score','x','m',?,?,?)",
+                        (json.dumps(dict(_SCORE_RESULT, erwartung_7_tage=exp7)), t0, oid))
+
+    with m.db() as con:
+        case(con, 1, "steigend", 1050, scores=2)   # Treffer, zählt nur einmal
+        case(con, 2, "steigend", 1010)             # genau 1 % -> gleich, daneben
+        case(con, 3, "gleich", 995)                # Treffer
+        case(con, 4, "fallend", 900, day_off=8)    # Messpunkt einen Tag später: Treffer
+        case(con, 5, "fallend", 900, room=True)    # Zimmerwechsel: zählt nicht
+        case(con, 6, "fallend", 900, day_off=12)   # kein Messpunkt am Stichtag
+    hr = ai_routes._booking_score_hit_rate()
+    assert hr["7"] == {"n": 4, "hits": 3, "flat": 2}
+    assert hr["30"] == {"n": 0, "hits": 0, "flat": 0}

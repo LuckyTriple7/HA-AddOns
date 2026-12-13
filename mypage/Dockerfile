@@ -13,7 +13,7 @@ RUN apk add --no-cache \
     jq=1.8.2-r0 \
     font-dejavu=2.37-r6 \
     pango=1.57.1-r0 \
-    libffi=3.8.2-r0
+    libffi=3.8.3-r0
 
 WORKDIR /app
 
@@ -29,6 +29,7 @@ COPY app.py .
 COPY DOCS.md .
 COPY settings.py .
 COPY litellm_client.py .
+COPY mcp_server.py .
 COPY travelblog.py .
 COPY visitexplorer.py .
 COPY pdfimport.py .

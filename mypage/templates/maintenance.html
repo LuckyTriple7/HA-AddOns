@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="{{ lang }}" data-theme="{{ site.design.mode }}">
 <head>
+  {% include '_theme.html' %}
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ site.design.site_title or site.profile.name or 'MyPage' }}</title>
@@ -49,9 +50,5 @@
     {% if nl == 'invalidmail' %}<div class="nl-banner err">{{ t.nl_invalidmail }}</div>{% endif %}
     {% include '_countdown.html' %}
   </div>
-  <script>
-    const saved = localStorage.getItem('mp-public-theme');
-    if (saved) document.documentElement.setAttribute('data-theme', saved);
-  </script>
 </body>
 </html>

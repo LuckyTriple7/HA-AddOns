@@ -12,6 +12,8 @@ from datetime import date, timedelta
 
 import pytest
 
+from legacy_backup import legacy_zip   # noqa: E402
+
 pytest.importorskip("flask")
 
 
@@ -55,7 +57,7 @@ def _move(m, mb, region, day):
 
 # ── Tagesbewegung: Matched Pairs, Median, Board-/Nächte-Guard ──────────────────
 
-def test_move_uses_median_of_matched_pairs(m, mb):
+def test_move_caps_outliers(m, mb):
     # 12 Hotels, elf mit +2 %, eines mit einem absurden Ausreißer (+400 %).
     old = [(i, 1000.0, "AI", 7) for i in range(12)]
     new = [(i, 1020.0, "AI", 7) for i in range(11)] + [(11, 5000.0, "AI", 7)]
@@ -64,8 +66,39 @@ def test_move_uses_median_of_matched_pairs(m, mb):
     mv = _move(m, mb, "Kanaren", _day(0))
     assert mv is not None
     assert mv["n_matched"] == 12
-    # Median ignoriert den Ausreißer — ein Mittelwert läge bei ~35 %.
-    assert mv["pct_median"] == pytest.approx(2.0, abs=0.01)
+    # Der Ausreißer zählt höchstens 15 % — ungekappt läge der Mittelwert bei ~35 %.
+    assert mv["pct"] == pytest.approx((11 * 2 + 15) / 12, abs=0.01)
+
+
+def test_index_follows_market_when_few_hotels_change(m, mb):
+    """Täglich wird ein anderes Fünftel der Hotels 5 % teurer: nach zehn Tagen jedes
+    zweimal, also +10,25 %. Der Median der Hotels war dabei jeden Tag 0."""
+    prices = {i: 1000.0 for i in range(20)}
+    _snap(m, "Kanaren", _day(-10), [(i, p, "AI", 7) for i, p in prices.items()])
+    for k in range(10):
+        for i in range(k % 5, 20, 5):
+            prices[i] *= 1.05
+        _snap(m, "Kanaren", _day(-9 + k), [(i, p, "AI", 7) for i, p in prices.items()])
+        _move(m, mb, "Kanaren", _day(-9 + k))
+    with m.db() as con:
+        assert mb.basket_index(con, basket="Kanaren")["pct"] == pytest.approx(10.3, abs=0.3)
+
+
+def test_existing_days_are_recomputed_once(m, mb):
+    """Update von 0.124.0: Tage mit vorhandenen Snapshots bekommen den neuen Wert, ältere
+    behalten ihren Median; die Tiefpunkte ziehen mit."""
+    _snap(m, "K", _day(-1), [(i, 1000.0, "AI", 7) for i in range(10)])
+    _snap(m, "K", _day(0), [(i, 900.0 if i < 4 else 1000.0, "AI", 7) for i in range(10)])
+    with m.db() as con:
+        for d, p, med in ((_day(-1), _day(-2), 1.0), (_day(0), _day(-1), 0.0)):
+            con.execute("INSERT INTO basket_moves (ts, day, basket, prev_day, pct_median, "
+                        "n_matched, n_total) VALUES (1,?,'K',?,?,10,10)", (d, p, med))
+        con.execute("DELETE FROM meta WHERE key='basket_mean_backfill'")
+        mb.init_basket_db(con)
+        rows = [tuple(r) for r in con.execute(
+            "SELECT pct_median, pct FROM basket_moves ORDER BY day")]
+        assert rows == [(1.0, None), (0.0, pytest.approx(-4.0))]
+        assert con.execute("SELECT trough_day FROM basket_troughs").fetchone()[0] == _day(0)
 
 
 def test_move_ignores_hotels_missing_in_one_snapshot(m, mb):
@@ -78,7 +111,7 @@ def test_move_ignores_hotels_missing_in_one_snapshot(m, mb):
     mv = _move(m, mb, "Kanaren", _day(0))
     assert mv["n_matched"] == 12          # 90 und 91 fliegen raus
     assert mv["n_total"] == 13            # im Snapshot stehen sie trotzdem
-    assert mv["pct_median"] == pytest.approx(0.0, abs=0.01)
+    assert mv["pct"] == pytest.approx(0.0, abs=0.01)
 
 
 def test_move_skips_board_and_nights_changes(m, mb):
@@ -90,7 +123,7 @@ def test_move_skips_board_and_nights_changes(m, mb):
           + [(10, 1400.0, "AI", 7), (11, 1400.0, "HP", 10)])
     mv = _move(m, mb, "Kanaren", _day(0))
     assert mv["n_matched"] == 10
-    assert mv["pct_median"] == pytest.approx(0.0, abs=0.01)
+    assert mv["pct"] == pytest.approx(0.0, abs=0.01)
 
 
 def test_move_needs_minimum_matched_hotels(m, mb):
@@ -119,7 +152,7 @@ def test_small_basket_still_yields_a_move(m, mb):
           + [(11, 1500.0, "HP", 7), (12, 1500.0, "AI", 10)])
     mv = _move(m, mb, "Lanzarote 2027", _day(0))
     assert mv is not None and mv["n_matched"] == 10
-    assert mv["pct_median"] == pytest.approx(-2.0, abs=0.01)
+    assert mv["pct"] == pytest.approx(-2.0, abs=0.01)
 
 
 def test_min_matched_follows_the_smaller_snapshot(m, mb):
@@ -278,7 +311,7 @@ def test_run_basket_second_day_yields_move(m, mb, monkeypatch):
              "date": "2027-05-04"} for i in range(1, 13)]
     _fake_search(m, monkeypatch, {0: rows})
     res = mb.run_basket(_target())
-    assert res["move"]["pct_median"] == pytest.approx(-5.0, abs=0.01)
+    assert res["move"]["pct"] == pytest.approx(-5.0, abs=0.01)
 
 
 def test_rerun_same_day_replaces_snapshot(m, mb, monkeypatch):
@@ -323,10 +356,14 @@ def test_two_searches_same_region_are_two_baskets(m, mb):
     assert [t["key"] for t in mb._basket_targets()] == ["Teneriffa Mai", "Teneriffa Oktober"]
 
 
-def test_expired_search_is_skipped(m, mb):
+def test_expired_search_continues_under_its_own_key(m, mb):
+    """Nach Ablauf läuft die Folgesaison weiter — hinter den aktuellen Suchen und
+    unter eigenem Schlüssel, damit die Reisejahre getrennt bleiben."""
     _save_search(m, "Vorbei", 135, "Teneriffa", vom="2020-05-01", bis="2020-05-31")
     _save_search(m, "Aktuell", 128, "Gran Canaria", vom="2027-05-01", bis="2027-05-31")
-    assert [t["key"] for t in mb._basket_targets()] == ["Aktuell"]
+    keys = [t["key"] for t in mb._basket_targets()]
+    assert keys[0] == "Aktuell" and keys[1].startswith("Vorbei · Saison ")
+    assert len(keys) == 2
 
 
 def _add_offer(m, giata, region, return_date, nights=7):
@@ -362,17 +399,23 @@ def test_offers_in_same_month_share_one_basket(m, mb, monkeypatch):
                        (4, "2027-06-18"), (5, "2027-06-25")):
         _add_offer(m, giata, "Gran Canaria", ret, nights=11)
     keys = [t["key"] for t in mb._basket_targets()]
-    assert keys == ["Gran Canaria (Mai 2027, 11 Nächte)",
-                    "Gran Canaria (Juni 2027, 11 Nächte)"]
+    assert keys == ["Gran Canaria (Mai 2027, 7 Nächte)",
+                    "Gran Canaria (Juni 2027, 7 Nächte)"]
 
 
-def test_different_durations_stay_separate(m, mb, monkeypatch):
-    """Eine Woche und zwei Wochen haben unterschiedliche Preisniveaus — die dürfen
-    nicht in denselben Preisbarometer."""
+def test_offer_series_always_measure_one_week(m, mb, monkeypatch):
+    """4, 7 und 14 Nächte im selben Monat ergeben EINE Reihe mit 7 Nächten. Der
+    Abreisemonat richtet sich weiter nach der echten Dauer des Angebots."""
     monkeypatch.setattr(m, "region_giata_from_breadcrumb", lambda g: 128)
-    _add_offer(m, 1, "Gran Canaria", "2027-05-14", nights=7)
-    _add_offer(m, 2, "Gran Canaria", "2027-05-18", nights=14)
-    assert len(mb._basket_targets()) == 2
+    _add_offer(m, 1, "Gran Canaria", "2027-05-14", nights=4)
+    _add_offer(m, 2, "Gran Canaria", "2027-05-18", nights=7)
+    _add_offer(m, 3, "Gran Canaria", "2027-06-10", nights=14)     # Abreise 27.05.
+    targets = mb._basket_targets()
+    assert [t["key"] for t in targets] == ["Gran Canaria (Mai 2027, 7 Nächte)"]
+    assert targets[0]["payload"]["dur"] == 7
+    with m.db() as con:
+        for o in con.execute("SELECT url, region, return_date FROM offers").fetchall():
+            assert mb.basket_key_for_offer(con, *o) == targets[0]["key"]
 
 
 def test_old_single_date_offer_keys_are_cleaned_up(m, mb):
@@ -500,7 +543,7 @@ def test_backup_roundtrip_keeps_basket_moves(m, mb, monkeypatch):
     import zipfile
     _write_moves(m, "Kanaren", [-1.0, -1.0])
     c = _client(m, monkeypatch)
-    blob = c.get("/api/backup").data
+    blob = legacy_zip(m)
     with zipfile.ZipFile(io.BytesIO(blob)) as z:
         data = json.loads(z.read("data.json"))
     assert len(data["basket_moves"]) == 2

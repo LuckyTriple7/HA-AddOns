@@ -5,6 +5,10 @@ Die reinen Helfer werden direkt geprüft; die netzbehafteten Funktionen
 region_giata_from_breadcrumb) werden gegen **echte, reduzierte** TUI-Antworten aus
 tests/fixtures/ getestet, indem requests.get/post gemonkeypatcht werden. So fällt sofort
 auf, wenn eine Code-Änderung die Auswertung dieser Antworten verändert."""
+import pytest
+import re
+from pathlib import Path
+
 import scraper
 
 
@@ -183,6 +187,25 @@ def test_facility_expression_and_payload():
         {"regions": [128], "duration": 7, "location": [9], "facility": [13]})
     assert combo["parameters"]["logicalExpression"] == (
         "GT03-DIBE#ST03-DIRE + GT03#TUI-G0978")
+
+
+def test_brand_expression_and_payload():
+    assert scraper._brand_expression(["RIU"]) == "( GT12-RIUU )"
+    assert scraper._brand_expression(["RIU", "ROBINSON"]) == "( GT12-RIUU | GT12-ROBI )"
+    assert scraper._brand_expression(["RIU", "Hipotels"]) == "( GT12-RIUU | GT12-HIPO )"
+    assert scraper._brand_expression(["gibtsnicht"]) == ""   # unbekannt -> ignoriert
+    # Marken untereinander ODER, zu den übrigen Filtern UND
+    payload = scraper._build_search_payload(
+        {"regions": [128], "duration": 7, "location": [9], "brands": ["RIU", "ROBINSON"]})
+    assert payload["parameters"]["logicalExpression"] == (
+        "GT03-DIBE#ST03-DIRE + ( GT12-RIUU | GT12-ROBI )")
+
+
+def test_brand_checkboxes_match_known_brands():
+    html = (Path(__file__).parent.parent / "templates" / "index.html").read_text(encoding="utf-8")
+    assert re.findall(r'class="srch-brand" value="([^"]+)"', html) == list(scraper._BRAND_ATTRS)
+    # gleicher Name in beiden Listen würde den Code der Marke still überschreiben
+    assert not scraper._BRAND_ATTRS.keys() & scraper._CHAIN_ATTRS.keys()
 
 
 def test_search_params_from_url_adults_only():
@@ -681,3 +704,30 @@ def test_build_destination_index(monkeypatch):
     labels = [it["label"] for it in idx]
     assert labels == sorted(labels, key=str.lower)
     assert len(labels) == len(set(it["giata"] for it in idx)) == 6
+
+
+@pytest.mark.parametrize("given,sent", [
+    ("7", "7"), ("7-", "7"), ("9-12", "9;10;11;12"), ("12-9", "12"), ("", "")])
+def test_offer_api_duration_format(given, sent):
+    """Die Offer-API lehnt '7-' und '9-12' mit HTTP 400 ab (fields: durations)."""
+    from urllib.parse import parse_qs, urlparse
+    import scraper
+    api = scraper.build_offer_api_url(
+        f"https://www.tui.com/x/angebote/Hotel/123/offer/?duration={given}")
+    assert parse_qs(urlparse(api).query, keep_blank_values=True)["durations"] == [sent]
+
+
+@pytest.mark.parametrize("body,available,note", [
+    ({"error": "Invalid", "fields": ["durations"]}, None, "TUI lehnt die Abfrage ab (durations)"),
+    ({"message": "given minimal duration"}, False, "Kein Angebot im gewählten Zeitraum")])
+def test_rejected_request_is_not_reported_as_sold_out(monkeypatch, body, available, note):
+    import scraper
+
+    class Resp:
+        status_code = 400
+
+        def json(self):
+            return body
+    monkeypatch.setattr(scraper, "_get", lambda *a, **k: Resp())
+    r = scraper.fetch_price_api("https://www.tui.com/x/angebote/Hotel/123/offer/?duration=7")
+    assert (r["ok"], r["available"], r["note"]) == (False, available, note)

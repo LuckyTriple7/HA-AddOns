@@ -112,6 +112,10 @@ Im Einstellungen-Dialog ganz unten. Der Export verpackt `settings.key` mit einer
 - **Fluggesellschaften** (optional): Dropdown mit Mehrfachauswahl — leer = alle. Die
   Auswahl fließt in die Suche **und** in das getrackte Angebot (Preis nur mit diesen
   Airlines).
+- **Hotelketten** (optional): Dropdown mit Mehrfachauswahl — leer = alle, sonst Hotels
+  einer der gewählten Ketten. Oben die **TUI-Marken** (RIU, ROBINSON, TUI MAGIC LIFE,
+  TUI BLUE, TUI KIDS CLUB, TIME TO SMILE, TUI SUNEO, Grupotel, Atlantica), darunter
+  **Weitere Ketten** (gut 70 weltweit, z. B. Iberostar, Barceló, Hipotels, Rixos).
 - Filter: **TUI** (nur Veranstalter TUI Deutschland; aus = alle), **Nur Direktflug**,
   **Nur Erwachsene** (Adults-Only-Hotels), **Verpflegung** (AI/HP/VP/Frühstück/Ohne —
   Mehrfachauswahl, jeweils inkl. „Plus"-Variante bzw. „laut Programm"), **Lage**
@@ -487,7 +491,7 @@ Anbieter, den du dort wählst.
   Aufruf, plus eine laufende Gesamtsumme seit Add-on-Start. **Kein echtes
   Guthaben** — das zeigt nur die jeweilige Anbieter-Console; hierfür wäre ein
   separater Admin-API-Key nötig.
-- **📄 PDF exportieren** — öffnet eine druckoptimierte Ansicht in neuem Tab, aus
+- **📄 PDF** — öffnet eine druckoptimierte Ansicht in neuem Tab, aus
   der sich der Browser-Druckdialog direkt als PDF speichern lässt.
 - **⬇ Markdown** — speichert die Antwort als `.md`-Datei, so wie die KI sie
   geliefert hat: Überschriften, Tabellen und die Quellen-Links bleiben als
@@ -497,6 +501,17 @@ Anbieter, den du dort wählst.
   Untertitel plus Datum, z. B. `regionen-vergleich-mauritius-malediven-20260829.md`.
   Steht überall dort zur Verfügung, wo auch PDF-Export und E-Mail angeboten werden
   — inklusive der Detailansicht im KI-Verlauf.
+- **Knopf „Obsidian“** — legt die Antwort samt Folgefragen als Markdown-Notiz in einen
+  Nextcloud-Ordner (z. B. einen Obsidian-Vault), auch aus dem KI-Verlauf heraus. Dazu in
+  den Einstellungen unter „Nextcloud & Obsidian" Benutzername, App-Passwort und
+  **Notizen-Ordner** (`nc_notes_url`, volle WebDAV-URL mit der Benutzer-ID, nicht der
+  E-Mail-Adresse) eintragen. Vorhandene Notizen werden nie überschrieben: bei gleichem
+  Namen kommt die Uhrzeit dazu. Auch bei Klimatabelle und
+  Reiseführer, nicht für Buchungsscore und Region-Ausblick.
+- **Knopf „Vorlesen"** — liest KI-Ergebnisse und den Reiseführer mit der Sprachausgabe
+  des Browsers vor, ohne KI-Kosten; „Stopp" oder Schließen des Fensters beendet. Tabellen
+  und Quellenangaben werden übersprungen. Ohne Sprachausgabe im Browser (Android-WebView,
+  also voraussichtlich auch die Home-Assistant-App) ist der Knopf ausgeblendet.
 - **🤖 KI-Verlauf** (Button oben neben „Alle prüfen") — alle bisherigen Fazits/
   Vergleiche bleiben **dauerhaft** gespeichert (unabhängig vom 24h-Cache, bis zu
   300 Einträge), anklickbar zum erneuten Anzeigen, einzeln löschbar (löscht auch
@@ -702,6 +717,11 @@ Preis-Tracking, als dauerhaftes Archiv (Vergangenheit und Zukunft).
   Reisende, aufsummiert = dein persönlicher Anteil) und **Ø €/Nacht pro Person** — gesamt
   **und pro Reisejahr** aufgeschlüsselt. Der €/Nacht-Wert ist durchweg **pro Person**
   (Personen-Nächte = Nächte × Reisende), damit Solo- und Gruppenreisen vergleichbar sind.
+- **Bei TUI fly öffnen** — Knopf über der Flugtabelle, solange noch ein Flug bevorsteht.
+  Öffnet die Buchung auf tui.com mit Buchungsnummer und Nachname des ersten Reisenden
+  (einchecken, Sitzplatz, Gepäck; für TUI fly und einige Partner-Airlines). In der
+  Home-Assistant-App öffnet sich die Seite vorausgefüllt, dort noch auf **„Zu meinem
+  Flug"** tippen; dabei stehen beide Angaben in der Adresse der geöffneten Seite.
 - **✈️ Flugzeiten-Wächter** (`notify_flight_changes`, Standard an, abschaltbar unter
   Zahnrad → Einstellungen → Benachrichtigungen): Einmal am Tag — und gleich nach dem
   Import einer neuen Reise — gleicht TUIWatch die kommenden Flüge mit dem Flugplan des
@@ -834,7 +854,7 @@ wird **gespeichert** (Zeitstempel + **„Neu abfragen"**).
 ## Preiskalender
 
 Der Button **Kalender** je Angebot zeigt ein Monats-Raster mit dem günstigsten Preis
-pro Abreisetag (ab/Person) — wie der Preiskalender auf tui.com. Er **öffnet direkt im
+pro Anreisetag im Hotel (ab/Person) — wie der Preiskalender auf tui.com. Er **öffnet direkt im
 Reisemonat** deines Angebots. Hervorgehoben werden der **günstigste Termin insgesamt**
 (grün, mit **🐷 Sparschwein-Icon**) und der **günstigste Termin in deinem gewählten
 Zeitraum**; Tage außerhalb deines
@@ -900,7 +920,7 @@ für die Heatmap; der Tagesverlauf bleibt über das 📈-Symbol erreichbar.
     ein Signal, das keine der beiden Quellen allein liefert.
   - **Rechnung:** wertgewichteter Monatsindex `(Σ p_neu − Σ p_alt) / Σ p_alt · 100`
     über alle Reisetage des Monats mit Preis in beiden Snapshots, anschließend über
-    die Beobachtungstage zinseszins-verkettet. Kein Median wie beim Preisbarometer —
+    die Beobachtungstage zinseszins-verkettet. Anders als beim Preisbarometer ohne Hotelvergleich —
     die Menge der Reisetage ist hier fest, das Zusammensetzungsproblem gibt es nicht.
   - **Ruhige Tage zählen als 0 %, nicht als fehlender Wert.** Die Historie ist
     delta-codiert; ein Reisetag ohne Zeile ist unverändert, nicht unbeobachtet. Er
@@ -934,8 +954,7 @@ für die Heatmap; der Tagesverlauf bleibt über das 📈-Symbol erreichbar.
 
 Diese Trend-Historie zählt zu den echten, nicht rekonstruierbaren Nutzdaten (wie der
 Preisverlauf) und wird beim Zurücksetzen/Löschen eines Angebots mitgelöscht sowie im
-Backup/Restore mitgesichert — anders als der reine Kalender-Snapshot (`calendar_cache`),
-der weiterhin nicht gesichert wird, da er sich jederzeit neu abrufen lässt.
+Backup mitgesichert.
 
 ## TUI-Aktionscodes
 
@@ -1016,11 +1035,14 @@ mcp_servers:
 - Werkzeuge: `list_offers`, `get_offer` (mit Preisverlauf), `list_trips`,
   `get_trip`, `get_packing_list`, `next_trip`, `get_status`, `get_problems`, `get_api_status`,
   `search_flights`, `list_flight_destinations`, `get_notifications`,
-  `get_price_calendar`, `get_market_trend`, `get_promo_codes`; mit **Aktionen erlauben** zusätzlich
+  `get_price_calendar`, `get_market_trend`, `get_promo_codes`,
+  `list_travel_guides`, `get_travel_guide`, `get_climate_table`; mit **Aktionen erlauben** zusätzlich
   `check_offer`, `set_target_price`, `pause_offer`, `check_packing_items`.
 - Packliste: ohne `trip_id` gilt immer die **nächste Reise**; abhaken geht per
   ID oder Bezeichnung („Sonnencreme“), mehrdeutige Bezeichnungen bleiben
   unverändert und kommen mit Kandidaten zurück.
+- Reiseführer und Klimatabellen: geliefert wird nur, was schon gespeichert ist.
+  Der Abruf erzeugt nichts neu und kostet keinen KI-Aufruf in TUIWatch.
 - Neues Token erzeugen macht das alte sofort ungültig.
 - Keine Personendaten: Namen und Geburtsdaten der Reisenden, Sonderwünsche und
   die Buchungsnummer gehen nicht an das KI-Modell.
@@ -1107,9 +1129,10 @@ davon, ob ein einzelnes Angebot später gelöscht wird.
   ohne dass das Fenster geöffnet werden muss.
 - **Berechnung:** bei jedem erfolgreichen Preis-Check wird die prozentuale Änderung
   zum vorherigen Preis **dieses** Angebots festgehalten (nicht der absolute Preis —
-  das macht unterschiedlich teure Hotels vergleichbar). Der angezeigte Trend ist die
-  **kumulierte** Bewegung dieser Prozentwerte über die letzten 14 Tage (Zinseszins-
-  Verkettung, nicht der einfache Mittelwert — sonst würden die vielen „unverändert"-
+  das macht unterschiedlich teure Hotels vergleichbar). Je Tag wird über die Angebote
+  **gemittelt** (fünf Angebote mit je −3 % ergeben −3 %, nicht −14 %); der angezeigte
+  Trend ist die **kumulierte** Bewegung dieser Tageswerte über die letzten 14 Tage
+  (Zinseszins-Verkettung, nicht der einfache Mittelwert — sonst würden die vielen „unverändert"-
   Checks zwischen zwei Preisschritten einen echten, aber seltenen Trend im Schnitt
   fast auf null verwässern). Ab welcher kumulierten Bewegung „steigend"/„fallend"
   statt „stabil" angezeigt wird, ist über die Option `market_trend_threshold` (%,
@@ -1156,19 +1179,33 @@ Woche 3 % gefallen" — die Zahl, die bei der Buchungsentscheidung hilft.
 - **Getrackte Angebote ohne gespeicherte Suche** bekommen ebenfalls eine Messreihe:
   Ziel = Region des Hotels, Termin = Abreisedatum des Angebots (Rückreise minus
   Dauer). Nur wenn dort gar kein Datum steht, greift ersatzweise die konstante
-  Vorlaufzeit `market_basket_lead_days`. Gebündelt wird je **Region, Abreisemonat
-  und Dauer** — fünf Gran-Canaria-Angebote mit Abreise am 3., 7. und 31. Mai sowie
-  7. und 14. Juni ergeben zwei Messreihen („Mai 2027, 11 Nächte" und „Juni 2027,
-  11 Nächte"), nicht fünf. Gesucht wird der ganze Monat; die Suche liefert je Hotel
+  Vorlaufzeit `market_basket_lead_days`. Gebündelt wird je **Region und
+  Abreisemonat** — fünf Gran-Canaria-Angebote mit Abreise am 3., 7. und 31. Mai sowie
+  7. und 14. Juni ergeben zwei Messreihen („Mai 2027, 7 Nächte" und „Juni 2027,
+  7 Nächte"), nicht fünf. Gesucht wird der ganze Monat; die Suche liefert je Hotel
   den günstigsten Termin darin, was für einen Markttrend genau die richtige Zahl ist.
-- **Abgelaufene Reisezeiträume** fallen automatisch raus: die Messreihe wird nicht mehr
-  abgefragt und in der Tabelle als **„📁 abgeschlossen"** samt letztem Beobachtungstag
-  gekennzeichnet. Eine Buchungszeitpunkt-Ampel bekommt sie ab diesem Moment nicht mehr —
-  eine Empfehlung für eine nicht mehr buchbare Reise wäre sinnlos. **Index und Beitrag
-  zur Booking-Kurve bleiben erhalten**, denn abgelaufene Reisen haben ein Vorlauf-Fenster
-  komplett durchlaufen und sind für die Kurve besonders wertvoll. Dasselbe gilt für
-  gespeicherte Suchen, die du **löschst oder umbenennst** — der Schlüssel einer Messreihe
-  ist der Name der Suche. Endgültig wegräumen kannst du sie über das 🗑 in ihrer Zeile.
+  - **Gemessen wird immer mit 7 Nächten**, egal wie lang das Angebot ist. Eine Woche gibt
+    es praktisch überall und in jedem Monat, 4 oder 11 Nächte nicht. Preisprüfung und
+    Preiskalender des Angebots nutzen weiter dessen echte Dauer, gespeicherte Suchen die
+    dort eingetragene.
+  - Reihen mit anderer Dauer aus der Zeit vor 0.124.0 stehen unter **„Abgeschlossene
+    Messreihen“**. Ihre Daten bleiben, bis du sie über 🗑 entfernst.
+- **Abgelaufene Reisezeiträume laufen im nächsten Jahr weiter.** Ist der Zeitraum einer
+  gespeicherten Suche vorbei, steht ihre Messreihe in der zugeklappten Liste
+  **„Abgeschlossene Messreihen“**, und eine neue mit dem Zusatz **„· Saison 2028“** misst denselben Zeitraum ein
+  Jahr später. Getrennt sind sie, weil zwischen beiden fast ein Jahr Vorlauf liegt: in
+  einer gemeinsamen Kette vermischten Index, Tiefpunkt und Ampel zwei Reisejahre. Lässt
+  das Fenster weniger als eine Woche Spielraum, bleibt der Wochentag der Anreise erhalten.
+  - Reihen aus **getrackten Angeboten** laufen ebenso weiter, auch nach dem Archivieren,
+    aber nur, wenn sie vorher schon gemessen wurden.
+  - Solange TUI die neue Saison noch nicht verkauft, bleibt die Reihe leer. Das ist keine
+    Störung und wird nicht gemeldet.
+  - Fortsetzungen stehen bei der Obergrenze hinten an, eine aktuelle Suche wird nie
+    verdrängt.
+  - **Beenden:** die gespeicherte Suche löschen; bei Angebots-Reihen die alte Messreihe
+    über 🗑 entfernen. Eine pausierte Reihe bleibt pausiert.
+  - Wird eine Suche **gelöscht oder umbenannt**, endet ihre Reihe, denn der Schlüssel ist
+    ihr Name. Index und Beitrag zur Booking-Kurve bleiben, bis du sie über 🗑 wegräumst.
 - Die Obergrenze steht in `market_basket_max_regions` (Standard 20, erlaubt 1…50) und
   ist reiner Lastschutz — je 50 Hotels ein API-Aufruf pro Tag (typisch 1–6 je Suche).
   Werden mehr Messreihen gefunden als erlaubt, nennt das Add-on-Log die weggelassenen;
@@ -1178,15 +1215,17 @@ Woche 3 % gefallen" — die Zahl, die bei der Buchungsentscheidung hilft.
   Snapshots stehen (ausgebucht, neu dazugekommen), zählen nicht — ein Vergleich der
   Durchschnittspreise würde sonst vor allem die wechselnde Zusammensetzung des
   Preisbarometers messen statt die Preise.
-- **Median** über die Hotel-Deltas statt Mittelwert: die Such-API liefert je Hotel das
-  günstigste Angebot, dessen Zimmerkategorie steht in keinem Feld und kann wechseln —
-  solche Ausreißer würden einen Mittelwert verzerren.
+- **Gekappter Mittelwert** über die Hotel-Deltas: An einem normalen Tag ändert nur ein Teil
+  der Hotels den Preis. Der bis 0.124.0 verwendete Median war dann 0, und langsame Anstiege
+  blieben unsichtbar. Der Mittelwert erfasst sie. Einzelne Sprünge zählen höchstens ±15 %,
+  weil die Such-API je Hotel das günstigste Angebot liefert und dessen Zimmerkategorie ohne
+  Hinweis wechseln kann.
 - **Verpflegung/Dauer müssen übereinstimmen**, sonst wird das Hotel-Paar übersprungen
   (Sprung von HP auf AI ist ein anderer Angebotstyp, kein Marktsignal). Das
   Abreise**datum** wird bewusst *nicht* verglichen: Sucht die Suche über einen
   Zeitraum (z. B. den ganzen Mai), ist der günstigste Termin innerhalb des Fensters
   genau die interessante Zahl — wandert er, ist das die gesuchte Information.
-- **Verkettung erst auf Tagesebene:** je Messreihe und Tag wird **ein** Median
+- **Verkettung erst auf Tagesebene:** je Messreihe und Tag wird **ein** Wert
   abgelegt, erst diese Tageswerte werden über die Zeit verkettet. Ein Trend braucht
   mindestens zwei Tage; Lücken über 7 Tage (Add-on war aus) starten die Kette neu.
 - **Mindestbreite je Tag:** wie viele Hotels wiederauftauchen müssen, richtet sich
@@ -1207,7 +1246,7 @@ Woche 3 % gefallen" — die Zahl, die bei der Buchungsentscheidung hilft.
 - **Vollständigkeit:** die Suche sortiert nach Preis aufsteigend, deshalb wird jedes
   Ergebnis **komplett** abgeholt (bis zur gemeldeten Gesamttrefferzahl). Ein fester
   Seiten-Deckel würde stets nur die günstigsten N Hotels erfassen — und weil dessen
-  Randbelegung täglich wechselt, hätte der Median diese Fluktuation als
+  Randbelegung täglich wechselt, hätte der Trend diese Fluktuation als
   Preisbewegung missverstanden. Reißleine bei 1000 Hotels (dann steht eine Warnung
   im Log).
 - **Abschaltbar** über `market_basket_enabled`.
@@ -1225,16 +1264,17 @@ man alle Tagesbewegungen **aller** Messreihen nach Vorlauf statt nach Kalenderta
 entsteht die typische Preiskurve des Marktes.
 
 - **Booking-Kurve** (Fenster: ab 181 / 180–121 / 120–91 / 90–61 / 60–31 / 30–8 /
-  unter 8 Tage). Je Fenster der **Median der Tagesraten**: `pct_median / gap_days`,
-  also Prozent **pro Tag**. Ohne diese Normierung zählte eine Bewegung über eine
-  4-Tage-Lücke (Add-on war aus) wie ein echter Tagesschritt. Angezeigt wird zusätzlich,
+  unter 8 Tage). Je Fenster **Summe der Bewegungen durch Summe der Tage**,
+  also Prozent **pro Tag**; eine Bewegung über eine 4-Tage-Lücke (Add-on war aus) zählt als
+  vier Tage. Kein Median über die Tage: Preise ändern sich in Schüben, dazwischen passiert
+  fast nichts, und der Median stünde überall auf 0 %. Angezeigt wird zusätzlich,
   was das über das ganze Fenster ergibt: `((1 + r/100)^Breite − 1) · 100`.
 - **Gepoolt über alle Messreihen.** Prozentwerte sind dimensionslos — eine 900-€-Woche
   Mallorca und eine 3000-€-Fernreise sind in „% pro Tag" direkt vergleichbar. Nötig ist
   das Poolen auch: eine einzelne Messreihe durchläuft die Kurve nur ein einziges Mal.
 - **Nichts wird erfunden.** Ein Fenster braucht mindestens 8 Messpunkte, sonst steht
   dort „noch keine Daten". Fenster aus nur einer Messreihe werden als **⚠ dünn**
-  markiert statt stillschweigend als Marktaussage verkauft.
+  markiert und zählen nicht für die Ampel.
 - **Erwartete Restbewegung bis zur Abreise:** die verbleibenden Tage werden auf die
   Fenster verteilt und deren Tagesraten verkettet — `E = (Π (1 + r_b/100)^{d_b} − 1)
   · 100`. Positiv heißt „Preise steigen voraussichtlich noch" → eher jetzt buchen.
@@ -1242,7 +1282,9 @@ entsteht die typische Preiskurve des Marktes.
 - **Position im eigenen Verlauf:** der Perzentilrang läuft auf dem **verketteten
   Index** (`100 · Π(1 + Tagesbewegung)`), nicht auf rohen Medianpreisen. Rohe Preise
   würden wieder die wechselnde Hotelauswahl messen — genau der Fehler, den die Matched
-  Pairs oben vermeiden. 0 = so günstig wie noch nie beobachtet, 100 = Höchststand.
+  Pairs oben vermeiden. 0 = so günstig wie noch nie beobachtet, 100 = Höchststand,
+  50 = unverändert. Bewegte sich der Verlauf insgesamt um weniger als 3 %, zählt die Position
+  nur anteilig: in einem ruhigen Markt sagt der Rang wenig.
   Braucht mindestens 7 aufgezeichnete Tage.
 - **Ampel** aus drei Komponenten, deterministisch und ohne KI:
   `S = (0,25·Trend + 0,35·Position + 0,40·Restbewegung) / Σ verfügbarer Gewichte`,
@@ -1255,6 +1297,9 @@ entsteht die typische Preiskurve des Marktes.
 - **Preisniveau:** je Messreihe und Tag werden zusätzlich P25/Median/P75 in Euro
   abgelegt. Rein informativ („was kostet dieser Markt gerade") und bewusst **nicht**
   die Trendbasis; überlebt anders als die Roh-Snapshots die 120-Tage-Grenze.
+- **Umstellung mit 0.125.0:** Beim ersten Start werden alle Tagesbewegungen neu berechnet,
+  deren Roh-Snapshots noch da sind (bis zu 120 Tage), samt Tiefpunkten. Ältere Tage behalten
+  ihren Median. Trend, Index, Kurve und Ampel ändern sich dadurch einmalig.
 - **Bestandsdaten** werden beim ersten Start einmalig nachgerechnet: Vorlaufzeit und
   Preisniveaus entstehen rückwirkend aus den noch vorhandenen Snapshots. Tage, deren
   Snapshots schon verworfen sind, bleiben ohne Vorlauf und fallen aus der Kurve.
@@ -1306,6 +1351,36 @@ Preisbarometer-Fenster, Archiv zum Aufklappen darunter):
 - Eigener Endpunkt: `GET /api/booking-troughs` (Statistik global und je Region plus
   alle aufgezeichneten Zeilen).
 
+## Saison-Dashboard
+
+Menü **Mehr → Saison-Dashboard** oder der gleichnamige Knopf im Markttrend-Fenster. Es
+ruft nichts zusätzlich ab, sondern wertet die ohnehin gesammelten Preiskalender aus,
+auch die der archivierten Angebote.
+
+- **Günstigster und teuerster Monat** über alle Hotels: gemittelt wird der prozentuale
+  Abstand zum Jahresmittel jedes Hotels, nicht der Preis in Euro. Mehrere Angebote
+  desselben Hotels zählen einmal. Ein Hotel zählt ab 6 Monaten mit Preisen, ein Monat nur,
+  wenn mindestens die Hälfte der Hotels ihn abdeckt.
+- **Hotels im Vergleich:** eine Zeile je Angebot, blau günstiger, orange teurer als das
+  Jahresmittel. Liegen mehrere Reisejahre vor, wird über sie gemittelt. Die Auswahl
+  darüber filtert die Tabelle nach Region; Teilregionen zählen zusammen („Malediven: Nord
+  Male Atoll" zu „Malediven"). Die Auswertung über alle Hotels bleibt davon unberührt.
+- **Ein Hotel im Detail:** Ø-Preis je Reisemonat, darunter die Preisentwicklung des ganzen
+  Kalenders seit Beobachtungsbeginn. Für abgereiste Termine zählt der zuletzt gesehene
+  Preis, für buchbare der aktuelle. Günstigster und teuerster Monat werden hier nur unter
+  den buchbaren gesucht und brauchen mindestens 3 Termine.
+- **Messreihen im Jahresvergleich:** Medianpreis einer gespeicherten Suche nach Tagen bis
+  zur Abreise, eine Linie je Reisejahr (die drei neuesten). Das ist der rohe Medianpreis;
+  wechselt die Hotelauswahl, bewegt er sich mit. Für den reinen Preistrend gilt weiter der
+  Index im Preisbarometer.
+  **„Neue Messreihe"** öffnet die leere Suche; unter einem Namen gespeichert, wird sie ab
+  dem nächsten Lauf täglich gemessen. **„Bearbeiten"** öffnet die gespeicherte Suche der
+  gewählten Reihe. Für Reihen aus getrackten Angeboten gibt es das nicht. Ändert sich beim
+  Speichern, was gemessen wird (Ziel, Termine, Dauer, Filter), fragt TUIWatch, ob die
+  Messreihe neu beginnen soll. Das löscht ihre bisherigen Werte, der Tiefpunkt bleibt.
+- Ein gelöschtes Angebot nimmt seinen Kalender mit. Wer die Daten behalten will,
+  archiviert es stattdessen.
+
 ## KI-Buchungsscore ("Orakel")
 
 Auf Anfrage (Button-Klick, **keine** automatische Ausführung — kostet KI-Aufrufe
@@ -1330,6 +1405,20 @@ KI-Wissen zu Saison/Frühbucher-Fristen oder ein Websuche-Fund) gekennzeichnet s
 damit nicht der Eindruck einer Präzision entsteht, die die zugrunde liegenden Daten
 nicht hergeben. Ergebnisse werden 6 Stunden gecacht (je Angebot bzw. Destination) und
 landen dauerhaft im **KI-Verlauf**.
+
+**Trefferquote** — beim Score eines Angebots steht, wie oft die Erwartungen für 7 und
+30 Tage bisher gestimmt haben. TUIWatch vergleicht dafür jeden gespeicherten Score mit
+dem Preis, der am Stichtag (± 2 Tage) wirklich gemessen wurde, über alle Angebote
+zusammen. Bis 1 % Abweichung gilt als „gleich".
+
+- Daneben steht, wie oft **immer „gleich" zu tippen** richtig gewesen wäre. Nur wenn die
+  KI öfter trifft, bringt ihre Erwartung etwas.
+- Prozentwerte erscheinen erst ab 10 geprüften Erwartungen.
+- Nicht gezählt werden offene Stichtage, Zimmerwechsel dazwischen, fehlende Messungen
+  und gelöschte Angebote. Mehrere Scores am selben Tag zählen einmal.
+- Grundlage ist der KI-Verlauf, der die letzten 300 Einträge behält: Was dort
+  herausfällt oder gelöscht wird, zählt nicht mehr mit.
+- Geprüft wird nur die Preiserwartung, nicht der Score selbst und nicht die Empfehlung.
 
 ## Bedienung
 
@@ -1384,48 +1473,40 @@ landen dauerhaft im **KI-Verlauf**.
   öffnet den KI-Verlauf. Gedacht für die gründlichen Perplexity-Stufen, die
   minutenlang recherchieren — man sieht so auch dann, dass noch etwas läuft, wenn
   man das KI-Fenster zwischenzeitlich geschlossen hat.
-- **Backup / Wiederherstellen** — **komplettes** Backup als **ZIP** (Formatversion 9).
-  Enthalten ist alles, was du selbst angelegt oder was TUIWatch dauerhaft erhoben hat:
+- **Backup / Wiederherstellen** — **komplettes** Backup als **ZIP**. Darin liegen:
 
-  - alle getrackten **Angebote inkl. Preisverlauf** (mit **Preis-Split** Hotel/Hin-/
-    Rückflug und dem Ergebnis der Verfügbarkeitsprüfung) und Diagramm-Markern,
-  - **„Meine Reisen" inkl. der Original-PDFs**, **Zusatz-Anhänge und Packlisten** —
-    auch bei Reisen **ohne Buchungsnummer**,
-  - die **gespeicherten Suchen inkl. Suchabo** (beobachten ja/nein, Schwellenpreis,
-    bereits gemeldete Hotels, letzte Treffer),
-  - der **dauerhafte KI-Verlauf** (Fazits/Vergleiche/TripPilot-Ergebnisse) **samt der
-    Zuordnung zum jeweiligen Angebot**, Grundlage des Buchungsscore-Verlaufs,
-  - die **Klimatabellen** und **Reiseführer** je Reiseziel — KI-Ergebnisse, deren
-    Neuerzeugung beim Anbieter Geld kostet,
-  - die **öffentlichen Angebots-Links** samt **Besucherkommentaren** (der Token steckt
-    in bereits verschickten Links und lässt sich nicht neu erzeugen),
-  - die **KI-Einstellungen** (Reise-DNA, kumulierte Kosten-Zähler heute/Monat/gesamt,
-    eigene KI-Prompt-Vorlagen),
-  - die **Markttrend-Datenpunkte** samt der **Barometer-Tagesbewegungen** (überleben so
-    einen Umzug auf ein anderes Add-on, auch wenn die ursprünglichen Angebote dort nicht
-    mehr existieren).
-  - die **Aktionscode-Historie** (welche Aktion wann lief) — sie entsteht nur durch
-    die eigene Beobachtung über Monate und lässt sich nirgends nachträglich abrufen.
+  - `tuiwatch.db`: eine Kopie der **gesamten Datenbank**, also Angebote mit Preisverlauf
+    und Preiskalendern, Reisen mit Packlisten, gespeicherte Suchen mit Suchabo,
+    KI-Verlauf und KI-Einstellungen, Klimatabellen und Reiseführer, öffentliche
+    Angebots-Links mit Kommentaren, Markttrend, Barometer und Aktionscode-Historie,
+  - `trips/` und `attachments/`: die **Original-PDFs** der Reisen und ihre Anhänge,
+  - `settings.json`: die Einstellungen. Der Schlüssel `settings.key` ist nur beim
+    „Backup mit Schlüssel“ dabei (siehe oben).
 
-  **Bewusst nicht gesichert** — alles, was sich beim nächsten Abruf von selbst wieder
-  füllt: Vergleichs-, Kalender- und Nächte-Cache, die Roh-Snapshots der
-  Barometer-Messreihe (entstehen täglich neu und werden nach 120 Tagen ohnehin
-  verworfen), Melde-Zustände und das Benachrichtigungs-Protokoll. Ausnahme: die
-  Kalender-**Trend-Historie** je Angebot ist kein Cache und wandert mit, siehe Abschnitt
-  „Preiskalender". Ebenfalls nicht im ZIP: der Schlüssel `settings.key` (siehe oben).
+  **Wiederherstellen ersetzt den kompletten Stand.** Was nach dem Backup dazukam, ist
+  danach nicht mehr da. TUIWatch fragt deshalb vorher nach und sichert den jetzigen
+  Stand automatisch als `tuiwatch-vor-restore-<Datum>-<Uhrzeit>.zip` in denselben Ordner wie das
+  automatische Backup (`/addon_config/backups/`, die letzten 5 bleiben liegen). Klappt
+  diese Sicherung nicht, wird nichts geändert. Um zurückzukehren, spielst du genau diese
+  Datei wieder ein.
 
-  Die Wiederherstellung liest die ZIP (ältere Backup-Versionen und das alte reine JSON
-  werden weiterhin akzeptiert) und arbeitet **nicht-destruktiv**: Fehlendes wird ergänzt,
-  Bestehendes bleibt erhalten (Abgleich per URL, Buchungsnummer bzw. Name; KI-Einstellungen/
-  Kosten-Zähler werden nur gesetzt, wenn lokal noch nichts hinterlegt ist — laufende Zähler
-  werden nie durch ältere Backup-Werte zurückgesetzt). Ein hier bereits **laufendes Suchabo**
-  bleibt aus demselben Grund unangetastet: sonst würden längst gemeldete Hotels erneut
-  gemeldet. Nichts wird gelöscht oder doppelt angelegt.
+  - Die Datei wird vor dem Einspielen geprüft und auf den heutigen Stand gebracht. Ist
+    sie beschädigt oder kein TUIWatch-Backup, bleibt alles, wie es war. Angebote mit
+    einer Adresse außerhalb von tui.com werden verworfen.
+  - Läuft gerade eine Preisprüfung oder ein Vergleich, lehnt TUIWatch das Einspielen ab;
+    eine Minute später noch einmal versuchen.
+  - Vorhandene **Einstellungen** und ein vorhandener **Schlüssel** werden nur nach
+    eigener Rückfrage ersetzt.
+  - Das ZIP enthält nichts, was an Home Assistant oder Docker gebunden ist. Es eignet sich
+    deshalb auch für den **Umzug** zwischen Add-on und Docker-Stack.
 
-  Beim Einspielen wird die **entpackte** Größe des Archivs begrenzt (Dateianzahl,
-  Einzel- und Gesamtgröße). Das Upload-Limit greift nur auf die komprimierte Datei — ein
-  stark komprimiertes ZIP darunter kann sich sonst auf ein Vielfaches aufblähen. Eine
-  einzelne zu große Datei wird übersprungen, ein insgesamt aufgeblähtes Archiv abgelehnt.
+  **Ältere Backups** (bis Version 0.122.1, mit `data.json`, und das noch ältere reine
+  JSON) lassen sich weiterhin einspielen. Sie **ergänzen** wie bisher nur, was fehlt:
+  Bestehendes bleibt erhalten, abgeglichen per Adresse, Buchungsnummer bzw. Name, und
+  nichts wird gelöscht. Umgekehrt können Versionen bis 0.122.1 die neuen Backups nicht lesen.
+
+  Größengrenzen beim Einspielen: 128 MB für das ZIP, entpackt 2 GB für die Datenbank und
+  256 MB für alles Übrige. Das schützt vor Archiven, die sich beim Entpacken aufblähen.
 - **Gebuchter Preis** — pro Angebot den **tatsächlich gezahlten Preis** hinterlegen
   (Feld „📌 Gebuchter Preis"). Das Tracking läuft weiter; angezeigt wird „seit Buchung
   ±X €" und im Diagramm eine eigene Linie. Fällt der Preis deutlich darunter, kommt
@@ -1513,6 +1594,13 @@ per `PROPFIND` nur die Eigenschaften des Adressbuchs ab, lädt also nicht bei je
 alle Kontakte. Beide gelten als **unkritisch**: sie färben die Ampel gelb, ziehen aber
 weder den Sensor `binary_sensor.tuiwatch_api_available` auf „off" noch lösen sie den
 API-Alarm aus — die Preisverfolgung läuft ja weiter.
+
+Ist der **Check24-Vergleich** eingeschaltet, kommen zwei ebenfalls unkritische Prüfungen
+dazu: **Check24-Hotelsuche** sucht ein bekanntes Hotel und erwartet genau dieses als
+Treffer, **Check24-Preise** fragt dafür eine Woche ab und erwartet ein Angebot mit
+lesbarem Preis. Ist das Testhotel ausgebucht, wird eine zweite Woche probiert; bleibt
+auch die leer, gilt das nicht als Fehler. Der Selbsttest dauert dadurch einige Sekunden
+länger.
 
 Läuft eine dieser Prüfungen in eine **Zeitüberschreitung**, obwohl der Server im
 Browser normal erreichbar ist, steckt oft ein **AAAA-Eintrag (IPv6)** dahinter, der ins
@@ -1662,8 +1750,8 @@ Neustarts erhalten — Größe der Datei steht im **Footer** (aktualisiert alle
 Arbeitsspeicher und geht bei einem Neustart verloren.
 
 **Automatisches Backup:** Ist `auto_backup` aktiv (Standard), legt TUIWatch einmal
-pro Woche ein vollständiges Backup-ZIP (Angebote inkl. Preisverlauf und Marker,
-Reisen inkl. PDF, gespeicherte Suchen) unter `/addon_config/backups/` ab — im
+pro Woche ein vollständiges Backup-ZIP (gesamte Datenbank, Reise-PDFs,
+Einstellungen) unter `/addon_config/backups/` ab — im
 Dateisystem von Home Assistant unter `addon_configs/<slug>_tuiwatch/backups/`.
 Es werden die letzten `auto_backup_keep` (Standard 5) Dateien behalten. Anders als
 `/data` bleibt dieser Ordner auch bei einer **Neuinstallation** des Add-ons bestehen;

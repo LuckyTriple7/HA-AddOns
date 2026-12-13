@@ -19,6 +19,8 @@ import pytest
 
 pytest.importorskip("flask")
 
+from legacy_backup import legacy_zip   # noqa: E402
+
 ING = {"X-Ingress-Path": "/test"}
 _URL = ("https://www.tui.com/pauschalreisen/suchen/angebote/Test-Hotel/12345/offer/"
         "?startDate=2027-09-01&endDate=2027-09-08&duration=7&travellers=2")
@@ -51,7 +53,7 @@ def _backup(c):
 
 
 def _restore(c, blob, **fields):
-    data = {"file": (io.BytesIO(blob), "backup.zip")}
+    data = {"file": (io.BytesIO(blob), "backup.zip"), "db": "replace"}
     data.update(fields)
     r = c.post("/api/restore", headers=ING, data=data,
                content_type="multipart/form-data")
@@ -70,7 +72,7 @@ def test_foreign_list_survives_restore(app_mod):
             "foreign_icon, history_only, notify_muted, created) "
             "VALUES (?,?,?,?,?,?,?,?,?)",
             (_URL, "Test", "Test Hotel", 1, "Familie Mueller", "🏖️", 1, 1, 1750000000))
-    blob = _backup(c)
+    blob = legacy_zip(m)
 
     with m.db() as con:                          # frische Datenbank simulieren
         con.execute("DELETE FROM offers")
@@ -95,7 +97,7 @@ def test_foreign_flag_follows_list_name(app_mod):
         con.execute(
             "INSERT INTO offers (url, hotel, is_foreign, foreign_list, foreign_icon, created) "
             "VALUES (?,?,?,?,?,?)", (_URL, "Test Hotel", 1, "", "👥", 1750000000))
-    blob = _backup(c)
+    blob = legacy_zip(m)
     with m.db() as con:
         con.execute("DELETE FROM offers")
     _restore(c, blob)

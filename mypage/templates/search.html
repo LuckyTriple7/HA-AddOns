@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="{{ lang }}" data-theme="{{ 'light' if site.design.mode == 'light' else 'dark' }}">
 <head>
+  {% include '_theme.html' %}
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ t.search_heading }} – {{ site.design.site_title or site.profile.name or 'MyPage' }}</title>
@@ -30,10 +31,10 @@
     a:hover { text-decoration: underline; }
     .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px; }
     header { border-bottom: 1px solid var(--border); }
-    .header-inner { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; }
     .brand { font-weight: 700; color: var(--text); }
     .brand:hover { text-decoration: none; }
-    main { padding: 36px 0 60px; }
+    main.wrap { padding: 36px 20px 60px; }
     h1 { font-size: 1.6rem; margin-bottom: 20px; }
     .search-form { display: flex; gap: 8px; margin-bottom: 8px; }
     .search-form input {
@@ -98,8 +99,5 @@
   <footer>
     <div class="wrap">© {{ year }} {{ site.design.site_title or site.profile.name or 'MyPage' }}</div>
   </footer>
-  <script>
-    (function(){ try { var th = localStorage.getItem('theme'); if (th) document.documentElement.setAttribute('data-theme', th); } catch(e){} })();
-  </script>
 </body>
 </html>

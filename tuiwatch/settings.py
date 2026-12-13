@@ -28,6 +28,8 @@ import logging
 import os
 import threading
 
+from urllib.parse import urlsplit
+
 import atomic_io
 
 log = logging.getLogger('tuiwatch')
@@ -54,7 +56,7 @@ GROUPS: tuple = (
     ('aktion',    'Aktionscodes'),
     ('telegram',  'Telegram'),
     ('mail',      'E-Mail (SMTP)'),
-    ('nextcloud', 'Nextcloud-Adressbuch'),
+    ('nextcloud', 'Nextcloud & Obsidian'),
     ('ai',        'KI'),
     ('modules',   'Zusatzmodule'),
     ('share',     'Öffentliche Angebots-Links'),
@@ -94,7 +96,7 @@ FIELDS: dict = {
     "market_basket_lead_days": ("int", 91, (1, 720), "market",
         "Ersatz-Vorlaufzeit fürs Preisbarometer (Tage)",
         "Nur Rückfallebene: Messreihen holen ihren Reisetermin aus der gespeicherten Suche bzw. dem getrackten Angebot. Fehlt dort ein Datum, wird ersatzweise „heute + X Tage“ gesucht. Standard 91."),
-    "market_basket_max_regions": ("int", 20, (1, 200), "market",
+    "market_basket_max_regions": ("int", 20, (1, 50), "market",
         "Maximale Messreihen",
         "Obergrenze für die täglich abgefragten Messreihen (1…50), also für die Zahl der gespeicherten Suchen, die neu ausgeführt werden. Reiner Lastschutz: je 50 Hotels ein API-Aufruf pro Tag (typisch 1–6 je Suche). Werden mehr gefunden als erlaubt, nennt das Add-on-Log die weggelassenen. Standard 20."),
     "booking_window_enabled": ("bool", True, None, "market",
@@ -207,10 +209,13 @@ FIELDS: dict = {
         "Volle CardDAV-URL des Adressbuchs, wie sie Nextcloud in der Kontakte-App zum Kopieren anbietet (z. B. https://cloud.example.com/remote.php/dav/addressbooks/users/nutzer/contacts/). Leer lassen = kein Adressbuch, E-Mail-Empfänger bleibt Freitext."),
     "nc_user": ("str", "", 400, "nextcloud",
         "Nextcloud-Benutzername",
-        "Nextcloud-Benutzername für den Zugriff auf das Adressbuch."),
+        "Nextcloud-Benutzername für den Zugriff auf Adressbuch und Notizen-Ordner."),
     "nc_app_password": ("str", "", 400, "nextcloud",
         "Nextcloud-App-Passwort",
         "App-Passwort (nicht das normale Login-Passwort!) — erstellbar unter Nextcloud-Einstellungen → Sicherheit → Geräte & Sitzungen → Neues App-Passwort."),
+    "nc_notes_url": ("str", "", 400, "nextcloud",
+        "Notizen-Ordner (Obsidian)",
+        "Volle WebDAV-URL des Ordners, in den der Knopf „Obsidian“ KI-Analysen als Markdown-Notiz ablegt, z. B. https://cloud.example.com/remote.php/dav/files/BENUTZER-ID/Obsidian/Reisen/TUIWatch. BENUTZER-ID ist die Nextcloud-Benutzer-ID, nicht die E-Mail-Adresse. Fehlt nur der letzte Ordner, wird er angelegt. Nutzt Benutzername und App-Passwort von oben; das App-Passwort braucht Zugriff auf Dateien. Leer lassen = kein Knopf."),
     # ── ai ──
     "ai_provider": ("choice", "anthropic", ("anthropic", "gemini", "perplexity", "litellm"), "ai",
         "KI-Anbieter",
@@ -313,7 +318,7 @@ FIELDS: dict = {
     # ── backup ──
     "auto_backup": ("bool", True, None, "backup",
         "Automatisches Backup",
-        "Wöchentlich ein vollständiges Backup (Angebote inkl. Verlauf, Reisen inkl. PDF, gespeicherte Suchen) als ZIP unter /addon_config/backups ablegen — übersteht eine Neuinstallation des Add-ons. Standard an."),
+        "Wöchentlich ein vollständiges Backup (gesamte Datenbank, Reise-PDFs, Einstellungen) als ZIP unter /addon_config/backups ablegen — übersteht eine Neuinstallation des Add-ons. Standard an."),
     "auto_backup_keep": ("int", 5, (0, 60), "backup",
         "Auto-Backups behalten (Anzahl)",
         "Wie viele automatische Backups aufbewahrt werden; ältere werden gelöscht. Standard 5."),
@@ -361,6 +366,7 @@ SECRET_KEYS = frozenset({
 BOUND_SECRETS = (
     ('ha_url', 'ha_token'),
     ('nc_addressbook_url', 'nc_app_password'),
+    ('nc_notes_url', 'nc_app_password'),
     ('smtp_host', 'smtp_password'),
     ('litellm_url', 'litellm_api_key'),
 )
@@ -546,6 +552,21 @@ def coerce(key: str, value):
     return v[:extra]
 
 
+def _known_target(raw: dict, url_key: str, secret_key: str, changed: list) -> bool:
+    """Zeigt die geänderte Adresse auf denselben Server wie eine unveränderte andere
+    Adresse dieses Geheimnisses (Adressbuch/Notizen-Ordner)? Dann bekommt kein neuer
+    Server das Geheimnis zu sehen und es darf bleiben."""
+    def origin(key):
+        try:
+            u = urlsplit((raw.get(key) or '').strip())
+        except ValueError:
+            return None
+        return (u.scheme, u.netloc.lower()) if u.netloc else None
+    new = origin(url_key)
+    return new is not None and any(
+        s == secret_key and k not in changed and origin(k) == new for k, s in BOUND_SECRETS)
+
+
 def save(values: dict, clear=()) -> list:
     """Einstellungen schreiben. Gibt die tatsächlich geänderten Schlüssel zurück.
 
@@ -579,7 +600,8 @@ def save(values: dict, clear=()) -> list:
         # Server umbiegen und sich das gespeicherte Token schicken lassen.
         for url_key, secret_key in BOUND_SECRETS:
             if (url_key in changed and secret_key not in changed
-                    and raw.get(secret_key) not in (None, '')):
+                    and raw.get(secret_key) not in (None, '')
+                    and not _known_target(raw, url_key, secret_key, changed)):
                 raw[secret_key] = ''
                 changed.append(secret_key)
         if not changed:

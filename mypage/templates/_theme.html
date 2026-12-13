@@ -1,0 +1,10 @@
+{# Hell/Dunkel im <head>, damit die Seite nicht erst in der falschen Farbe aufblitzt #}
+<script>
+  (() => {
+    let th = null;
+    try { th = localStorage.getItem('mp-public-theme'); } catch (e) {}
+    if (!th && {{ site.design.mode|tojson }} === 'auto')
+      th = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    if (th) document.documentElement.setAttribute('data-theme', th);
+  })();
+</script>

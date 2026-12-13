@@ -1,5 +1,121 @@
 # Changelog
 
+## [0.52.1] - 2026-12-13
+- Das Aufklappmenü der Bibliothek zeigt hinter jedem Titel die Kategorie. Gleichnamige Einträge, etwa Steckbrief und Klimatabelle, lassen sich so unterscheiden
+
+## [0.52.0] - 2026-12-13
+- **Fotoalben haben einen eigenen Menüpunkt** unter *Inhalt*. Alben, Bildschutz, Wasserzeichen und Diashow-Tempo sind dorthin umgezogen. Unter *Inhalte* bleiben Position, Titel, Sichtbarkeit und Mitglieder-Schloss des Abschnitts. Auf der Website ändert sich nichts
+
+## [0.51.1] - 2026-12-13
+- Fix: Der KI-Zugang (MCP) lehnte beim Diashow-Tempo ganze Zahlen wie 6 ab
+
+## [0.51.0] - 2026-12-13
+- **Foto-Diashow: Tempo einstellbar.** Unter *Fotoalben* legt „Sekunden pro Bild“ fest, wie lange ein Bild stehen bleibt (2 bis 30 Sekunden, Standard wie bisher 4,5). Gilt für alle Alben
+
+## [0.50.4] - 2026-12-13
+- Fix: In der Foto-Diashow wurde beim Blättern manchmal ein Bild übersprungen, weil der automatische Wechsel dazwischenkam. Wer mit Pfeiltasten oder den Pfeilen blättert, hält die Diashow jetzt an; weiter geht es mit ▶ oder der Leertaste
+- Die Nachbarbilder werden vorgeladen, der Wechsel geht dadurch schneller
+
+## [0.50.3] - 2026-12-13
+- Fix: Mehrere Fotos auf einmal in ein Album oder eine Beitrags-Galerie hochladen brachte die Reihenfolge durcheinander. Sie werden jetzt nach Dateinamen sortiert, bei Kamerafotos also nach Aufnahmezeit
+
+## [0.50.2] - 2026-12-13
+- „Nur für Mitglieder“ (Beiträge, Seiten, Alben, Bibliothek, Reisen) und das Schloss an den Abschnitten erscheinen nur noch, wenn es Mitglieder gibt oder die Selbst-Registrierung eingeschaltet ist. Bereits gesperrte Inhalte behalten den Schalter, damit sie sich wieder freigeben lassen
+
+## [0.50.1] - 2026-12-13
+- Fix: In der Statistik „Datenvolumen (30 Tage)“ rutschte das Wort „Bots“ am PC in eine zweite Zeile
+
+## [0.50.0] - 2026-12-13
+- **KI-Zugang (MCP): Herkunft einer Änderung.** Bei jeder wartenden Änderung steht jetzt, von welcher IP-Adresse sie kam und welches Programm sie eingereicht hat. Bei schon wartenden Änderungen fehlt die Angabe. Das KI-Modell bekommt sie nicht zu sehen
+- **Mehrere Bilder auf einmal löschen:** Unter *System → Dateien* hat die Leiste für ausgewählte Bilder jetzt einen Knopf „Löschen“. Benutzte Bilder bleiben erhalten
+
+## [0.49.2] - 2026-12-13
+- Fix: Wer die Website direkt über ihre IP-Adresse öffnete, löste die Warnung „der Proxy reicht die echte Adresse nicht durch“ aus, obwohl der Aufruf gar nicht über den Proxy lief
+
+## [0.49.1] - 2026-12-13
+- Fix: Listen im Text „Über mich/uns“ standen über den linken Rand hinaus und hatten eine andere Farbe als der übrige Text
+
+## [0.49.0] - 2026-12-13
+- **Wartungsmodus mit geplantem Ende:** Unter *System → Betrieb → Wartungsmodus* lässt sich jetzt optional ein Datum mit Uhrzeit wählen. Zu diesem Zeitpunkt geht die Website von selbst online
+- Hinweistext und geplantes Ende lassen sich auch bei laufendem Wartungsmodus speichern, ohne ihn aus- und wieder einzuschalten
+
+## [0.48.1] - 2026-12-13
+- Fix: Auf allen Unterseiten (Blog, Projekte, Bibliothek, Impressum, Datenschutz …) klebte der Inhalt ohne Abstand an Kopfzeile und Fußbereich
+
+## [0.48.0] - 2026-12-13
+- **Titel der Startseite für Suchmaschinen:** neues Feld (DE/EN) unter *Design → Suchmaschinen*. Er steht bei Google als Überschrift des Treffers, im Browser-Tab und beim Teilen des Links. Der Name in der Kopfzeile bleibt davon unberührt. Leer gelassen ändert sich nichts. Auch über den KI-Zugang (MCP) änderbar
+
+## [0.47.3] - 2026-12-13
+- Fix: Am Handy waren aufklappbare Angebote unterschiedlich breit, jetzt füllen alle die Breite
+- Fix: In der Kopfzeile klebten Seitenname und Hell/Dunkel-Knopf am Handy ohne Abstand am Bildschirmrand
+- Fix: Die Meldung „Echte Besucher-Adresse“ im Systemzustand blieb nach einem Neustart stehen, obwohl die Adressen längst wieder ankamen
+
+## [0.47.2] - 2026-12-13
+- Fix: Erzeugte Vorschau-Links (trotz Wartungsmodus) waren nach dem Neuladen nicht mehr zu sehen. Das Admin-Panel listet jetzt alle noch gültigen Links mit Ablaufzeit. Links aus älteren Versionen gelten weiter, erscheinen aber nicht in der Liste
+
+## [0.47.1] - 2026-12-13
+- Einstellungen im Admin-Panel sehen jetzt einheitlich aus: Wo bisher Ankreuzfelder standen, sind es nun dieselben Schalter wie überall. Kästchen gibt es nur noch bei Filtern und Auswahllisten
+
+## [0.47.0] - 2026-12-12
+- **Aufklappmenü in der Navigationsleiste** jetzt auch für Fotoalben, Bibliothek und Blog, je mit eigenem Schalter (ab Werk aus). Ein Album öffnet sich direkt als Diashow. Der Blog zeigt die neuesten 15 Beiträge, die Bibliothek bis zu 30 Einträge, jeweils mit Link zur Übersicht
+
+## [0.46.0] - 2026-12-12
+- **Aufklappmenü in der Navigationsleiste** für Projekte und Angebote: Beim Überfahren mit der Maus erscheint eine Liste, die direkt zum Projekt bzw. Angebot führt. Je ein Schalter im Reiter *Projekte* und im Abschnitt *Angebote*, ab Werk aus. Auf dem Handy bleibt alles wie bisher
+- Das **Projekt-Layout** steht jetzt im Reiter *Projekte* statt im Reiter *Design* und wird sofort gespeichert
+
+## [0.45.5] - 2026-12-12
+- Fix: Die Suche erschien dunkel, obwohl die Seite hell eingestellt war
+- Fix: Projekt-, Bibliotheks-, Reiseblog-, Formular- und eigene Seiten sowie Impressum, Datenschutz und Wartungsseite beachten jetzt auch die Einstellung „automatisch“ für Hell/Dunkel
+
+## [0.45.4] - 2026-12-12
+- Die Navigationsleiste der Startseite nutzt jetzt die ganze Fensterbreite und bricht erst um, wenn wirklich kein Platz mehr ist
+
+## [0.45.3] - 2026-12-12
+- Fix: Einträge am Ende einer langen Navigationsleiste waren nicht zu sehen. Auf der Startseite bricht die Leiste am PC jetzt in eine zweite Zeile um; auf dem Handy und auf Unterseiten zeigt ein weicher Rand, dass sie sich seitlich schieben lässt
+
+## [0.45.2] - 2026-12-12
+- Fix: GitHub-Sterne erscheinen jetzt auch bei Projekten, die von Hand oder über den KI-Zugang angelegt wurden. Der GitHub-Link muss dafür direkt auf ein Repo zeigen
+- Fix: Das stündliche Sterne-Update konnte Änderungen überschreiben, die genau währenddessen gespeichert wurden
+- Fix: Der KI-Zugang meldet ältere Projekte ohne gespeicherten Status jetzt als veröffentlicht, so wie sie auf der Seite stehen
+
+## [0.45.1] - 2026-12-12
+- **KI-Analyse**: berücksichtigt jetzt auch Werdegang (Jahr und Titel), Fähigkeiten und Projekttitel, sofern sie öffentlich sichtbar sind. Bisher empfahl sie Angaben, die dort längst standen
+- **KI-Analyse**: private Seiten ohne Angebote bekommen keine Empfehlungen mehr für Zielgruppen, Kennzahlen oder Referenzen, und es gibt keine Mindestzahl an Empfehlungen mehr
+
+## [0.45.0] - 2026-12-12
+- **KI-Zugang**: Knopf „Alle übernehmen“ für wartende Änderungen. Löschen und das Zurücksetzen auf einen früheren Stand bestätigst du weiterhin einzeln
+
+## [0.44.4] - 2026-12-12
+- Fix: Wartende Änderungen vom KI-Zugang erscheinen jetzt von selbst im Admin-Panel. Bisher musste man die Seite dafür neu laden
+
+## [0.44.3] - 2026-12-12
+- **SEO-Check**: Kommentare in Codeblöcken (`# …`) gelten nicht mehr als Überschrift. Beiträge mit Befehlsbeispielen blieben dadurch grundlos gelb
+
+## [0.44.2] - 2026-12-12
+- **Seiten-Assistent**: Auch vor jedem Übernehmen aus dem Assistenten entsteht jetzt immer ein eigener früherer Stand. Bisher fehlte er, wenn in den 90 Sekunden davor schon etwas gespeichert wurde
+
+## [0.44.1] - 2026-12-12
+- **Früherer Stand vor jeder KI-Änderung**: Bisher teilten sich Änderungen innerhalb von 90 Sekunden einen Stand, und der Reiseblog hatte keinen. Jetzt sichert MyPage vor jeder einzelnen Änderung über den KI-Zugang, auch am Reiseblog. Die letzten 50 bleiben, getrennt von deinen eigenen Ständen, und sind in der Liste gekennzeichnet
+
+## [0.44.0] - 2026-12-12
+- **KI-Zugang (MCP) kann mehr**: Wartungsmodus mit Text ein- und ausschalten, Module wie Reiseblog, Kontaktformular und Kommentare schalten, Umfrage pflegen, Weiterleitungen einrichten, Reihenfolge von Projekten, Seiten, Alben, Formularen und Bibliothek ändern, einen früheren Stand zurückholen, ein Backup anlegen
+- **Berichte für das KI-Programm**: Systemzustand, Suchmaschinen-Texte aller Seiten, ins Leere laufende Adressen, frühere Stände und Backups. Ohne IP-Adressen, Herkunft und Fehlertexte
+- **Reiseblog**: Das Interview kann das Wetter aus Home Assistant holen, und der Rückblick auf die ganze Reise lässt sich mitschreiben
+- Fix: „Wetter aus Home Assistant holen“ und die Auswahl der Wetter-Entität im Reiseblog gingen seit 0.12.0 nicht mehr
+
+## [0.43.0] - 2026-12-12
+- **Reiseblog über den KI-Zugang (MCP)**: „Schreiben wir den Reiseblog“ genügt, dann fragt das KI-Programm den Reisetag Schritt für Schritt ab wie der Dialog im Admin, schreibt daraus den Bericht nach den Vorgaben der Reise und speichert den Tag als Entwurf. Reisen und Tage lassen sich auch anlegen, ändern und löschen. Reisen mit Tagen löscht nur der Admin
+- Dafür liest das KI-Modell jetzt auch Reisen, Reisenotizen und Berichte mit
+
+## [0.42.1] - 2026-12-12
+- Fix: Das Image zu 0.42.0 ließ sich nicht bauen, weil Alpine das Paket `libffi` aktualisiert hat. Inhaltlich gleich mit 0.42.0
+
+## [0.42.0] - 2026-12-12
+- **KI-Zugang (MCP)**: Programme wie OpenCode können direkt an der Website arbeiten — Beiträge, Seiten, Projekte, Bibliothek, Alben, Formulare, Startseite und Aussehen bearbeiten, Bilder und PDFs hochladen, SEO-Ampel und Besucherzahlen lesen. Einschalten unter System → Zugang → „KI-Zugang (MCP)“: Token erzeugen, es wird einmal angezeigt. Ohne Token ist der Zugang geschlossen
+- **Änderungen bestätigen**: Was das KI-Programm anlegt, ändert oder löscht, wartet im Admin-Panel mit „Bisher ↔ Neu“ auf „Übernehmen“ oder „Verwerfen“. Eine Zahl am Menüpunkt System zeigt, wie viel wartet. Abschaltbar, dann gilt alles sofort
+- **Mehrere Websites**: Jede Instanz hat eigene Adresse und eigenes Token, direkt im Client oder als eigener MCP-Server in LiteLLM. Die Werkzeuge nennen die Website, zu der sie gehören
+- Neue Inhalte aus dem KI-Zugang sind zunächst Entwürfe, Änderungen stehen im Admin-Protokoll. Mitglieder, Nachrichten, Besucherdaten, Rechtstexte und Zugangsdaten sind nicht erreichbar
+
 ## [0.41.1.1] - 2026-12-08
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
 

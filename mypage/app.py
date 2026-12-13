@@ -51,6 +51,7 @@ import nh3
 from markupsafe import Markup, escape
 
 import litellm_client
+import mcp_server
 import pdfimport
 import settings as settings_store
 import setup_wizard
@@ -245,6 +246,8 @@ logging.getLogger().addHandler(admin_log_buffer)
 USESSIONS_PATH = _DATA + '/user_sessions.json'
 DM_PATH       = _DATA + '/dm.json'          # Mitglieder-Direktnachrichten (Text verschlüsselt)
 DMKEY_PATH    = _DATA + '/dm.key'           # Fernet-Schlüssel für die DM-Verschlüsselung
+MCP_PATH      = _DATA + '/mcp.json'         # Hash des MCP-Tokens (nicht im Backup)
+MCP_PENDING_PATH = _DATA + '/mcp_pending.json'   # Änderungen, die auf Freigabe warten
 TWOFA_PATH    = _DATA + '/admin_2fa.json'   # TOTP-Secret + Backup-Codes (Admin-2FA)
 # Admin-Login ohne Home Assistant: Benutzername + Passwort-Hash. Liegt bewusst
 # im gemounteten Datenordner, damit man die Datei bei vergessenem Passwort per
@@ -506,6 +509,7 @@ _comments_lock = threading.RLock()
 _audit_lock = threading.Lock()
 _dm_lock    = threading.RLock()
 _2fa_lock   = threading.Lock()
+_mcp_lock   = threading.Lock()
 _admin_login_lock = threading.Lock()
 _subs_lock = threading.RLock()
 _slot_lock  = threading.Lock()
@@ -705,6 +709,7 @@ DEFAULT_SITE = {
         'weekly_review': False,
         'visit_archive': False,
         'maintenance': False,
+        'maintenance_until': '',            # geplantes Ende, UTC-ISO; leer = von Hand
         'maintenance_text_de': '', 'maintenance_text_en': '',
         'banner_enabled': False, 'banner_dismissible': True,
         'banner_text_de': '', 'banner_text_en': '',
@@ -721,6 +726,7 @@ DEFAULT_SITE = {
         'reveal_effect': 'off', 'reveal_stagger': True,
         'icon_accent': True,                # Lucide-Symbole in Akzentfarbe
         'card_deck': 'knoll',
+        'meta_title_de': '', 'meta_title_en': '',   # Titel der Startseite im Suchtreffer
         'meta_description_de': '', 'meta_description_en': '',
         'ai_address': 'sie',
     },
@@ -767,6 +773,7 @@ DEFAULT_SITE = {
     },
     'albums': [],
     'album_protect': False,
+    'album_seconds': 4.5,
     'watermark_text': '',
     'library': {
         'label_de': '', 'label_en': '',
@@ -786,6 +793,10 @@ DEFAULT_SITE = {
     'tips_rotation': 'daily',
     'tips_random': False,
     'services_layout': 'cards',         # Angebote: cards | list | accordion
+    'services_nav_menu': False,         # Aufklappmenü in der Navigationsleiste
+    'projects_nav_menu': False,
+    'photos_nav_menu': False,
+    'blog_nav_menu': False,
     'tips_stats': {},
     'indexnow_key': '',
     'slot_jackpot': 500,
@@ -2225,6 +2236,28 @@ def set_admin_credentials(username: str, password: str) -> None:
 _site_override = threading.local()
 
 
+def parse_maintenance_until(value) -> datetime | None:
+    """Geplantes Ende des Wartungsmodus. Ohne Zeitzone gilt die Ortszeit des Servers."""
+    try:
+        return datetime.fromisoformat(str(value or '').strip()).astimezone(timezone.utc)
+    except (ValueError, OverflowError, OSError):
+        return None
+
+
+def _end_maintenance(design: dict) -> None:
+    """Abgelaufenen Wartungsmodus beim Laden abschalten.
+
+    Hier statt in einem Hintergrunddienst: So sehen Website, Admin, HA-Sensor
+    und KI-Zugang denselben Stand auf die Sekunde. Das naechste Speichern
+    schreibt ihn fest.
+    """
+    if not design.get('maintenance'):
+        return
+    until = parse_maintenance_until(design.get('maintenance_until'))
+    if until and until <= datetime.now(timezone.utc):
+        design['maintenance'], design['maintenance_until'] = False, ''
+
+
 def load_site() -> dict:
     ov = getattr(_site_override, 'site', None)
     if ov is not None:
@@ -2248,6 +2281,7 @@ def load_site() -> dict:
             for k, v in defaults.items():
                 data[section].setdefault(k, v)
     _migrate_section_titles(data)
+    _end_maintenance(data['design'])
     return data
 
 
@@ -2255,8 +2289,12 @@ def load_site() -> dict:
 # Vor jedem Schreiben wandert der bisherige Stand nach revisions/. Damit ist ein
 # versehentlich geleertes Feld oder ein zerschossener Text zurückholbar, ohne
 # ein ganzes Backup einzuspielen — die Revision enthält ausschließlich
-# site.json, also Seiteninhalte. Mitglieder, Nachrichten, Reiseblog und
-# Statistik liegen in eigenen Dateien und bleiben von einer Rückkehr unberührt.
+# site.json, also Seiteninhalte. Mitglieder, Nachrichten und Statistik liegen in
+# eigenen Dateien und bleiben von einer Rückkehr unberührt.
+#
+# Änderungen über den KI-Zugang (MCP) und den Seiten-Assistenten bekommen JEDE ihren eigenen Stand, ohne
+# Zusammenfassen, auch am Reiseblog (`travel-…`). Sie tragen '-ai' im Namen und
+# rotieren für sich: Eine fleißige KI darf die Stände des Admins nicht verdrängen.
 REVISIONS_DIR = Path(_DATA) / 'revisions'
 REVISION_KEEP_DEFAULT = 20
 # Festgehaltene Stände tragen '-keep' im Namen und fallen damit aus der
@@ -2267,7 +2305,8 @@ PIN_SUFFIX = '-keep'
 # Obergrenze, damit die Rotation nicht ins Leere läuft: wer alles festhält,
 # hat am Ende keinen Platz mehr. Revisionen sind winzig (~30 KB), Backups nicht.
 REVISION_PIN_MAX = 10
-_REVISION_RE = re.compile(r'^site-(\d{8}-\d{6})(?:-keep)?\.json$')
+REVISION_KEEP_AI = 50         # je Datei (Website, Reiseblog)
+_REVISION_RE = re.compile(r'^(site|travel)-(\d{8}-\d{6})(-ai)?(?:-keep)?\.json$')
 # Ein Admin-Speichern löst je nach Reiter mehrere save_site()-Aufrufe aus, und
 # wer länger an einer Seite arbeitet, speichert im Minutentakt. Ohne
 # Zusammenfassen bestünde die Liste aus Ständen, die Sekunden auseinander
@@ -2311,6 +2350,16 @@ def _pin_file(f: Path, want: bool, cap: int, pinned_now: int) -> str:
     return ''
 
 
+def _revision_source(kind: str) -> str:
+    return TRAVEL_PATH if kind == 'travel' else SITE_PATH
+
+
+def _is_ai_change() -> bool:
+    """KI-Zugang oder Seiten-Assistent (setup_wizard.api_setup_apply)."""
+    return has_request_context() and bool(request.environ.get('mypage.mcp')
+                                          or request.environ.get('mypage.ai_change'))
+
+
 def _revision_keep() -> int:
     try:
         return max(0, int(load_config().get('revision_keep', REVISION_KEEP_DEFAULT) or 0))
@@ -2335,19 +2384,20 @@ def list_revisions() -> list:
     except OSError:
         return []
     out = []
-    for f in sorted(files, key=lambda x: x.name, reverse=True):
+    for f in files:
+        kind, ts, ai = _REVISION_RE.match(f.name).groups()
         try:
-            out.append({'name': f.name, 'size': f.stat().st_size, 'ts': f.name[5:20],
-                        'pinned': _is_pinned(f.name)})
+            out.append({'name': f.name, 'size': f.stat().st_size, 'ts': ts, 'kind': kind,
+                        'ai': bool(ai), 'pinned': _is_pinned(f.name)})
         except OSError:
             continue
-    return out
+    return sorted(out, key=lambda r: r['ts'], reverse=True)
 
 
-def _rotate_revisions(keep: int) -> None:
+def _rotate_revisions(keep: int, kind: str, ai: bool) -> None:
     # Festgehaltene zählen nicht gegen `keep`: sonst wäre ein festgehaltener Stand
     # von damals gleichbedeutend mit einem Platz weniger für die letzten Tage.
-    loose = [r for r in list_revisions() if not r['pinned']]
+    loose = [r for r in list_revisions() if not r['pinned'] and r['kind'] == kind and r['ai'] == ai]
     for old in loose[keep:]:
         try:
             (REVISIONS_DIR / old['name']).unlink()
@@ -2355,8 +2405,8 @@ def _rotate_revisions(keep: int) -> None:
             log.warning("Alte Revision %s konnte nicht entfernt werden: %s", old['name'], e)
 
 
-def _snapshot_site(new_data: dict | None = None, *, force: bool = False) -> None:
-    """Aktuellen Stand von site.json nach revisions/ sichern.
+def _snapshot_site(new_data: dict | None = None, *, force: bool = False, kind: str = 'site') -> None:
+    """Aktuellen Stand von site.json (oder travel.json) nach revisions/ sichern.
 
     Wird aus save_site() heraus aufgerufen und läuft dort bereits unter
     `_site_lock`. Fehler bleiben folgenlos: eine fehlende Revision darf das
@@ -2366,10 +2416,11 @@ def _snapshot_site(new_data: dict | None = None, *, force: bool = False) -> None
     if keep <= 0:
         return
     try:
-        with open(SITE_PATH, encoding='utf-8') as f:
+        with open(_revision_source(kind), encoding='utf-8') as f:
             raw = f.read()
     except OSError:
         return                     # noch keine site.json — nichts zu sichern
+    ai = _is_ai_change()
     if new_data is not None:
         try:
             old = json.loads(raw)
@@ -2378,8 +2429,9 @@ def _snapshot_site(new_data: dict | None = None, *, force: bool = False) -> None
         # Beschädigte site.json immer sichern: sie ist gleich überschrieben.
         if old is not None and not _site_changed_keys(old, new_data):
             return
-    existing = list_revisions()
-    if not force and existing:
+    revs = list_revisions()
+    existing = [r for r in revs if r['kind'] == kind and not r['ai']]
+    if not (force or ai) and existing:
         try:
             age = time.time() - (REVISIONS_DIR / existing[0]['name']).stat().st_mtime
             if age < REVISION_COALESCE:
@@ -2387,12 +2439,17 @@ def _snapshot_site(new_data: dict | None = None, *, force: bool = False) -> None
         except OSError:
             pass
     REVISIONS_DIR.mkdir(parents=True, exist_ok=True)
-    name = 'site-' + datetime.now().strftime('%Y%m%d-%H%M%S') + '.json'
+    # Zwei Änderungen der KI in derselben Sekunde dürfen sich nicht überschreiben,
+    # und der neueste Stand muss auch der letzte in der Reihenfolge bleiben.
+    when = datetime.now()
+    if revs:
+        when = max(when, datetime.strptime(revs[0]['ts'], '%Y%m%d-%H%M%S') + timedelta(seconds=1))
+    name = f"{kind}-{when.strftime('%Y%m%d-%H%M%S')}{'-ai' if ai else ''}.json"
     tmp = REVISIONS_DIR / (name + '.tmp')
     with open(tmp, 'w', encoding='utf-8') as f:
         f.write(raw)
     os.replace(tmp, REVISIONS_DIR / name)
-    _rotate_revisions(keep)
+    _rotate_revisions(REVISION_KEEP_AI if ai else keep, kind, ai)
 
 
 def save_site(data: dict) -> None:
@@ -3303,6 +3360,22 @@ def get_client_ip(req) -> str:
 
 _PROXY_IP_HEADERS = ('CF-Connecting-IP', 'True-Client-IP', 'X-Real-IP', 'X-Forwarded-For')
 _last_ip_warning = 0.0
+# Ab Start True: die Meldung liegt in einer Datei und überlebt den Neustart.
+_ip_note_maybe = True
+
+
+def _called_by_ip(req) -> bool:
+    """Wurde die Seite ueber ihre IP-Adresse geoeffnet (`http://192.168.…:17760`)?
+
+    Dann lief der Aufruf am Proxy vorbei und sagt nichts ueber ihn aus.
+    shortcut: ein Proxy, der weder Host noch eine Besucher-Kopfzeile setzt, sieht
+    genauso aus und wird nicht gemeldet; aendern, falls das jemandem passiert.
+    """
+    try:
+        ipaddress.ip_address(urlsplit('//' + (req.host or '')).hostname or '')
+    except ValueError:
+        return False
+    return not any(req.headers.get(h) for h in _PROXY_IP_HEADERS)
 
 
 def _warn_missing_client_ip(req, ip: str) -> None:
@@ -3312,11 +3385,14 @@ def _warn_missing_client_ip(req, ip: str) -> None:
     die Ursache (Proxy reicht die Adresse nicht durch) stünde nirgends. Die
     tatsächlich vorhandenen Kopfzeilen mitzuloggen macht die Suche kurz.
     """
-    global _last_ip_warning
+    global _last_ip_warning, _ip_note_maybe
+    if _called_by_ip(req):
+        return
     now = time.time()
     if now - _last_ip_warning < 3600:
         return
     _last_ip_warning = now
+    _ip_note_maybe = True
     seen = [h for h in _PROXY_IP_HEADERS if req.headers.get(h)]
     log.warning(
         "Besucher-IP ist nicht öffentlich (%s) — der Proxy reicht die echte Adresse "
@@ -3327,8 +3403,9 @@ def _warn_missing_client_ip(req, ip: str) -> None:
 
 
 def _clear_ip_warning() -> None:
-    global _last_ip_warning
-    if _last_ip_warning:
+    global _last_ip_warning, _ip_note_maybe
+    if _ip_note_maybe:
+        _ip_note_maybe = False
         _last_ip_warning = 0.0
         health_note('client_ip', ok=True)
 
@@ -3571,6 +3648,25 @@ def _preview_nonce() -> str:
 def preview_revoke() -> None:
     with _preview_lock:
         _atomic_write_json(PREVIEW_PATH, {'nonce': secrets.token_hex(8)}, mode=0o600)
+
+
+def preview_links(add: dict | None = None) -> list:
+    """Noch gültige Vorschau-Links, neueste zuerst. Mit `add` kommt einer dazu."""
+    nonce = _preview_nonce()
+    with _preview_lock:
+        try:
+            with open(PREVIEW_PATH, encoding='utf-8') as f:
+                data = json.load(f) or {}
+        except (OSError, ValueError):
+            data = {'nonce': nonce}
+        links = [e for e in data.get('links') or [] if e.get('expires', 0) > time.time()]
+        if add:
+            links.insert(0, add)
+            try:
+                _atomic_write_json(PREVIEW_PATH, {**data, 'links': links}, mode=0o600)
+            except Exception as e:      # noqa: BLE001 — der Link selbst gilt auch ohne Eintrag
+                log.warning("Vorschau-Link konnte nicht gespeichert werden: %s", type(e).__name__)
+    return links
 
 
 def _preview_serializer() -> URLSafeTimedSerializer:
@@ -6187,40 +6283,54 @@ def check_github_token(force: bool = False) -> dict:
     return res
 
 
+def _project_repo(p: dict) -> str:
+    """owner/name des GitHub-Repos: vom Import, sonst aus dem Repo-Link.
+
+    Links auf einen Unterordner zählen nicht, die Sterne gehören dort dem ganzen Repo."""
+    m = re.fullmatch(r'https?://(?:www\.)?github\.com/([^/?#]+/[^/?#]+?)(?:\.git)?/?',
+                     p.get('repo_url') or '', re.IGNORECASE)
+    repo = p.get('repo_full_name') or (m.group(1) if m else '')
+    return repo if _GH_REPO_RE.match(repo) else ''
+
+
+def _refresh_stars_once() -> None:
+    found = {}
+    for repo in dict.fromkeys(filter(None, map(_project_repo, load_site()['projects']))):
+        r = http.get(f'{GITHUB_API}/repos/{repo}', headers=_gh_headers(), timeout=15)
+        if r.status_code in (401, 403):
+            log.warning("Sterne-Update abgelehnt (HTTP %d) — GitHub-Token "
+                        "prüfen (Admin → System)", r.status_code)
+            health_note('github', f'HTTP {r.status_code}')
+            break
+        if r.status_code == 200:
+            health_note('github', ok=True)
+            found[repo] = r.json()
+        time.sleep(1)
+    # Erst jetzt frisch laden: Die Abfragen dauern Sekunden, und was der Admin
+    # währenddessen speichert, darf der alte Stand nicht überschreiben.
+    site = load_site()
+    changed = False
+    for p in site['projects']:
+        data = found.get(_project_repo(p))
+        if not data:
+            continue
+        # Das Push-Datum liefert dem Feed das <pubDate> und füllt sich so auch
+        # für Projekte, die ohne Import angelegt wurden
+        new = {'stars': data.get('stargazers_count', p.get('stars', 0)),
+               'repo_pushed': (data.get('pushed_at') or '')[:10] or p.get('repo_pushed')}
+        if any(p.get(k) != v for k, v in new.items()):
+            p.update(new)
+            changed = True
+    if changed:
+        save_site(site)
+        log.info("Projekt-Sterne aktualisiert")
+
+
 def refresh_project_stars() -> None:
-    """Aktualisiert Sterne-Zahlen importierter Projekte (1×/Stunde)."""
+    """Aktualisiert die Sterne-Zahlen der Projekte mit GitHub-Repo (1×/Stunde)."""
     while True:
         try:
-            site = load_site()
-            changed = False
-            for p in site['projects']:
-                repo = p.get('repo_full_name', '')
-                if not repo or not _GH_REPO_RE.match(repo):
-                    continue
-                r = http.get(f'{GITHUB_API}/repos/{repo}', headers=_gh_headers(), timeout=15)
-                if r.status_code in (401, 403):
-                    log.warning("Sterne-Update abgelehnt (HTTP %d) — GitHub-Token "
-                                "prüfen (Admin → System)", r.status_code)
-                    health_note('github', f'HTTP {r.status_code}')
-                    break
-                if r.status_code == 200:
-                    health_note('github', ok=True)
-                    data = r.json()
-                    new_stars = data.get('stargazers_count', p.get('stars', 0))
-                    if new_stars != p.get('stars'):
-                        p['stars'] = new_stars
-                        changed = True
-                    # Beim selben Durchlauf das Push-Datum nachziehen: es liefert
-                    # dem Feed das <pubDate> und füllt sich so auch für Projekte,
-                    # die vor dieser Version importiert wurden
-                    pushed = (data.get('pushed_at') or '')[:10]
-                    if pushed and pushed != p.get('repo_pushed'):
-                        p['repo_pushed'] = pushed
-                        changed = True
-                time.sleep(1)
-            if changed:
-                save_site(site)
-                log.info("Projekt-Sterne aktualisiert")
+            _refresh_stars_once()
         except Exception as e:
             log.warning("Sterne-Update fehlgeschlagen: %s", e)
         time.sleep(3600)
@@ -6369,6 +6479,7 @@ def _library(site: dict) -> dict:
     lib.setdefault('intro_de', '')
     lib.setdefault('intro_en', '')
     lib.setdefault('nav', True)
+    lib.setdefault('nav_menu', False)
     if lib.get('layout') not in LIB_LAYOUTS:
         lib['layout'] = 'carousel'
     if not isinstance(lib.get('categories'), list):
@@ -6795,7 +6906,9 @@ def _auth_required():
 
 
 def _api_auth():
-    if _is_ingress():
+    # `mypage.mcp` setzt nur `_mcp_api()` nach geprüftem Token. Von außen ist der
+    # Merker nicht zu erreichen: Kopfzeilen landen in der Umgebung unter HTTP_*.
+    if _is_ingress() or request.environ.get('mypage.mcp'):
         return None
     if not is_valid_session(request.cookies.get('session')):
         return jsonify({'error': 'unauthorized'}), 401
@@ -6961,19 +7074,194 @@ def api_2fa_disable():
     return jsonify({'ok': True})
 
 
+# ── MCP-Schnittstelle (KI-Clients wie OpenCode) ───────────────────────────────
+#
+# `/mcp` liegt nur auf dem Admin-Port und verlangt ein eigenes Token; ohne
+# erzeugtes Token ist die Schnittstelle zu. Welche Werkzeuge und Felder es gibt,
+# steht in mcp_server.py.
+
+MCP_UPLOAD_TTL = 600
+_mcp_uploads: dict[str, float] = {}   # Einmal-Adresse → Ablaufzeit
+
+
+def _mcp_api(method: str, path: str, body=None) -> tuple:
+    """Admin-API im selben Prozess aufrufen. Liefert (Status, JSON)."""
+    r = admin_app.test_client(use_cookies=False).open(
+        '/' + path, method=method, json=body,
+        environ_overrides={'mypage.mcp': True, 'REMOTE_ADDR': _peer_addr(request)})
+    return r.status_code, r.get_json(silent=True)
+
+
+def _mcp_upload_link() -> str:
+    now = time.time()
+    for k in [k for k, until in _mcp_uploads.items() if until < now]:
+        _mcp_uploads.pop(k, None)
+    key = secrets.token_urlsafe(24)
+    _mcp_uploads[key] = now + MCP_UPLOAD_TTL
+    # Steht ein Vermittler wie LiteLLM dazwischen, ist der Host dieser Anfrage nur der
+    # Weg vom Vermittler hierher. Die Datei schickt aber der Rechner mit dem Client.
+    base = _mcp_state().get('upload_base')
+    return base + url_for('mcp_upload', key=key) if base else url_for('mcp_upload', key=key, _external=True)
+
+
+def _mcp_state() -> dict:
+    return _json_load(MCP_PATH, _mcp_lock, dict)
+
+
+def _mcp_review() -> bool:
+    """Warten Änderungen auf Freigabe? Ohne Angabe ja — die vorsichtige Richtung."""
+    return bool(_mcp_state().get('review', True))
+
+
+def _mcp_pending() -> list:
+    return _json_load(MCP_PENDING_PATH, _mcp_lock, list)
+
+
+_mcp = mcp_server.Server(
+    load_site=load_site, load_travel=lambda: load_travel(), api=_mcp_api,
+    upload_link=_mcp_upload_link, review=_mcp_review,
+    load_pending=_mcp_pending,
+    save_pending=lambda items: _json_save(MCP_PENDING_PATH, _mcp_lock, items, mode=0o600),
+    audit=lambda detail: log_audit('mcp', detail),
+    # Das Programm nennt sich selbst: ein Hinweis, kein Nachweis.
+    origin=lambda: {'ip': get_client_ip(request),
+                    'agent': _clean_str(request.headers.get('User-Agent'), 200)})
+
+
+def _mcp_token_ok() -> bool:
+    """Kein Fehlversuchszähler: 256 Bit errät niemand, und ein Client mit altem
+    Token würde sonst im Minutentakt die Admin-Anmeldung derselben Adresse sperren."""
+    stored = _mcp_state().get('hash') or ''
+    scheme, _, token = request.headers.get('Authorization', '').partition(' ')
+    given = hashlib.sha256(token.strip().encode()).hexdigest()
+    return bool(stored) and scheme.lower() == 'bearer' and hmac.compare_digest(stored, given)
+
+
+@admin_app.route('/mcp', methods=['POST'])
+def mcp_endpoint():
+    # Vorgabe der MCP-Spezifikation gegen DNS-Rebinding: Aufrufe aus fremden Webseiten.
+    origin = request.headers.get('Origin')
+    if origin and urlsplit(origin).netloc != request.host:
+        return '', 403
+    if not _mcp_token_ok():
+        return jsonify({'error': 'unauthorized'}), 401, {'WWW-Authenticate': 'Bearer'}
+    version = request.headers.get('MCP-Protocol-Version')
+    if version and version not in mcp_server.PROTOCOLS:
+        return '', 400   # ohne Rumpf: neuere Clients fallen dann auf `initialize` zurück
+    msg = request.get_json(silent=True)
+    if not isinstance(msg, dict):
+        return jsonify({'jsonrpc': '2.0', 'id': None,
+                        'error': {'code': -32600, 'message': 'Invalid request'}}), 400
+    answer = _mcp.handle(msg)
+    return ('', 202) if answer is None else jsonify(answer)
+
+
+@admin_app.route('/mcp/upload/<key>', methods=['POST'])
+def mcp_upload(key: str):
+    """Eine Datei über eine Einmal-Adresse annehmen. Der Weg über das Modell selbst
+    (Base64 im Werkzeugaufruf) wäre für Bilder und PDFs unbezahlbar lang."""
+    if _mcp_uploads.pop(key, 0) < time.time():
+        return jsonify({'error': 'link expired or already used'}), 403
+    request.environ['mypage.mcp'] = True
+    f = request.files.get('file')
+    is_pdf = bool(f and f.filename and f.filename.lower().endswith('.pdf'))
+    resp = make_response(api_library_upload_doc() if is_pdf else api_upload())
+    data = resp.get_json(silent=True) or {}
+    # `exif` (Aufnahmeort, Kamera) bleibt hier: Die Antwort liest das KI-Modell mit.
+    data.pop('exif', None)
+    return jsonify(data), resp.status_code
+
+
+@admin_app.route('/api/mcp')
+def api_mcp_state():
+    err = _api_auth()
+    if err:
+        return err
+    d = _mcp_state()
+    return jsonify({'active': bool(d.get('hash')), 'created': d.get('created', 0),
+                    'port': ADMIN_PORT, 'review': _mcp_review(), 'pending': _mcp.pending(),
+                    'upload_base': d.get('upload_base', ''),
+                    # Eigener Name je Website, damit sich mehrere Instanzen im selben
+                    # Client nicht überschreiben. Nur a-z0-9_: LiteLLM trennt mit „-“.
+                    'name': '_'.join(['mypage', *re.findall(r'[a-z0-9]+', mcp_server.site_label(
+                        load_site()).lower())])[:50] + '_mcp'})
+
+
+@admin_app.route('/api/mcp/settings', methods=['POST'])
+def api_mcp_settings():
+    """Freigabe und Upload-Adresse. Was schon wartet, wartet auch nach dem Abschalten."""
+    err = _api_auth()
+    if err:
+        return err
+    raw = request.get_json(silent=True) or {}
+    state = _mcp_state()
+    if 'review' in raw:
+        if not isinstance(raw['review'], bool):
+            return jsonify({'error': 'invalid'}), 400
+        state['review'] = raw['review']
+    if 'upload_base' in raw:
+        base = _clean_str(raw['upload_base'], 200).rstrip('/')
+        # Die Adresse landet in einem Befehl, den der Client ausführt.
+        if base and not re.fullmatch(r'https?://[A-Za-z0-9.:\[\]_/-]+', base):
+            return jsonify({'error': 'invalid'}), 400
+        state['upload_base'] = base
+    if not _json_save(MCP_PATH, _mcp_lock, state, mode=0o600):
+        return jsonify({'error': 'save_failed'}), 500
+    if 'review' in raw:
+        log_audit('mcp_review_on' if state['review'] else 'mcp_review_off')
+    return jsonify({'ok': True})
+
+
+@admin_app.route('/api/mcp/pending/<cid>', methods=['POST', 'DELETE'])
+def api_mcp_pending(cid: str):
+    """Eine wartende Änderung übernehmen (POST) oder verwerfen (DELETE)."""
+    err = _api_auth()
+    if err:
+        return err
+    try:
+        if request.method == 'DELETE':
+            _mcp.reject(cid)
+            return jsonify({'ok': True})
+        return jsonify({'ok': True, 'adjusted': _mcp.approve(cid).get('adjusted', [])})
+    except mcp_server.ToolError:
+        return jsonify({'error': 'not_applied'}), 409
+
+
+@admin_app.route('/api/mcp/token', methods=['POST', 'DELETE'])
+def api_mcp_token():
+    """Token erzeugen (das alte gilt dann nicht mehr) oder zurückziehen."""
+    err = _api_auth()
+    if err:
+        return err
+    token = 'mypage_' + secrets.token_urlsafe(32) if request.method == 'POST' else ''
+    data = {k: v for k, v in _mcp_state().items() if k in ('review', 'upload_base')}
+    if token:
+        data.update(hash=hashlib.sha256(token.encode()).hexdigest(), created=int(time.time()))
+    if not _json_save(MCP_PATH, _mcp_lock, data, mode=0o600):
+        return jsonify({'error': 'save_failed'}), 500
+    _mcp_uploads.clear()
+    log_audit('mcp_token_new' if token else 'mcp_token_revoke')
+    return jsonify({'ok': True, 'token': token})
+
+
 # Regeln wie bei den Mitgliedern: sichtbare Zeichen, keine Leerzeichen.
 _ADMIN_USER_RE = re.compile(r'^[A-Za-z0-9._@-]{3,64}$')
 
 
-@admin_app.route('/api/preview-link', methods=['POST'])
+@admin_app.route('/api/preview-link', methods=['GET', 'POST'])
 def api_preview_link():
-    """Vorschau-Link erzeugen. Zeigt die echte Seite trotz Wartungsmodus."""
+    """Gültige Vorschau-Links auflisten, mit POST vorher einen erzeugen.
+    Ein solcher Link zeigt die echte Seite trotz Wartungsmodus."""
     err = _api_auth()
     if err:
         return err
-    hours = int((request.get_json(silent=True) or {}).get('hours') or 0)
-    if hours not in PREVIEW_HOURS:
-        return jsonify({'error': 'bad_hours'}), 400
+    add = None
+    if request.method == 'POST':
+        hours = int((request.get_json(silent=True) or {}).get('hours') or 0)
+        if hours not in PREVIEW_HOURS:
+            return jsonify({'error': 'bad_hours'}), 400
+        add = {'token': preview_token(hours), 'expires': int(time.time()) + hours * 3600}
+        log_audit('preview_link', f'{hours} h')
     site = load_site()
     # Die eingetragene oeffentliche Adresse zuerst: Der Link soll auf die Seite
     # zeigen, wie Besucher sie erreichen — nicht auf den Admin-Host.
@@ -6981,11 +7269,8 @@ def api_preview_link():
     if not base:
         host = (request.host or '').split(':')[0]
         base = f'{request.scheme}://{host}:{PUBLIC_PORT}'
-    token = preview_token(hours)
-    log_audit('preview_link', f'{hours} h')
-    return jsonify({'url': f'{base}/?{PREVIEW_PARAM}={token}',
-                    'hours': hours,
-                    'expires': int(time.time()) + hours * 3600,
+    return jsonify({'links': [{'url': f"{base}/?{PREVIEW_PARAM}={e['token']}", 'expires': e['expires']}
+                              for e in preview_links(add)],
                     'public_url_set': bool(site['design'].get('public_url'))})
 
 
@@ -7113,6 +7398,7 @@ def api_site():
     pv = load_stats().get('posts', {})
     for p in site.get('posts', []):
         p['views'] = pv.get(p.get('id'), 0)
+    site['has_users'] = bool(load_users())
     return jsonify(site)
 
 
@@ -7307,9 +7593,19 @@ def api_design():
                       ('egg_message', 200), ('egg_tagline', 200),
                       ('banner_text_de', 200), ('banner_text_en', 200),
                       ('banner_link_label_de', 60), ('banner_link_label_en', 60),
+                      ('meta_title_de', 120), ('meta_title_en', 120),
                       ('meta_description_de', 300), ('meta_description_en', 300)):
         if k in raw:
             d[k] = _clean_str(raw[k], maxlen)
+    if raw.get('maintenance_until'):
+        until = parse_maintenance_until(raw['maintenance_until'])
+        if until is None or until <= datetime.now(timezone.utc):
+            return jsonify({'error': 'maintenance_until'}), 400
+        d['maintenance_until'] = until.strftime('%Y-%m-%dT%H:%M:%SZ')
+    elif 'maintenance_until' in raw:
+        d['maintenance_until'] = ''
+    if not d.get('maintenance'):
+        d['maintenance_until'] = ''         # ein altes Ende darf die naechste Wartung nicht beenden
     for k in ('google_verify', 'bing_verify'):
         if k in raw:
             v = _clean_str(raw[k], 300)
@@ -7549,10 +7845,17 @@ def api_sections():
         site['tips_rotation'] = raw['tips_rotation']
     if raw.get('services_layout') in ('cards', 'list', 'accordion'):
         site['services_layout'] = raw['services_layout']
-    if 'tips_random' in raw:
-        site['tips_random'] = bool(raw['tips_random'])
+    for key in ('tips_random', 'services_nav_menu', 'projects_nav_menu',
+                'photos_nav_menu', 'blog_nav_menu'):
+        if key in raw:
+            site[key] = bool(raw[key])
     if 'album_protect' in raw:
         site['album_protect'] = bool(raw['album_protect'])
+    if 'album_seconds' in raw:
+        try:
+            site['album_seconds'] = round(max(2.0, min(30.0, float(raw['album_seconds']))), 1)
+        except (TypeError, ValueError):
+            pass    # leeres Feld: bisheriger Wert bleibt
     if 'watermark_text' in raw:
         site['watermark_text'] = _clean_str(raw['watermark_text'], 80)
     if isinstance(raw.get('countdown'), dict):
@@ -8173,17 +8476,19 @@ def api_revisions_list():
         except (OSError, ValueError):
             return None
 
-    newer = None
-    try:
-        with open(SITE_PATH, encoding='utf-8') as f:
-            newer = json.load(f)
-    except (OSError, ValueError):
-        pass
+    newer = {}
+    for kind in ('site', 'travel'):
+        try:
+            with open(_revision_source(kind), encoding='utf-8') as f:
+                newer[kind] = json.load(f)
+        except (OSError, ValueError):
+            pass
     for r in revs:
-        older = read(r['name'])
-        r['changed'] = (_site_changed_keys(older, newer)
-                        if older is not None and newer is not None else [])
-        newer = older if older is not None else newer
+        older, kind = read(r['name']), r['kind']
+        r['changed'] = (_site_changed_keys(older, newer[kind])
+                        if older is not None and kind in newer else [])
+        if older is not None:
+            newer[kind] = older
     return jsonify({'revisions': revs, 'keep': keep, 'pin_max': REVISION_PIN_MAX})
 
 
@@ -8219,13 +8524,14 @@ def api_revision_restore(name: str):
     # versehentlich zurückgeholter Stand nicht mehr rückgängig zu machen.
     # `force`, weil das Zusammenfassen sonst genau hier zuschlägt: wer eben
     # gespeichert hat und dann zurückholt, liegt innerhalb des Zeitfensters.
-    with _site_lock:
+    kind = _REVISION_RE.match(f.name).group(1)
+    with _travel_lock if kind == 'travel' else _site_lock:
         try:
-            _snapshot_site(force=True)
+            _snapshot_site(force=True, kind=kind)
         except Exception as e:
             log.warning("Stand vor der Rückkehr konnte nicht gesichert werden: %s", e)
         try:
-            _atomic_write_json(SITE_PATH, data, indent=2)
+            _atomic_write_json(_revision_source(kind), data, indent=2)
         except Exception as e:
             log.warning("Revision %s konnte nicht eingespielt werden: %s", name, e)
             return jsonify({'error': 'restore failed'}), 500
@@ -8462,6 +8768,21 @@ def api_project_edit(pid: str):
     return jsonify({'ok': True})
 
 
+@admin_app.route('/api/<any(projects, albums):coll>/reorder', methods=['POST'])
+def api_collection_reorder(coll: str):
+    err = _api_auth()
+    if err:
+        return err
+    order = (request.get_json(silent=True) or {}).get('order') or []
+    if not isinstance(order, list):
+        return jsonify({'error': 'invalid'}), 400
+    site = load_site()
+    pos = {iid: i for i, iid in enumerate(order)}
+    site.setdefault(coll, []).sort(key=lambda e: pos.get(e.get('id'), len(pos)))
+    save_site(site)
+    return jsonify({'ok': True})
+
+
 @admin_app.route('/api/projects/<pid>/move', methods=['POST'])
 def api_project_move(pid: str):
     err = _api_auth()
@@ -8495,6 +8816,7 @@ SEO_DESC_MIN, SEO_DESC_MAX = 120, 160
 SEO_WORDS_MIN, SEO_WORDS_GOOD = 150, 300
 _MD_IMG_RE = re.compile(r'!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)')
 _MD_H1_RE = re.compile(r'^\s{0,3}#(?!#)\s+\S', re.M)
+_MD_FENCE_RE = re.compile(r'^\s{0,3}(```|~~~).*?^\s{0,3}\1', re.M | re.S)
 _MD_H2_RE = re.compile(r'^\s{0,3}#{2,6}\s+\S|<h[2-6]\b', re.M | re.I)
 
 
@@ -8540,9 +8862,10 @@ def seo_check_post(p: dict, alts: dict | None = None) -> dict:
         res.append({'id': 'words',
                     'level': 'good' if words >= SEO_WORDS_GOOD
                     else 'warn' if words >= SEO_WORDS_MIN else 'bad', 'n': words})
-        if _MD_H1_RE.search(text):
+        prose = _MD_FENCE_RE.sub('', text)      # „# Kommentar“ im Codeblock ist keine Überschrift
+        if _MD_H1_RE.search(prose):
             res.append({'id': 'h1', 'level': 'warn'})
-        if _MD_H2_RE.search(text):
+        if _MD_H2_RE.search(prose):
             res.append({'id': 'headings', 'level': 'good'})
         elif words >= SEO_WORDS_GOOD:
             res.append({'id': 'headings', 'level': 'warn'})
@@ -11629,6 +11952,12 @@ def save_travel(data: dict) -> bool:
     meldete „Gespeichert", der Dialog schloss sich, und der eingetippte Tag war
     weg. Der Rückgabewert zwingt die Routen, das Scheitern zu melden.
     """
+    if _is_ai_change():
+        with _travel_lock:
+            try:
+                _snapshot_site(data, kind='travel')
+            except Exception as e:
+                log.warning("Revision des Reiseblogs konnte nicht angelegt werden: %s", e)
     return _json_save(TRAVEL_PATH, _travel_lock, data, indent=2)
 
 
@@ -11801,6 +12130,40 @@ def _travel_article_schema(langs: list[str], photos: int):
         props['captions'] = {'type': 'array',
                              'items': _json_obj({lg: _STR for lg in langs})}
     return _json_obj(props, list(langs) + ['tags'])
+
+
+# ── Wetter aus Home Assistant ─────────────────────────────────────────────────
+#
+# Das Wetter von Hand einzutippen ist unterwegs die lästigste Stelle des
+# Formulars — und das Add-on läuft in Home Assistant, das den Wert kennt. Es
+# gilt aber eine Einschränkung, die nicht wegzudiskutieren ist: eine
+# Wetter-Entität misst dort, wo sie eingerichtet wurde, meist also zu Hause.
+# Für eine Reise nach Kreta muss in HA eine Entität für das Reiseziel
+# angelegt werden. Deshalb wird die Entität je Reise gewählt und nichts
+# automatisch geraten.
+#
+# Ohne Supervisor-Token (MyPage unter Docker, ohne HA) gibt es diese Funktion
+# nicht: dann fehlen die Knöpfe in der Oberfläche ganz, statt eine Meldung
+# anzubieten, aus der niemand einen Ausweg hat.
+
+_HA_STATES = 'http://supervisor/core/api/states'
+_HA_HISTORY = 'http://supervisor/core/api/history/period'
+_HA_ENTITY_RE = re.compile(r'^weather\.[a-z0-9_]{1,64}$')
+
+# Home Assistant kennt mehr Zustände als das Formular Auswahlpunkte hat. Was
+# sich nicht sinnvoll zuordnen lässt, bleibt bewusst leer — ein falsch geratenes
+# Wetter wäre schlimmer als ein leeres Feld, das nachfragt.
+_HA_CONDITIONS = {
+    'sunny': 'sonnig', 'clear-night': 'sonnig',
+    'partlycloudy': 'leicht bewölkt',
+    'cloudy': 'bewölkt',
+    'fog': 'neblig',
+    'rainy': 'regnerisch', 'pouring': 'regnerisch', 'snowy-rainy': 'regnerisch',
+    'snowy': 'Schneefall',
+    'hail': 'stürmisch', 'lightning': 'stürmisch', 'lightning-rainy': 'stürmisch',
+    'windy': 'stürmisch', 'windy-variant': 'stürmisch',
+    'exceptional': 'wechselhaft',
+}
 
 
 def _ha_wind_label(speed, unit: str) -> str:
@@ -12691,6 +13054,8 @@ def api_library_settings():
     lib['intro_de'] = _clean_str(raw.get('intro_de'), 2000)
     lib['intro_en'] = _clean_str(raw.get('intro_en'), 2000)
     lib['nav'] = bool(raw.get('nav', True))
+    if 'nav_menu' in raw:
+        lib['nav_menu'] = bool(raw['nav_menu'])
     lay = _clean_str(raw.get('layout'), 20)
     lib['layout'] = lay if lay in LIB_LAYOUTS else 'carousel'
     save_site(site)
@@ -14039,7 +14404,10 @@ def _reference_blob(site: dict) -> str:
     """
     return (json.dumps(site, ensure_ascii=False)
             + json.dumps(load_travel(), ensure_ascii=False)
-            + json.dumps(_ai_prompts_load(), ensure_ascii=False))
+            + json.dumps(_ai_prompts_load(), ensure_ascii=False)
+            # Bilder in Änderungen, die noch auf Freigabe warten
+            + json.dumps([c for c in _mcp_pending()
+                          if c['tool'] in ('save_content', 'update_site_part')], ensure_ascii=False))
 
 
 # Dateinamen der Uploads sind UUIDs mit fester Endung — dieselbe Annahme, auf
@@ -18513,7 +18881,9 @@ def _maintenance_page(site: dict, lang: str):
                                          cd=(site.get('sections') or {}).get('countdown') or {},
                                          newsletter_open=newsletter_open(),
                                          nl=_clean_str(request.args.get('nl'), 20)), 503)
-    resp.headers['Retry-After'] = '3600'
+    until = parse_maintenance_until(site['design'].get('maintenance_until'))
+    left = int((until - datetime.now(timezone.utc)).total_seconds()) if until else 3600
+    resp.headers['Retry-After'] = str(max(60, left))
     return resp
 
 
@@ -18665,6 +19035,35 @@ def public_index():
 
     # Navigations-Leiste: nur Sektionen mit Inhalt, in gewählter Reihenfolge
     nav_items = []
+    nav_subs = {}
+    if site.get('projects_nav_menu'):
+        nav_subs['projects'] = [
+            {'label': p.get('title') or p['id'], 'ext': not p['has_detail'],
+             'href': f"/p/{p['id']}" if p['has_detail'] else p.get('url') or p.get('repo_url')}
+            for p in projects if p['has_detail'] or p.get('url') or p.get('repo_url')]
+    if site.get('services_nav_menu'):
+        nav_subs['services'] = [
+            {'label': loc(s, 'title'), 'ext': False, 'href': f'#angebot-{i}'}
+            for i, s in enumerate(sections.get('services') or [], 1) if loc(s, 'title')]
+    if site.get('photos_nav_menu'):
+        nav_subs['photos'] = [
+            {'label': ('🔒 ' if a['locked'] else '') + loc(a, 'title'), 'ext': False,
+             'href': '/bereich' if a['locked'] else f'#album-{i}'}
+            for i, a in enumerate(albums, 1) if loc(a, 'title')]
+    # Blog und Bibliothek können lang werden: Auszug, dann der Weg zur Übersicht
+    if site.get('blog_nav_menu'):
+        nav_subs['blog'] = [
+            {'label': ('🔒 ' if p.get('members_only') else '') + loc(p, 'title'), 'ext': False,
+             'href': '/blog/' + p['id']}
+            for p in sorted_posts(site, public_only=True)[:15] if loc(p, 'title')
+        ] + [{'label': t.get('blog_all', 'Blog') + ' →', 'ext': False, 'href': '/blog'}]
+    if _library(site).get('nav_menu'):
+        cat_names = {c.get('id'): loc(c, 'name') for c in _library(site).get('categories', [])}
+        nav_subs['library'] = [
+            {'label': ('🔒 ' if e.get('members_only') else '') + loc(e, 'title'), 'ext': False,
+             'href': '/bibliothek/' + e['slug'], 'cat': cat_names.get(e.get('cat'), '')}
+            for e in _lib_public_entries(site)[:30] if loc(e, 'title') and e.get('slug')
+        ] + [{'label': t.get('library_all', 'Alle anzeigen') + ' →', 'ext': False, 'href': '/bibliothek'}]
     if site['design'].get('show_nav', True):
         for key in section_order:
             anchor, label_key, present = section_defs[key]
@@ -18686,7 +19085,7 @@ def public_index():
                     label = library_heading
                 else:
                     label = t.get(label_key, label_key)
-                nav_items.append({'anchor': anchor, 'label': label})
+                nav_items.append({'anchor': anchor, 'label': label, 'sub': nav_subs.get(key)})
         if contact_enabled or email_contact:
             nav_items.append({'anchor': 'kontakt', 'label': t.get('contact_heading', 'contact_heading')})
         # Eigene Seiten und Formulare als echte Links (mit Navi-Schalter) anhängen.

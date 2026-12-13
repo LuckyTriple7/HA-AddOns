@@ -33,6 +33,13 @@ zeigt sich:
 Playwright bleibt im Add-on installiert, weil `scraper.py` es für den TUI-
 Browser-Fallback weiterhin braucht.
 
+## Selbsttest
+
+`check_search()` und `check_offers()` in `check24_client.py` laufen im API-Selbsttest mit
+(nur bei `enable_check24_compare`), Referenz-Hotel `_HC_HOTEL`. Schlägt die Hotelsuche
+fehl, zuerst Gruppen und `type` der Autocomplete-Antwort ansehen; nimmt Check24 das
+Hotel aus dem Programm, `_HC_HOTEL` austauschen.
+
 ## `/suche/json/dynamic/offer` — Angebots-API
 
 ```
@@ -143,7 +150,10 @@ zurück, kein Server-Roundtrip-Unterschied). Antwortform:
 ]}
 ```
 
-`data[].group=="hotel"` enthält die Hotel-Treffer, `id` ist die `hotelId`.
+**Seit Dezember 2026** kommt stattdessen eine einzige Gruppe `"mixed"`
+(„Reiseziele & Hotels", bis zu 40 Einträge) mit `type` `hotel`/`region`/`city`
+gemischt. `search_hotel()` filtert deshalb am Eintrag (`type=="hotel"`), nicht an
+der Gruppe — das passt für beide Formen. `id` ist die `hotelId`.
 Matched auch Teilstrings/Umgebung (Ort, Region), nicht nur den Hotelnamen
 selbst — bei einer langen, spezifischen TUI-Hotelbezeichnung kommen daher oft
 mehrere Treffer zurück. `search_hotel()` sortiert per `difflib.SequenceMatcher`

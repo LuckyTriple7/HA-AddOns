@@ -9,6 +9,8 @@ import zipfile
 
 import pytest
 
+from legacy_backup import legacy_zip   # noqa: E402
+
 pytest.importorskip("flask")
 
 ING = {"X-Ingress-Path": "/test"}
@@ -398,9 +400,8 @@ def test_backfill_runs_only_once(m):
 def test_backup_zip_contains_price_moves(m):
     _seed_moves(m, "Kanaren", [1.0, 2.0, 3.0])
     c = m.app.test_client()
-    b = c.get("/api/backup", headers=ING)
-    assert b.status_code == 200
-    data = json.loads(zipfile.ZipFile(io.BytesIO(b.data)).read("data.json"))
+    b = legacy_zip(m)
+    data = json.loads(zipfile.ZipFile(io.BytesIO(b)).read("data.json"))
     assert len(data["price_moves"]) == 3
     assert {round(p["pct_change"], 1) for p in data["price_moves"]} == {1.0, 2.0, 3.0}
 
@@ -408,13 +409,13 @@ def test_backup_zip_contains_price_moves(m):
 def test_restore_reimports_price_moves_after_wipe(m):
     _seed_moves(m, "Kanaren", [1.0, 2.0, 3.0])
     c = m.app.test_client()
-    b = c.get("/api/backup", headers=ING)
+    b = legacy_zip(m)
 
     with m.db() as con:
         con.execute("DELETE FROM price_moves")
 
     rr = c.post("/api/restore", headers=ING,
-                data={"file": (io.BytesIO(b.data), "backup.zip")},
+                data={"file": (io.BytesIO(b), "backup.zip")},
                 content_type="multipart/form-data")
     assert rr.status_code == 200
     assert rr.get_json()["market_trend"] == 3
@@ -426,23 +427,23 @@ def test_restore_reimports_price_moves_after_wipe(m):
 def test_restore_price_moves_is_not_duplicated_on_repeat(m):
     _seed_moves(m, "Kanaren", [1.0, 2.0, 3.0])
     c = m.app.test_client()
-    b = c.get("/api/backup", headers=ING)
+    b = legacy_zip(m)
 
     # Angebote überleben nicht (gelöscht/nie da), Markttrend-Daten trotzdem vorhanden
     rr1 = c.post("/api/restore", headers=ING,
-                 data={"file": (io.BytesIO(b.data), "b1.zip")},
+                 data={"file": (io.BytesIO(b), "b1.zip")},
                  content_type="multipart/form-data")
     assert rr1.get_json()["market_trend"] == 0   # bereits vorhanden -> dedupliziert
 
     with m.db() as con:
         con.execute("DELETE FROM price_moves")
     rr2 = c.post("/api/restore", headers=ING,
-                 data={"file": (io.BytesIO(b.data), "b2.zip")},
+                 data={"file": (io.BytesIO(b), "b2.zip")},
                  content_type="multipart/form-data")
     assert rr2.get_json()["market_trend"] == 3   # jetzt leer -> alle 3 werden eingespielt
 
     rr3 = c.post("/api/restore", headers=ING,
-                 data={"file": (io.BytesIO(b.data), "b3.zip")},
+                 data={"file": (io.BytesIO(b), "b3.zip")},
                  content_type="multipart/form-data")
     assert rr3.get_json()["market_trend"] == 0   # erneutes Einspielen dedupliziert
     with m.db() as con:

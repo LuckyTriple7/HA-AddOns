@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="{{ lang }}" data-theme="{{ site.design.mode }}">
 <head>
+  {% include '_theme.html' %}
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ p.title }} – {{ site.design.site_title or site.profile.name or 'MyPage' }}</title>
@@ -55,10 +56,10 @@
     a:hover { text-decoration: underline; }
     .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
     header { border-bottom: 1px solid var(--border); }
-    .header-inner { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; }
     .brand { font-weight: 700; color: var(--text); }
     .brand:hover { text-decoration: none; }
-    main { padding: 36px 0 60px; }
+    main.wrap { padding: 36px 20px 60px; }
     h1 { font-size: 1.7rem; margin-bottom: 6px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .stars { font-size: 0.85rem; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
     .stars svg { width: 15px; height: 15px; fill: #e3b341; }
@@ -141,8 +142,6 @@
   </footer>
   <div class="lightbox" id="lightbox" onclick="this.classList.remove('open')"><img id="lightbox-img" src="" alt=""></div>
   <script>
-    const saved = localStorage.getItem('mp-public-theme');
-    if (saved) document.documentElement.setAttribute('data-theme', saved);
     function openLightbox(src) {
       document.getElementById('lightbox-img').src = src;
       document.getElementById('lightbox').classList.add('open');
