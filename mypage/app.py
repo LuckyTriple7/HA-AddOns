@@ -3604,6 +3604,25 @@ def preview_revoke() -> None:
         _atomic_write_json(PREVIEW_PATH, {'nonce': secrets.token_hex(8)}, mode=0o600)
 
 
+def preview_links(add: dict | None = None) -> list:
+    """Noch gültige Vorschau-Links, neueste zuerst. Mit `add` kommt einer dazu."""
+    nonce = _preview_nonce()
+    with _preview_lock:
+        try:
+            with open(PREVIEW_PATH, encoding='utf-8') as f:
+                data = json.load(f) or {}
+        except (OSError, ValueError):
+            data = {'nonce': nonce}
+        links = [e for e in data.get('links') or [] if e.get('expires', 0) > time.time()]
+        if add:
+            links.insert(0, add)
+            try:
+                _atomic_write_json(PREVIEW_PATH, {**data, 'links': links}, mode=0o600)
+            except Exception as e:      # noqa: BLE001 — der Link selbst gilt auch ohne Eintrag
+                log.warning("Vorschau-Link konnte nicht gespeichert werden: %s", type(e).__name__)
+    return links
+
+
 def _preview_serializer() -> URLSafeTimedSerializer:
     return URLSafeTimedSerializer(str(admin_app.config.get('SECRET_KEY', '')),
                                   salt='preview:' + _preview_nonce())
@@ -7180,15 +7199,20 @@ def api_mcp_token():
 _ADMIN_USER_RE = re.compile(r'^[A-Za-z0-9._@-]{3,64}$')
 
 
-@admin_app.route('/api/preview-link', methods=['POST'])
+@admin_app.route('/api/preview-link', methods=['GET', 'POST'])
 def api_preview_link():
-    """Vorschau-Link erzeugen. Zeigt die echte Seite trotz Wartungsmodus."""
+    """Gültige Vorschau-Links auflisten, mit POST vorher einen erzeugen.
+    Ein solcher Link zeigt die echte Seite trotz Wartungsmodus."""
     err = _api_auth()
     if err:
         return err
-    hours = int((request.get_json(silent=True) or {}).get('hours') or 0)
-    if hours not in PREVIEW_HOURS:
-        return jsonify({'error': 'bad_hours'}), 400
+    add = None
+    if request.method == 'POST':
+        hours = int((request.get_json(silent=True) or {}).get('hours') or 0)
+        if hours not in PREVIEW_HOURS:
+            return jsonify({'error': 'bad_hours'}), 400
+        add = {'token': preview_token(hours), 'expires': int(time.time()) + hours * 3600}
+        log_audit('preview_link', f'{hours} h')
     site = load_site()
     # Die eingetragene oeffentliche Adresse zuerst: Der Link soll auf die Seite
     # zeigen, wie Besucher sie erreichen — nicht auf den Admin-Host.
@@ -7196,11 +7220,8 @@ def api_preview_link():
     if not base:
         host = (request.host or '').split(':')[0]
         base = f'{request.scheme}://{host}:{PUBLIC_PORT}'
-    token = preview_token(hours)
-    log_audit('preview_link', f'{hours} h')
-    return jsonify({'url': f'{base}/?{PREVIEW_PARAM}={token}',
-                    'hours': hours,
-                    'expires': int(time.time()) + hours * 3600,
+    return jsonify({'links': [{'url': f"{base}/?{PREVIEW_PARAM}={e['token']}", 'expires': e['expires']}
+                              for e in preview_links(add)],
                     'public_url_set': bool(site['design'].get('public_url'))})
 
 

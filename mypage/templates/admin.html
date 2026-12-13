@@ -3141,8 +3141,8 @@
           <button class="btn" id="maint-btn" onclick="toggleMaintenance()"></button>
         </details>
 
-        <details class="panel fold" id="sy-preview">
-          <summary><h3>{{ t.pvlink_heading }}</h3></summary>
+        <details class="panel fold" id="sy-preview" data-load="loadPreviewLinks">
+          <summary><h3>{{ t.pvlink_heading }}</h3><span class="count" id="pv-count"></span></summary>
           <p class="hint">{{ t.pvlink_hint }}</p>
           <div class="row">
             <div>
@@ -3160,12 +3160,8 @@
           </div>
           <div id="pv-result" style="display:none;margin-top:14px">
             <label>{{ t.preview_link_label }}</label>
-            <div class="upload-row">
-              <input type="text" id="pv-url" readonly onclick="this.select()">
-              <button class="btn secondary small" onclick="previewCopy()">{{ t.preview_copy }}</button>
-              <button class="btn secondary small" onclick="window.open(el('pv-url').value, '_blank')">{{ t.pvlink_open }}</button>
-            </div>
-            <p class="hint" id="pv-note"></p>
+            <div id="pv-list"></div>
+            <p class="hint">{{ t.preview_cookie_hint }} <span id="pv-note"></span></p>
           </div>
         </details>
 
@@ -4814,17 +4810,33 @@
     async function previewLink() {
       const hours = parseInt(el('pv-hours').value, 10);
       const r = await apiJson('api/preview-link', 'POST', { hours });
-      const d = await r.json().catch(() => ({}));
       if (!r.ok) { toast(T.error_save, true); return; }
-      el('pv-url').value = d.url;
-      el('pv-result').style.display = '';
-      const until = new Date(d.expires * 1000).toLocaleString();
-      el('pv-note').textContent = T.preview_valid_until.replace('{until}', until)
-        + (d.public_url_set ? '' : ' ' + T.preview_no_public_url);
-      previewCopy();
+      renderPreviewLinks(await r.json());
+      previewCopy(el('pv-list').querySelector('input'));
     }
-    function previewCopy() {
-      const inp = el('pv-url');
+    async function loadPreviewLinks() {
+      const r = await api('api/preview-link');
+      if (r.ok) renderPreviewLinks(await r.json());
+    }
+    function renderPreviewLinks(d) {
+      el('pv-result').style.display = d.links.length ? '' : 'none';
+      el('pv-count').textContent = d.links.length || '';
+      el('pv-note').textContent = d.public_url_set ? '' : T.preview_no_public_url;
+      el('pv-list').replaceChildren(...d.links.map(l => {
+        const div = document.createElement('div');
+        div.style.marginBottom = '10px';
+        div.innerHTML = `<div class="upload-row"><input type="text" readonly onclick="this.select()" aria-label="${T.pvlink_heading}">
+          <button class="btn secondary small">${T.preview_copy}</button>
+          <button class="btn secondary small">${T.pvlink_open}</button></div><p class="hint"></p>`;
+        const inp = div.querySelector('input'), [copy, open] = div.querySelectorAll('button');
+        inp.value = l.url;
+        copy.onclick = () => previewCopy(inp);
+        open.onclick = () => window.open(l.url, '_blank');
+        div.querySelector('.hint').textContent = T.preview_valid_until.replace('{until}', new Date(l.expires * 1000).toLocaleString());
+        return div;
+      }));
+    }
+    function previewCopy(inp) {
       inp.select();
       (navigator.clipboard ? navigator.clipboard.writeText(inp.value) : Promise.reject())
         .then(() => toast(T.preview_copied))
@@ -4834,7 +4846,7 @@
       if (!confirm(T.preview_revoke_confirm)) return;
       const r = await apiJson('api/preview-link/revoke', 'POST', {});
       if (!r.ok) { toast(T.error_save, true); return; }
-      el('pv-result').style.display = 'none';
+      loadPreviewLinks();
       toast(T.preview_revoked);
     }
 

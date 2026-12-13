@@ -330,6 +330,15 @@ def main():
           'Aufklappbar: ohne Beschreibung kein Aufklapp-Element')
     adm.post('/api/sections', json={'services_layout': 'quatsch'}, **_ing)
     check('class="nav-drop"' not in h, 'Aufklappmenü: ab Werk aus')
+    for hrs in (1, 8):
+        adm.post('/api/preview-link', json={'hours': hrs}, **_ing)
+    pl = adm.get('/api/preview-link', **_ing).get_json()['links']
+    tok = pl[0]['url'].split('=', 1)[1]
+    check(len(pl) == 2 and pl[0]['expires'] > pl[1]['expires'] and app.preview_token_hours(tok) == 8
+          and adm.get('/api/preview-link').status_code == 401, 'Vorschau-Links: bleiben sichtbar, neuester zuerst')
+    adm.post('/api/preview-link/revoke', json={}, **_ing)
+    check(adm.get('/api/preview-link', **_ing).get_json()['links'] == [] and app.preview_token_hours(tok) is None,
+          'Vorschau-Links: Zurückziehen leert die Liste und sperrt')
     old_projects = app.load_site().get('projects', [])
     site = app.load_site()
     site['projects'] = [{'id': 'navdetail', 'title': 'Mit Seite', 'long_de': 'Text'},
