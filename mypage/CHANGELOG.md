@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.50.2] - 2026-12-13
+- „Nur für Mitglieder“ (Beiträge, Seiten, Alben, Bibliothek, Reisen) und das Schloss an den Abschnitten erscheinen nur noch, wenn es Mitglieder gibt oder die Selbst-Registrierung eingeschaltet ist. Bereits gesperrte Inhalte behalten den Schalter, damit sie sich wieder freigeben lassen
+
 ## [0.50.1] - 2026-12-13
 - Fix: In der Statistik „Datenvolumen (30 Tage)“ rutschte das Wort „Bots“ am PC in eine zweite Zeile
 

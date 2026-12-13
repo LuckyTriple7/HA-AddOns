@@ -176,6 +176,9 @@
     .sec-lock { order: 100; margin-left: 4px; background: none; border: none; cursor: pointer; padding: 2px 4px; font-size: 1.05rem; line-height: 0; color: var(--muted); opacity: .6; }
     .sec-lock.on { opacity: 1; color: var(--accent); }
     .sec-lock:hover { opacity: 1; color: var(--text); }
+    /* Ohne Mitglieder könnte niemand den Inhalt lesen. Gesetzte Sperren bleiben sichtbar, damit man sie lösen kann. */
+    body.no-members .sec-lock:not(.on),
+    body.no-members label.checkbox:has(> :is(#am-members_only, #bm-members_only, #le-members_only, #pg-members_only, #tr-members):not(:checked)) { display: none; }
     label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--text); margin: 12px 0 4px; }
     label:first-of-type { margin-top: 0; }
     label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) { font-weight: 400; }
@@ -6279,10 +6282,14 @@
     });
 
     // ── Site laden ──
+    function markMembers(hasUsers) {
+      document.body.classList.toggle('no-members', !hasUsers && !SITE.design.registration_enabled);
+    }
     async function loadSite() {
       const r = await api('api/site');
       if (!r.ok) { toast(T.error_load, true); return; }
       SITE = await r.json();
+      markMembers(SITE.has_users);
       fillProfile();
       fillDesign();
       fillLegal();
@@ -8572,6 +8579,7 @@
         ? T.user_storage + ': ' + data.storage + (data.smtp ? ' · ' + T.user_smtp_on : ' · ' + T.user_smtp_off)
         : '';
       el('u-welcome-from').value = data.welcome_from || '';
+      if (SITE) markMembers(data.users.length > 0);
       const list = el('user-list');
       list.innerHTML = '';
       if (!data.users.length) {

@@ -7397,6 +7397,7 @@ def api_site():
     pv = load_stats().get('posts', {})
     for p in site.get('posts', []):
         p['views'] = pv.get(p.get('id'), 0)
+    site['has_users'] = bool(load_users())
     return jsonify(site)
 
 
