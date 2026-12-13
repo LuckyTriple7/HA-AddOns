@@ -372,6 +372,30 @@ def test_save_rejects_bad_content(m, monkeypatch):
     assert call(c, "list_travel_guides")["structuredContent"]["count"] == 0
 
 
+def test_edit_travel_guide(m):
+    m._cfg["mcp_allow_actions"] = True
+    c = m.app.test_client()
+    data = {"sections": [{"titel": "Flug", "einleitung": "", "punkte": [
+        {"label": "Ab", "text": "ab Ulm und Rom", "volatil": True}, {"label": "Rom", "text": "Rom"}]}],
+        "zusammenfassung": ["kurz"]}
+    with m.db() as con:
+        con.execute("INSERT INTO guide (giata, label, ts, model, data) VALUES (?,?,?,?,?)",
+                    (7, "Korfu", 1750000000, "m", json.dumps(data)))
+
+    def edit(old, new, dest=7):
+        return call(c, "edit_travel_guide", {"destination_id": dest, "old_text": old, "new_text": new})
+    before = call(c, "get_travel_guide", {"destination_id": 7})["structuredContent"]
+    for bad in (("Rom", "x"), ("Wien", "x"), ("", "x"), ("kurz", "kurz"), ("kurz", " "),
+                ("kurz", "x" * 3001), ("kurz", None), ("kurz", "x", 8)):
+        res = edit(*bad)
+        assert res["isError"] is True and "Interner Fehler" not in res["content"][0]["text"]
+    assert call(c, "get_travel_guide", {"destination_id": 7})["structuredContent"] == before
+    assert edit("Ulm und", "Ulm, Bonn und")["structuredContent"] == {
+        "destination_id": 7, "destination": "Korfu", "changed": True}
+    before["sections"][0]["punkte"][0]["text"] = "ab Ulm, Bonn und Rom"
+    assert call(c, "get_travel_guide", {"destination_id": 7})["structuredContent"] == before
+
+
 def test_save_region_comparison(m):
     m._cfg["mcp_allow_actions"] = True
     c = m.app.test_client()

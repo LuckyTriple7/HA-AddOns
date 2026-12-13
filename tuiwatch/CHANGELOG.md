@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.132.0] - 2026-12-13
+
+- MCP-Server: Das neue Werkzeug `edit_travel_guide` ändert eine einzelne Textstelle in einem gespeicherten Reiseführer, ohne ihn ganz neu zu senden. Datum und Modell des Reiseführers bleiben dabei stehen. Braucht **Aktionen erlauben**; in LiteLLM muss das Werkzeug freigeschaltet werden
+
 ## [0.131.0] - 2026-12-13
 
 - MCP-Server: KI-Clients wie Claude können selbst geschriebene Reiseführer, Klimatabellen und Regionenvergleiche speichern (`save_travel_guide`, `save_climate_table`, `save_region_comparison`), ohne KI-Aufruf in TUIWatch. `find_destination` liefert die ID neuer Ziele. Speichern braucht **Aktionen erlauben**, Vorhandenes wird nur ausdrücklich überschrieben. In LiteLLM müssen die vier neuen Werkzeuge freigeschaltet werden

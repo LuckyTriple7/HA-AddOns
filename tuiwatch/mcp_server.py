@@ -610,6 +610,44 @@ def t_save_travel_guide(args: dict):
     return _save_destination('guide', args, {'sections': sections, 'zusammenfassung': summary})
 
 
+def t_edit_travel_guide(args: dict):
+    """Eine Textstelle ersetzen. Datum und Modell bleiben: Eine korrigierte Zeile
+    macht den übrigen Reiseführer nicht neuer."""
+    giata = _number(args.get('destination_id'), 'destination_id', 1, 2**53, whole=True)
+    old, new = args.get('old_text'), args.get('new_text')
+    if not isinstance(old, str) or not isinstance(new, str) or not old or old == new:
+        raise ToolError('old_text und new_text: zwei verschiedene Texte erwartet, old_text nicht leer')
+    with A.db() as con:
+        row = con.execute('SELECT label, data FROM guide WHERE giata=?', (giata,)).fetchone()
+    if not row:
+        raise ToolError('Für dieses Ziel ist kein Reiseführer gespeichert')
+    found = 0
+
+    def swap(v):
+        nonlocal found
+        if isinstance(v, dict):
+            return {k: swap(x) for k, x in v.items()}
+        if isinstance(v, list):
+            return [swap(x) for x in v]
+        if isinstance(v, str) and old in v:
+            found += v.count(old)
+            return _text(v.replace(old, new), 'Der geänderte Text', 3000)
+        return v
+
+    data = swap(json.loads(row['data']))
+    if found != 1:
+        raise ToolError(f'old_text kommt {found}-mal vor, muss aber genau einmal vorkommen: '
+                        + ('mehr vom umgebenden Text mitnehmen' if found else 'wörtlich aus get_travel_guide übernehmen'))
+    with A.db() as con:
+        # `data` in der Bedingung: Eine gleichzeitige Änderung ginge sonst verloren.
+        done = con.execute('UPDATE guide SET data=? WHERE giata=? AND data=?',
+                           (json.dumps(data, ensure_ascii=False), giata, row['data'])).rowcount
+    if not done:
+        raise ToolError('Der Reiseführer wurde gleichzeitig geändert, bitte erneut versuchen')
+    A.log.info("MCP: Textstelle im Reiseführer für Ziel %d geändert", giata)
+    return {'destination_id': giata, 'destination': row['label'], 'changed': True}
+
+
 def t_save_climate_table(args: dict):
     months = []
     for n, raw in enumerate(_items(args.get('months'), 'months', 12, 12), 1):
@@ -813,7 +851,8 @@ TOOLS = [
                     'Mobilität, Internet & Kommunikation, Informationsfreiheit & digitaler Alltag, '
                     'Sicherheit, LGBTQ-Reisende, Kultur & Etikette, Don\'t Dos, Insider-Tipps, '
                     'Praktische Informationen, Nützliche Wörter (20, label = Landessprache). Zum '
-                    'Überarbeiten erst get_travel_guide lesen, dann alles mit replace=true senden.',
+                    'Überarbeiten erst get_travel_guide lesen, dann alles mit replace=true senden; '
+                    'einzelne Korrekturen mit edit_travel_guide.',
      'inputSchema': {'type': 'object', 'properties': {
          'destination_id': _WRITE_DEST_ID,
          'sections': {'type': 'array', 'minItems': 5, 'maxItems': 30, 'items': {
@@ -830,6 +869,14 @@ TOOLS = [
          'zusammenfassung': {'type': 'array', 'minItems': 1, 'maxItems': 15, 'items': _STR},
          'replace': _REPLACE, 'model': _MODEL},
          'required': ['destination_id', 'sections', 'zusammenfassung'], 'additionalProperties': False}},
+    {'name': 'edit_travel_guide', 'handler': t_edit_travel_guide, 'write': True,
+     'description': 'Eine Textstelle in einem gespeicherten Reiseführer ersetzen, sofort gültig; alles '
+                    'andere bleibt. Für Korrekturen statt save_travel_guide. old_text wörtlich aus '
+                    'get_travel_guide übernehmen, innerhalb eines einzelnen Textes und so lang, dass es '
+                    'im ganzen Reiseführer nur einmal vorkommt.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'destination_id': _DEST_ID, 'old_text': _STR, 'new_text': _STR},
+         'required': ['destination_id', 'old_text', 'new_text'], 'additionalProperties': False}},
     {'name': 'save_climate_table', 'handler': t_save_climate_table, 'write': True,
      'description': 'Eine von dir zusammengestellte Klimatabelle speichern, sofort gültig: alle zwölf '
                     'Monate, langjährige Mittelwerte aus recherchierten Quellen, keine Vorhersage. '
