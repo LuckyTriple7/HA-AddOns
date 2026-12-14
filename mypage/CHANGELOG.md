@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.59.0] - 2026-12-14
+- **Bot-Abwehr:** Drei neue Schalter unter *Einstellungen → Bot-Abwehr*, alle ab Werk aus. Gedacht für Websites ohne Anubis oder CrowdSec davor
+  - *Scanner abwehren*: Wer nach Sicherheitslücken sucht (`/.env`, `/wp-login.php` …), bekommt eine leere Seite und wird nach 5 verschiedenen Versuchen in 10 Minuten eine Stunde gesperrt
+  - *KI-Bots abweisen*: GPTBot, ClaudeBot, PerplexityBot und andere
+  - *Russische und chinesische Suchmaschinen abweisen*: Yandex, Mail.ru, Baidu, Sogou und andere. Google, Bing und DuckDuckGo kommen weiter durch
+
 ## [0.58.0] - 2026-12-14
 - **Großansicht im Reiseblog:** Ein Klick auf ein Foto unter einem Reisetag zeigt es groß mit Bildunterschrift. Schließen mit Klick, ✕ oder Esc
 

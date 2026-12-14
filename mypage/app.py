@@ -4643,22 +4643,28 @@ NOTFOUND_MAX_PATHS = 200      # so viele verschiedene Pfade werden gemerkt
 NOTFOUND_IPS_MAX = 5          # so viele verschiedene Adressen je Pfad
 
 
+# Eindeutige Angriffe: Nur sie zaehlen fuer die Sperre (`block_scanners`). Was auch
+# ein Mensch ausloesen kann, steht unten in `_PROBE_PARTS`: alte WordPress-Bilder
+# und -Stile aus einem Zwischenspeicher, Outlook mit /autodiscover/, ein getipptes /shop.
+_ATTACK_PARTS = ('/wp-admin', '/wp-login', '/wp-config', '/wp-json', 'wlwmanifest.xml',
+                 'xmlrpc.php', '/.env', '/.git', '/.ssh', '/.aws', '/phpmyadmin', '/pma/',
+                 '/cgi-bin/', '/telescope/', '/actuator/', '/solr/', '/owa/',
+                 '/server-status')
+
 # Pfade, die es auf dieser Website nie gab und nie geben wird: Sonden auf
 # fremde Software. `.php` und `wp-` suchen WordPress, `.env`, `.git/` und
 # `.ssh` suchen ausgeplauderte Zugangsdaten, `asset-manifest.json` und
 # `/api/graphql` fragen ab, ob hinter der Adresse eine React-App mit
 # Schnittstelle steckt. Erkannt wird am Pfad, nicht an der Browserkennung:
 # Die faelscht jeder Scanner, den Pfad braucht er echt.
-_PROBE_PARTS = ('/wp-', '/wordpress', 'xmlrpc.php', '/.env', '/.git', '/.ssh',
-                '/.aws', '/vendor/', '/phpmyadmin', '/pma/', '/cgi-bin/',
+_PROBE_PARTS = ('/wp-', '/wordpress', '/vendor/',
                 '/asset-manifest.json', '/api/graphql', '/graphql',
-                '/config.json', '/telescope/', '/actuator/', '/solr/',
-                '/owa/', '/autodiscover/', '/wp-json',
+                '/config.json', '/autodiscover/',
                 # Ausgabeordner der ueblichen JavaScript-Baukaesten. MyPage legt
                 # nichts davon an: Eigene Dateien liegen unter /static, /uploads
                 # und /fonts.
                 '/dist/', '/assets/', '/build/', '/node_modules/',
-                '/package.json', '/composer.json', '/server-status')
+                '/package.json', '/composer.json')
 
 # Verrutschte Sicherungen und Editorreste — hier gibt es sie nicht, gesucht
 # werden sie trotzdem. `.zip` steht bewusst nicht dabei: Eine Mitgliederdatei
@@ -4694,6 +4700,13 @@ _PROBE_YEAR_RE = re.compile(r'^/(19|20)\d{2}/?$')
 _PROBE_PROJECT_FILE_RE = re.compile(r'^/p/[^/]+/(readme|changelog|license)(\.md|\.txt)?$')
 
 
+def _is_attack(path: str) -> bool:
+    """Sucht der Aufruf eindeutig nach Luecken oder Zugangsdaten?"""
+    p = (path or '').lower()
+    return ((p.startswith('/.') and not p.startswith('/.well-known'))
+            or p.endswith(_PROBE_SUFFIXES) or any(part in p for part in _ATTACK_PARTS))
+
+
 def _is_probe(path: str) -> bool:
     """Sucht der Aufruf fremde Software statt einer Seite von hier?"""
     p = (path or '').lower()
@@ -4712,7 +4725,7 @@ def _is_probe(path: str) -> bool:
         return True
     if _PROBE_PROJECT_FILE_RE.match(p):
         return True
-    return p.endswith(_PROBE_SUFFIXES) or any(part in p for part in _PROBE_PARTS)
+    return _is_attack(p) or any(part in p for part in _PROBE_PARTS)
 
 
 def record_notfound(req) -> None:
@@ -15735,6 +15748,109 @@ def _storage_after(resp):
     return resp
 
 
+# ------------------------------------------------------------------ Bot-Abwehr
+#
+# Fuer Installationen ohne Anubis oder CrowdSec davor. Drei Schalter, ab Werk aus.
+# Bots, die sich als Browser ausgeben, erkennt das nicht.
+
+SCAN_MAX_PATHS = 5            # so viele verschiedene Angriffs-Pfade ...
+SCAN_WINDOW    = 10 * 60      # ... in dieser Zeit ...
+SCAN_BLOCK     = 60 * 60      # ... sperren die Adresse so lange
+
+_scan_seen: dict = {}         # (IP, Pfad) -> Zeitstempel
+_scan_hits: dict = {}         # IP -> Zeitstempel je neuem Pfad
+_scan_blocked: dict = {}      # IP -> gesperrt bis
+_bots_logged: dict = {}       # Bot-Name -> Tag der letzten Meldung
+
+# Werden nie als Scanner gesperrt: Nach einem Umzug von WordPress ruft eine
+# Suchmaschine die alten Adressen noch monatelang ab.
+# shortcut: nur die Kennung zaehlt, ein falscher Googlebot entgeht der Sperre und
+# bekommt bloss leere 404; per Reverse-DNS pruefen, falls das auffaellt.
+_SEARCH_UA = ('google', 'bingbot', 'duckduckbot', 'applebot', 'qwantbot', 'ecosia',
+              'slurp', 'mojeekbot', 'seznambot')
+
+# Stand: Anubis-Liste „aggressive" (anubis/policy.ai-aggressive.yaml), ohne
+# GoogleOther (gehoert zur Google-Suche) und ohne Allerweltswoerter.
+_AI_BOTS = ('GPTBot', 'ChatGPT-User', 'OAI-SearchBot', 'ClaudeBot', 'Claude-User',
+            'Claude-SearchBot', 'Claude-Web', 'anthropic-ai', 'PerplexityBot',
+            'Perplexity-User', 'MistralAI-User', 'Meta-ExternalAgent',
+            'Meta-ExternalFetcher', 'meta-webindexer', 'FacebookBot', 'Amazonbot',
+            'Bytespider', 'TikTokSpider', 'CCBot', 'cohere-ai',
+            'cohere-training-data-crawler', 'AI2Bot', 'Diffbot', 'DuckAssistBot',
+            'Google-CloudVertexBot', 'FirecrawlAgent', 'ImagesiftBot', 'img2dataset',
+            'omgili', 'PanguBot', 'PetalBot', 'Timpibot', 'Webzio-Extended', 'YouBot')
+
+# Einstellung -> (Textstuecke in der Browserkennung, Namen fuer robots.txt).
+# Yandex ueber die Bot-Adresse, die jeder seiner Crawler nennt: „Yandex" allein
+# steht auch in der Such-App echter Nutzer.
+_BOT_GROUPS = {
+    'block_ai_bots': (
+        _AI_BOTS,
+        # Die letzten zwei sind keine Crawler, sondern reine robots.txt-Namen.
+        _AI_BOTS + ('Google-Extended', 'Applebot-Extended')),
+    'block_ru_cn_search': (
+        ('yandex.com/bots', 'YandexBot', 'Mail.RU_Bot', 'StackRambler', 'SputnikBot',
+         'Baiduspider', 'Sogou web spider', 'Sogou inst spider', '360Spider',
+         'HaosouSpider', 'YisouSpider', 'ChinasoSpider', 'Toutiaospider', 'PetalBot'),
+        ('Yandex', 'Mail.RU_Bot', 'StackRambler', 'SputnikBot', 'Baiduspider',
+         'Sogou web spider', 'Sogou inst spider', '360Spider', 'HaosouSpider',
+         'YisouSpider', 'ChinasoSpider', 'Toutiaospider', 'PetalBot')),
+}
+
+
+def _blocked_bot(ua: str) -> str:
+    """Name des Bots, den eine der eingeschalteten Gruppen abweist, sonst ''."""
+    ua, cfg = (ua or '').lower(), load_config()
+    return next((name for key, (names, _) in _BOT_GROUPS.items() if cfg.get(key)
+                 for name in names if name.lower() in ua), '')
+
+
+def _note_attack(req) -> None:
+    """Einen Angriffs-Pfad zaehlen und die Adresse ab SCAN_MAX_PATHS sperren.
+
+    Gezaehlt werden verschiedene Pfade, damit ein Programm, das immer dieselbe
+    alte Adresse abfragt, niemanden aussperrt. Nur oeffentliche Adressen: Reicht
+    der Proxy die echte nicht durch, traefe die Sperre sonst alle Besucher.
+    """
+    ip = get_client_ip(req)
+    ua = (req.headers.get('User-Agent') or '').lower()
+    if not _is_public_ip(ip) or any(s in ua for s in _SEARCH_UA):
+        return
+    now, key = time.time(), (ip, req.path[:120])
+    if _hits(_scan_seen, key, SCAN_WINDOW):
+        return
+    _scan_seen[key] = [now]
+    _scan_hits[ip] = _hits(_scan_hits, ip, SCAN_WINDOW) + [now]
+    if len(_scan_hits[ip]) < SCAN_MAX_PATHS:
+        return
+    for old, until in list(_scan_blocked.items()):
+        if until <= now:
+            _scan_blocked.pop(old, None)
+    _scan_blocked[ip] = now + SCAN_BLOCK
+    log.warning("Scanner %s für %d Minuten gesperrt (%d Angriffs-Pfade, zuletzt %r)",
+                ip, SCAN_BLOCK // 60, len(_scan_hits[ip]), req.path[:120])
+
+
+def _bot_guard():
+    # robots.txt bleibt fuer alle lesbar, dort steht die Absage.
+    if request.path == '/robots.txt':
+        return None
+    ua = request.headers.get('User-Agent') or ''
+    bot = _blocked_bot(ua)
+    if bot:
+        today = date.today().isoformat()
+        if _bots_logged.get(bot) != today:
+            _bots_logged[bot] = today
+            log.info("Bot %s abgewiesen (weitere Aufrufe heute ohne Meldung)", bot)
+    elif not (_scan_blocked and load_config().get('block_scanners')
+              and _scan_blocked.get(get_client_ip(request), 0) > time.time()
+              and not any(s in ua.lower() for s in _SEARCH_UA)):
+        return None
+    # no-store: Cloudflare hielte das 403 sonst auch fuer echte Besucher vor.
+    return '', 403, {'Cache-Control': 'no-store'}
+
+
+public_app.before_request(_bot_guard)
 public_app.before_request(_storage_guard)
 admin_app.before_request(_storage_guard)
 public_app.after_request(_storage_after)
@@ -16474,7 +16590,11 @@ def robots():
     site = load_site()
     if not site['design'].get('allow_indexing', True):
         return ('User-agent: *\nDisallow: /\n', 200, {'Content-Type': 'text/plain'})
-    return (f'User-agent: *\nAllow: /\nSitemap: {_base_url()}/sitemap.xml\n',
+    cfg = load_config()
+    names = dict.fromkeys(n for key, (_, robots_names) in _BOT_GROUPS.items()
+                          if cfg.get(key) for n in robots_names)
+    deny = ''.join(f'User-agent: {n}\n' for n in names) + 'Disallow: /\n\n' if names else ''
+    return (f'{deny}User-agent: *\nAllow: /\nSitemap: {_base_url()}/sitemap.xml\n',
             200, {'Content-Type': 'text/plain'})
 
 
@@ -19022,6 +19142,9 @@ def not_found(_e):
         record_notfound(request)
     except Exception as e:      # eine Fehlerseite darf an nichts scheitern
         log.warning("404 konnte nicht festgehalten werden: %s", e)
+    if load_config().get('block_scanners') and _is_attack(request.path):
+        _note_attack(request)
+        return '', 404
     lang = detect_language(request)
     t = load_translations(lang)
     return render_template('404.html', t=t, lang=lang, site=site), 404

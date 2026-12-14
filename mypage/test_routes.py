@@ -695,6 +695,7 @@ def main():
     check(0 < blocked_at <= app.RATE_LIMIT_PEER_MAX + 1,
           f'wechselnde Adressen laufen in die Verbindungssperre (Versuch {blocked_at})')
 
+    check_bot_guard()
     check_shared_state()
 
     # Die Abdeckung offen ausweisen. Ein Rauchtest, der verschweigt, was er
@@ -733,6 +734,66 @@ def check_single_language(pub):
         check(f'rel="canonical" href="{url}"' in html and 'hreflang' not in html
               and 'hreflang' not in block, f'{label} Übersetzung: nur die Originaladresse')
     app.save_site(before)
+
+
+def check_bot_guard():
+    """Bot-Abwehr: ab Werk aus, sperrt Scanner und lässt alle anderen durch."""
+    print('\nBot-Abwehr:')
+    ff = 'Mozilla/5.0 Firefox/130'
+
+    def get(path, ip='93.184.216.34', ua=ff):
+        return app.public_app.test_client().get(
+            path, headers={'User-Agent': ua}, environ_base={'REMOTE_ADDR': ip})
+
+    def switch(**values):
+        app.settings_store.save(values)
+        app._settings_changed()
+
+    attacks = [f'/{n}.php' for n in 'abcdef']
+    codes = [get(p).status_code for p in attacks] + [get('/', ua='GPTBot/1.2').status_code]
+    check(codes == [404] * 6 + [200] and get('/.env').data and not app._scan_blocked,
+          f'ab Werk aus ({codes})')
+
+    switch(block_scanners=True, block_ai_bots=True, block_ru_cn_search=True)
+    check(get('/.env', ip='93.184.216.1').data == b'', 'Angriff bekommt ein leeres 404')
+    check(get('/shop').data and get('/wp-content/uploads/a.jpg').data
+          and get('/.well-known/security.txt').data, 'harmlose Fehlgriffe behalten die Fehlerseite')
+    for _ in range(8):
+        get('/immer-gleich.php', ip='93.184.216.2')
+    check(get('/', ip='93.184.216.2').status_code == 200, 'derselbe Pfad zaehlt nur einmal')
+    for p in attacks[:4]:
+        get(p)
+    check(get('/').status_code == 200, 'vier Pfade sperren noch nicht')
+    get(attacks[4])
+    r = get('/')
+    check(r.status_code == 403 and r.data == b'' and r.headers['Cache-Control'] == 'no-store',
+          'nach fuenf Pfaden ist die Adresse gesperrt')
+    check(get('/', ip='93.184.216.3').status_code == 200, 'andere Adressen bleiben frei')
+    check(get('/', ua='Mozilla/5.0 (compatible; Googlebot/2.1)').status_code == 200,
+          'Suchmaschine trotz Sperre frei')
+    for p in attacks:
+        get(p, ip='192.168.1.5')
+        get(p, ip='66.249.66.1', ua='Mozilla/5.0 (compatible; Googlebot/2.1)')
+    check(list(app._scan_blocked) == ['93.184.216.34'], 'Heimnetz und Googlebot nie gesperrt')
+    app._scan_blocked['93.184.216.34'] = 1
+    check(get('/').status_code == 200, 'Sperre laeuft ab')
+
+    for ua, code in (('Mozilla/5.0; compatible; GPTBot/1.2', 403), ('ClaudeBot/1.0', 403),
+                     ('Mozilla/5.0 (compatible; YandexImages/3.0; +http://yandex.com/bots)', 403),
+                     ('Mozilla/5.0 (compatible; Baiduspider/2.0)', 403),
+                     ('Mozilla/5.0 (Linux; Android 14) YandexSearch/24.1 YaBrowser', 200),
+                     ('Mozilla/5.0 (compatible; bingbot/2.0)', 200), ('DuckDuckBot/1.1', 200),
+                     ('Mozilla/5.0 (compatible; GoogleOther)', 200),
+                     ('facebookexternalhit/1.1', 200), ('', 200)):
+        got = get('/', ua=ua).status_code
+        check(got == code, f'{ua[:60] or "ohne Kennung"}: {got}')
+    txt = get('/robots.txt', ua='GPTBot/1.2').get_data(as_text=True)
+    deny, rest = txt.split('Disallow: /\n\n')
+    check('User-agent: GPTBot\n' in deny and 'User-agent: Yandex\n' in deny
+          and rest.startswith('User-agent: *\nAllow: /'), 'robots.txt nennt die Abgewiesenen')
+    switch(block_scanners=False, block_ai_bots=False, block_ru_cn_search=False)
+    check(get('/robots.txt').get_data(as_text=True).startswith('User-agent: *\nAllow: /'),
+          'robots.txt ohne Schalter unveraendert')
 
 
 def check_shared_state():

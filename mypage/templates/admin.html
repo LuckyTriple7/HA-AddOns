@@ -3490,6 +3490,17 @@
       </div>
 
       <div class="panel" data-jump-panel>
+        <h3>{{ ic('shield') }}{{ t.set_bots_heading }}</h3>
+        <p class="hint">{{ t.set_bots_hint }}</p>
+        <label class="checkbox"><input type="checkbox" role="switch" data-set="block_scanners"> {{ t.set_block_scanners }}</label>
+        <p class="hint">{{ t.set_block_scanners_hint }}</p>
+        <label class="checkbox"><input type="checkbox" role="switch" data-set="block_ai_bots"> {{ t.set_block_ai_bots }}</label>
+        <p class="hint">{{ t.set_block_ai_bots_hint }}</p>
+        <label class="checkbox"><input type="checkbox" role="switch" data-set="block_ru_cn_search"> {{ t.set_block_ru_cn_search }}</label>
+        <p class="hint">{{ t.set_block_ru_cn_search_hint }}</p>
+      </div>
+
+      <div class="panel" data-jump-panel>
         <h3>{{ ic('save') }}{{ t.set_backup_heading }}</h3>
         <p class="hint">{{ t.set_backup_hint }}</p>
         <label>{{ t.set_auto_backup_keep }}</label>
@@ -5891,6 +5902,9 @@
       '#d-custom_css': 'css stylesheet aussehen style',
       '#a-watermark': 'wasserzeichen watermark copyright',
       '[data-set="csp_mode"]': 'csp sicherheit security header content security policy',
+      '[data-set="block_scanners"]': 'bot abwehr scanner sonden sperre ip block firewall anubis crowdsec',
+      '[data-set="block_ai_bots"]': 'ki bot crawler gptbot chatgpt claude perplexity ai block',
+      '[data-set="block_ru_cn_search"]': 'yandex baidu russland china russia suchmaschine search engine',
       '#d-newsletter_enabled': 'newsletter abonnenten subscribers mail',
       '[data-set="telegram_bot_token"]': 'telegram benachrichtigung notification push',
       '[data-set="litellm_bypass_headroom"]': 'headroom litellm proxy komprimierung compression',

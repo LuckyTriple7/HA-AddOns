@@ -38,6 +38,7 @@ HA-Ingress/LAN ──► admin_app :17761 ──┤──► JSON-Dateien unter 
 
 - `admin_app`: `_PeerMiddleware` (rohe Peer-IP in `environ['mypage.peer']`) → `_IngressMiddleware` → `ProxyFix(x_for=1, x_proto=1, x_host=1)`. `public_app`: `_PeerMiddleware` → `ProxyFix`, **ohne** Ingress-Schicht [app.py:admin_app.wsgi_app, public_app.wsgi_app]
 - `public_app` ist zusätzlich in `TrafficMeter` gewickelt [app.py:TrafficMeter, _run_public]
+- before_request (public): `_bot_guard` weist als Erstes gesperrte Scanner (`block_scanners`), KI-Bots (`block_ai_bots`) und russische/chinesische Suchmaschinen (`block_ru_cn_search`) mit leerem 403 ab; gezählt wird im 404-Handler über `_note_attack`. `/robots.txt` bleibt frei [app.py:_bot_guard, _note_attack]
 - before_request (public): `_preview_entry` übernimmt das Vorschau-Token aus `?vorschau=` in ein Cookie [app.py:_preview_entry]
 - after_request (public): `_security_headers` (CSP nach `csp_mode`: `off` | `report` (Standard) | `on`), `_preview_marks`, `_lang_headers`, `_cache_headers`. Admin: `_admin_headers` [app.py]
 - before/after_request beider Apps: `_storage_guard` / `_storage_after` [app.py:_storage_guard]
