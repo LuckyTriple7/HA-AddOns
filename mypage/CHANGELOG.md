@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.57.2] - 2026-12-14
+- Fix: Inhalte ohne Übersetzung wurden Suchmaschinen trotzdem in zwei Sprachen gemeldet. Unter `?lang=en` stand dann derselbe deutsche Text ein zweites Mal. Sitemap, `hreflang` und `canonical` nennen die zweite Fassung jetzt nur noch, wenn es sie wirklich gibt. Für Besucher ändert sich nichts
+
 ## [0.57.1.1] - 2026-12-14
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
 

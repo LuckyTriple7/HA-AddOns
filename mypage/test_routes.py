@@ -225,6 +225,8 @@ def main():
                 '/bibliothek/gibtsnicht', '/reiseblog/x/y'):
         check(pub.get(url).status_code == 404, f'unbekannte Adresse {url} -> 404')
 
+    check_single_language(pub)
+
     # Profilbild-Form „auto": quadratisch → abgerundet, breit → unbeschnitten.
     # Ein breites Logo im Quadrat verlor bis 0.12.3 links und rechts die Hälfte.
     if app._HAS_PIL:
@@ -698,6 +700,32 @@ def main():
         print(f'  uebersprungen: {line}')
     print(f'\n{len(FAILS)} Fehler')
     return 1 if FAILS else 0
+
+
+def check_single_language(pub):
+    """Ohne Übersetzung darf keine Sprachvariante gemeldet werden (Dubletten bei Google)."""
+    url = 'https://beispiel.invalid/bibliothek/testeintrag'
+
+    def seo():
+        html = pub.get('/bibliothek/testeintrag?lang=en').get_data(as_text=True)
+        xml = pub.get('/sitemap.xml').get_data(as_text=True)
+        block = next(b for b in xml.split('<url>') if f'<loc>{url}</loc>' in b)
+        return html, block
+
+    html, block = seo()
+    check(f'rel="canonical" href="{url}?lang=en"' in html and 'hreflang="en"' in html
+          and 'hreflang="en"' in block, 'zweisprachiger Eintrag meldet beide Sprachen')
+
+    site = app.load_site()
+    before = json.loads(json.dumps(site))
+    entry = site['library']['entries'][0]
+    for body_en, label in (('', 'fehlende'), (entry['body_de'], 'kopierte')):
+        entry['body_en'] = body_en
+        app.save_site(site)
+        html, block = seo()
+        check(f'rel="canonical" href="{url}"' in html and 'hreflang' not in html
+              and 'hreflang' not in block, f'{label} Übersetzung: nur die Originaladresse')
+    app.save_site(before)
 
 
 def check_shared_state():

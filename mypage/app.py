@@ -15626,6 +15626,34 @@ def admin_uploads(filename: str):
 # außen. Für Suchmaschinen war die Seite dadurch nicht einzuordnen, und jeder
 # Zwischenspeicher durfte eine der beiden Fassungen für alle festhalten.
 
+def _has_both_langs(obj: dict, key: str) -> bool:
+    """Steht unter `key` wirklich in jeder Sprache ein eigener Text?
+
+    Fehlt eine Fassung, zeigt `loc` die andere. Für Besucher ist das richtig,
+    als eigene Adresse gemeldet wäre es eine Dublette.
+    """
+    texts = [(obj.get(f'{key}_{lg}') or '').strip() for lg in SITE_LANGS]
+    return all(texts) and len(set(texts)) == len(texts)
+
+
+def _project_both_langs(p: dict) -> bool:
+    # Ohne Langtext zeigt die Projektseite die Kurzbeschreibung.
+    return _has_both_langs(p, 'long' if p.get('long_de') or p.get('long_en') else 'desc')
+
+
+def _trav_day_both_langs(day: dict) -> bool:
+    art = day.get('article') or {}
+    return _has_both_langs({f'body_{lg}': (art.get(lg) or {}).get('body')
+                            for lg in SITE_LANGS}, 'body')
+
+
+def _trav_trip_both_langs(trip: dict) -> bool:
+    rc = (trip.get('recap') or {}) if trip.get('recap_published') else {}
+    return (_has_both_langs({f'body_{lg}': (rc.get(lg) or {}).get('body')
+                             for lg in SITE_LANGS}, 'body')
+            or any(_trav_day_both_langs(d) for d in _trav_public_days(trip)))
+
+
 def _seo_urls(lang: str) -> dict:
     """Kanonische Adresse und Sprachvarianten der gerade gerenderten Seite.
 
@@ -15636,6 +15664,9 @@ def _seo_urls(lang: str) -> dict:
     Steht die Standardsprache auf „automatisch", trägt die nackte Adresse keine
     feste Sprache. Dann ist sie für beide Fassungen die kanonische, und nur die
     `hreflang`-Angaben benennen die eindeutigen Adressen.
+
+    Setzt die Route `g.mypage_both_langs = False`, gibt es den Inhalt nur in
+    einer Sprache: dann gilt überall die nackte Adresse, ohne Varianten.
     """
     # Ausnahme von der Regel oben: in der Blog-Übersicht bleibt `?seite=` stehen.
     # Seite 2 zeigt andere Beiträge als Seite 1 — wer sie auf Seite 1
@@ -15649,6 +15680,8 @@ def _seo_urls(lang: str) -> dict:
              and not (request.args.get('q') or request.args.get('tag')))
     page = _page_arg() if paged else 1
     base = _base_url() + request.path + (f'?seite={page}' if page > 1 else '')
+    if not getattr(g, 'mypage_both_langs', True):
+        return {'canonical_url': base, 'hreflang_urls': []}
     sep = '&' if page > 1 else '?'
     default = site_default_lang()
     alts = [(lg, base if lg == default else f'{base}{sep}lang={lg}') for lg in SITE_LANGS]
@@ -18570,31 +18603,37 @@ def sitemap():
         return bool(re.match(r'^\d{4}-\d{2}-\d{2}$', str(d or '')))
 
     newest = max((p['date'] for p in posts if _valid_date(p.get('date'))), default='')
-    # (URL, lastmod) — lastmod optional
-    entries = [(base + '/', newest)]
-    entries += [(f"{base}/seite/{p['slug']}", '') for p in site.get('pages', []) if p.get('visible')]
+    # (URL, lastmod, in beiden Sprachen vorhanden) — lastmod optional
+    entries = [(base + '/', newest, True)]
+    entries += [(f"{base}/seite/{p['slug']}", '', _has_both_langs(p, 'body'))
+                for p in site.get('pages', []) if p.get('visible')]
     lib_entries = _lib_public_entries(site)
     if lib_entries:
-        entries.append((base + '/bibliothek', ''))
+        entries.append((base + '/bibliothek', '',
+                        any(_has_both_langs(e, 'body') for e in lib_entries)))
         entries += [(f"{base}/bibliothek/{e['slug']}",
-                     e['updated'] if _valid_date(e.get('updated')) else '')
+                     e['updated'] if _valid_date(e.get('updated')) else '',
+                     _has_both_langs(e, 'body'))
                     for e in lib_entries]
     trav_trips = _trav_public_trips(site)
     if trav_trips:
-        entries.append((base + '/reiseblog', ''))
+        entries.append((base + '/reiseblog', '',
+                        any(_trav_trip_both_langs(tr) for tr in trav_trips)))
         for tr in trav_trips:
-            entries.append((f"{base}/reiseblog/{tr['slug']}", ''))
+            entries.append((f"{base}/reiseblog/{tr['slug']}", '', _trav_trip_both_langs(tr)))
             entries += [(f"{base}/reiseblog/{tr['slug']}/{d['slug']}",
-                         d['date'] if _valid_date(d.get('date')) else '')
+                         d['date'] if _valid_date(d.get('date')) else '',
+                         _trav_day_both_langs(d))
                         for d in _trav_public_days(tr)]
-    entries += [(f"{base}/p/{p['id']}", '') for p in projects_public(site)
-                if _has_detail(p)]
+    entries += [(f"{base}/p/{p['id']}", '', _project_both_langs(p))
+                for p in projects_public(site) if _has_detail(p)]
     if posts:
-        entries.append((base + '/blog', newest))
-        entries += [(f"{base}/blog/{p['id']}", p['date'] if _valid_date(p.get('date')) else '')
+        entries.append((base + '/blog', newest, any(_has_both_langs(p, 'text') for p in posts)))
+        entries += [(f"{base}/blog/{p['id']}", p['date'] if _valid_date(p.get('date')) else '',
+                     _has_both_langs(p, 'text'))
                     for p in posts]
-    # Sprachvarianten mitmelden. Jede Adresse liefert beide Fassungen, die
-    # englische unter `?lang=en` — in der Sitemap stand davon bisher nichts, und
+    # Sprachvarianten mitmelden, sofern es beide gibt. Die englische steht unter
+    # `?lang=en` — in der Sitemap stand davon bisher nichts, und
     # eine Adresse, die nirgends genannt wird, findet ein Roboter allenfalls
     # zufällig. `xhtml:link` benennt die Fassungen an derselben Stelle, an der
     # die Seite ohnehin gemeldet wird.
@@ -18611,11 +18650,12 @@ def sitemap():
     xml = '<?xml version="1.0" encoding="UTF-8"?>\n'
     xml += ('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
             ' xmlns:xhtml="http://www.w3.org/1999/xhtml">\n')
-    for loc, lastmod in entries:
+    for loc, lastmod, both_langs in entries:
         xml += f'  <url>\n    <loc>{html_mod.escape(loc)}</loc>\n'
         if lastmod:
             xml += f'    <lastmod>{lastmod}</lastmod>\n'
-        xml += _alts(loc)
+        if both_langs:
+            xml += _alts(loc)
         xml += '  </url>\n'
     xml += '</urlset>\n'
     return xml, 200, {'Content-Type': 'application/xml'}
@@ -19310,6 +19350,7 @@ def blog_index():
         abort(404)
     query = _clean_str(request.args.get('q'), 80)
     tag = _clean_str(request.args.get('tag'), 30)
+    g.mypage_both_langs = any(_has_both_langs(p, 'text') for p in all_posts)
     page = _page_arg()
     pager = blog_pager(filter_posts(all_posts, query, tag), page, query, tag)
     # Eine Seitenzahl jenseits des Bestandes ist keine Seite. Ohne 404 gäbe es
@@ -19441,6 +19482,7 @@ def blog_post(pid: str):
         abort(404)
     count_visit(request)
     views = bump_post_view(pid, request)
+    g.mypage_both_langs = _has_both_langs(post, 'text')
     t = load_translations(lang)
     loc = _loc_factory(lang)
     member = current_member(request)
@@ -19684,6 +19726,7 @@ def project_detail(pid: str):
     count_visit(request)
     t = load_translations(lang)
     loc = _loc_factory(lang)
+    g.mypage_both_langs = _project_both_langs(proj)
     long_html = _repo_abs_links(render_md(loc(proj, 'long')), proj.get('repo_url', ''))
     return render_template('project.html', t=t, lang=lang, site=site, loc=loc, p=proj,
                            long_html=long_html,
@@ -20388,6 +20431,8 @@ def contact():
 
 
 def _render_form(form: dict, site: dict, lang: str, *, error: str = '', ok: bool = False):
+    g.mypage_both_langs = (_has_both_langs(form, 'title') or _has_both_langs(form, 'intro')
+                           or any(_has_both_langs(f, 'label') for f in form.get('fields', [])))
     t = load_translations(lang)
     loc = _loc_factory(lang)
     fields = []
@@ -20534,6 +20579,7 @@ def custom_page(slug: str):
     count_visit(request)
     t = load_translations(lang)
     loc = _loc_factory(lang)
+    g.mypage_both_langs = _has_both_langs(page, 'body')
     title = loc(page, 'title') or t.get('page_untitled', '')
     full_html = render_md(loc(page, 'body'))
     locked = bool(page.get('members_only')) and not is_member(request)
@@ -20635,6 +20681,8 @@ def library_index():
     tag = _clean_str(request.args.get('tag'), 30)
     query = _clean_str(request.args.get('q'), 80)
     count_visit(request)
+    g.mypage_both_langs = any(_has_both_langs(e, 'body')
+                              for e in _lib_public_entries(site))
     intro = loc(_library(site), 'intro')
     # Filter-Chips als fertige Adressen — jeder Chip behält die übrigen Filter bei,
     # ein erneuter Klick auf den aktiven Chip hebt ihn auf.
@@ -20664,6 +20712,7 @@ def _render_library_entry(site: dict, entry: dict, lang: str, preview: bool = Fa
     loc = _loc_factory(lang)
     cat = next((c for c in _library(site).get('categories', [])
                 if c.get('id') == entry.get('cat')), None)
+    g.mypage_both_langs = _has_both_langs(entry, 'body')
     full_html = _overlay_html_images(render_md(loc(entry, 'body')))
     locked = bool(entry.get('members_only')) and not preview and not is_member(request)
     body_html = ('<p>' + _locked_teaser(full_html) + '</p>') if locked else full_html
@@ -21007,6 +21056,7 @@ def travel_index():
     if not trips:
         abort(404)
     count_visit(request)
+    g.mypage_both_langs = any(_trav_trip_both_langs(tr) for tr in trips)
     t, loc, font_family, font_faces = _trav_head(site, lang)
     return render_template(
         'travel.html', t=t, lang=lang, site=site, loc=loc,
@@ -21030,6 +21080,7 @@ def travel_trip_page(tslug: str):
         abort(404)
     count_visit(request)
     t, loc, font_family, font_faces = _trav_head(site, lang)
+    g.mypage_both_langs = _trav_trip_both_langs(trip)
     view = _trav_trip_view(trip, lang)
     locked = _trav_locked(trip, False)
     # Bei gesperrten Reisen nur der Anriss — derselbe Weg wie beim Tagesbericht.
@@ -21054,6 +21105,7 @@ def travel_trip_page(tslug: str):
 
 def _render_travel_day(site: dict, trip: dict, day: dict, lang: str, preview: bool = False):
     t, loc, font_family, font_faces = _trav_head(site, lang)
+    g.mypage_both_langs = _trav_day_both_langs(day)
     art = _trav_article(day, lang)
     # Geblättert wird nur über veröffentlichte Tage. In der Vorschau eines noch
     # nicht freigegebenen Tages steht er nicht in der Liste — dann entfällt die
