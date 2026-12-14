@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Frischt die IP-Bereiche in policy.*.yaml aus den offiziellen Listen der Anbieter auf.
 
-Aufruf: python3 tools/refresh_ips.py — danach `git diff` ansehen und test_policies.py laufen lassen.
-shortcut: läuft nur von Hand, die Listen veralten zwischen zwei Releases. Als
-geplanten Workflow einrichten, wenn das in der Praxis Bots aussperrt.
+Läuft wöchentlich in .github/workflows/check-anubis-ip-lists.yml. Von Hand:
+python3 tools/refresh_ips.py, danach `git diff` ansehen und test_policies.py laufen lassen.
 """
 import ipaddress
 import json
