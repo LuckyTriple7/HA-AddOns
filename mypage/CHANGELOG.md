@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.58.0] - 2026-12-14
+- **Großansicht im Reiseblog:** Ein Klick auf ein Foto unter einem Reisetag zeigt es groß mit Bildunterschrift. Schließen mit Klick, ✕ oder Esc
+
 ## [0.57.6] - 2026-12-14
 - Fix: Die Fotos unter einem Reisetag waren an den Rändern beschnitten, dadurch fehlte ein Teil des Wasserzeichens. Sie werden jetzt vollständig gezeigt, auch Hochkant-Bilder
 

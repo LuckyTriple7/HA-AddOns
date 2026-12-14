@@ -92,6 +92,13 @@
     .gallery figure { background: var(--surf); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
     /* contain statt cover: ein Beschnitt nähme das Wasserzeichen und die KI-Kennzeichnung unten rechts weg. */
     .gallery img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; display: block; }
+    .photo-btn { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+    .photo-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    #photo-dlg { margin: auto; max-width: none; max-height: none; padding: 0; border: 0; background: none; color: #fff; text-align: center; cursor: zoom-out; }
+    #photo-dlg::backdrop { background: rgba(0,0,0,.92); }
+    #photo-dlg img { display: block; margin: 0 auto; max-width: 94vw; max-height: 84vh; max-height: 84dvh; border-radius: 8px; }
+    #photo-dlg p { margin: 10px 0 0; font-size: 0.9rem; }
+    #photo-dlg button { position: fixed; top: 14px; right: 18px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; font-size: 1.1rem; cursor: pointer; }
     .gallery figcaption { padding: 8px 11px 10px; font-size: 0.78rem; color: var(--muted); }
     .exp-title { font-size: 1.15rem; margin: 34px 0 12px; }
     .exp-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
@@ -165,11 +172,17 @@
     <div class="gallery">
       {% for ph in gallery %}
       <figure>
-        <img src="{{ ph.url }}"{{ img_srcset(ph.url, SIZES_THUMB) }} alt="{{ ph.caption }}" loading="lazy">
+        <button type="button" class="photo-btn" onclick="openPhoto(this)" aria-label="{{ t.trav_photo_zoom }}{% if ph.caption %}: {{ ph.caption }}{% endif %}">
+          <img src="{{ ph.url }}"{{ img_srcset(ph.url, SIZES_THUMB) }} alt="{{ ph.caption }}" loading="lazy">
+        </button>
         {% if ph.caption %}<figcaption>{{ ph.caption }}</figcaption>{% endif %}
       </figure>
       {% endfor %}
     </div>
+    <dialog id="photo-dlg" onclick="this.close()">
+      <button type="button" aria-label="{{ t.aria_close }}">✕</button>
+      <img alt=""><p></p>
+    </dialog>
     {% endif %}
 
     {% if expenses %}
@@ -215,6 +228,13 @@
     <div class="wrap">&copy; {{ year }} {{ site.profile.name or 'MyPage' }}</div>
   </footer>
   <script>
+    function openPhoto(btn) {
+      const dlg = document.getElementById('photo-dlg'), src = btn.querySelector('img');
+      const img = dlg.querySelector('img');
+      img.src = src.src;  // das große Bild, nicht die Fassung aus srcset
+      img.alt = dlg.querySelector('p').textContent = src.alt;
+      dlg.showModal();
+    }
     function toggleTheme() {
       const cur = document.documentElement.getAttribute('data-theme');
       const next = cur === 'light' ? 'dark' : 'light';
