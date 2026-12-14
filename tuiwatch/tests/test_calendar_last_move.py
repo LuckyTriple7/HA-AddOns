@@ -115,9 +115,10 @@ def test_snapshot_pflegt_spalte_ohne_recalc(m):
         assert m._calendar_last_move_ts(con) == gepflegt
 
 
-def test_zuruecksetzen_loescht_die_spalte(m):
+def test_zuruecksetzen_loescht_die_spalte(m, monkeypatch):
     """Nach dem Zurücksetzen ist die Historie weg — dann darf auch kein
     Kalender-Signal mehr anstehen."""
+    monkeypatch.setattr(m, "_spawn", lambda *a, **k: None)   # kein echter Preis-Check
     import price_calendar as pc
     oid = _add_offer(m, "https://example.invalid/reset")
 

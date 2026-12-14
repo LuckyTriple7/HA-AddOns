@@ -267,7 +267,8 @@ def test_delete_offer_removes_calendar_history(m):
     assert n == 0
 
 
-def test_reset_offer_removes_calendar_history(m):
+def test_reset_offer_removes_calendar_history(m, monkeypatch):
+    monkeypatch.setattr(m, "_spawn", lambda *a, **k: None)   # kein echter Preis-Check
     oid = _add_offer(m, "https://example.invalid/j?duration=7")
     with m.db() as con:
         m._store_calendar_snapshot(con, oid, _cal([("2027-05-01", 500)]))
@@ -327,7 +328,8 @@ def test_backup_zip_contains_calendar_history_per_offer(m):
     assert [h["price"] for h in offer["calendar_history"]] == [500, 520]
 
 
-def test_restore_reimports_calendar_history(m):
+def test_restore_reimports_calendar_history(m, monkeypatch):
+    monkeypatch.setattr(m, "_spawn", lambda *a, **k: None)   # kein echter Preis-Check
     url = "https://www.tui.com/x/1/offer/?duration=7"   # muss echte tui.com-URL sein (_valid_tui_url)
     oid = _add_offer(m, url)
     with m.db() as con:

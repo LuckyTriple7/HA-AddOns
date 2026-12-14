@@ -1,3 +1,5 @@
 # Nur für die Tests (nicht im Add-on-Image). Installation: pip install -r tests/requirements.txt
+# Die Pakete des Add-ons gehören dazu: ohne Flask überspringt pytest ganze Testdateien.
+-r ../requirements.txt
 pytest>=9.2.0
-requests>=2
+pyyaml>=6

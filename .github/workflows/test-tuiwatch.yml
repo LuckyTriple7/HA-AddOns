@@ -7,11 +7,13 @@ on:
       - 'tuiwatch/**.py'
       - 'tuiwatch/templates/**'
       - 'tuiwatch/tests/**'
+      - 'tuiwatch/requirements.txt'
   pull_request:
     paths:
       - 'tuiwatch/**.py'
       - 'tuiwatch/templates/**'
       - 'tuiwatch/tests/**'
+      - 'tuiwatch/requirements.txt'
   workflow_dispatch:
 
 permissions:
