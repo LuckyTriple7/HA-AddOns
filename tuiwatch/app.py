@@ -102,7 +102,7 @@ class _BufferHandler(logging.Handler):
 
 logging.getLogger().addHandler(_BufferHandler())
 
-APP_VERSION = "0.132.0.1"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
+APP_VERSION = "0.132.1"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
 
 # ── Pfade / Flask ──────────────────────────────────────────────────────────────
 _BASE = os.environ.get('TUIWATCH_BASE', '/app')
@@ -2790,7 +2790,7 @@ def _run_check24_compare(offer_id: int) -> None:
     try:
         with db() as con:
             o = con.execute(
-                'SELECT url, check24_hotel_id, room, board, details, dep_airport, return_date'
+                'SELECT url, check24_hotel_id, room, board, details, dep_airport, flight_out, return_date'
                 ' FROM offers WHERE id=?', (offer_id,)).fetchone()
             last = con.execute(
                 'SELECT price FROM price_history WHERE offer_id=? ORDER BY ts DESC LIMIT 1',
@@ -2809,9 +2809,12 @@ def _run_check24_compare(offer_id: int) -> None:
         # Such-Zeitfenster, NICHT das tatsächlich gebuchte Datum -- bei einer
         # mehrmonatigen Flex-Suche kommen so absurde Check24-Anfragen raus (z.B.
         # 20.07.-17.10. statt der echten 7 Nächte ab 06.12.). Die echten Werte
-        # stehen in details ("... Nächte ab DD.MM.YYYY") und return_date/dep_airport.
-        m = re.search(r'ab (\d{2})\.(\d{2})\.(\d{4})', o['details'] or '')
-        departure_date = f'{m.group(3)}-{m.group(2)}-{m.group(1)}' if m else q.get('startDate', '')
+        # stehen in flight_out, details ("... Nächte ab DD.MM.YYYY") und
+        # return_date/dep_airport. Check24 rechnet ab dem Abflugtag, details nennt
+        # aber den Anreisetag im Hotel: bei Nachtflug wäre es eine Nacht zu wenig.
+        m = (re.search(r'(\d{1,2}\.\d{2}\.\d{4})', o['flight_out'] or '')
+             or re.search(r'ab (\d{2}\.\d{2}\.\d{4})', o['details'] or ''))
+        departure_date = (_iso_date(m.group(1)) if m else None) or q.get('startDate', '')
         return_date = o['return_date'] or q.get('endDate', '')
         am = re.search(r'\(([A-Z]{3})\)', o['dep_airport'] or '')
         airport = am.group(1) if am else (q.get('departureAirports', '') or '').split(',')[0]

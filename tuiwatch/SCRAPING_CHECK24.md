@@ -64,6 +64,11 @@ reproduzierbar). **Kein vorheriges Session-/Cookie-Bootstrap nötig** — ein
 kalter `requests.Session()`-POST ohne vorherigen Seitenaufruf funktioniert
 (live getestet).
 
+`departureDate` ist der **Abflugtag**, nicht der Anreisetag im Hotel. Bei
+Nachtflug liegt er einen Tag früher, sonst rechnet Check24 eine Nacht zu wenig
+(live verifiziert, hotelId=64643 ab STR, Rückreise 17.11.2027: ab 03.11. 13,
+ab 02.11. 14 `overnightStays`).
+
 Antwort ist ein **Job/Poll-Zyklus über denselben Endpoint** (kein separater
 Poll-Call nötig): derselbe POST liefert beim ersten Aufruf `{"status":
 "Pending", "items": {...teilweise gefüllt...}}`, bei Wiederholung (alle ~1.5s)

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.132.1] - 2026-12-14
+
+- Behoben: Der Check24-Preisvergleich rechnete bei Zielen mit Nachtflug (z. B. Mauritius) eine Nacht zu wenig, weil er ab dem Anreisetag im Hotel statt ab dem Abflugtag suchte. Bereits gespeicherte Vergleiche mit **Neu abfragen** aktualisieren
+
 ## [0.132.0.1] - 2026-12-14
 
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)

@@ -135,3 +135,25 @@ def test_delete_clears_check24_cache(app_mod, monkeypatch):
     with app_mod.db() as con:
         row = con.execute("SELECT 1 FROM check24_cache WHERE offer_id=?", (oid,)).fetchone()
     assert row is None
+
+
+@pytest.mark.parametrize("flight_out, expected", [
+    ("Di 02.11.2027, 15:20 · STR→MRU · Austrian OS 0061 · 1 Zwischenstopp", "2027-11-02"),  # Nachtflug
+    ("Mi 03.11.2027, 06:10 · STR→LPA · TUIfly X3 2102 · Direktflug", "2027-11-03"),
+    ("", "2027-11-03"),  # kein Flug gespeichert: Anreisetag aus details
+])
+def test_compare_uses_flight_departure_day(app_mod, monkeypatch, flight_out, expected):
+    c = app_mod.app.test_client()
+    oid = _add_offer(c, _C24_URL)
+    with app_mod.db() as con:
+        con.execute("UPDATE offers SET details=?, flight_out=?, return_date=? WHERE id=?",
+                    ("Test-Hotel — 14 Nächte ab 03.11.2027 · 1 Erwachsener", flight_out, "2027-11-17", oid))
+    calls = []
+
+    def fake_fetch(hotel_id, departure_date, return_date, airport, **kw):
+        calls.append((departure_date, return_date))
+        return {"ok": True, "rows": [], "note": "", "offer_url": ""}
+    monkeypatch.setattr(app_mod.check24_client, "fetch_offers", fake_fetch)
+
+    app_mod._run_check24_compare(oid)
+    assert calls == [(expected, "2027-11-17")]
