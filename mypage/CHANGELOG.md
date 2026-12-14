@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.57.4] - 2026-12-14
+- Fix: Der Live-Test der Google Search Console (`Google-InspectionTool`) und der Crawler `GoogleOther` zählten als echte Besucher. Sie gelten jetzt als Bot. Bereits gezählte Aufrufe bleiben unverändert
+
 ## [0.57.3] - 2026-12-14
 - **Fortschritt beim Übernehmen von KI-Änderungen:** Unter *System → Zugang* zeigt ein Banner oben, dass gearbeitet wird, bei *Alle übernehmen* mit Zähler („Änderung 3 von 14 …“). Bei Bibliothekseinträgen dauert das länger, weil MyPage ihr PDF neu erzeugt
 

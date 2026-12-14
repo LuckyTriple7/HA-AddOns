@@ -3888,7 +3888,9 @@ def _safe_next(raw: str) -> str:
 # ── Besucherzähler ────────────────────────────────────────────────────────────
 
 _BOT_UA = ('bot', 'crawl', 'spider', 'curl', 'wget', 'python-requests',
-           'headless', 'lighthouse', 'pingdom', 'uptime')
+           'headless', 'lighthouse', 'pingdom', 'uptime',
+           # Google-Crawler ohne „bot" in der Kennung (Search-Console-Test u. a.)
+           'google-inspectiontool', 'googleother')
 
 
 def visit_log_max() -> int:

@@ -766,6 +766,15 @@ def check_shared_state():
     check(after.get('total', 0) - total0 == 2,
           f'Seitenaufrufe gepuffert ({after.get("total", 0) - total0} statt 2)')
     check(after.get('posts', {}).get('puffer-test') == post0 + 2, 'Beitragsaufrufe geschrieben')
+
+    for tool in ('Google-InspectionTool/1.0;', 'GoogleOther'):
+        req = Req('/', '66.249.66.161')
+        req.headers['User-Agent'] = f'Mozilla/5.0 (compatible; {tool})'
+        app.count_visit(req)
+    app._traffic_flush()
+    stats = app.load_stats()
+    check(stats.get('total', 0) == after.get('total', 0)
+          and all(e['bot'] for e in stats['log'][-2:]), 'Google-Werkzeuge zaehlen als Bot')
     app.record_notfound(Req('/puffer-test-404', '8.8.4.9'))
     app._traffic_flush()
     e = app.load_stats()['notfound']['/puffer-test-404']
