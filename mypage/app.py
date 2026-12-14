@@ -16322,6 +16322,15 @@ def overlay_image(filename: str):
     return _serve_image_with_overlay(filename, detect_language(request))
 
 
+@admin_app.route('/img/<path:filename>')
+def admin_overlay_image(filename: str):
+    """Dieselben Bilder für die Vorschau von Reisetagen und Bibliothek im Admin."""
+    err = _api_auth()
+    if err:
+        return err
+    return _serve_image_with_overlay(filename, detect_language(request))
+
+
 def _base_url() -> str:
     site = load_site()
     return (site['design'].get('public_url') or request.url_root.rstrip('/')).rstrip('/')

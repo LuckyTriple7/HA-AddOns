@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.57.5] - 2026-12-14
+- Fix: In der Admin-Vorschau von Reisetagen und Bibliothekseinträgen fehlten die Bilder. Sie erscheinen jetzt so wie auf der Website, bei aktivem *Bilder schützen* mit Wasserzeichen
+
 ## [0.57.4] - 2026-12-14
 - Fix: Der Live-Test der Google Search Console (`Google-InspectionTool`) und der Crawler `GoogleOther` zählten als echte Besucher. Sie gelten jetzt als Bot. Bereits gezählte Aufrufe bleiben unverändert
 

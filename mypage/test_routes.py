@@ -292,6 +292,13 @@ def main():
             check(r.mimetype == 'image/webp' and im.size == (480, 320) and hi - lo > 40,
                   'KI-Bild: verkleinert und weiter gekennzeichnet')
         r.close()
+        # Vorschau im Admin: Reisetage und Bibliothek verweisen auf /img/.
+        adm_img = app.admin_app.test_client()
+        check(adm_img.get('/img/klein.png').status_code == 401, 'Admin: /img/ nur angemeldet')
+        r = adm_img.get('/img/klein.png', headers={'X-Ingress-Path': '/x'},
+                        environ_base={'REMOTE_ADDR': '172.30.32.2'})
+        check(r.status_code == 200 and r.mimetype.startswith('image/'), f'Admin: /img/ für die Vorschau ({r.status_code})')
+        r.close()
         check(app._wm_cache_forget('gross.png') >= 1 and not list(app.WM_CACHE_DIR.glob('gross-w480*')),
               'Ersetzen/Löschen räumt die Fassungen mit weg')
 
