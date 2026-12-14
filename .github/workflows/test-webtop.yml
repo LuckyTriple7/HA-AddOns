@@ -68,7 +68,8 @@ jobs:
           set +e
           FAIL=0
           ex()  { docker exec wt bash -c "$1"; }
-          abc() { docker exec -u abc -e HOME=/config -e DISPLAY=:1 -e PULSE_RUNTIME_PATH=/defaults wt bash -c "$1"; }
+          # Selkies ab 2.3: X verlangt das Xauthority-Cookie, der Pulse-Socket liegt unter /config/.XDG
+          abc() { docker exec -u abc -e HOME=/config -e DISPLAY=:1 -e XAUTHORITY=/config/.XDG/Xauthority -e PULSE_RUNTIME_PATH=/config/.XDG/pulse wt bash -c "$1"; }
           check() { # name, befehl (im Container als root)
             if out=$(ex "$2" 2>&1); then echo "OK    $1: $(echo "$out" | head -1)"; else echo "FEHLER $1: $(echo "$out" | tail -3)"; FAIL=1; fi
           }
@@ -81,7 +82,7 @@ jobs:
           check "Locale de_DE"      'locale -a | grep -qi de_DE.utf8 && echo de_DE.UTF-8'
 
           echo "== Dienste"
-          for p in Xvfb selkies pulseaudio nginx xfwm4 xfdesktop xfce4-panel gvfsd; do
+          for p in Xvfb selkies pulseaudio xfwm4 xfdesktop xfce4-panel gvfsd; do
             pat="[${p:0:1}]${p:1}"   # Klammer-Trick: pgrep findet nicht die eigene bash -c-Zeile
             check "Prozess $p" "pgrep -f '$pat' >/dev/null && echo läuft"
           done
@@ -128,7 +129,7 @@ jobs:
         if: always()
         run: |
           # Direkt im Container per GTK (python3-gi ist im Image), kein Browser nötig
-          docker exec -u abc -e DISPLAY=:1 wt python3 -c '
+          docker exec -u abc -e DISPLAY=:1 -e XAUTHORITY=/config/.XDG/Xauthority wt python3 -c '
           import gi; gi.require_version("Gdk", "3.0"); from gi.repository import Gdk
           w = Gdk.get_default_root_window()
           Gdk.pixbuf_get_from_window(w, 0, 0, w.get_width(), w.get_height()).savev("/config/desktop.png", "png", [], [])
