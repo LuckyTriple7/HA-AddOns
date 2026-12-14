@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.57.6] - 2026-12-14
+- Fix: Die Fotos unter einem Reisetag waren an den Rändern beschnitten, dadurch fehlte ein Teil des Wasserzeichens. Sie werden jetzt vollständig gezeigt, auch Hochkant-Bilder
+
 ## [0.57.5] - 2026-12-14
 - Fix: In der Admin-Vorschau von Reisetagen und Bibliothekseinträgen fehlten die Bilder. Sie erscheinen jetzt so wie auf der Website, bei aktivem *Bilder schützen* mit Wasserzeichen
 

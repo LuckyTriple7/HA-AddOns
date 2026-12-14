@@ -90,7 +90,8 @@
     .gallery-title { font-size: 1.15rem; margin: 34px 0 14px; }
     .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
     .gallery figure { background: var(--surf); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
-    .gallery img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: var(--surf2); }
+    /* contain statt cover: ein Beschnitt nähme das Wasserzeichen und die KI-Kennzeichnung unten rechts weg. */
+    .gallery img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; display: block; }
     .gallery figcaption { padding: 8px 11px 10px; font-size: 0.78rem; color: var(--muted); }
     .exp-title { font-size: 1.15rem; margin: 34px 0 12px; }
     .exp-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
