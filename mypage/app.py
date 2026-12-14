@@ -811,6 +811,7 @@ DEFAULT_SITE = {
     'projects_nav_menu': False,
     'photos_nav_menu': False,
     'blog_nav_menu': False,
+    'travel_nav_menu': False,
     'tips_stats': {},
     'indexnow_key': '',
     'slot_jackpot': 500,
@@ -7942,7 +7943,7 @@ def api_sections():
     if raw.get('services_layout') in ('cards', 'list', 'accordion'):
         site['services_layout'] = raw['services_layout']
     for key in ('tips_random', 'services_nav_menu', 'projects_nav_menu',
-                'photos_nav_menu', 'blog_nav_menu'):
+                'photos_nav_menu', 'blog_nav_menu', 'travel_nav_menu'):
         if key in raw:
             site[key] = bool(raw[key])
     if 'album_protect' in raw:
@@ -19405,6 +19406,12 @@ def public_index():
              'href': '/blog/' + p['id']}
             for p in sorted_posts(site, public_only=True)[:15] if loc(p, 'title')
         ] + [{'label': t.get('blog_all', 'Blog') + ' →', 'ext': False, 'href': '/blog'}]
+    if site.get('travel_nav_menu'):
+        nav_subs['travel'] = [
+            {'label': ('🔒 ' if tr['members_only'] else '') + tr['name'], 'ext': False,
+             'href': '/reiseblog/' + tr['slug']}
+            for tr in travel_trips
+        ] + [{'label': t.get('trav_all_trips', 'Alle Reisen') + ' →', 'ext': False, 'href': '/reiseblog'}]
     if _library(site).get('nav_menu'):
         cat_names = {c.get('id'): loc(c, 'name') for c in _library(site).get('categories', [])}
         nav_subs['library'] = [

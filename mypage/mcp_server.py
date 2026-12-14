@@ -160,7 +160,7 @@ PARTS = {
         'about skills timeline section_titles news links faq services events facts partners '
         'videos downloads tips countdown freetext poll').split(),
         'top': ('section_order hidden_sections members_sections services_layout services_nav_menu '
-                'projects_nav_menu photos_nav_menu blog_nav_menu tips_rotation tips_random album_protect album_seconds watermark_text').split()},
+                'projects_nav_menu photos_nav_menu blog_nav_menu travel_nav_menu tips_rotation tips_random album_protect album_seconds watermark_text').split()},
     'library': {'api': 'api/library/settings',
                 'keys': 'label_de label_en intro_de intro_en nav nav_menu layout'.split()},
     'redirects': {'api': 'api/redirects', 'keys': [], 'top': ['redirects']},

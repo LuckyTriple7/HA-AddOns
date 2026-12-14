@@ -112,6 +112,8 @@
        wer Tag 3 liest, will als Nächstes Tag 4, nicht zurück zur Liste. */
     .day-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 34px; border-top: 1px solid var(--border); padding-top: 18px; }
     .day-nav a { max-width: 48%; font-size: 0.86rem; }
+    .day-nav a:hover { text-decoration: none; }
+    .day-nav a:hover .lbl { color: var(--text); }
     .day-nav .nx { margin-left: auto; text-align: right; }
     .day-nav .lbl { display: block; font-size: 0.72rem; color: var(--muted); }
     footer { border-top: 1px solid var(--border); padding: 20px 0; text-align: center; font-size: 0.78rem; color: var(--muted); }

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.60.0] - 2026-12-14
+- **Aufklappmenü für Reisen:** Neuer Schalter im Reiter *Reiseblog*, ab Werk aus. Am PC zeigt der Eintrag in der Navigationsleiste der Startseite beim Überfahren die Reisen und den Link zu allen
+- Fix: Beim Blättern zwischen Reisetagen wurde beim Überfahren der ganze Link unterstrichen, auch „Nächster Tag“. Jetzt wird nur die kleine Zeile heller
+
 ## [0.59.2] - 2026-12-14
 - Fix: Aufrufe über Tailscale (`100.64.0.0/10`) zählen jetzt zum Heimnetz. Sie stehen nicht mehr im Besucher-Log und werden von *Scanner abwehren* nie gesperrt
 

@@ -392,11 +392,16 @@ def main():
     check('<a href="/bibliothek/kreta">Kreta</a><a href="/bibliothek/kreta-klima">Kreta <small>Klimatabellen</small></a>'
           '<a href="/bibliothek">' in nav and 'Versteckt' not in nav,
           'Aufklappmenü: Bibliothek mit Kategorie, ohne versteckte Einträge')
+    check('class="nav-sub"><a href="/reiseblog/' not in nav, 'Aufklappmenü: Reisen ab Werk aus')
+    adm.post('/api/sections', json={'travel_nav_menu': True}, **_ing)
+    nav = pub.get('/').get_data(as_text=True).split('<nav class="site-nav"', 1)[1].split('</nav>', 1)[0]
+    check('<a href="#reiseblog">Reisen</a><div class="nav-sub"><a href="/reiseblog/testreise">' in nav
+          and '<a href="/reiseblog">' in nav, 'Aufklappmenü: Reisen und Link zur Übersicht')
     site = app.load_site()
     for k, v in saved.items():
         site[k] = v
     site['design']['blog_enabled'], site['design']['library_enabled'] = blog_on, lib_on
-    site['photos_nav_menu'] = site['blog_nav_menu'] = False
+    site['photos_nav_menu'] = site['blog_nav_menu'] = site['travel_nav_menu'] = False
     site['projects'] = old_projects
     site['services_nav_menu'] = site['projects_nav_menu'] = False
     app.save_site(site)

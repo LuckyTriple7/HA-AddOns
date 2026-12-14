@@ -1591,6 +1591,12 @@
           <button class="btn small" onclick="openTripModal()">+ {{ t.trav_new_trip }}</button>
         </h3>
         <p class="hint">{{ t.trav_trips_hint }}</p>
+        <label for="tv-nav">{{ t.nav_menu }}</label>
+        <select id="tv-nav" data-nodirty onchange="saveNow('api/sections', { travel_nav_menu: this.value === '1' })">
+          <option value="0">{{ t.no }}</option>
+          <option value="1">{{ t.yes }}</option>
+        </select>
+        <p class="hint" style="margin-bottom:14px">{{ t.nav_menu_hint }}</p>
         <div class="proj-list" id="trav-trip-list"></div>
       </div>
       <div class="panel" id="trav-days-panel" style="display:none">
@@ -7231,6 +7237,7 @@
       el('pj-nav').value = SITE.projects_nav_menu ? '1' : '0';
       el('a-nav').value = SITE.photos_nav_menu ? '1' : '0';
       el('bl-nav').value = SITE.blog_nav_menu ? '1' : '0';
+      el('tv-nav').value = SITE.travel_nav_menu ? '1' : '0';
       el('tips-list').innerHTML = '';
       (s.tips || []).forEach(x => addTipRow(x));
       updateTipHints();
