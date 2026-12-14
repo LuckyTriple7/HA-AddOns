@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.132.0.1] - 2026-12-14
+
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
 ## [0.132.0] - 2026-12-13
 
 - MCP-Server: Das neue Werkzeug `edit_travel_guide` ändert eine einzelne Textstelle in einem gespeicherten Reiseführer, ohne ihn ganz neu zu senden. Datum und Modell des Reiseführers bleiben dabei stehen. Braucht **Aktionen erlauben**; in LiteLLM muss das Werkzeug freigeschaltet werden
