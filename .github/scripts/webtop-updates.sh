@@ -59,10 +59,10 @@ FIREFOX=$(curl -s "https://product-details.mozilla.org/1.0/firefox_versions.json
 THUNDERBIRD=$(curl -s "https://product-details.mozilla.org/1.0/thunderbird_versions.json" | jq -r '.LATEST_THUNDERBIRD_VERSION')
 TAILSCALE=$(curl -s "https://pkgs.tailscale.com/stable/?mode=json" | jq -r '.TarballsVersion')
 
-# Node.js: nur innerhalb der Hauptversion 26 (LTS) aktualisieren, ein Sprung ist Handarbeit.
+# Node.js: immer die neueste LTS-Version, auch über Hauptversionen hinweg.
 # index.json ist nach Datum sortiert, darum die höchste Version selbst bestimmen.
 NODEJS=$(curl -s "https://nodejs.org/dist/index.json" \
-  | jq -r '[.[].version | select(startswith("v26.")) | ltrimstr("v")] | max_by(split(".") | map(tonumber))')
+  | jq -r '[.[] | select(.lts != false) | .version | ltrimstr("v")] | max_by(split(".") | map(tonumber))')
 
 # OpenCode 2: die GitHub-Releases führen nur Version 1, maßgeblich ist das npm-Paket.
 # Die Downloads auf opencode.ai können nachhinken — erst übernehmen, wenn alle da sind.
