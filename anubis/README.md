@@ -19,7 +19,7 @@ Internet → Reverse Proxy (z.B. NPMplus) → Anubis-Challenge → Anwendung
 - Mitgelieferte, eigenständige Policy ohne externe Importe: challenged jeden Client ohne gültiges Auth-Cookie, kein impliziter ALLOW-Zweig
 - Google, Bing, DuckDuckGo, Qwant, Internet Archive, Kagi, Marginalia, Mojeek, Common Crawl, Wikimedia und Arquivo.pt standardmäßig ausgenommen (per IP+User-Agent verifiziert), abschaltbar über `allow_search_engines`
 - UptimeRobot und updown.io standardmäßig ausgenommen (`allow_monitoring_services`), damit externes Monitoring nicht dauerhaft „down" meldet
-- KI-Bot-Stufe `ai_bot_policy` (aus/aggressiv/moderat/permissiv) — feiner steuerbar als die generische Challenge, identisch zu Anubis' eigenen Voreinstellungen
+- KI-Bot-Stufe `ai_bot_policy` (aus/aggressiv/moderat/permissiv) — feiner steuerbar als die generische Challenge, nach dem Vorbild von Anubis' eigenen Voreinstellungen
 - Eigene vertrauenswürdige IP-Bereiche über `trusted_ip_ranges`, ohne User-Agent-Prüfung
 - Fertig verdrahtet mit dem [NPMplus-Add-on](../npmplus/) dieses Repos über dessen `AUTH_REQUEST_ANUBIS_UPSTREAM`
 - Policy frei editierbar unter `/data/policy.yaml`

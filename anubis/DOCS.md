@@ -65,16 +65,16 @@ Intern:  http://<interne-adresse>:port → Dienst selbst
 
 ## KI-Bot-Stufe
 
-`ai_bot_policy` steuert, wie Anubis mit bekannten KI/LLM-Clients umgeht — unabhängig von der catch-all-Regel, die sie ohnehin schon challenged. Vier Stufen, identisch zu den offiziellen Anubis-Voreinstellungen übernommen:
+`ai_bot_policy` steuert, wie Anubis mit bekannten KI/LLM-Clients umgeht — unabhängig von der catch-all-Regel, die sie ohnehin schon challenged. Vier Stufen nach dem Vorbild der Anubis-Voreinstellungen, mit aktuelleren Kennungen und IP-Listen und zusätzlich mit den Claude-Bots:
 
 | Stufe | Wirkung |
 |---|---|
 | `off` (Standard) | Keine eigene Regel — die allgemeine Challenge trifft KI-Bots wie jeden anderen unbekannten Client |
 | `aggressive` | **DENY** für jeden bekannten KI/LLM-Client vollständig, auch dokumentierte On-Demand-Abrufe (z.B. „ChatGPT, fass diese Seite zusammen" schlägt dann ebenfalls fehl) |
-| `moderate` | **DENY** für Trainings-Crawler (GPTBot, ClaudeBot) und die breite Sammel-Regel unbekannter KI-Bots, **ALLOW** für dokumentierte Suchindexierung (OAI-SearchBot, PerplexityBot) und On-Demand-Abrufe durch einen Menschen |
-| `permissive` | **ALLOW** für alle gut dokumentierten KI-Clients mit veröffentlichter IP-Liste, **inklusive** OpenAIs GPTBot-Trainings-Crawler — nur die breite Sammel-Regel bleibt `DENY` |
+| `moderate` | **DENY** für Trainings-Crawler (GPTBot, ClaudeBot) und die breite Sammel-Regel unbekannter KI-Bots, **ALLOW** für dokumentierte Suchindexierung (OAI-SearchBot, PerplexityBot) und On-Demand-Abrufe durch einen Menschen (ChatGPT-User, Claude-User, Perplexity-User, MistralAI-User) |
+| `permissive` | **ALLOW** für alle gut dokumentierten KI-Clients mit veröffentlichter IP-Liste, **inklusive** der Trainings-Crawler GPTBot und ClaudeBot — nur die breite Sammel-Regel bleibt `DENY` |
 
-Alle `ALLOW`-Regeln prüfen User-Agent **und** offizielle IP-Adresse gemeinsam. `DENY` heißt: sofortige Ablehnung ohne Challenge-Seite (spart dem Bot wie dem Server den Proof-of-Work-Umweg) — anders als bei catch-all, das auf `CHALLENGE` steht.
+Alle `ALLOW`-Regeln prüfen User-Agent **und** offizielle IP-Adresse gemeinsam. Deshalb kommen KI-Programme, die auf deinem eigenen Rechner laufen (z.B. Claude Code), auch mit `permissive` nicht durch: Sie rufen die Seite von deinem Anschluss ab, nicht von einer Adresse des Anbieters. Solche Programme greifen am besten direkt im LAN auf den Dienst zu. `DENY` heißt: sofortige Ablehnung ohne Challenge-Seite (spart dem Bot wie dem Server den Proof-of-Work-Umweg) — anders als bei catch-all, das auf `CHALLENGE` steht.
 
 `off` ändert am aktuellen Verhalten nichts: unbekannte KI-Bots landen weiter in catch-all und werden challenged (in der Praxis meist gleichbedeutend mit „kommt nicht durch", da sie kein JavaScript ausführen).
 

@@ -65,16 +65,16 @@ Internal: http://<internal-address>:port   → the service itself
 
 ## AI bot tier
 
-`ai_bot_policy` controls how Anubis treats known AI/LLM clients — independent of the catch-all rule, which already challenges them anyway. Four tiers, taken over identically from Anubis' own official presets:
+`ai_bot_policy` controls how Anubis treats known AI/LLM clients — independent of the catch-all rule, which already challenges them anyway. Four tiers modelled on Anubis' own presets, with more recent user agents and IP lists, plus the Claude bots:
 
 | Tier | Effect |
 |---|---|
 | `off` (default) | No dedicated rule — the generic challenge applies to AI bots like any other unknown client |
 | `aggressive` | **DENY** for every known AI/LLM client outright, including documented on-demand fetches (e.g. "ChatGPT, summarize this page" fails too) |
-| `moderate` | **DENY** for training crawlers (GPTBot, ClaudeBot) and the broad catch-all rule for unknown AI bots, **ALLOW** for documented search indexing (OAI-SearchBot, PerplexityBot) and human-triggered on-demand fetches |
-| `permissive` | **ALLOW** for all well-documented AI clients with a published IP list — **including** OpenAI's GPTBot training crawler — only the broad catch-all rule stays `DENY` |
+| `moderate` | **DENY** for training crawlers (GPTBot, ClaudeBot) and the broad catch-all rule for unknown AI bots, **ALLOW** for documented search indexing (OAI-SearchBot, PerplexityBot) and human-triggered on-demand fetches (ChatGPT-User, Claude-User, Perplexity-User, MistralAI-User) |
+| `permissive` | **ALLOW** for all well-documented AI clients with a published IP list — **including** the training crawlers GPTBot and ClaudeBot — only the broad catch-all rule stays `DENY` |
 
-Every `ALLOW` rule checks user agent **and** the official IP address together. `DENY` means an immediate rejection with no challenge page (saves both the bot and the server the proof-of-work round trip) — unlike catch-all, which is `CHALLENGE`.
+Every `ALLOW` rule checks user agent **and** the official IP address together. This is why AI programs running on your own computer (e.g. Claude Code) do not get through even with `permissive`: they fetch the page from your connection, not from an address of the provider. Let such programs access the service directly on the LAN. `DENY` means an immediate rejection with no challenge page (saves both the bot and the server the proof-of-work round trip) — unlike catch-all, which is `CHALLENGE`.
 
 `off` changes nothing about current behavior: unknown AI bots still fall into catch-all and get challenged (in practice usually equivalent to "doesn't get through", since they don't run JavaScript).
 
