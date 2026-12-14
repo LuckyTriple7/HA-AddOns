@@ -9,6 +9,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).parent.resolve()
@@ -197,6 +198,11 @@ check(app.save_site(site) is not False and app._ai_mask(['Verein Berlin in Berli
 site['design']['entity_type'] = 'person'
 site['profile'] = alt
 app.save_site(site)
+
+check(app._ai_mask(['an a.b+c@d-e.co.uk, bitte'])[0] == ['an {MAIL1}, bitte'], 'E-Mail-Adresse wird maskiert')
+t0 = time.perf_counter()
+app._ai_mask(['+' * 100_000])
+check(time.perf_counter() - t0 < 2, 'lange Zeichenkette ohne @ bremst das Maskieren nicht')
 
 print('app – Gemini über LiteLLM: Denkbudget begrenzt')
 NEXT[:] = [chat_resp(json.dumps({'desc': 'D'}))]

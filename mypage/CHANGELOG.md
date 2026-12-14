@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.60.1] - 2026-12-14
+- Fix: Sehr lange Zeichenketten ohne Leerzeichen konnten KI-Aufrufe ausbremsen, während E-Mail-Adressen durch Platzhalter ersetzt wurden
+
 ## [0.60.0] - 2026-12-14
 - **Aufklappmenü für Reisen:** Neuer Schalter im Reiter *Reiseblog*, ab Werk aus. Am PC zeigt der Eintrag in der Navigationsleiste der Startseite beim Überfahren die Reisen und den Link zu allen
 - Fix: Beim Blättern zwischen Reisetagen wurde beim Überfahren der ganze Link unterstrichen, auch „Nächster Tag“. Jetzt wird nur die kleine Zeile heller

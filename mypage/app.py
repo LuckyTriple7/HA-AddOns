@@ -10567,7 +10567,8 @@ _STR_LIST = {'type': 'array', 'items': {'type': 'string'}}
 
 # Wörter in Profilnamen, die kein Name sind („Familie Muster“) und im Text ständig vorkommen
 _AI_NAME_SKIP = {'Familie', 'Die', 'Der', 'Das', 'Mein', 'Meine', 'Unsere', 'Und', 'The', 'Family', 'Prof', 'Team'}
-_AI_MAIL_RE = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+')
+# {1,64} statt +: sonst quadratische Laufzeit bei langen Zeichenketten ohne @ (64 = Obergrenze laut RFC 5321)
+_AI_MAIL_RE = re.compile(r'[\w.+-]{1,64}@[\w-]+(?:\.[\w-]+)+')
 _AI_MASK_RE = re.compile(r'\{?\b((?:NAME|MAIL)\d+)\b\}?')
 _AI_MASK_NOTE = (
     "\n\nIn den Vorgaben stehen Platzhalter wie {NAME1} oder {MAIL1} für Namen und Adressen. "
