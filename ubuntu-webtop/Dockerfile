@@ -44,6 +44,7 @@ ARG THUNDERBIRD_VERSION=162.0
 ARG RCLONE_VERSION=1.76.1
 ARG OPENCODE_VERSION=2.5.1
 ARG TAILSCALE_VERSION=1.106.5
+ARG NODE_VERSION=26.15.0
 
 # XFCE Desktop-Umgebung + Anwendungen installieren
 RUN apt-get update \
@@ -143,6 +144,25 @@ RUN ARCH=$(dpkg --print-architecture) \
     && install -m 755 "/tmp/tailscale_${TAILSCALE_VERSION}_${TS_ARCH}/tailscale"  /usr/local/bin/tailscale \
     && install -m 755 "/tmp/tailscale_${TAILSCALE_VERSION}_${TS_ARCH}/tailscaled" /usr/local/bin/tailscaled \
     && rm -rf /tmp/tailscale.tgz "/tmp/tailscale_${TAILSCALE_VERSION}_${TS_ARCH}"
+
+# Node.js (LTS) mit npm/npx: offizielle Binaries von nodejs.org, das Debian-Paket ist zu alt.
+# /usr/local/bin liegt im PATH der Desktop-Apps, VS-Code-Erweiterungen finden node dort.
+# Nur bin und lib: Header und Manpages bleiben draußen, node-gyp lädt Header bei Bedarf selbst.
+ARG NODE_VERSION
+RUN ARCH=$(dpkg --print-architecture) \
+    && case "$ARCH" in \
+        amd64)   NODE_ARCH="x64" ;; \
+        aarch64|arm64) NODE_ARCH="arm64" ;; \
+        *) echo "Unsupported arch: $ARCH" && exit 1 ;; \
+    esac \
+    && NODE_DIR="node-v${NODE_VERSION}-linux-${NODE_ARCH}" \
+    && curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 "https://nodejs.org/dist/v${NODE_VERSION}/${NODE_DIR}.tar.gz" -o /tmp/node.tar.gz \
+    && NODE_SHA=$(curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 "https://nodejs.org/dist/v${NODE_VERSION}/SHASUMS256.txt" | awk -v f="${NODE_DIR}.tar.gz" '$2 == f {print $1}') \
+    && echo "${NODE_SHA}  /tmp/node.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/node.tar.gz -C /usr/local --strip-components=1 --no-same-owner "${NODE_DIR}/bin" "${NODE_DIR}/lib" \
+    && rm -f /tmp/node.tar.gz \
+    && node --version \
+    && npm --version
 
 # OpenCode CLI direkt installieren (wird von der OpenCode-VSCode-Extension benötigt).
 # OpenCode 2 liegt auf opencode.ai, die GitHub-Releases führen nur noch Version 1.

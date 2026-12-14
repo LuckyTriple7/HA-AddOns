@@ -59,6 +59,11 @@ FIREFOX=$(curl -s "https://product-details.mozilla.org/1.0/firefox_versions.json
 THUNDERBIRD=$(curl -s "https://product-details.mozilla.org/1.0/thunderbird_versions.json" | jq -r '.LATEST_THUNDERBIRD_VERSION')
 TAILSCALE=$(curl -s "https://pkgs.tailscale.com/stable/?mode=json" | jq -r '.TarballsVersion')
 
+# Node.js: nur innerhalb der Hauptversion 26 (LTS) aktualisieren, ein Sprung ist Handarbeit.
+# index.json ist nach Datum sortiert, darum die höchste Version selbst bestimmen.
+NODEJS=$(curl -s "https://nodejs.org/dist/index.json" \
+  | jq -r '[.[].version | select(startswith("v26.")) | ltrimstr("v")] | max_by(split(".") | map(tonumber))')
+
 # OpenCode 2: die GitHub-Releases führen nur Version 1, maßgeblich ist das npm-Paket.
 # Die Downloads auf opencode.ai können nachhinken — erst übernehmen, wenn alle da sind.
 OPENCODE=$(curl -s "https://registry.npmjs.org/@opencode/cli/latest" | jq -r '.version')
@@ -83,6 +88,7 @@ consider "rclone"           rclone         RCLONE_VERSION      "$(gh_latest rclo
 consider "Claude Desktop"   claude-desktop ""                  "$(gh_latest aaddrick/claude-desktop-debian)"
 consider "OpenCode"         opencode       OPENCODE_VERSION    "$OPENCODE"
 consider "Tailscale"        tailscale      TAILSCALE_VERSION   "$TAILSCALE"
+consider "Node.js"          nodejs         NODE_VERSION        "$NODEJS"
 
 if [ -z "$CHANGES" ]; then
   echo "Alle Webtop-Pakete aktuell — nichts zu tun."

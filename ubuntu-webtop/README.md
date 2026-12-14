@@ -39,6 +39,7 @@ Debian Trixie wird bis ca. 2030 mit Sicherheits-Updates versorgt (LTS). Das Selk
 - **Flameshot** Screenshot-Tool mit Annotations
 - **Atril** PDF-Betrachter
 - **VS Code** Code-Editor mit Extension Marketplace (aktuell, aus Microsofts offiziellem Repository)
+- **Node.js** 26 LTS mit `npm` und `npx`, z. B. für VS-Code-Erweiterungen
 - **VLC** Mediaplayer
 - **Remmina** RDP/VNC/SSH Remote-Desktop-Client (inkl. RDP- und VNC-Plugin)
 - **Bitwarden** Passwort-Manager (Desktop-App)

@@ -1,3 +1,9 @@
+## [2.0.17] - 2026-12-14
+
+### Neu
+
+- Node.js 26.15.0 (LTS) mit `npm` und `npx` ist fest eingebaut. VS-Code-Erweiterungen und Claude-Plugins, die `node` brauchen, finden es jetzt ohne eigene Installation.
+
 ## [2.0.16] - 2026-12-13
 
 ### Aktualisiert
