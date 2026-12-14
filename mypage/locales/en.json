@@ -255,7 +255,7 @@
   "set_bots_heading": "Bot protection",
   "set_bots_hint": "For websites without protection in front of them, such as Anubis or CrowdSec. MyPage cannot detect bots that pose as a normal browser.",
   "set_block_scanners": "Block scanners",
-  "set_block_scanners_hint": "Anyone probing for security holes (e.g. /.env or /wp-login.php) gets an empty page. After 5 different addresses of this kind within 10 minutes, the IP address is blocked for an hour. This only works if your proxy passes on the real visitor address.",
+  "set_block_scanners_hint": "Anyone probing for security holes (e.g. /.env or /wp-login.php) gets an empty page. After 5 different addresses of this kind within 10 minutes, the IP address is blocked for an hour. Requests without a user agent are turned away as well. This only works if your proxy passes on the real visitor address.",
   "set_block_ai_bots": "Turn away AI bots",
   "set_block_ai_bots_hint": "Covers GPTBot, ClaudeBot, PerplexityBot and others. ChatGPT and similar tools can then neither read nor link to your website, not even when a person asks them to.",
   "set_block_ru_cn_search": "Turn away Russian and Chinese search engines",

@@ -784,14 +784,16 @@ def check_bot_guard():
                      ('Mozilla/5.0 (Linux; Android 14) YandexSearch/24.1 YaBrowser', 200),
                      ('Mozilla/5.0 (compatible; bingbot/2.0)', 200), ('DuckDuckBot/1.1', 200),
                      ('Mozilla/5.0 (compatible; GoogleOther)', 200),
-                     ('facebookexternalhit/1.1', 200), ('', 200)):
+                     ('facebookexternalhit/1.1', 200), ('', 403), (' ', 403)):
         got = get('/', ua=ua).status_code
         check(got == code, f'{ua[:60] or "ohne Kennung"}: {got}')
+    check(get('/', ip='192.168.1.5', ua='').status_code == 200, 'ohne Kennung aus dem Heimnetz frei')
     txt = get('/robots.txt', ua='GPTBot/1.2').get_data(as_text=True)
     deny, rest = txt.split('Disallow: /\n\n')
     check('User-agent: GPTBot\n' in deny and 'User-agent: Yandex\n' in deny
           and rest.startswith('User-agent: *\nAllow: /'), 'robots.txt nennt die Abgewiesenen')
     switch(block_scanners=False, block_ai_bots=False, block_ru_cn_search=False)
+    check(get('/', ua='').status_code == 200, 'ohne Schalter kommt auch ein Aufruf ohne Kennung durch')
     check(get('/robots.txt').get_data(as_text=True).startswith('User-agent: *\nAllow: /'),
           'robots.txt ohne Schalter unveraendert')
 

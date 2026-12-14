@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.59.1] - 2026-12-14
+- *Scanner abwehren* weist jetzt auch Aufrufe ohne Browserkennung (User-Agent) ab, denn jeder normale Browser schickt eine mit. Aufrufe aus dem Heimnetz bleiben erlaubt
+
 ## [0.59.0] - 2026-12-14
 - **Bot-Abwehr:** Drei neue Schalter unter *Einstellungen → Bot-Abwehr*, alle ab Werk aus. Gedacht für Websites ohne Anubis oder CrowdSec davor
   - *Scanner abwehren*: Wer nach Sicherheitslücken sucht (`/.env`, `/wp-login.php` …), bekommt eine leere Seite und wird nach 5 verschiedenen Versuchen in 10 Minuten eine Stunde gesperrt

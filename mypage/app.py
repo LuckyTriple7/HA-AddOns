@@ -15837,6 +15837,10 @@ def _bot_guard():
         return None
     ua = request.headers.get('User-Agent') or ''
     bot = _blocked_bot(ua)
+    # Jeder Browser nennt sich. Aus dem Heimnetz bleibt es erlaubt (eigene Skripte).
+    if (not ua.strip() and load_config().get('block_scanners')
+            and _is_public_ip(get_client_ip(request))):
+        bot = 'ohne Kennung'
     if bot:
         today = date.today().isoformat()
         if _bots_logged.get(bot) != today:

@@ -255,7 +255,7 @@
   "set_bots_heading": "Bot-Abwehr",
   "set_bots_hint": "Für Websites ohne eigenen Schutz davor, etwa Anubis oder CrowdSec. Bots, die sich als normaler Browser ausgeben, erkennt MyPage nicht.",
   "set_block_scanners": "Scanner abwehren",
-  "set_block_scanners_hint": "Wer nach Sicherheitslücken sucht (z. B. /.env oder /wp-login.php), bekommt eine leere Seite. Nach 5 verschiedenen solchen Adressen in 10 Minuten ist die IP-Adresse eine Stunde gesperrt. Das klappt nur, wenn dein Proxy die echte Besucher-Adresse durchreicht.",
+  "set_block_scanners_hint": "Wer nach Sicherheitslücken sucht (z. B. /.env oder /wp-login.php), bekommt eine leere Seite. Nach 5 verschiedenen solchen Adressen in 10 Minuten ist die IP-Adresse eine Stunde gesperrt. Aufrufe ohne Browserkennung werden ebenfalls abgewiesen. Das klappt nur, wenn dein Proxy die echte Besucher-Adresse durchreicht.",
   "set_block_ai_bots": "KI-Bots abweisen",
   "set_block_ai_bots_hint": "Betrifft GPTBot, ClaudeBot, PerplexityBot und andere. ChatGPT und Co. können deine Website dann weder auswerten noch verlinken, auch nicht, wenn ein Mensch sie danach fragt.",
   "set_block_ru_cn_search": "Russische und chinesische Suchmaschinen abweisen",
