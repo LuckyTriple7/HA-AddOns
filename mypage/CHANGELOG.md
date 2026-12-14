@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.59.2] - 2026-12-14
+- Fix: Aufrufe über Tailscale (`100.64.0.0/10`) zählen jetzt zum Heimnetz. Sie stehen nicht mehr im Besucher-Log und werden von *Scanner abwehren* nie gesperrt
+
 ## [0.59.1] - 2026-12-14
 - *Scanner abwehren* weist jetzt auch Aufrufe ohne Browserkennung (User-Agent) ab, denn jeder normale Browser schickt eine mit. Aufrufe aus dem Heimnetz bleiben erlaubt
 

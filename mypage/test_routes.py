@@ -787,7 +787,20 @@ def check_bot_guard():
                      ('facebookexternalhit/1.1', 200), ('', 403), (' ', 403)):
         got = get('/', ua=ua).status_code
         check(got == code, f'{ua[:60] or "ohne Kennung"}: {got}')
-    check(get('/', ip='192.168.1.5', ua='').status_code == 200, 'ohne Kennung aus dem Heimnetz frei')
+    check(get('/', ip='192.168.1.5', ua='').status_code == 200
+          and get('/', ip='100.101.102.103', ua='').status_code == 200,
+          'ohne Kennung aus Heimnetz und Tailscale frei')
+    check(not app._is_public_ip('100.64.0.1') and not app._is_public_ip('100.127.255.254')
+          and app._is_public_ip('100.63.0.1') and app._is_public_ip('100.128.0.1')
+          and app._is_public_ip('2003:c0::1'), 'nur 100.64.0.0/10 gehoert zu Tailscale')
+    app._last_ip_warning = 0.0
+    app.public_app.test_client().get('/', base_url='https://beispiel.invalid', headers={
+        'User-Agent': ff, 'X-Real-IP': '100.101.102.103', 'X-Forwarded-For': '100.101.102.103'},
+        environ_base={'REMOTE_ADDR': '172.30.32.1'})
+    check(app._last_ip_warning == 0.0, 'Tailscale-Aufruf meldet keinen falschen Proxy-Fehler')
+    r = app.public_app.test_client().get('/', base_url='https://beispiel.invalid', headers={
+        'User-Agent': ff, 'X-Forwarded-For': 'unsinn'}, environ_base={'REMOTE_ADDR': '172.30.32.1'})
+    check(r.status_code == 200 and app._last_ip_warning > 0, 'Unsinn in X-Forwarded-For: Warnung statt Fehler')
     txt = get('/robots.txt', ua='GPTBot/1.2').get_data(as_text=True)
     deny, rest = txt.split('Disallow: /\n\n')
     check('User-agent: GPTBot\n' in deny and 'User-agent: Yandex\n' in deny

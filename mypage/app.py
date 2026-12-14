@@ -3347,6 +3347,11 @@ def is_valid_session(token: str | None) -> bool:
     return True
 
 
+# Tailscale und Anschlüsse hinter Provider-NAT. Python zählt das Netz nicht zu
+# `is_private`, im Internet taucht es aber nie als Absender auf.
+_SHARED_NET = ipaddress.ip_network('100.64.0.0/10')
+
+
 def _is_public_ip(value: str) -> bool:
     """True nur für gültige, öffentlich routbare IP-Adressen."""
     try:
@@ -3354,7 +3359,8 @@ def _is_public_ip(value: str) -> bool:
     except ValueError:
         return False
     return not (addr.is_private or addr.is_loopback or addr.is_link_local
-                or addr.is_reserved or addr.is_multicast or addr.is_unspecified)
+                or addr.is_reserved or addr.is_multicast or addr.is_unspecified
+                or addr in _SHARED_NET)
 
 
 def _peer_addr(req) -> str:
@@ -3455,6 +3461,12 @@ def _warn_missing_client_ip(req, ip: str) -> None:
     global _last_ip_warning, _ip_note_maybe
     if _called_by_ip(req):
         return
+    # Eine Tailscale-Adresse ist die echte Adresse, der Proxy arbeitet also richtig.
+    try:
+        if ipaddress.ip_address(ip) in _SHARED_NET:
+            return
+    except ValueError:      # „unknown" oder Unsinn aus X-Forwarded-For
+        pass
     now = time.time()
     if now - _last_ip_warning < 3600:
         return
