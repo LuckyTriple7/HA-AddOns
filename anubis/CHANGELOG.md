@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.5.1] - 2026-12-14
+
+- Abhängigkeit aktualisiert: ghcr.io/techarohq/anubis docker tag to v1.29.0
+
 ## [0.1.5] - 2026-11-19
 
 ### Neu
