@@ -284,8 +284,10 @@ def main():
         Image.new('RGB', (1200, 800), (200, 200, 200)).save(app.UPLOADS_DIR / 'bild-ai.png')
         r = pub.get('/uploads/bild-ai.png?w=480')
         with Image.open(_io.BytesIO(r.data)) as im:
-            check(r.mimetype == 'image/webp' and im.size == (480, 320)
-                  and im.convert('RGB').getpixel((470, 312)) != (200, 200, 200),
+            # Ganze Ecke statt eines Punktes: welcher Punkt Schrift trägt, hängt an
+            # der installierten Schriftart.
+            lo, hi = im.convert('L').crop((380, 295, 480, 320)).getextrema()
+            check(r.mimetype == 'image/webp' and im.size == (480, 320) and hi - lo > 40,
                   'KI-Bild: verkleinert und weiter gekennzeichnet')
         r.close()
         check(app._wm_cache_forget('gross.png') >= 1 and not list(app.WM_CACHE_DIR.glob('gross-w480*')),
