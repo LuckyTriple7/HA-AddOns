@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.57.3] - 2026-12-14
+- **Fortschritt beim Übernehmen von KI-Änderungen:** Unter *System → Zugang* zeigt ein Banner oben, dass gearbeitet wird, bei *Alle übernehmen* mit Zähler („Änderung 3 von 14 …“). Bei Bibliothekseinträgen dauert das länger, weil MyPage ihr PDF neu erzeugt
+
 ## [0.57.2] - 2026-12-14
 - Fix: Inhalte ohne Übersetzung wurden Suchmaschinen trotzdem in zwei Sprachen gemeldet. Unter `?lang=en` stand dann derselbe deutsche Text ein zweites Mal. Sitemap, `hreflang` und `canonical` nennen die zweite Fassung jetzt nur noch, wenn es sie wirklich gibt. Für Besucher ändert sich nichts
 

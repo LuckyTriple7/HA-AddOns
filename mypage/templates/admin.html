@@ -4804,14 +4804,17 @@
     }
     async function mcpDecide(id, method, btns) {
       btns.querySelectorAll('button').forEach(b => { b.disabled = true; });
-      const r = await apiJson('api/mcp/pending/' + id, method, {});
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) toast(T.mcp_not_applied, true);
-      else if ((d.adjusted || []).length) toast(T.mcp_adjusted.replace('{fields}', d.adjusted.join(', ')), true);
-      else toast(method === 'POST' ? T.mcp_approved : T.mcp_rejected);
+      // Bibliothekseinträge bauen dabei ihr PDF neu, das dauert einige Sekunden.
+      if (method === 'POST') busyShow(T.mcp_applying);
+      const r = await apiJson('api/mcp/pending/' + id, method, {}).catch(() => null);
+      const d = r ? await r.json().catch(() => ({})) : {};
+      if (!r) busyDone(T.error_save, true);
+      else if (!r.ok) busyDone(T.mcp_not_applied, true);
+      else if ((d.adjusted || []).length) busyDone(T.mcp_adjusted.replace('{fields}', d.adjusted.join(', ')), true);
+      else busyDone(method === 'POST' ? T.mcp_approved : T.mcp_rejected);
       MCP_PENDING = '';   // neu zeichnen, auch wenn die Änderung stehen blieb
       await loadMcp();
-      if (r.ok && method === 'POST') loadSite();
+      if (r && r.ok && method === 'POST') loadSite();
     }
     async function mcpApproveAll(ids) {
       if (!confirm(T.mcp_approve_all_confirm.replace('{n}', ids.length))) return;
@@ -4820,19 +4823,20 @@
       const adjusted = new Set();
       let done = 0;
       try {
-        for (const id of ids) {   // nacheinander, in der Reihenfolge des Eingangs
+        for (const [i, id] of ids.entries()) {   // nacheinander, in der Reihenfolge des Eingangs
+          busyShow(T.mcp_applying_n.replace('{i}', i + 1).replace('{n}', ids.length));
           const r = await apiJson('api/mcp/pending/' + id, 'POST', {}).catch(() => null);
           if (!r || !r.ok) continue;
           done++;
           ((await r.json().catch(() => ({}))).adjusted || []).forEach(f => adjusted.add(f));
         }
         MCP_PENDING = '';
-        await loadMcp();
+        await loadMcp().catch(() => {});   // sonst bliebe der Banner stehen
       } finally { MCP_BUSY = false; }
       const failed = ids.length - done;
-      if (failed) toast(T.mcp_all_partial.replace('{n}', done).replace('{f}', failed), true);
-      else if (adjusted.size) toast(T.mcp_adjusted.replace('{fields}', [...adjusted].join(', ')), true);
-      else toast(T.mcp_all_done.replace('{n}', done));
+      if (failed) busyDone(T.mcp_all_partial.replace('{n}', done).replace('{f}', failed), true);
+      else if (adjusted.size) busyDone(T.mcp_adjusted.replace('{fields}', [...adjusted].join(', ')), true);
+      else busyDone(T.mcp_all_done.replace('{n}', done));
       if (done) loadSite();
     }
     async function mcpReview(box) {

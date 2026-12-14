@@ -46,6 +46,8 @@
   "mcp_approve_all_confirm": "{n} Änderungen auf einmal übernehmen? Löschen und Zurücksetzen bestätigst du weiter einzeln.",
   "mcp_all_done": "{n} Änderungen übernommen.",
   "mcp_all_partial": "{n} übernommen, {f} nicht möglich. Der Rest steht noch in der Liste.",
+  "mcp_applying": "Änderung wird übernommen …",
+  "mcp_applying_n": "Änderung {i} von {n} wird übernommen …",
   "mcp_approved": "Übernommen.",
   "mcp_rejected": "Verworfen.",
   "mcp_adjusted": "Übernommen, aber gekürzt oder angepasst: {fields}",

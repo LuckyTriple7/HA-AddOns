@@ -46,6 +46,8 @@
   "mcp_approve_all_confirm": "Apply {n} changes at once? Deleting and resetting still need to be confirmed one by one.",
   "mcp_all_done": "{n} changes applied.",
   "mcp_all_partial": "{n} applied, {f} not possible. The rest is still in the list.",
+  "mcp_applying": "Applying change …",
+  "mcp_applying_n": "Applying change {i} of {n} …",
   "mcp_approved": "Applied.",
   "mcp_rejected": "Discarded.",
   "mcp_adjusted": "Applied, but shortened or adjusted: {fields}",
