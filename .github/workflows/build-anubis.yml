@@ -43,6 +43,9 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Alpine-Pins für den Build lösen
+        run: bash .github/scripts/unpin-apk.sh anubis
+
       - name: Build and push image
         uses: docker/build-push-action@v7
         with:
