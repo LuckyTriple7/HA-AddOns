@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.132.2] - 2026-12-15
+
+- Behoben: Wird im Preiskalender ein Termin per Rechtsklick als neues Angebot übernommen, bekommt es jetzt die Tags des Ursprungsangebots
+
 ## [0.132.1] - 2026-12-14
 
 - Behoben: Der Check24-Preisvergleich rechnete bei Zielen mit Nachtflug (z. B. Mauritius) eine Nacht zu wenig, weil er ab dem Anreisetag im Hotel statt ab dem Abflugtag suchte. Bereits gespeicherte Vergleiche mit **Neu abfragen** aktualisieren

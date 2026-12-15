@@ -8534,7 +8534,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const name = (offer.hotel || offer.label || 'TUI-Angebot') + ' · ' + fmtD(iso);
       if(!confirm('Diesen Termin als neues Angebot tracken?\n\n'+name)) return false;
       const r = await fetch(api('/api/offers'), {method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({url: dayUrl(offer, iso, nights), label: name})});
+        body:JSON.stringify({url: dayUrl(offer, iso, nights), label: name, tags: offer.tags||[]})});
       if(r.status===409){ toast('Dieser Termin wird bereits verfolgt'); return false; }
       if(r.status===400){ toast('Keine gültige tui.com-URL'); return false; }
       if(!r.ok){ toast('Fehler beim Hinzufügen'); return false; }
