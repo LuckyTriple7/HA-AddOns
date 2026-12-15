@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.132.3] - 2026-12-15
+
+- Behoben: PDF-Import erkennt Umsteigeflüge (mehrere Abschnitte je Hin-/Rückflug, z. B. über Wien) und Flüge anderer Airlines wie Austrian Airlines
+
 ## [0.132.2] - 2026-12-15
 
 - Behoben: Wird im Preiskalender ein Termin per Rechtsklick als neues Angebot übernommen, bekommt es jetzt die Tags des Ursprungsangebots

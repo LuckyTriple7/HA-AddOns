@@ -412,3 +412,48 @@ def test_leerer_text_bricht_nicht():
     assert d["buchungsnummer"] is None
     assert d["reisende"] == []
     assert d["naechte"] is None
+
+
+def test_umsteigeflug_mit_mehreren_abschnitten():
+    # Mauritius 2027: Hin- und Rückflug je mit Umstieg in Wien, Austrian Airlines,
+    # Kopfzeile "DD.MM.YYYY – Hinflug" mit Enddatum vor der ersten Zeitzeile.
+    txt = """\
+02.11.2027 – Hinflug 1 im Paket bestätigt
+03.11.2027 Voraussichtliche Flugzeit: 15:20 – 16:35 Uhr (1h 15m) enthalten
+Stuttgart (STR) > Wien (VIE)
+Austrian Airlines AG OS266 – Economy Class
+Voraussichtliche Flugzeit: 19:20 – 08:40 Uhr (10h 20m)
+Wien (VIE) > Mauritius (MRU)
+Austrian Airlines AG OS61 – Economy Class
+Diese Flugreise beginnt am 02.11.2027 und endet am 03.11.2027
+17.11.2027 Rückflug 1 im Paket bestätigt
+Voraussichtliche Flugzeit: 10:20 – 18:10 Uhr (10h 50m) enthalten
+Mauritius (MRU) > Wien (VIE)
+Austrian Airlines AG OS62 – Economy Class
+Voraussichtliche Flugzeit: 19:35 – 20:50 Uhr (1h 15m)
+Wien (VIE) > Stuttgart (STR)
+Austrian Airlines AG OS8899 – Economy Class
+ausgeführt von Eurowings GmbH
+"""
+    fl = parse_tui_text(txt)["fluege"]
+    assert [(f["typ"], f["datum"], f["von"], f["nach"], f["flugnummer"]) for f in fl] == [
+        ("Hinflug", "02.11.2027", "Stuttgart (STR)", "Wien (VIE)", "Austrian Airlines AG OS266"),
+        ("Hinflug", "02.11.2027", "Wien (VIE)", "Mauritius (MRU)", "Austrian Airlines AG OS61"),
+        ("Rückflug", "17.11.2027", "Mauritius (MRU)", "Wien (VIE)", "Austrian Airlines AG OS62"),
+        ("Rückflug", "17.11.2027", "Wien (VIE)", "Stuttgart (STR)", "Austrian Airlines AG OS8899"),
+    ]
+    assert fl[1]["abflug_zeit"] == "19:20" and fl[1]["ankunft_zeit"] == "08:40"
+
+
+def test_anschlussflug_am_folgetag():
+    txt = """\
+01.03.2027 Hinflug 1 im Paket
+20:00 – 23:00 Uhr (3h)
+Stuttgart (STR) > Istanbul (IST)
+Turkish Airlines TK1702 – Economy Class
+02:10 – 09:00 Uhr (6h 50m)
+Istanbul (IST) > Malé (MLE)
+Turkish Airlines TK730 – Economy Class
+"""
+    fl = parse_tui_text(txt)["fluege"]
+    assert [f["datum"] for f in fl] == ["01.03.2027", "02.03.2027"]
