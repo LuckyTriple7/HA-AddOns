@@ -1685,15 +1685,23 @@ Garantie**. Reichen die Daten nicht (keine Kalenderhistorie, kein Markttrend),
 erscheint keine Prognose. Tipp: den Preiskalender eines Angebots einmal öffnen bzw.
 `calendar_daily_refresh` anlassen — je mehr Kalenderhistorie, desto besser die Kurve.
 
-## Tracking-Statistik (📊)
+## Tracking-Statistik
 
-**Statistik** unter **Mehr → Reise-Wissen** öffnet Kennzahlen über alle Angebote und den ganzen
-Preisverlauf: Angebote/Messpunkte/Aufzeichnungsbeginn, **Ersparnis gegenüber dem
-Höchstpreis** je aktivem Angebot, die **größten Einzelbewegungen** (eine Prüfung
-zur nächsten), **Preisänderungen nach Wochentag** (an welchen Tagen bewegt sich
-was, Ø-Richtung), gebuchte Angebote vs. heutiger Preis sowie die
-**Tiefstpreis-Rückschau**: bei abgeschlossenen (archivierten) Angeboten, wie viele
-Tage vor Abreise der tiefste Preis lag (Median).
+**Statistik** unter **Mehr → Reise-Wissen** öffnet Kennzahlen über alle Angebote und den
+ganzen Preisverlauf:
+
+- Angebote, Messpunkte und Aufzeichnungsbeginn.
+- **Aktuell unter dem Höchstpreis:** je aktivem Angebot der Abstand zum bisher höchsten
+  Preis. Bewusst ohne Summe, denn addiert wäre das kein Geld, das jemand gespart hat.
+- **Größte Preisstürze und Anstiege** von einer Prüfung zur nächsten, in **Prozent**
+  (in Euro stünden immer die teuersten Reisen oben). Sprünge über 40 % sind
+  ausgeblendet und zählen auch nicht als Höchstpreis: Das sind fast immer Datenfehler,
+  etwa ein kurz nicht verfügbares Zimmer.
+- Gebuchte Angebote vs. heutiger Preis.
+- **Wann war es am günstigsten?** Der typische Tiefpunkt in Tagen vor Abreise aus der
+  Buchungszeitpunkt-Analyse des Markttrends (Median, mittlere Hälfte, Aufschlag danach).
+  Sie lässt Messreihen weg, deren Tiefpunkt am ersten Messtag liegt oder die zu früh
+  enden, und braucht mindestens 5 davon.
 
 ## Öffentliche Angebots-Links (🔗 Teilen)
 

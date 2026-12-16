@@ -298,14 +298,6 @@
     .sr-new { font-size:.8em; }
     .sr-drop { color:var(--green); font-size:.8em; font-weight:600; white-space:nowrap; }
     /* Tracking-Statistik */
-    .stats-wk { display:flex; flex-direction:column; gap:4px; margin:8px 0; }
-    .stats-wk-row { display:flex; align-items:center; gap:8px; font-size:var(--fs-sm); }
-    .stats-wk-row .wkd { width:24px; color:var(--muted); font-weight:600; }
-    .stats-wk-row .wkbar { flex:0 0 140px; height:10px; background:var(--surf); border:1px solid var(--border); border-radius:var(--r-pill); overflow:hidden; }
-    .stats-wk-row .wkbar i { display:block; height:100%; background:var(--muted); }
-    .stats-wk-row .wkbar i.down { background:var(--green); }
-    .stats-wk-row .wkbar i.up { background:var(--red); }
-    .stats-wk-row .wkn { color:var(--muted); white-space:nowrap; }
     #stats-body h3 { margin:16px 0 6px; }
     /* Preis-Aufschlüsselung (Rechtsklick auf den Preis) */
     .split-table { width:100%; border-collapse:collapse; margin:10px 0; }
@@ -1273,7 +1265,7 @@
           <div class="mm-group mm-wissen">
             <div class="mm-head">Reise-Wissen</div>
             <button class="mm-item" onclick="openStats()"
-                    title="Tracking-Statistik: Ersparnis, größte Preisbewegungen, Wochentags-Muster, Tiefstpreis-Rückschau"><svg class="i"><use href="#i-chart"/></svg> Statistik</button>
+                    title="Tracking-Statistik: Abstand zum Höchstpreis, größte Preisbewegungen, gebuchte Angebote, günstigster Buchungszeitpunkt"><svg class="i"><use href="#i-chart"/></svg> Statistik</button>
             <button class="mm-item" onclick="openSeason()"
                     title="Saison-Dashboard: günstigster und teuerster Reisemonat je Hotel und über alle Hotels, aus den gesammelten Preiskalendern — auch von archivierten Angeboten"><svg class="i"><use href="#i-calendar"/></svg> Saison-Dashboard</button>
             <button class="mm-item ai-feature" onclick="openClimateList()"

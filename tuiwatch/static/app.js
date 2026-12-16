@@ -1647,7 +1647,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       $('#srch-favsel').value=''; favBtnState();
     }
 
-    // ── Tracking-Statistik (<svg class="i"><use href="#i-chart"/></svg> im Footer) ───────────────────────────────────────
+    // ── Tracking-Statistik (Mehr → Reise-Wissen → Statistik) ────────────────────
     async function openStats(){
       $('#stats-bg').classList.add('show');
       $('#stats-body').innerHTML = '<div class="cmp-load">Lade…</div>';
@@ -1659,33 +1659,25 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         ['Angebote (aktiv)', `${d.offers_active} / ${d.offers_total}`],
         ['Messpunkte', (d.points||0).toLocaleString('de-DE')],
         ['Aufzeichnung seit', since],
-        ['Ersparnis ggü. Höchstpreis', eur(d.saved_total)],
       ].map(([l,v])=>`<div class="tstat"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
       const savedTbl = (d.saved_rows||[]).length ? `<h3><svg class="i"><use href="#i-euro"/></svg> Aktuell unter dem Höchstpreis</h3>
-        <table class="hist"><tr><th>Angebot</th><th>Hoch → jetzt</th><th>gespart</th></tr>${
+        <table class="hist"><tr><th>Angebot</th><th>Hoch → jetzt</th><th>darunter</th></tr>${
         d.saved_rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${eur(r.peak)} → ${eur(r.price)}</td><td class="hist-diff down">−${eur(r.saved)}</td></tr>`).join('')}</table>` : '';
-      const mv = (rows, title, cls, sign) => rows && rows.length ? `<h3>${title}</h3>
+      const pct = v => (v>0?'+':v<0?'−':'') + Math.abs(v).toLocaleString('de-DE') + ' %';
+      const mv = (rows, title, cls) => rows && rows.length ? `<h3>${title}</h3>
         <table class="hist"><tr><th>Angebot</th><th>Bewegung</th><th>Datum</th></tr>${
-        rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="hist-diff ${cls}">${sign}${eur(Math.abs(r.delta))} → ${eur(r.price)}</td><td>${new Date(r.ts*1000).toLocaleDateString('de-DE')}</td></tr>`).join('')}</table>` : '';
-      // Wochentags-Muster: Balkenbreite ∝ Anzahl Bewegungen, Farbe nach Ø-Richtung
-      const maxN = Math.max(1, ...(d.weekday||[]).map(w=>w.n));
-      const wk = `<h3><svg class="i"><use href="#i-calendar"/></svg> Preisänderungen nach Wochentag</h3>
-        <div class="stats-wk">${(d.weekday||[]).map(w=>{
-          const pct = w.avg_pct!=null ? (w.avg_pct>0?'+':'')+w.avg_pct.toLocaleString('de-DE')+' %' : '–';
-          const dir = w.avg_pct==null ? '' : (w.avg_pct<0?'down':'up');
-          return `<div class="stats-wk-row"><span class="wkd">${w.name}</span>
-            <span class="wkbar"><i class="${dir}" style="width:${Math.round(w.n/maxN*100)}%"></i></span>
-            <span class="wkn">${w.n}× · Ø <b class="hist-diff ${dir}">${pct}</b> · ↓${w.drops} ↑${w.rises}</span></div>`;
-        }).join('')}</div>
-        <div class="hint">Basis: alle echten Preisänderungen zwischen zwei Prüfungen (Markttrend-Datenbasis).</div>`;
+        rows.map(r=>`<tr><td>${esc(r.name)}</td><td><b class="hist-diff ${cls}">${pct(r.pct)}</b> <span class="hint">(${r.delta>0?'+':'−'}${eur(Math.abs(r.delta))} → ${eur(r.price)})</span></td><td>${new Date(r.ts*1000).toLocaleDateString('de-DE')}</td></tr>`).join('')}</table>` : '';
       const booked = (d.booked||[]).length ? `<h3><svg class="i"><use href="#i-bookmark"/></svg> Gebuchte Angebote vs. heute</h3>
         <table class="hist">${d.booked.map(b=>`<tr><td>${esc(b.name)}</td><td class="hist-diff ${b.diff<0?'down':'up'}">${b.diff>0?'+':''}${eur(b.diff)} seit Buchung</td></tr>`).join('')}</table>` : '';
-      const low = d.low_days_median!=null
-        ? `<h3>⏱ Tiefstpreis-Rückschau</h3><p>Bei ${d.low_days_n} abgeschlossenen Angeboten lag der Tiefstpreis im Median <b>${d.low_days_median} Tage vor Abreise</b>.</p>`
-        : `<h3>⏱ Tiefstpreis-Rückschau</h3><p class="hint">Braucht abgeschlossene (archivierte) Angebote mit Preisverlauf — noch keine Daten.</p>`;
+      // Typischer Tiefpunkt aus der Buchungszeitpunkt-Analyse (market_basket.trough_stats)
+      const t = d.troughs || {};
+      const low = `<h3><svg class="i"><use href="#i-calendar"/></svg> Wann war es am günstigsten?</h3>` + (t.ready
+        ? `<p>Über ${t.n} abgeschlossene Messreihen lag der Tiefpunkt im Median <b>${t.median_dte} Tage vor Abreise</b>, bei der Hälfte zwischen ${t.p25_dte} und ${t.p75_dte} Tagen${t.median_gain!=null?`. Danach stieg der Preis im Median um <b class="hist-diff up">${pct(t.median_gain)}</b>`:''}.</p>`
+        : `<p class="hint">Braucht mindestens ${t.need||5} abgeschlossene Messreihen aus dem Markttrend, bisher ${t.n||0}.</p>`);
       $('#stats-body').innerHTML = `<div class="trips-stats">${tiles}</div>
-        ${savedTbl}${mv(d.top_drops,'<svg class="i"><use href="#i-trend-down"/></svg> Größte Preisstürze (eine Prüfung → nächste)','down','−')}
-        ${mv(d.top_rises,'<svg class="i"><use href="#i-trend"/></svg> Größte Anstiege','up','+')}${wk}${booked}${low}`;
+        ${savedTbl}${mv(d.top_drops,'<svg class="i"><use href="#i-trend-down"/></svg> Größte Preisstürze (eine Prüfung → nächste)','down')}
+        ${mv(d.top_rises,'<svg class="i"><use href="#i-trend"/></svg> Größte Anstiege','up')}
+        ${(d.top_drops||[]).length||(d.top_rises||[]).length?`<div class="hint">Sprünge über ${d.max_move_pct} % sind ausgeblendet, das sind fast immer Datenfehler.</div>`:''}${booked}${low}`;
     }
     function closeStats(){ $('#stats-bg').classList.remove('show'); }
     $('#stats-bg').addEventListener('click', e=>{ if(e.target.id==='stats-bg') closeStats(); });
