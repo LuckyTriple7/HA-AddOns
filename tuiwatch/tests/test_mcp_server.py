@@ -455,3 +455,43 @@ def test_delete_offer_needs_name(m):
     with m.db() as con:
         assert con.execute("SELECT COUNT(*) FROM offers").fetchone()[0] == 0
         assert con.execute("SELECT COUNT(*) FROM price_history").fetchone()[0] == 0
+
+
+def test_search_track_and_room(m, monkeypatch):
+    seen = {}
+
+    def fake_search(**kw):
+        seen.update(kw)
+        return {"ok": True, "total": 120, "results": [
+            {"giata": 2781, "name": "Riu Papayas", "stars": 4, "recommendation": 90, "price": 1500,
+             "region": "Gran Canaria", "image": "https://x/y.jpg",
+             "offer_url": "https://www.tui.com/pauschalreisen/suchen/angebote/riu-papayas/2781/offer/?travellers=1"},
+            {"giata": 1, "name": "Billig", "stars": 2, "price": 500, "offer_url": "https://www.tui.com/a/1/"}]}
+    monkeypatch.setattr(m, "fetch_search_params", fake_search)
+    monkeypatch.setattr(m, "fetch_rooms", lambda url, verbose=False: {
+        "ok": True, "rooms": [{"code": "DZX1", "name": "Doppelzimmer", "board": "AI", "price": 1500, "url": url}]})
+    c = m.app.test_client()
+    # Suche ist lesend und auch ohne „Aktionen erlauben" sichtbar
+    res = call(c, "search_hotels", {"destination_id": 128, "start": "2099-05-01", "end": "2099-05-30",
+                                    "nights": 10, "travellers": 1, "airports": ["STR"], "boards": ["AI"],
+                                    "min_stars": 4, "location": ["direkt_am_strand"], "brands": ["RIU"]})
+    out = res["structuredContent"]
+    assert [h["name"] for h in out["hotels"]] == ["Riu Papayas"]          # Sterne-Nachfilter
+    assert "image" not in out["hotels"][0] and out["next_offset"] == 2
+    assert seen["region"] == 128 and seen["location"] == [9] and seen["brands"] == ["RIU"]
+    assert seen["min_category"] == 4 and seen["boards"] == ["AI"] and seen["airports"] == ["STR"]
+    assert call(c, "search_hotels", {"destination_id": 128})["isError"] is True      # ohne Daten
+    assert call(c, "search_hotels", {"url": "https://www.tui.com/x/", "similar_to_offer_id": 1})["isError"] is True
+    m._cfg["mcp_allow_actions"] = True
+    url = out["hotels"][0]["offer_url"]
+    tr = call(c, "track_offer", {"offer_url": url, "tags": ["Gran Canaria"], "start_check": False})
+    oid = tr["structuredContent"]["offer_id"]
+    assert tr["structuredContent"]["check_started"] is False
+    assert call(c, "track_offer", {"offer_url": url})["isError"] is True               # doppelt
+    rooms = call(c, "get_rooms", {"offer_id": oid})["structuredContent"]["rooms"]
+    assert rooms == [{"code": "DZX1", "name": "Doppelzimmer", "board": "AI", "price": 1500}]
+    call(c, "set_room", {"offer_id": oid, "code": "DZX1", "name": "Doppelzimmer"})
+    with m.db() as con:
+        row = con.execute("SELECT url, tags FROM offers WHERE id=?", (oid,)).fetchone()
+    assert "roomTypeOpCodes=DZX1" in row["url"] and "Gran Canaria" in row["tags"]
+    assert call(c, "set_room", {"offer_id": oid, "code": "DZ X1"})["isError"] is True

@@ -45,6 +45,8 @@ INSTRUCTIONS = (
     "get_travel_guide bzw. get_climate_table. Selbst geschriebene speichern "
     "save_travel_guide und save_climate_table (ID neuer Ziele über find_destination), "
     "Regionenvergleiche save_region_comparison — sofern Aktionen erlaubt sind. "
+    "Neue Hotels: find_destination, dann search_hotels; verfolgen mit track_offer, "
+    "ein bestimmtes Zimmer über get_rooms und set_room. "
     "Bei Fragen zu fehlenden Preisen zuerst get_problems und get_api_status.")
 
 
@@ -810,6 +812,105 @@ def t_delete_offer(args: dict):
     return {'deleted': o['id'], 'name': name}
 
 
+# ── Suche, Tracken, Zimmer ──────────────────────────────────────────────────
+# Lage-Filter der Suchmaske (TUI-locationAttributes), als lesbare Namen.
+_LOCATIONS = {'direkt_am_strand': 9, 'sandstrand': 11, 'strand_unter_500m': 10,
+              'meerseite': 37, 'ruhig': 14, 'ausserhalb': 12}
+_BOARDS = ['AI', 'FB', 'HB', 'BB', 'AO']
+_BRANDS = ['RIU', 'ROBINSON', 'TUI MAGIC LIFE', 'TUI BLUE', 'TUI KIDS CLUB', 'TIME TO SMILE',
+           'TUI SUNEO', 'Grupotel', 'Atlantica']
+_HIT_KEYS = ('giata', 'name', 'stars', 'recommendation', 'reviews', 'location', 'region',
+             'price', 'old_price', 'board', 'nights', 'date', 'coupon', 'tracked', 'offer_url')
+
+
+def _status_error(payload: dict, status: int, what: str):
+    if status == 200:
+        return
+    err, note = payload.get('error') or '', payload.get('note') or ''
+    if err == 'cooldown':
+        raise ToolError(f"Zu schnell hintereinander; in {payload.get('retry_after')} s erneut versuchen")
+    raise ToolError(f"{what} fehlgeschlagen: {err or 'Fehler'}" + (f" ({note})" if note else ''))
+
+
+def t_search_hotels(args: dict):
+    import offers_routes
+    sources = [k for k in ('destination_id', 'url', 'similar_to_offer_id') if args.get(k)]
+    if len(sources) != 1:
+        raise ToolError('Genau eins angeben: destination_id, url oder similar_to_offer_id')
+    loc = args.get('location') or []
+    if any(x not in _LOCATIONS for x in loc):
+        raise ToolError('location erlaubt nur: ' + ', '.join(_LOCATIONS))
+    data = {k: args[k] for k in ('boards', 'airlines', 'brands', 'min_stars', 'min_recommend',
+                                 'max_price', 'direct', 'adults_only', 'transfer_included',
+                                 'operator_tui', 'offset') if k in args}
+    data['location'] = [_LOCATIONS[x] for x in loc]
+    if args.get('destination_id'):
+        if not (args.get('start') and args.get('end')):
+            raise ToolError('Mit destination_id sind start und end (JJJJ-MM-TT) Pflicht')
+        data.update(region=args['destination_id'], start=args['start'], end=args['end'],
+                    duration='exact' if args.get('exact_nights') else (args.get('nights') or 7),
+                    travellers=args.get('travellers') or 2, airports=args.get('airports') or [])
+    elif args.get('url'):
+        data['url'] = args['url']
+    else:
+        data['offer_id'] = args['similar_to_offer_id']
+    payload, status = offers_routes.run_search(data, 'search:mcp')
+    _status_error(payload, status, 'Suche')
+    offset = int(args.get('offset') or 0)
+    nxt = offset + payload['fetched']
+    return {'total': payload['total'], 'matched': payload['matched'],
+            'criteria': payload['criteria'],
+            'next_offset': nxt if payload['fetched'] and nxt < (payload['total'] or 0) else None,
+            'hotels': [{k: r.get(k) for k in _HIT_KEYS} for r in payload['results']]}
+
+
+def t_track_offer(args: dict):
+    import offers_routes
+    tags = args.get('tags') or []
+    if not isinstance(tags, list) or any(not isinstance(t, str) or len(t) > 40 for t in tags):
+        raise ToolError('tags muss eine Liste von Texten (je höchstens 40 Zeichen) sein')
+    payload, status = offers_routes.add_offer({
+        'url': _text(args.get('offer_url'), 'offer_url', 2000),
+        'label': _text(args.get('name'), 'name', 200, required=False),
+        'history_only': bool(args.get('history_only')), 'tags': tags,
+        'start': bool(args.get('start_check', True))})
+    if status == 409:
+        raise ToolError('Dieses Angebot wird bereits verfolgt')
+    _status_error(payload, status, 'Anlegen')
+    A.log.info("MCP: Angebot #%d angelegt", payload['id'])
+    return {'offer_id': payload['id'], 'check_started': payload['started'],
+            'hint': 'Zimmer wählen: get_rooms, dann set_room (startet die Prüfung).'
+                    if not payload['started'] else
+                    'Erste Prüfung läuft; Ergebnis in ~1 Minute mit get_offer abfragen.'}
+
+
+def t_get_rooms(args: dict):
+    import offers_routes
+    o = _find_offer(args.get('offer_id'))
+    if not o:
+        raise ToolError('Angebot nicht gefunden')
+    payload, status = offers_routes.get_rooms(o['id'])
+    _status_error(payload, status, 'Zimmerabfrage')
+    if not payload.get('ok'):
+        raise ToolError(payload.get('note') or 'Keine Zimmer gefunden')
+    return {'offer_id': o['id'], 'current_room': payload.get('current') or None,
+            'rooms': [{k: r.get(k) for k in ('code', 'name', 'board', 'price')}
+                      for r in payload.get('rooms') or []]}
+
+
+def t_set_room(args: dict):
+    import offers_routes
+    o = _find_offer(args.get('offer_id'))
+    if not o:
+        raise ToolError('Angebot nicht gefunden')
+    code = str(args.get('code') or '').strip()
+    payload, status = offers_routes.set_room(o['id'], code, _text(args.get('name'), 'name', 200, required=False))
+    if status == 409:
+        raise ToolError('Dieses Zimmer wird bereits als eigenes Angebot verfolgt')
+    _status_error(payload, status, 'Zimmerwahl')
+    return {'offer_id': o['id'], 'room': code or 'günstigstes (automatisch)', 'check_started': True}
+
+
 _ID = {'type': 'integer', 'description': 'ID des Angebots (aus list_offers)'}
 _DEST_ID = {'type': 'integer', 'description': 'ID des Reiseziels (aus list_travel_guides)'}
 _WRITE_DEST_ID = {'type': 'integer',
@@ -832,6 +933,39 @@ TOOLS = [
          'offer_id': _ID,
          'history_points': {'type': 'integer', 'description': 'Max. Punkte im Preisverlauf (5-500)', 'default': 60}},
          'required': ['offer_id'], 'additionalProperties': False}},
+    {'name': 'search_hotels', 'handler': t_search_hotels, 'write': False,
+     'description': 'Live-Hotelsuche bei TUI mit den Filtern der Suchmaske. Genau eine Quelle: '
+                    'destination_id (aus find_destination, dann start/end Pflicht), eine TUI-Such-URL '
+                    'oder similar_to_offer_id (gleiche Region und Reisedaten wie ein verfolgtes '
+                    'Angebot). Bis zu 50 Hotels je Seite; weitere mit offset=next_offset. '
+                    'tracked=true heißt: wird schon verfolgt. Preise pro Person.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'destination_id': {'type': 'integer', 'description': 'Region/Ziel aus find_destination'},
+         'url': {'type': 'string', 'description': 'TUI-Such- oder Regions-URL'},
+         'similar_to_offer_id': {'type': 'integer'},
+         'start': {'type': 'string', 'description': 'Frühester Abflug, JJJJ-MM-TT'},
+         'end': {'type': 'string', 'description': 'Späteste Rückkehr, JJJJ-MM-TT'},
+         'nights': {'type': 'integer', 'default': 7},
+         'exact_nights': {'type': 'boolean', 'description': 'Reisedauer = genau der Zeitraum start–end'},
+         'travellers': {'type': 'integer', 'default': 2, 'description': 'Erwachsene'},
+         'airports': {'type': 'array', 'items': {'type': 'string'}, 'description': 'z. B. ["STR"]'},
+         'boards': {'type': 'array', 'items': {'type': 'string', 'enum': _BOARDS},
+                    'description': 'AI=Alles inkl., FB=Vollpension, HB=Halbpension, BB=Frühstück, AO=ohne'},
+         'min_stars': {'type': 'number'}, 'min_recommend': {'type': 'number', 'description': 'HolidayCheck-Weiterempfehlung in %'},
+         'max_price': {'type': 'number', 'description': 'Höchstpreis pro Person'},
+         'location': {'type': 'array', 'items': {'type': 'string', 'enum': list(_LOCATIONS)}},
+         'brands': {'type': 'array', 'items': {'type': 'string', 'enum': _BRANDS}},
+         'airlines': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Airline-Codes'},
+         'direct': {'type': 'boolean', 'description': 'Nur Direktflüge'},
+         'adults_only': {'type': 'boolean'}, 'transfer_included': {'type': 'boolean'},
+         'operator_tui': {'type': 'boolean', 'default': True, 'description': 'Nur Veranstalter TUI'},
+         'offset': {'type': 'integer', 'default': 0}},
+         'additionalProperties': False}},
+    {'name': 'get_rooms', 'handler': t_get_rooms, 'write': False,
+     'description': 'Wählbare Zimmer eines verfolgten Angebots mit Preis pro Person, live bei TUI '
+                    'abgefragt (kann warten, wenn gerade eine Preisprüfung läuft).',
+     'inputSchema': {'type': 'object', 'properties': {'offer_id': _ID},
+                     'required': ['offer_id'], 'additionalProperties': False}},
     {'name': 'list_trips', 'handler': t_list_trips, 'write': False,
      'description': 'Gebuchte Reisen aus „Meine Reisen“ (Ziel, Hotel, Zeitraum, Preis, Reisende, '
                     'Tage bis Abreise) mit Summen. Standard: nur laufende und kommende Reisen.',
@@ -1029,6 +1163,25 @@ TOOLS = [
          'offer_id': _ID,
          'tags': {'type': 'array', 'items': {'type': 'string'}, 'description': 'z. B. ["Strand", "Familie"]'}},
          'required': ['offer_id', 'tags'], 'additionalProperties': False}},
+    {'name': 'track_offer', 'handler': t_track_offer, 'write': True,
+     'description': 'Treffer aus search_hotels als Angebot verfolgen (offer_url des Treffers). '
+                    'history_only=true legt es direkt in den Preisverlauf. Soll ein bestimmtes '
+                    'Zimmer verfolgt werden: start_check=false, dann get_rooms und set_room.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'offer_url': {'type': 'string', 'description': 'offer_url aus search_hotels'},
+         'name': {'type': 'string', 'description': 'Eigener Name; leer = Hotelname'},
+         'history_only': {'type': 'boolean', 'default': False},
+         'tags': {'type': 'array', 'items': {'type': 'string'},
+                  'description': 'Üblich: die region des Treffers, z. B. ["Gran Canaria"]'},
+         'start_check': {'type': 'boolean', 'default': True}},
+         'required': ['offer_url'], 'additionalProperties': False}},
+    {'name': 'set_room', 'handler': t_set_room, 'write': True,
+     'description': 'Zimmer eines Angebots festlegen (code aus get_rooms); leerer code = '
+                    'immer das günstigste Zimmer. Startet die Preisprüfung.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'offer_id': _ID, 'code': {'type': 'string'},
+         'name': {'type': 'string', 'description': 'Zimmername aus get_rooms (für den Verlauf)'}},
+         'required': ['offer_id', 'code'], 'additionalProperties': False}},
     {'name': 'delete_offer', 'handler': t_delete_offer, 'write': True,
      'description': 'Angebot endgültig löschen, samt Preisverlauf und Preiskalender (nicht '
                     'rückgängig zu machen). Nur auf ausdrücklichen Wunsch des Nutzers. '

@@ -1054,15 +1054,26 @@ mcp_servers:
   `get_trip`, `get_packing_list`, `next_trip`, `get_status`, `get_problems`, `get_api_status`,
   `search_flights`, `list_flight_destinations`, `get_notifications`,
   `get_price_calendar`, `get_market_trend`, `get_promo_codes`,
-  `list_travel_guides`, `get_travel_guide`, `get_climate_table`, `find_destination`;
+  `list_travel_guides`, `get_travel_guide`, `get_climate_table`, `find_destination`,
+  `search_hotels`, `get_rooms`;
   mit **Aktionen erlauben** zusätzlich `check_offer`, `set_target_price`,
-  `pause_offer`, `move_offer`, `set_tags`, `delete_offer`, `check_packing_items`, `save_travel_guide`,
+  `pause_offer`, `move_offer`, `set_tags`, `delete_offer`, `track_offer`, `set_room`,
+  `check_packing_items`, `save_travel_guide`,
   `edit_travel_guide`, `save_climate_table`, `save_region_comparison`.
 - Listen und Tags (seit 0.137.0): `move_offer` verschiebt ein Angebot nach
   `angebote`, `preisverlauf`, `archiv` oder `fuer_andere` (mit `list_name` für die
   „Für andere“-Liste, eine neue wird dabei angelegt). Abgelaufene Reisen gehen nur
   nach `preisverlauf` oder `archiv`. `set_tags` ersetzt die Tags eines Angebots
   komplett. `list_offers` zeigt die aktuelle Liste unter `list` und `foreign_list`.
+- Suchen und verfolgen (seit 0.139.0): `search_hotels` ist die Suchmaske mit allen
+  Filtern (Ziel per `find_destination`, Zeitraum, Nächte, Reisende, Abflughäfen,
+  Verpflegung, Sterne, Weiterempfehlung, Höchstpreis, Lage, Hotelketten, Airlines,
+  Direktflug, Adults only, Transfer, nur TUI). Statt eines Ziels geht auch eine
+  TUI-Such-URL oder `similar_to_offer_id` (wie „Ähnliche Hotels“). Bis zu 50 Hotels
+  je Seite, weitere mit `offset`. `track_offer` legt einen Treffer als Angebot an
+  (auch direkt in den Preisverlauf und mit Tags); für ein bestimmtes Zimmer mit
+  `start_check=false` anlegen, dann `get_rooms` und `set_room`. Suche und
+  Zimmerabfrage gehen live an TUI; zwischen zwei Suchen liegen mindestens 3 Sekunden.
 - `delete_offer` (seit 0.138.0) löscht ein Angebot endgültig samt Preisverlauf und
   Kalender. Zur Absicherung muss `confirm_name` den Namen des Angebots (oder den
   Hotelnamen) enthalten; passt er nicht, wird nichts gelöscht.

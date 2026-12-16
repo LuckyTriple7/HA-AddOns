@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.139.0] - 2026-12-16
+
+- MCP-Server: Hotels suchen und verfolgen. `search_hotels` bietet alle Filter der Suchmaske, `track_offer` legt einen Treffer als Angebot an (auch direkt im Preisverlauf und mit Tags), `get_rooms` und `set_room` wählen das Zimmer. `track_offer` und `set_room` brauchen **Aktionen erlauben**; in LiteLLM müssen die vier Werkzeuge freigeschaltet werden
+
 ## [0.138.0] - 2026-12-16
 
 - MCP-Server: Das neue Werkzeug `delete_offer` löscht ein Angebot samt Preisverlauf und Kalender. Zur Absicherung muss der Name des Angebots mitgeschickt werden. Braucht **Aktionen erlauben**; in LiteLLM muss das Werkzeug freigeschaltet werden

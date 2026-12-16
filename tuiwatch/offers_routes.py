@@ -83,11 +83,16 @@ def _valid_tui_url(url: str) -> bool:
 def api_add_offer():
     if (err := A._require_api()):
         return err
-    data = request.get_json(silent=True) or {}
+    payload, status = add_offer(request.get_json(silent=True) or {})
+    return jsonify(payload), status
+
+
+def add_offer(data: dict) -> tuple[dict, int]:
+    """Kern von POST /api/offers; auch MCP track_offer."""
     url = (data.get('url') or '').strip()
     label = (data.get('label') or '').strip()
     if not _valid_tui_url(url):
-        return jsonify({'error': 'invalid_url'}), 400
+        return {'error': 'invalid_url'}, 400
     img = (data.get('image') or '').strip()      # optional: Bild aus der Suche
     if not A._valid_img_url(img):
         img = ''
@@ -102,7 +107,7 @@ def api_add_offer():
                 (url, label, A.hotel_from_url(url), '', img, history_only, tags_json, int(time.time())))
             offer_id = cur.lastrowid
     except sqlite3.IntegrityError:
-        return jsonify({'error': 'duplicate'}), 409
+        return {'error': 'duplicate'}, 409
     A.log.info("Neues Angebot #%d hinzugefügt: %s", offer_id,
              label or A.hotel_from_url(url) or url)
     # start:false (nur vom Zimmerauswahl-Flow in der Suche genutzt) verzögert die
@@ -112,7 +117,7 @@ def api_add_offer():
     start = data.get('start', True)
     if start:
         A._spawn(A.check_offer, offer_id)  # sofort einmal prüfen
-    return jsonify({'id': offer_id, 'started': bool(start)})
+    return {'id': offer_id, 'started': bool(start)}, 200
 
 
 @bp.route('/api/offers/<int:offer_id>/start', methods=['POST'])
@@ -696,15 +701,22 @@ def _criteria_from_url(url: str) -> dict:
 
 @bp.route('/api/search', methods=['POST'])
 def api_search():
+    """Hotelsuche aus der Suchmaske, siehe run_search."""
+    if (err := A._require_api()):
+        return err
+    payload, status = run_search(request.get_json(silent=True) or {},
+                                 'search:' + A.get_client_ip(request))
+    return jsonify(payload), status
+
+
+def run_search(data: dict, cooldown_key: str) -> tuple[dict, int]:
     """Hotelsuche — entweder über eine eingefügte TUI-Such-/Region-URL oder über ein
     bestehendes Angebot (`offer_id`): dann werden Region (URL bzw. Breadcrumb) und die
     Reiseparameter aus dem Angebot übernommen. Add-on-Filter (Veranstalter TUI,
-    Verpflegung) gehen in die Such-Query, danach Nachfilter nach Sternen/Weiterempfehlung/Preis."""
-    if (err := A._require_api()):
-        return err
-    if (remaining := A._cooldown_remaining('search:' + A.get_client_ip(request), 3)):
-        return jsonify({'error': 'cooldown', 'retry_after': remaining}), 429
-    data = request.get_json(silent=True) or {}
+    Verpflegung) gehen in die Such-Query, danach Nachfilter nach Sternen/Weiterempfehlung/Preis.
+    Auch MCP search_hotels; `cooldown_key` trennt Oberfläche (je IP) und MCP."""
+    if (remaining := A._cooldown_remaining(cooldown_key, 3)):
+        return {'error': 'cooldown', 'retry_after': remaining}, 429
     try:
         offset = max(0, int(data.get('offset') or 0))
     except (TypeError, ValueError):
@@ -739,13 +751,13 @@ def api_search():
             o = con.execute('SELECT url FROM offers WHERE id=?',
                             (offer_id,)).fetchone()
         if not o:
-            return jsonify({'error': 'not_found'}), 404
+            return {'error': 'not_found'}, 404
         url = o['url']
         if 'regionGiataIds=' not in (urlparse(url).query or ''):
             region = A.region_giata_from_breadcrumb(A._giata_from_url(url))
             if not region:
-                return jsonify({'error': 'no_region',
-                                'note': 'Region zum Angebot nicht ermittelbar'}), 400
+                return {'error': 'no_region',
+                                'note': 'Region zum Angebot nicht ermittelbar'}, 400
         criteria = _criteria_from_url(url)
         res = A.fetch_search(url, operator_tui=operator_tui, boards=boards, region=region,
                            airlines=airlines, location=location, direct=direct,
@@ -757,7 +769,7 @@ def api_search():
         try:
             region = int(search_region)
         except (TypeError, ValueError):
-            return jsonify({'error': 'no_region'}), 400
+            return {'error': 'no_region'}, 400
         airports = [str(a).strip() for a in (data.get('airport') and [data.get('airport')]
                     or data.get('airports') or []) if str(a).strip()]
         # TUIs Such-API antwortet auf Zeiträume in der Vergangenheit mit einem
@@ -770,18 +782,18 @@ def api_search():
             try:
                 start_date = date.fromisoformat(start_str)
             except ValueError:
-                return jsonify({'error': 'invalid_dates', 'note': 'Ungültiges Startdatum'}), 400
+                return {'error': 'invalid_dates', 'note': 'Ungültiges Startdatum'}, 400
             if start_date < date.today():
-                return jsonify({'error': 'past_date',
-                                'note': 'Startdatum liegt in der Vergangenheit'}), 400
+                return {'error': 'past_date',
+                                'note': 'Startdatum liegt in der Vergangenheit'}, 400
         if end_str:
             try:
                 end_date = date.fromisoformat(end_str)
             except ValueError:
-                return jsonify({'error': 'invalid_dates', 'note': 'Ungültiges Enddatum'}), 400
+                return {'error': 'invalid_dates', 'note': 'Ungültiges Enddatum'}, 400
             if start_date and end_date < start_date:
-                return jsonify({'error': 'invalid_dates',
-                                'note': 'Enddatum liegt vor dem Startdatum'}), 400
+                return {'error': 'invalid_dates',
+                                'note': 'Enddatum liegt vor dem Startdatum'}, 400
         A.log.info("Suche: Region %s %s–%s/%sN, %s Reisende, ab %s (TUI=%s, Verpfl.=%s)",
                  region, data.get('start'), data.get('end'), data.get('duration'),
                  data.get('travellers'), ','.join(airports) or '-', operator_tui,
@@ -804,7 +816,7 @@ def api_search():
     else:
         url = (data.get('url') or '').strip()
         if not _valid_tui_url(url):
-            return jsonify({'error': 'invalid_url'}), 400
+            return {'error': 'invalid_url'}, 400
         A.log.info("Suche: %s (TUI=%s, Verpflegung=%s)", url, operator_tui,
                  ','.join(boards) or '-')
         criteria = _criteria_from_url(url)
@@ -815,9 +827,9 @@ def api_search():
                            max_price=max_price, brands=brands,
                            offset=offset, verbose=A._verbose())
     if res is None:
-        return jsonify({'error': 'search_failed'}), 502
+        return {'error': 'search_failed'}, 502
     if not res.get('ok'):
-        return jsonify({'error': 'no_region', 'note': res.get('note', '')}), 400
+        return {'error': 'no_region', 'note': res.get('note', '')}, 400
     # bereits (aktiv) getrackte Hotels (per giataId) markieren — Archiv zählt nicht
     with A.db() as con:
         tracked = {g for g in (A._giata_from_url(r['url'])
@@ -838,9 +850,9 @@ def api_search():
     # kann „mehr laden" den nächsten Seitenanfang (resultsFrom) richtig berechnen —
     # mit der Anzahl der angezeigten (gefilterten) Treffer würde die nächste Seite
     # fast dieselben Hotels erneut holen und die Liste käme nicht voran.
-    return jsonify({'results': out, 'total': res.get('total', len(out)),
-                    'matched': len(out), 'fetched': len(res['results']),
-                    'criteria': criteria})
+    return {'results': out, 'total': res.get('total', len(out)),
+            'matched': len(out), 'fetched': len(res['results']),
+            'criteria': criteria}, 200
 
 
 # ── Reiseziel-Index (globale Suche über alle Ebenen) ───────────────────────────
@@ -1072,17 +1084,23 @@ def api_rooms_get(offer_id: int):
     """Wählbare Zimmerkategorien (mit Preis p. P.) für ein Angebot — live abgefragt."""
     if (err := A._require_api()):
         return err
+    payload, status = get_rooms(offer_id)
+    return jsonify(payload), status
+
+
+def get_rooms(offer_id: int) -> tuple[dict, int]:
+    """Kern von GET /api/rooms/<id>; auch MCP get_rooms."""
     with A.db() as con:
         o = con.execute('SELECT url FROM offers WHERE id=?', (offer_id,)).fetchone()
     if not o:
-        return jsonify({'error': 'not_found'}), 404
+        return {'error': 'not_found'}, 404
     with A._scrape_lock:
         res = A.fetch_rooms(o['url'], verbose=A._verbose())
     if res is None:
-        return jsonify({'ok': False, 'note': 'Zimmer konnten nicht geladen werden'}), 502
+        return {'ok': False, 'note': 'Zimmer konnten nicht geladen werden'}, 502
     res['current'] = A.room_code_from_url(o['url'])
     res['transfer_included'] = A.transfer_included_from_url(o['url'])
-    return jsonify(res)
+    return res, 200
 
 
 @bp.route('/api/rooms/<int:offer_id>', methods=['POST'])
@@ -1092,22 +1110,27 @@ def api_rooms_set(offer_id: int):
     if (err := A._require_api()):
         return err
     data = request.get_json(silent=True) or {}
-    code = (data.get('code') or '').strip()
-    label = (data.get('label') or '').strip()
+    payload, status = set_room(offer_id, (data.get('code') or '').strip(),
+                               (data.get('label') or '').strip())
+    return jsonify(payload), status
+
+
+def set_room(offer_id: int, code: str, label: str = '') -> tuple[dict, int]:
+    """Kern von POST /api/rooms/<id>; auch MCP set_room."""
     # Zimmercodes von TUI sehen z.B. so aus: DZM1, JSM2, GT06-AI — kurz, alphanumerisch
     # + Bindestrich. Leer = "automatisch günstigstes" bleibt weiterhin erlaubt.
     if code and not re.fullmatch(r'[A-Za-z0-9-]{1,40}', code):
-        return jsonify({'error': 'invalid_code'}), 400
+        return {'error': 'invalid_code'}, 400
     with A.db() as con:
         o = con.execute('SELECT url FROM offers WHERE id=?', (offer_id,)).fetchone()
         if not o:
-            return jsonify({'error': 'not_found'}), 404
+            return {'error': 'not_found'}, 404
         new_url = A.with_room_code(o['url'], code)
         try:
             con.execute('UPDATE offers SET url=? WHERE id=?', (new_url, offer_id))
         except sqlite3.IntegrityError:
-            return jsonify({'error': 'duplicate',
-                            'note': 'Dieses Zimmer wird bereits als eigenes Angebot verfolgt'}), 409
+            return {'error': 'duplicate',
+                            'note': 'Dieses Zimmer wird bereits als eigenes Angebot verfolgt'}, 409
     A.log.info("Angebot #%d: Zimmer %s gewählt", offer_id, code or '(günstigstes)')
     if code:
         A._log_event(offer_id, 'room',
@@ -1115,5 +1138,5 @@ def api_rooms_set(offer_id: int):
     else:
         A._log_event(offer_id, 'room', "Zimmer: günstigstes (automatisch)")
     A._spawn(A.check_offer, offer_id)
-    return jsonify({'ok': True, 'started': True})
+    return {'ok': True, 'started': True}, 200
 
