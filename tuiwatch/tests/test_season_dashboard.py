@@ -178,6 +178,18 @@ def test_archived_offer_continues_only_if_it_was_measured(m, mb, nights):
         assert mb._active_keys(con) == {t[0]["key"]}
 
 
+def test_offer_series_switch(m, mb, monkeypatch):
+    """Aus = nur gespeicherte Suchen messen; Angebots-Reihen gelten als abgeschlossen."""
+    _search(m, "Suche", _iso(30), _iso(60))
+    _offer(m, 11, ret=_iso(120))
+    m._meta_set("basket_region_map", json.dumps({"11": 5}))
+    assert len(mb._basket_targets()) == 2
+    monkeypatch.setattr(m, "load_config", lambda: {"market_basket_offer_series": False})
+    assert [t["key"] for t in mb._basket_targets()] == ["Suche"]
+    with m.db() as con:
+        assert mb._active_keys(con) == {"Suche"}
+
+
 def test_muted_series_stays_muted_next_season(m, mb):
     import issues
     _search(m, "Mai", "2020-05-01", "2020-05-31")

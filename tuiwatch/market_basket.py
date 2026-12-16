@@ -295,6 +295,13 @@ def _lead_days() -> int:
     return max(14, min(365, v))
 
 
+def _offer_series() -> bool:
+    """Messreihen auch aus den getrackten Angeboten bilden (Quelle 2 in
+    `_basket_targets`). Aus = nur gespeicherte Suchen; die Angebots-Reihen gelten
+    dann als abgeschlossen, ihre Daten bleiben."""
+    return bool(A.load_config().get('market_basket_offer_series', True))
+
+
 def _max_regions() -> int:
     """Obergrenze für die täglich abgefragten Messreihen, auf 1…100 begrenzt.
     Der Deckel ist reiner Lastschutz: eine Messreihe kostet je 50 Hotels einen
@@ -449,7 +456,8 @@ def _basket_targets() -> list:
         seen.add(key)
         out.append({'key': key, 'base': base, 'rolled': key != base, 'giata': giata,
                     'payload': payload, 'period': _period(payload), 'source': 'search'})
-    out += _offer_targets(seen)
+    if _offer_series():
+        out += _offer_targets(seen)
     out.sort(key=lambda t: t['rolled'])     # stabil: Folgesaisons ans Ende
     # Störungen zu Messreihen, die es nicht mehr gibt (Suche gelöscht, Angebot
     # entfernt, Termin vorbei), verschwinden mit ihrem Bezugsobjekt.
@@ -1490,8 +1498,9 @@ def _active_keys(con) -> set:
     except (TypeError, json.JSONDecodeError):
         cache = {}
     measured = _measured_keys(con)
-    for o in con.execute('SELECT url, region, return_date, COALESCE(archived,0) archived '
-                         'FROM offers').fetchall():
+    offers = con.execute('SELECT url, region, return_date, COALESCE(archived,0) archived '
+                         'FROM offers').fetchall() if _offer_series() else []
+    for o in offers:
         try:
             rg = cache.get(A._giata_from_url(o['url']))
             season = _offer_season(o, rg, measured) if rg else None

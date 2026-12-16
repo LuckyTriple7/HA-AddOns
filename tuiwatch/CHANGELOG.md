@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.145.0] - 2026-12-16
+
+- Neu: Einstellung **Messreihen aus Angeboten** (Standard an). Ausgeschaltet misst das Preisbarometer nur noch die gespeicherten Suchen statt zusätzlich je verfolgtem Angebot eine Reihe für Region und Abreisemonat. Die bisherigen Angebots-Reihen gelten dann als abgeschlossen; ihre Daten und das Saison-Dashboard bleiben, die Preisprüfung der Angebote läuft weiter
+
 ## [0.144.0] - 2026-12-16
 
 - Neu: MCP-Werkzeuge für gespeicherte Suchen und Messreihen. `list_searches` zeigt die Suchen, `save_search` legt eine an (sie misst dann täglich als Messreihe und läuft im Folgejahr weiter), `rename_search` benennt um und nimmt die Messdaten samt Folgesaisons mit, `delete_search` löscht eine Suche (auf Wunsch samt Messdaten), `delete_series` löscht eine einzelne Messreihe. Die schreibenden Werkzeuge gibt es nur mit „Aktionen erlauben“, die Löschwerkzeuge verlangen den Namen zur Bestätigung

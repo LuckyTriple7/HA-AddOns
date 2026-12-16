@@ -1251,6 +1251,10 @@ Woche 3 % gefallen" — die Zahl, die bei der Buchungsentscheidung hilft.
     dort eingetragene.
   - Reihen mit anderer Dauer aus der Zeit vor 0.124.0 stehen unter **„Abgeschlossene
     Messreihen“**. Ihre Daten bleiben, bis du sie über 🗑 entfernst.
+  - **Abschalten** (seit 0.145.0): Einstellung **Messreihen aus Angeboten** aus. Dann
+    misst das Preisbarometer nur deine gespeicherten Suchen. Die Angebots-Reihen gelten
+    als abgeschlossen, ihre Daten und das Saison-Dashboard bleiben. Die Preisprüfung der
+    Angebote läuft unverändert weiter.
 - **Abgelaufene Reisezeiträume laufen im nächsten Jahr weiter.** Ist der Zeitraum einer
   gespeicherten Suche vorbei, steht ihre Messreihe in der zugeklappten Liste
   **„Abgeschlossene Messreihen“**, und eine neue mit dem Zusatz **„· Saison 2028“** misst denselben Zeitraum ein
