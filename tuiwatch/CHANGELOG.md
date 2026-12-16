@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.136.1] - 2026-12-16
+
+- Neu: Preisverlauf-Karten haben eine Glocke für ihre Kalender-Benachrichtigungen („Kalenderpreise geändert“). Bisher ging das nur im Kalenderfenster
+
 ## [0.136.0] - 2026-12-16
 
 - Neu: Archivierte Angebote lassen sich über das ⋯-Menü direkt **in den Preisverlauf verschieben**

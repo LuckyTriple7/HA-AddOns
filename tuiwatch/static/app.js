@@ -728,6 +728,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
               <button class="btn sec" onclick="openHistory(${o.id})">Verlauf</button>
               <button class="btn sec${o.calendar_alert?' cal-alert':''}" onclick="openCalendar(${o.id})" title="Preis je Abreisetag (Preiskalender)">Kalender</button>
               <button class="btn sec" onclick="setHistoryOnly(${o.id}, false)" title="Zurück in die normalen Angebote — mit Benachrichtigungen und normalem Prüftakt">Zu den Angeboten</button>
+              <button class="icon-btn notify-bell" onclick="toggleCardCalMuted(${o.id}, ${!!o.notify_calendar_muted})" title="${o.notify_calendar_muted?'Kalender-Benachrichtigungen (HA/Telegram) stummgeschaltet – klicken zum Aktivieren':'Kalender-Benachrichtigungen (HA/Telegram) aktiv – klicken zum Stummschalten'}"><svg class="i"><use href="#i-bell${o.notify_calendar_muted?'-off':''}"/></svg></button>
               <button class="icon-btn" style="color:var(--red)" onclick="delOffer(${o.id})" title="Löschen">
                 <svg class="i"><use href="#i-trash"/></svg>
               </button>
@@ -9051,6 +9052,11 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     async function toggleNotifyMuted(id, muted){
       await fetch(api('/api/offers/'+id), {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({notify_muted: !muted})});
       toast(muted ? 'Benachrichtigungen aktiviert' : 'Benachrichtigungen stummgeschaltet'); loadOffers();
+    }
+    // Preisverlauf-Karte: dort kommen nur noch Kalender-Meldungen, also schaltet ihre Glocke diese
+    async function toggleCardCalMuted(id, muted){
+      await fetch(api('/api/offers/'+id), {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({notify_calendar_muted: !muted})});
+      toast(muted ? 'Kalender-Benachrichtigungen aktiviert' : 'Kalender-Benachrichtigungen stummgeschaltet'); loadOffers();
     }
     async function toggleCalendarMuted(){
       if(calId==null) return;
