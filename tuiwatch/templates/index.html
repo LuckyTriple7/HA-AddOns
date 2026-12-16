@@ -2277,6 +2277,9 @@
         <button class="fpick-opt" id="fpick-muc" onclick="closeFlightPick(); openMucFlights()">
           <b>München (MUC)</b>
         </button>
+        <button class="fpick-opt" id="fpick-vie" onclick="closeFlightPick(); openVieFlights()">
+          <b>Wien (VIE)</b>
+        </button>
         <button class="fpick-opt" id="fpick-all" style="flex:1 1 100%" onclick="closeFlightPick(); openAllFlights()">
           <b><svg class="i"><use href="#i-search"/></svg> Alle durchsuchen</b>
         </button>
@@ -2379,6 +2382,29 @@
       </div>
       <div id="fkbf-body"><div class="hint">Suchbegriff eingeben, z. B. „Palma", „PMI" oder „Ryanair".</div></div>
       <div class="hc-foot" style="margin-top:8px" onclick="fkbFlightsRefresh()" title="Saisonflugplan sofort neu laden (passiert sonst automatisch alle sechs Stunden)"><svg class="i"><use href="#i-refresh"/></svg> Flugplan neu laden</div>
+    </div>
+  </div>
+
+  <!-- VIE-Flugplan-Modal — Wien hat keinen Saisonflugplan; vie_flights_client.py
+       sammelt die Abflug-/Ankunftstafel der Website über zwei Wochen,
+       siehe SCRAPING_VIE.md. -->
+  <div class="modal-bg" id="vief-bg">
+    <div class="modal" style="max-width:980px">
+      <button class="icon-btn modal-close" onclick="closeVieFlights()">
+        <svg class="i"><use href="#i-close"/></svg>
+      </button>
+      <h2><svg class="i"><use href="#i-plane"/></svg> Flugplan ab Wien-Schwechat (VIE)</h2>
+      <div class="sub">Aus der Abflug- und Ankunftstafel des Flughafens gesammelt (letzte zwei Wochen) — kein amtlicher Saisonflugplan, keine Pauschalreise-Angebote.</div>
+      <div class="shr-row" style="margin:10px 0">
+        <input type="text" id="vief-q" placeholder="Ziel suchen… (Code, Ort, Land, Airline)" autocomplete="off" style="flex:1 1 180px;min-width:140px">
+        <select id="vief-type" onchange="vieFlightsSearch()">
+          <option value="">Abflug &amp; Ankunft</option>
+          <option value="departure">Nur Abflug ab VIE</option>
+          <option value="arrival">Nur Ankunft in VIE</option>
+        </select>
+      </div>
+      <div id="vief-body"><div class="hint">Suchbegriff eingeben, z. B. „Palma", „PMI" oder „Spanien".</div></div>
+      <div class="hc-foot" style="margin-top:8px" onclick="vieFlightsRefresh()" title="Tafel sofort neu abrufen (passiert sonst automatisch alle sechs Stunden)"><svg class="i"><use href="#i-refresh"/></svg> Tafel neu abrufen</div>
     </div>
   </div>
 
@@ -2530,10 +2556,11 @@
                 strFlights: {{ str_flights_enabled|tojson }}, share: {{ share_enabled|tojson }},
                 fraFlights: {{ fra_flights_enabled|tojson }}, notes: {{ notes_enabled|tojson }},
                 mucFlights: {{ muc_flights_enabled|tojson }},
-                fkbFlights: {{ fkb_flights_enabled|tojson }} };
+                fkbFlights: {{ fkb_flights_enabled|tojson }},
+                vieFlights: {{ vie_flights_enabled|tojson }} };
     document.body.classList.toggle('ai-disabled', !G.ai);
     document.body.classList.toggle('check24-disabled', !G.check24);
-    document.body.classList.toggle('flights-disabled', !G.strFlights && !G.fraFlights && !G.mucFlights && !G.fkbFlights);
+    document.body.classList.toggle('flights-disabled', !G.strFlights && !G.fraFlights && !G.mucFlights && !G.fkbFlights && !G.vieFlights);
     document.body.classList.toggle('share-disabled', !G.share);
     document.body.classList.toggle('notes-disabled', !G.notes);
     window.G = G;  // auch für den Konsolen-Script-Block (Ingress-Pfad) erreichbar

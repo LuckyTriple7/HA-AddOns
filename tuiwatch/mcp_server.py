@@ -384,7 +384,7 @@ def t_search_flights(args: dict):
                                         str(args.get('date_till') or '').strip())
     if out is None:
         raise ToolError('Kein Flugplan eingeschaltet (Einstellungen → Zusatzmodule)')
-    names = {'str': 'Stuttgart', 'fra': 'Frankfurt', 'muc': 'München', 'fkb': 'Karlsruhe/Baden-Baden'}
+    names = {'str': 'Stuttgart', 'fra': 'Frankfurt', 'muc': 'München', 'fkb': 'Karlsruhe/Baden-Baden', 'vie': 'Wien'}
     result = {}
     for k, v in out.items():
         rows = (v or {}).get('rows') or []

@@ -102,7 +102,7 @@ class _BufferHandler(logging.Handler):
 
 logging.getLogger().addHandler(_BufferHandler())
 
-APP_VERSION = "0.132.3"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
+APP_VERSION = "0.133.0"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
 
 # ── Pfade / Flask ──────────────────────────────────────────────────────────────
 _BASE = os.environ.get('TUIWATCH_BASE', '/app')
@@ -3616,6 +3616,15 @@ def _flight_healthchecks() -> list[dict]:
         except Exception as e:
             add('FKB-Saisonflugplan', False, type(e).__name__)
 
+    if cfg.get('enable_vie_flights', False):
+        import vie_flights_client
+        try:
+            rows = vie_flights_client.list_destinations(verbose=_verbose())
+            add('VIE-Flugtafel', rows is not None,
+                f'{len(rows)} Ziele' if rows is not None else 'kein Ergebnis')
+        except Exception as e:
+            add('VIE-Flugtafel', False, type(e).__name__)
+
     return checks
 
 
@@ -4410,6 +4419,7 @@ def _ui_flags(cfg: dict) -> dict:
         'fraFlights': bool(cfg.get('enable_fra_flights', False)),
         'mucFlights': bool(cfg.get('enable_muc_flights', False)),
         'fkbFlights': bool(cfg.get('enable_fkb_flights', False)),
+        'vieFlights': bool(cfg.get('enable_vie_flights', False)),
         'share': bool(cfg.get('enable_public_share', False)),
         'notes': nc_notes_configured(),
     }
@@ -4427,7 +4437,8 @@ def index():
         is_ingress=_is_ingress(),
         check24_enabled=ui['check24'], str_flights_enabled=ui['strFlights'],
         fra_flights_enabled=ui['fraFlights'], muc_flights_enabled=ui['mucFlights'],
-        fkb_flights_enabled=ui['fkbFlights'], share_enabled=ui['share'],
+        fkb_flights_enabled=ui['fkbFlights'], vie_flights_enabled=ui['vieFlights'],
+        share_enabled=ui['share'],
         notes_enabled=ui['notes'],
         hotel_chains=HOTEL_CHAINS, app_version=APP_VERSION))
 
@@ -4840,12 +4851,13 @@ def _schedule_overview() -> dict:
                   'note': f'alle {_dur(ak_interval)}'})
 
     # Flugpläne — STR/FRA-Zielliste/MUC, je eigener Warm-Poller mit eigenem
-    # Takt (_str_/_fra_board_/_muc_/_fkb_flights_worker), nur
+    # Takt (_str_/_fra_board_/_muc_/_fkb_/_vie_flights_worker), nur
     # aktive Flughäfen zählen mit.
     import str_flights_client
     import fra_board_client
     import muc_flights_client
     import fkb_flights_client
+    import vie_flights_client
     flight_srcs = []
     if cfg.get('enable_str_flights', False):
         flight_srcs.append(('STR', str_flights_client.last_fetch_ts(), str_flights_client.CACHE_TTL))
@@ -4857,6 +4869,8 @@ def _schedule_overview() -> dict:
         flight_srcs.append(('MUC', muc_last, muc_flights_client.CHECK_INTERVAL))
     if cfg.get('enable_fkb_flights', False):
         flight_srcs.append(('FKB', fkb_flights_client.last_fetch_ts(), fkb_flights_client.CACHE_TTL))
+    if cfg.get('enable_vie_flights', False):
+        flight_srcs.append(('VIE', vie_flights_client.last_fetch_ts(), vie_flights_client.REFRESH_INTERVAL))
     if flight_srcs:
         soonest = min((last or 0) + interval for _, last, interval in flight_srcs)
         note = '/'.join(name for name, _, _ in flight_srcs) + ' aktiv'
@@ -5673,6 +5687,7 @@ import str_flights_routes  # noqa: E402
 import fra_flights_routes  # noqa: E402
 import muc_flights_routes  # noqa: E402
 import fkb_flights_routes  # noqa: E402
+import vie_flights_routes  # noqa: E402
 import all_flights_routes  # noqa: E402
 import market_basket  # noqa: E402
 import stats_routes  # noqa: E402
@@ -5693,6 +5708,7 @@ app.register_blueprint(str_flights_routes.bp)
 app.register_blueprint(fra_flights_routes.bp)
 app.register_blueprint(muc_flights_routes.bp)
 app.register_blueprint(fkb_flights_routes.bp)
+app.register_blueprint(vie_flights_routes.bp)
 app.register_blueprint(all_flights_routes.bp)
 app.register_blueprint(market_basket.bp)
 import season_dashboard  # noqa: E402
@@ -5894,6 +5910,25 @@ def _refresh_fkb_flights() -> None:
     fkb_flights_client.list_destinations(verbose=_verbose())
 
 
+def _vie_flights_worker() -> None:
+    """Sammelt die Wiener Abflug-/Ankunftstafel (nur bei `enable_vie_flights`) —
+    analog zu `_fra_board_worker`. Anders als bei den Saisonplänen ist das
+    Pflicht, nicht nur Vorwärmen: jeder verpasste Tag fehlt im Wochenraster."""
+    import vie_flights_client
+    while True:                       # erster Lauf: _startup_sequence
+        time.sleep(vie_flights_client.REFRESH_INTERVAL)
+        try:
+            if bool(load_config().get('enable_vie_flights', False)):
+                _refresh_vie_flights()
+        except Exception as e:
+            log.warning("VIE-Tafel-Aktualisierung fehlgeschlagen: %s", e)
+
+
+def _refresh_vie_flights() -> None:
+    import vie_flights_client
+    vie_flights_client.refresh(verbose=_verbose())
+
+
 def _fra_board_worker() -> None:
     """Hält die genäherte FRA-Zielliste warm (nur bei `enable_fra_flights`) —
     analog zu `_muc_flights_worker`. Betrifft nur die Übersichtstabelle
@@ -5945,6 +5980,8 @@ def _startup_jobs() -> list:
          bool(cfg.get('enable_muc_flights', False))),
         ('Flugplan Karlsruhe', lambda: g['_refresh_fkb_flights'](),
          bool(cfg.get('enable_fkb_flights', False))),
+        ('Flugplan Wien', lambda: g['_refresh_vie_flights'](),
+         bool(cfg.get('enable_vie_flights', False))),
     ]
 
 
@@ -6048,7 +6085,7 @@ def main() -> None:
     # nacheinander (siehe _startup_sequence); erst danach Preis-Poller und die
     # Flugplan-Schleifen, deren erster Lauf damit schon erledigt ist.
     _spawn(_startup_sequence, (_poll_worker, _muc_flights_worker, _str_flights_worker,
-                               _fra_board_worker, _fkb_flights_worker))
+                               _fra_board_worker, _fkb_flights_worker, _vie_flights_worker))
     threading.Thread(target=_aktionscodes_sensor_worker, daemon=True).start()
     threading.Thread(target=_health_sensor_worker, daemon=True).start()
     threading.Thread(target=_cooldown_sensor_worker, daemon=True).start()

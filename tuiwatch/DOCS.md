@@ -981,16 +981,16 @@ tui.com (`/aktionscode/`) — **ohne Login** — und benachrichtigt dich bei **n
 ## Flugplan (✈️)
 
 Eigenständige Flugplan-Suche ohne Bezug zu deinen getrackten Angeboten — Daten
-kommen direkt von den Flughäfen, es sind **keine** Pauschalreise-Preise. Vier
+kommen direkt von den Flughäfen, es sind **keine** Pauschalreise-Preise. Fünf
 Flughäfen, je ein eigener Schalter:
 
-| | **Stuttgart (STR)**, `enable_str_flights` | **Frankfurt (FRA)**, `enable_fra_flights` | **München (MUC)**, `enable_muc_flights` | **Karlsruhe/Baden-Baden (FKB)**, `enable_fkb_flights` |
-|---|---|---|---|---|
-| Quelle | offenes JSON des Flughafens | offenes JSON des Flughafens | offizielles **Flugplan-PDF** (kein API vorhanden) | Saisonflugplan der Website (gerendertes HTML, kein Daten-API) |
-| Datenmodell | **Saisonstrecken**: Verbindung mit Wochentagen und Gültigkeit von–bis | **Einzelflüge je Datum** | **Saisonstrecken** wie STR | **Saisonstrecken** wie STR |
-| Horizont | Saison/Inventar des Flughafens | Monate im Voraus (rollierend) | **nur die laufende Saison** (Sommer bzw. Winter) | **alle veröffentlichten Saisons** (Sommer + Winter, laufendes und nächstes Jahr) |
-| Zeigt | Airline + Flugnummer, Wochentage, Zeiten, Saisonzeitraum, Zwischenstopp | Datum, Zeiten, Flugdauer, Airline + Flugnummer, Terminal/Halle/Gate, Check-in-Schalter, Flugzeugtyp + Kennzeichen, Codeshares | Airline + Flugnummer, Wochentage, Zeiten (± Vor-/Folgetag), Gültigkeitszeitraum, Terminal, Zwischenstopp | Airline + Flugnummer, Wochentage, Zeiten, Gültigkeitszeitraum, Flugzeugtyp (Sitzplätze im Tooltip) |
-| Zeilenklick | Flugdetails über adsbdb.com (Standardroute) | Detailfenster aus den Flugdaten selbst | – | – |
+| | **Stuttgart (STR)**, `enable_str_flights` | **Frankfurt (FRA)**, `enable_fra_flights` | **München (MUC)**, `enable_muc_flights` | **Karlsruhe/Baden-Baden (FKB)**, `enable_fkb_flights` | **Wien (VIE)**, `enable_vie_flights` |
+|---|---|---|---|---|---|
+| Quelle | offenes JSON des Flughafens | offenes JSON des Flughafens | offizielles **Flugplan-PDF** (kein API vorhanden) | Saisonflugplan der Website (gerendertes HTML, kein Daten-API) | offenes JSON der **Abflug-/Ankunftstafel** (kein Saisonplan vorhanden) |
+| Datenmodell | **Saisonstrecken**: Verbindung mit Wochentagen und Gültigkeit von–bis | **Einzelflüge je Datum** | **Saisonstrecken** wie STR | **Saisonstrecken** wie STR | Wochentagsraster, **aus der Tafel gesammelt** |
+| Horizont | Saison/Inventar des Flughafens | Monate im Voraus (rollierend) | **nur die laufende Saison** (Sommer bzw. Winter) | **alle veröffentlichten Saisons** (Sommer + Winter, laufendes und nächstes Jahr) | **nur die letzten zwei Wochen**, keine künftigen Saisons |
+| Zeigt | Airline + Flugnummer, Wochentage, Zeiten, Saisonzeitraum, Zwischenstopp | Datum, Zeiten, Flugdauer, Airline + Flugnummer, Terminal/Halle/Gate, Check-in-Schalter, Flugzeugtyp + Kennzeichen, Codeshares | Airline + Flugnummer, Wochentage, Zeiten (± Vor-/Folgetag), Gültigkeitszeitraum, Terminal, Zwischenstopp | Airline + Flugnummer, Wochentage, Zeiten, Gültigkeitszeitraum, Flugzeugtyp (Sitzplätze im Tooltip) | Airline + Flugnummer, Land, Wochentage, Uhrzeit in Wien, Zeitraum der Sichtung, Flugzeugtyp |
+| Zeilenklick | Flugdetails über adsbdb.com (Standardroute) | Detailfenster aus den Flugdaten selbst | – | – | – |
 
 Sind **mehrere** aktiv, fragt der ✈️-Knopf zuerst nach dem Flughafen (nur die
 freigeschalteten stehen zur Wahl); ist nur einer aktiv, öffnet er direkt dessen
@@ -1006,13 +1006,21 @@ erzwingt es sofort.
 > Frankfurt hat kein Datumsfilter im Backend und liefert feste 25 Treffer je
 > Seite; TUIWatch sucht die passende Seite deshalb per Binärsuche und begrenzt
 > auf 300 Flüge je Abfrage. Steht „weitere vorhanden", grenze den Zeitraum ein.
-> Technische Details: [SCRAPING_STR.md](SCRAPING_STR.md) / [SCRAPING_FRA.md](SCRAPING_FRA.md) / [SCRAPING_MUC.md](SCRAPING_MUC.md) / [SCRAPING_FKB.md](SCRAPING_FKB.md).
+> Technische Details: [SCRAPING_STR.md](SCRAPING_STR.md) / [SCRAPING_FRA.md](SCRAPING_FRA.md) / [SCRAPING_MUC.md](SCRAPING_MUC.md) / [SCRAPING_FKB.md](SCRAPING_FKB.md) / [SCRAPING_VIE.md](SCRAPING_VIE.md).
 
 Der Plan von Karlsruhe/Baden-Baden umfasst rund 1.000 Verbindungen (Abflug +
 Ankunft) über alle veröffentlichten Saisons und liegt sechs Stunden im Speicher;
 **„🔄 Flugplan neu laden"** im Fenster holt ihn sofort neu. Ein Land nennt diese
 Quelle nicht — in der Gesamtliste „Alle Flugziele" füllt es sich aus den anderen
 Flugplänen, sofern das Ziel dort ebenfalls vorkommt.
+
+Wien veröffentlicht keinen Saisonflugplan, nur eine Tafel für heute und morgen.
+TUIWatch ruft sie alle sechs Stunden ab und merkt sich die Flüge der letzten
+zwei Wochen; daraus entstehen die Wochentage. Direkt nach dem Einschalten
+stehen deshalb nur ein bis zwei Tage drin, das Raster ist erst nach einer
+Woche vollständig. Die Zeit ist immer die in Wien (Abflug bzw. Ankunft), die
+Gegenseite kennt die Tafel nicht. Der Flugzeiten-Wächter für gebuchte Reisen
+nutzt Wien nicht, weil die Tafel nicht weit genug in die Zukunft reicht.
 
 ## MCP-Server (seit 0.119.0)
 

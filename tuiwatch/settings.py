@@ -302,6 +302,9 @@ FIELDS: dict = {
     "enable_fkb_flights": ("bool", False, None, "modules",
         "Saisonflugplan ab Karlsruhe/Baden-Baden (FKB)",
         "Ergänzt den ✈️-Knopf um den Saisonflugplan ab/nach Karlsruhe/Baden-Baden (FKB, „Baden-Airpark“). Zeigt rund 1.000 Verbindungen mit Wochentagen, Zeiten, Flugzeugtyp, Airline und Gültigkeitszeitraum — anders als München über mehrere Saisons hinweg (Sommer- und Winterflugplan des laufenden und nächsten Jahres). Die Daten stammen aus der Saisonflugplan-Ansicht der Flughafen-Website; sie liefert fertiges HTML statt Daten, das Add-on liest es aus und hält es sechs Stunden im Speicher. Standard aus."),
+    "enable_vie_flights": ("bool", False, None, "modules",
+        "Flugplan ab Wien-Schwechat (VIE)",
+        "Ergänzt den ✈️-Knopf um Verbindungen ab/nach Wien (Wochentage, Uhrzeit in Wien, Airline, Flugzeugtyp, Land). Wien veröffentlicht keinen Saisonflugplan, nur eine Abflug-/Ankunftstafel für heute und morgen. Das Add-on liest sie alle sechs Stunden und sammelt die Flüge der letzten zwei Wochen; daraus entsteht das Wochentagsraster. Deshalb fehlen künftige Saisons, und in der ersten Woche nach dem Einschalten ist die Liste noch lückenhaft. Standard aus."),
     # ── share ──
     "enable_public_share": ("bool", False, None, "share",
         "Öffentliche Angebots-Links",

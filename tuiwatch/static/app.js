@@ -2089,13 +2089,15 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     // ohne Zwischenschritt direkt dorthin.
     function openFlightPlan(){
       const on = [G.strFlights && openStrFlights, G.fraFlights && openFraFlights,
-                  G.mucFlights && openMucFlights, G.fkbFlights && openFkbFlights].filter(Boolean);
+                  G.mucFlights && openMucFlights, G.fkbFlights && openFkbFlights,
+                  G.vieFlights && openVieFlights].filter(Boolean);
       if(on.length > 1){
         // Nur die freigeschalteten Flughäfen zur Wahl stellen
         $('#fpick-str').style.display = G.strFlights ? '' : 'none';
         $('#fpick-fra').style.display = G.fraFlights ? '' : 'none';
         $('#fpick-muc').style.display = G.mucFlights ? '' : 'none';
         $('#fpick-fkb').style.display = G.fkbFlights ? '' : 'none';
+        $('#fpick-vie').style.display = G.vieFlights ? '' : 'none';
         $('#fpick-bg').classList.add('show');
         return;
       }
@@ -2132,9 +2134,9 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       }
       renderAllFlights(data);
     }
-    const ALLF_LABEL = {str:'Stuttgart (STR)', fra:'Frankfurt (FRA)', muc:'München (MUC)', fkb:'Karlsruhe/Baden-Baden (FKB)'};
+    const ALLF_LABEL = {str:'Stuttgart (STR)', fra:'Frankfurt (FRA)', muc:'München (MUC)', fkb:'Karlsruhe/Baden-Baden (FKB)', vie:'Wien (VIE)'};
     function renderAllFlights(data){
-      const present = ['str','fra','muc','fkb'].filter(k => data[k]);
+      const present = ['str','fra','muc','fkb','vie'].filter(k => data[k]);
       if(!present.length){ $('#allf-body').innerHTML = '<div class="hint">Kein Flughafen freigeschaltet.</div>'; return; }
       $('#allf-body').innerHTML = present.map(k =>
         `<div style="margin-top:14px"><h3 style="margin:0 0 4px">${ALLF_LABEL[k]}</h3>
@@ -2145,6 +2147,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         if(k==='str') renderStrFlights(res.rows||[], sel);
         else if(k==='fra') renderFraFlights(res, sel, true);
         else if(k==='fkb') renderFkbFlights(res, sel);
+        else if(k==='vie') renderVieFlights(res, sel);
         else renderMucFlights(res, sel);
       });
     }
@@ -2163,7 +2166,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       }
       renderAllfDestinations(data.destinations || []);
     }
-    const ALLF_AP_SHORT = {str:'STR', muc:'MUC', fkb:'FKB'};
+    const ALLF_AP_SHORT = {str:'STR', muc:'MUC', fkb:'FKB', vie:'VIE'};
     const ALLF_FRA_TITLE = 'Näherung: Frankfurt hat keine amtliche Gesamtliste (Drehkreuz), dieses Ziel stammt aus einem rollierend gesammelten Tagesbord einer Drittseite — kann bei sehr seltenen Verbindungen fehlen oder veraltet sein.';
     function renderAllfDestinations(dest){
       if(!dest.length){ $('#allf-dest-body').innerHTML = '<div class="hint">Keine Ziele gefunden.</div>'; return; }
@@ -2173,8 +2176,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         <td class="hint">${esc(d.country)}</td>
         <td class="hint">${(d.airports||[]).map(a=>a==='fra'?`<span title="${ALLF_FRA_TITLE}">FRA*</span>`:(ALLF_AP_SHORT[a]||a)).join(', ')}</td>
       </tr>`).join('');
-      $('#allf-dest-body').innerHTML = `<div class="hint" style="margin-bottom:6px">${dest.length} Ziele — Stuttgart, München und Karlsruhe/Baden-Baden vollständig erfasst. Frankfurt (FRA*) nur genähert aus einem Drittseiten-Tagesbord, siehe Spalten-Tooltip. Zeile anklicken für Verbindungen.</div>
-        <div style="overflow-x:auto;max-height:340px;overflow-y:auto"><table class="hist"><tr><th>Ziel</th><th>Code</th><th>Land</th><th title="STR/MUC/FKB: vollständiger Saison-Fahrplan. FRA*: Näherung aus einem Drittseiten-Tagesbord, kein amtlicher Fahrplan — kann einzelne selten fliegende Ziele verpassen.">Ab ⓘ</th></tr>${rowsHtml}</table></div>`;
+      $('#allf-dest-body').innerHTML = `<div class="hint" style="margin-bottom:6px">${dest.length} Ziele — Stuttgart, München und Karlsruhe/Baden-Baden vollständig erfasst. Frankfurt (FRA*) nur genähert aus einem Drittseiten-Tagesbord, Wien (VIE) aus der Tafel der letzten zwei Wochen gesammelt, siehe Spalten-Tooltip. Zeile anklicken für Verbindungen.</div>
+        <div style="overflow-x:auto;max-height:340px;overflow-y:auto"><table class="hist"><tr><th>Ziel</th><th>Code</th><th>Land</th><th title="STR/MUC/FKB: vollständiger Saison-Fahrplan. FRA*: Näherung aus einem Drittseiten-Tagesbord, kein amtlicher Fahrplan — kann einzelne selten fliegende Ziele verpassen. VIE: in den letzten zwei Wochen beobachtete Flüge, keine künftigen Saisons.">Ab ⓘ</th></tr>${rowsHtml}</table></div>`;
     }
     function allfPickDestination(code){
       $('#allf-q').value = code;
@@ -2320,6 +2323,57 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         toast(r.error ? 'Flugplan nicht abrufbar' : 'Saisonflugplan neu geladen');
       } catch(e){ toast('Flugplan nicht abrufbar'); }
       fkbFlightsSearch();
+    }
+
+    // ── VIE-Flugplan (gesammelte Abflug-/Ankunftstafel, siehe vie_flights_client.py) ──
+    let viefTimer = null;
+    function openVieFlights(){ $('#vief-bg').classList.add('show'); $('#vief-q').focus(); }
+    function closeVieFlights(){ $('#vief-bg').classList.remove('show'); }
+    $('#vief-bg').addEventListener('click', e=>{ if(e.target.id==='vief-bg') closeVieFlights(); });
+    $('#vief-q').addEventListener('input', ()=>{ clearTimeout(viefTimer); viefTimer = setTimeout(vieFlightsSearch, 350); });
+    async function vieFlightsSearch(){
+      const q = $('#vief-q').value.trim();
+      if(q.length < 2){
+        $('#vief-body').innerHTML = '<div class="hint">Suchbegriff eingeben, z. B. „Palma", „PMI" oder „Spanien".</div>';
+        return;
+      }
+      $('#vief-body').innerHTML = progBar('Suche…');
+      let data;
+      try {
+        data = await fetch(api('/api/vieflights?q='+encodeURIComponent(q)+'&type='+encodeURIComponent($('#vief-type').value))).then(r=>r.json());
+      } catch(e){ data = {error:'fetch_failed'}; }
+      if(data.error){
+        $('#vief-body').innerHTML = '<div class="cmp-load" style="color:var(--amber)"><svg class="i"><use href="#i-warn"/></svg> Flugtafel nicht erreichbar. Bitte später erneut versuchen.</div>';
+        return;
+      }
+      renderVieFlights(data);
+    }
+    function renderVieFlights(data, bodySel){
+      bodySel = bodySel || '#vief-body';
+      const rows = data.rows || [];
+      const foot = `<div class="hint" style="margin-top:8px">${(data.count||0).toLocaleString('de-DE')} Verbindungen gesammelt${data.since?' seit '+esc(deDate(data.since)):''} (Fenster ${data.window_days||14} Tage). Wochentage sind beobachtet, nicht amtlich — in der ersten Woche noch lückenhaft.</div>`;
+      if(!rows.length){ $(bodySel).innerHTML = '<div class="hint">Keine Verbindung gefunden.</div>'+foot; return; }
+      const rowsHtml = rows.map(r => `<tr>
+          <td title="${r.direction==='departure'?'Abflug ab VIE':'Ankunft in VIE'}">${r.direction==='departure'?'<svg class="i"><use href="#i-takeoff"/></svg>':'<svg class="i"><use href="#i-landing"/></svg>'}</td>
+          <td>${esc(r.airport_name)} <span class="hint">(${esc(r.airport_code)})</span></td>
+          <td class="hint">${esc(r.country)}</td>
+          <td>${esc(r.airline_name||r.airline_code)} ${esc(r.flight_no)}</td>
+          <td>${esc(r.weekdays_short)}</td>
+          <td>${esc(r.departure||r.arrival)}</td>
+          <td class="hint">${esc(deDate(r.date_from))}–${esc(deDate(r.date_till))}</td>
+          <td class="hint">${esc(r.plane)}</td>
+        </tr>`).join('');
+      const more = data.total > rows.length ? ` (von ${data.total}, Suchbegriff eingrenzen)` : '';
+      $(bodySel).innerHTML = `<div class="hint" style="margin-bottom:6px">${rows.length} Verbindung${rows.length===1?'':'en'}${more}</div>
+        <div style="overflow-x:auto"><table class="hist"><tr><th></th><th>Ziel</th><th>Land</th><th>Flug</th><th>Tage</th><th title="Ortszeit Wien (Abflug bzw. Ankunft)">Zeit ⓘ</th><th title="Zeitraum, in dem der Flug auf der Tafel stand">Gesehen ⓘ</th><th>Flugzeug</th></tr>${rowsHtml}</table></div>${foot}`;
+    }
+    async function vieFlightsRefresh(){
+      $('#vief-body').innerHTML = progBar('Tafel wird neu abgerufen…');
+      try {
+        const r = await fetch(api('/api/vieflights/refresh'), {method:'POST'}).then(x=>x.json());
+        toast(r.error ? 'Flugtafel nicht abrufbar' : 'Flugtafel neu abgerufen');
+      } catch(e){ toast('Flugtafel nicht abrufbar'); }
+      vieFlightsSearch();
     }
 
     // ── MUC-Flugplan (Saisonstrecken aus dem Flugplan-PDF des Flughafens) ──────
@@ -3253,6 +3307,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       ['fraf-bg', closeFraFlights],
       ['mucf-bg', closeMucFlights],
       ['fkbf-bg', closeFkbFlights],
+      ['vief-bg', closeVieFlights],
       ['allf-bg', closeAllFlights],
       ['fpick-bg', closeFlightPick],
     ];
@@ -7021,7 +7076,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       Object.assign(G, ui);
       document.body.classList.toggle('ai-disabled', !G.ai);
       document.body.classList.toggle('check24-disabled', !G.check24);
-      document.body.classList.toggle('flights-disabled', !G.strFlights && !G.fraFlights && !G.mucFlights && !G.fkbFlights);
+      document.body.classList.toggle('flights-disabled', !G.strFlights && !G.fraFlights && !G.mucFlights && !G.fkbFlights && !G.vieFlights);
       document.body.classList.toggle('share-disabled', !G.share);
       document.body.classList.toggle('notes-disabled', !G.notes);
       if(G.ai){

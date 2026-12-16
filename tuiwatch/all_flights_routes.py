@@ -1,12 +1,12 @@
-"""Kombinierte Flugziel-Suche über alle vier Flugpläne (STR/FRA/MUC/FKB) —
-eigenständiges Blueprint neben str_/fra_/muc_/fkb_flights_routes.py.
+"""Kombinierte Flugziel-Suche über alle fünf Flugpläne (STR/FRA/MUC/FKB/VIE) —
+eigenständiges Blueprint neben str_/fra_/muc_/fkb_/vie_flights_routes.py.
 
 Bewusst **kein** vereinheitlichtes Datenmodell: die Flugpläne bleiben so
 unterschiedlich wie in ihren eigenen Clients (STR/MUC/FKB: Saisonstrecken mit
 Wochentagsraster, FRA: Einzelflüge je Datum) — eine gemeinsame Row-Form würde
 das verbiegen (siehe fra_flights_client.py-Kommentar). Diese Route ruft nur
 alle parallel ab und reicht ihre jeweils eigene Antwortform unverändert
-unter `str`/`fra`/`muc`/`fkb` durch; das Frontend rendert jede Sektion mit den
+unter `str`/`fra`/`muc`/`fkb`/`vie` durch; das Frontend rendert jede Sektion mit den
 bestehenden render*Flights()-Funktionen der Einzelpläne.
 
 Nur Abflüge (Ziel-Perspektive „wohin komme ich von hier") — für Ankünfte
@@ -23,6 +23,7 @@ import fra_flights_client
 import fra_board_client
 import muc_flights_client
 import fkb_flights_client
+import vie_flights_client
 
 bp = Blueprint('all_flights_routes', __name__)
 
@@ -39,6 +40,7 @@ def _enabled_sources() -> dict:
         'fra': bool(cfg.get('enable_fra_flights', False)),
         'muc': bool(cfg.get('enable_muc_flights', False)),
         'fkb': bool(cfg.get('enable_fkb_flights', False)),
+        'vie': bool(cfg.get('enable_vie_flights', False)),
     }
 
 
@@ -65,6 +67,7 @@ def search_all(q: str, date_from: str = '', date_till: str = '') -> dict | None:
         'fra': bool(cfg.get('enable_fra_flights', False)),
         'muc': bool(cfg.get('enable_muc_flights', False)),
         'fkb': bool(cfg.get('enable_fkb_flights', False)),
+        'vie': bool(cfg.get('enable_vie_flights', False)),
     }
     if not any(enabled.values()):
         return None
@@ -74,7 +77,7 @@ def search_all(q: str, date_from: str = '', date_till: str = '') -> dict | None:
     # JSON, PDF-Parse-Cache, WordPress-AJAX) und blockieren sich sonst
     # gegenseitig — v. a. MUC kann beim ersten Aufruf ~15 s für den PDF-Import
     # brauchen.
-    with ThreadPoolExecutor(max_workers=4) as ex:
+    with ThreadPoolExecutor(max_workers=5) as ex:
         jobs = {}
         if enabled['str']:
             jobs['str'] = ex.submit(str_flights_client.search_connections, q,
@@ -92,10 +95,14 @@ def search_all(q: str, date_from: str = '', date_till: str = '') -> dict | None:
             jobs['fkb'] = ex.submit(fkb_flights_client.search, q,
                                     direction='departure', date_from=date_from,
                                     date_till=date_till, verbose=verbose)
+        if enabled['vie']:
+            jobs['vie'] = ex.submit(vie_flights_client.search, q,
+                                    direction='departure', date_from=date_from,
+                                    date_till=date_till, verbose=verbose)
         results = {k: f.result() for k, f in jobs.items()}
 
     out = {}
-    for k in ('str', 'fra', 'muc', 'fkb'):
+    for k in ('str', 'fra', 'muc', 'fkb', 'vie'):
         if not enabled[k]:
             continue
         res = results.get(k)
@@ -138,11 +145,12 @@ def destinations_all() -> list | None:
     enabled_fra = bool(cfg.get('enable_fra_flights', False))
     enabled_muc = bool(cfg.get('enable_muc_flights', False))
     enabled_fkb = bool(cfg.get('enable_fkb_flights', False))
-    if not (enabled_str or enabled_fra or enabled_muc or enabled_fkb):
+    enabled_vie = bool(cfg.get('enable_vie_flights', False))
+    if not (enabled_str or enabled_fra or enabled_muc or enabled_fkb or enabled_vie):
         return None
     verbose = A._verbose()
 
-    with ThreadPoolExecutor(max_workers=4) as ex:
+    with ThreadPoolExecutor(max_workers=5) as ex:
         jobs = {}
         if enabled_str:
             jobs['str'] = ex.submit(str_flights_client.list_destinations, verbose=verbose)
@@ -152,6 +160,8 @@ def destinations_all() -> list | None:
             jobs['muc'] = ex.submit(muc_flights_client.list_destinations, verbose=verbose)
         if enabled_fkb:
             jobs['fkb'] = ex.submit(fkb_flights_client.list_destinations, verbose=verbose)
+        if enabled_vie:
+            jobs['vie'] = ex.submit(vie_flights_client.list_destinations, verbose=verbose)
         results = {k: f.result() for k, f in jobs.items()}
 
     # Über den IATA-Code zusammenführen (global eindeutig) — ein Ziel, das
