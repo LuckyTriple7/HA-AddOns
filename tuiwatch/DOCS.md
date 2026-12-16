@@ -1022,6 +1022,12 @@ Woche vollständig. Die Zeit ist immer die in Wien (Abflug bzw. Ankunft), die
 Gegenseite kennt die Tafel nicht. Der Flugzeiten-Wächter für gebuchte Reisen
 nutzt Wien nicht, weil die Tafel nicht weit genug in die Zukunft reicht.
 
+**Sitzplan:** Im Wiener Plan und im Frankfurter Flugdetail ist der Flugzeugtyp ein
+Link zum Sitzplan bei [aeroLOPA](https://www.aerolopa.com). Gesucht wird nach
+Airline + Typ; fliegt die Airline den Typ in mehreren Kabinenversionen (oder kennt
+aeroLOPA den Typ nicht), öffnet sich die Seite der Airline mit allen Versionen.
+Welche Version auf einem bestimmten Flug fliegt, sagt keine der Quellen.
+
 ## MCP-Server (seit 0.119.0)
 
 TUIWatch kann sich KI-Clients als MCP-Server anbieten (Model Context Protocol,

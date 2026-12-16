@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.134.0] - 2026-12-16
+
+- Neu: Im Flugplan von Wien und im Flugdetail von Frankfurt öffnet ein Klick auf den Flugzeugtyp den Sitzplan bei aeroLOPA. Fliegt die Airline den Typ in mehreren Kabinenversionen oder kennt aeroLOPA den Typ nicht, öffnet sich die Seite der Airline mit allen ihren Sitzplänen
+
 ## [0.133.0] - 2026-12-16
 
 - Neu: Flugplan ab Wien-Schwechat (VIE), einzuschalten unter Einstellungen → Zusatzmodule. Wien bietet keinen Saisonflugplan; TUIWatch sammelt deshalb die Abflug- und Ankunftstafel des Flughafens über zwei Wochen und zeigt daraus Wochentage, Uhrzeit, Airline, Land und Flugzeugtyp. Wien erscheint auch in „Alle durchsuchen", in der Liste aller Flugziele und im MCP-Werkzeug `search_flights`. In der ersten Woche nach dem Einschalten ist die Liste noch lückenhaft

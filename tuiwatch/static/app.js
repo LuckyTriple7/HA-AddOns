@@ -2261,7 +2261,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           ${row('Flugdauer', frafDur(r.duration_min))}
           ${row('Terminal', [r.terminal?'Terminal '+r.terminal:'', r.hall?'Halle '+r.hall:'', r.gate?'Gate '+r.gate:''].filter(Boolean).join(' · '))}
           ${row('Check-in', r.checkin)}
-          ${row('Flugzeug', [r.aircraft, r.registration].filter(Boolean).join(' · '))}
+          ${r.aircraft ? `<tr><td>Flugzeug</td><td>${seatLink(r.airline_code, r.aircraft, r.aircraft)}${r.registration?' · '+esc(r.registration):''}</td></tr>` : ''}
           ${row('Zwischenstopps', r.stops===0?'Direktflug':(r.stops?String(r.stops):''))}
           ${row('Codeshare', (r.codeshares||[]).join(', '))}
         </table>
@@ -2325,6 +2325,29 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       fkbFlightsSearch();
     }
 
+    // ── Sitzplan bei aeroLOPA (Server sucht die passende Seite, siehe all_flights_routes.py) ──
+    function seatLink(al, type, label){
+      label = esc(label || type || '');
+      // nur geprüfte Codes ins onclick (A-Z/0-9), sonst bleibt es Text
+      if(!/^[A-Z0-9]{2}$/.test(al||'') || !/^[A-Z0-9]{3,4}$/.test(type||'')) return label;
+      return `<a href="#" onclick="openSeatmap('${al}','${type}');return false" title="Sitzplan bei aeroLOPA öffnen"><svg class="i"><use href="#i-seat"/></svg> ${label}</a>`;
+    }
+    async function openSeatmap(al, type){
+      // Fenster sofort öffnen, sonst blockt der Pop-up-Blocker nach dem await.
+      // Die HA-App kann das nicht und bekommt danach einen Link-Klick wie in openTuiFlight().
+      const haApp = /Home Assistant\//.test(navigator.userAgent);
+      const w = haApp ? null : window.open('', '_blank');
+      if(w) w.opener = null;
+      let url = '';
+      try { url = (await fetch(api('/api/seatmap?al='+encodeURIComponent(al)+'&type='+encodeURIComponent(type))).then(r=>r.json())).url || ''; }
+      catch(e){}
+      if(!url){ if(w) w.close(); toast('Sitzplan nicht abrufbar'); return; }
+      if(w){ w.location = url; return; }
+      const a = document.createElement('a');
+      a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+
     // ── VIE-Flugplan (gesammelte Abflug-/Ankunftstafel, siehe vie_flights_client.py) ──
     let viefTimer = null;
     function openVieFlights(){ $('#vief-bg').classList.add('show'); $('#vief-q').focus(); }
@@ -2361,11 +2384,11 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           <td>${esc(r.weekdays_short)}</td>
           <td>${esc(r.departure||r.arrival)}</td>
           <td class="hint">${esc(deDate(r.date_from))}–${esc(deDate(r.date_till))}</td>
-          <td class="hint">${esc(r.plane)}</td>
+          <td class="hint">${seatLink(r.airline_code, r.plane_code, r.plane)}</td>
         </tr>`).join('');
       const more = data.total > rows.length ? ` (von ${data.total}, Suchbegriff eingrenzen)` : '';
       $(bodySel).innerHTML = `<div class="hint" style="margin-bottom:6px">${rows.length} Verbindung${rows.length===1?'':'en'}${more}</div>
-        <div style="overflow-x:auto"><table class="hist"><tr><th></th><th>Ziel</th><th>Land</th><th>Flug</th><th>Tage</th><th title="Ortszeit Wien (Abflug bzw. Ankunft)">Zeit ⓘ</th><th title="Zeitraum, in dem der Flug auf der Tafel stand">Gesehen ⓘ</th><th>Flugzeug</th></tr>${rowsHtml}</table></div>${foot}`;
+        <div style="overflow-x:auto"><table class="hist"><tr><th></th><th>Ziel</th><th>Land</th><th>Flug</th><th>Tage</th><th title="Ortszeit Wien (Abflug bzw. Ankunft)">Zeit ⓘ</th><th title="Zeitraum, in dem der Flug auf der Tafel stand">Gesehen ⓘ</th><th title="Klick öffnet den Sitzplan bei aeroLOPA">Flugzeug ⓘ</th></tr>${rowsHtml}</table></div>${foot}`;
     }
     async function vieFlightsRefresh(){
       $('#vief-body').innerHTML = progBar('Tafel wird neu abgerufen…');

@@ -13,9 +13,15 @@ Nur Abflüge (Ziel-Perspektive „wohin komme ich von hier") — für Ankünfte
 bleiben die Einzelpläne da, ein kombinierter Filter für beide Richtungen über
 vier Flughäfen wäre unübersichtlich.
 """
+import re
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 
+import requests
 from flask import Blueprint, jsonify, request
+
+from scraper import USER_AGENT
 
 import app as A
 import str_flights_client
@@ -181,3 +187,60 @@ def destinations_all() -> list | None:
                 entry['country'] = d['country']
             entry['airports'].append(src)
     return sorted(merged.values(), key=lambda d: d['name'])
+
+
+# ── Sitzplan-Link (aeroLOPA) ─────────────────────────────────────────────────
+# aeroLOPA hat je Airline und Typ eine Seite: /os-32n. Fliegt die Airline den Typ
+# in mehreren Kabinenversionen, heißen die Seiten /os-320-1, -2 …, und /os-320
+# gibt 404. Dasselbe bei ICAO-Codes (FRA liefert A20N), die aeroLOPA nur zum Teil
+# umleitet. Deshalb wird die Seite vorher abgefragt; ohne Treffer bleibt die
+# Airline-Seite, die alle Versionen auflistet. Antwort als JSON statt Redirect:
+# eine Weiterleitung auf ein Ziel aus Anfrage-Werten ist ein CodeQL-Open-Redirect.
+
+_SEATMAP_BASE = 'https://www.aerolopa.com/'
+_AIRLINE_RE = re.compile(r'[A-Z0-9]{2}')
+_TYPE_RE = re.compile(r'[A-Z0-9]{3,4}')
+_SEATMAP_TTL = 86400
+_seatmap_lock = threading.Lock()
+_seatmap_cache: dict[tuple, tuple[float, str]] = {}
+
+
+def _aerolopa_page(path: str) -> str:
+    """URL der Seite, wenn sie existiert (nach aeroLOPAs eigenen Umleitungen,
+    z. B. 73h → 738), sonst ''. Body wird nicht geladen."""
+    resp = requests.get(_SEATMAP_BASE + path, headers={'User-Agent': USER_AGENT},
+                        timeout=10, stream=True)
+    resp.close()
+    if resp.status_code != 200:
+        return ''
+    return resp.url if resp.url.startswith(_SEATMAP_BASE) else _SEATMAP_BASE + path
+
+
+def seatmap_url(airline: str, ac_type: str) -> str:
+    """Beste aeroLOPA-Seite für Airline + Typ: Typ-Seite, sonst Airline-Seite,
+    sonst die Airline-Liste. Einen Tag gecacht; Netzfehler werden nicht gecacht."""
+    key = (airline, ac_type)
+    with _seatmap_lock:
+        hit = _seatmap_cache.get(key)
+        if hit and time.time() - hit[0] < _SEATMAP_TTL:
+            return hit[1]
+    try:
+        url = (_aerolopa_page(f'{airline}-{ac_type}'.lower())
+               or _aerolopa_page(airline.lower())
+               or _SEATMAP_BASE + 'airlines')
+    except requests.RequestException:
+        return _SEATMAP_BASE + airline.lower()
+    with _seatmap_lock:
+        _seatmap_cache[key] = (time.time(), url)
+    return url
+
+
+@bp.route('/api/seatmap', methods=['GET'])
+def api_seatmap():
+    if (err := A._require_api()):
+        return err
+    airline = (request.args.get('al') or '').strip().upper()
+    ac_type = (request.args.get('type') or '').strip().upper()
+    if not (_AIRLINE_RE.fullmatch(airline) and _TYPE_RE.fullmatch(ac_type)):
+        return jsonify({'error': 'bad_request'}), 400
+    return jsonify({'url': seatmap_url(airline, ac_type)})

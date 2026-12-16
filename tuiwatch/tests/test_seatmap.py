@@ -1,0 +1,75 @@
+"""Tests für den Sitzplan-Link (all_flights_routes.seatmap_url / /api/seatmap).
+
+aeroLOPA wird gemockt. Geprüft: Typ-Seite vor Airline-Seite vor Airline-Liste,
+aeroLOPAs eigene Umleitung (73h → 738), Cache, Netzfehler und die Eingabeprüfung.
+"""
+import importlib
+
+import pytest
+
+pytest.importorskip("flask")
+
+ING = {"X-Ingress-Path": "/test"}
+
+
+@pytest.fixture
+def m(tmp_path, monkeypatch):
+    monkeypatch.setenv("TUIWATCH_DATA", str(tmp_path))
+    monkeypatch.setenv("TUIWATCH_BASE", str(tmp_path))
+    mod = importlib.import_module("app")
+    importlib.reload(mod)
+    mod.DB_PATH = str(tmp_path / "tuiwatch.db")
+    mod.init_db()
+    return mod
+
+
+@pytest.fixture
+def af(m):
+    import all_flights_routes as af
+    af._seatmap_cache.clear()
+    return af
+
+
+class _Resp:
+    def __init__(self, url, status):
+        self.url, self.status_code = url, status
+
+    def close(self):
+        pass
+
+
+def _site(monkeypatch, af, pages, calls):
+    """pages: Pfad → Ziel-URL nach Umleitung; alles andere 404."""
+    def get(url, **kw):
+        calls.append(url)
+        path = url.removeprefix(af._SEATMAP_BASE)
+        return _Resp(pages[path], 200) if path in pages else _Resp(url, 404)
+    monkeypatch.setattr(af.requests, "get", get)
+
+
+def test_type_page_then_airline_then_list(monkeypatch, af):
+    base = af._SEATMAP_BASE
+    calls = []
+    _site(monkeypatch, af, {"fr-73h": base + "fr-738", "os": base + "os"}, calls)
+    assert af.seatmap_url("FR", "73H") == base + "fr-738"      # aeroLOPA-Umleitung übernommen
+    assert af.seatmap_url("OS", "320") == base + "os"          # mehrere Versionen → Airline-Seite
+    assert af.seatmap_url("ZZ", "320") == base + "airlines"    # Airline unbekannt
+    n = len(calls)
+    assert af.seatmap_url("OS", "320") == base + "os" and len(calls) == n   # aus dem Cache
+
+
+def test_network_error_not_cached(monkeypatch, af):
+    def boom(*a, **kw):
+        raise af.requests.ConnectionError("down")
+    monkeypatch.setattr(af.requests, "get", boom)
+    assert af.seatmap_url("OS", "32N") == af._SEATMAP_BASE + "os"
+    assert not af._seatmap_cache
+
+
+def test_route_validates_codes(monkeypatch, m, af):
+    _site(monkeypatch, af, {"os-32n": af._SEATMAP_BASE + "os-32n"}, [])
+    c = m.app.test_client()
+    assert c.get("/api/seatmap?al=os&type=32n", headers=ING).get_json() == {
+        "url": af._SEATMAP_BASE + "os-32n"}
+    for q in ("al=O&type=320", "al=OS&type=32", "al=OS&type=../x", "al=O/&type=320", ""):
+        assert c.get("/api/seatmap?" + q, headers=ING).status_code == 400

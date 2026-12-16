@@ -98,6 +98,7 @@ def _observations(flights, direction: str) -> dict[str, dict]:
                 "code": code, "name": str(p.get("nameDE") or p.get("name") or code),
                 "country": str((city.get("country") or {}).get("nameDE") or ""),
                 "time": hhmm, "plane": str(plane.get("description") or plane.get("type") or ""),
+                "ptype": str(plane.get("type") or ""),   # IATA-Typcode (320, 32N) für den Sitzplan-Link
             }
     return out
 
@@ -191,6 +192,7 @@ def _rows() -> list[dict]:
             "weekdays_short": _weekdays_short(g["days"]),
             "date_from": g["from"], "date_till": g["till"],
             "season": "", "plane": o["plane"], "seats": "",
+            "plane_code": o.get("ptype", ""),   # vor 0.133.1 gesammelte Einträge haben keinen
         })
     return rows
 
