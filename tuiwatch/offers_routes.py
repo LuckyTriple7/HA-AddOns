@@ -133,6 +133,12 @@ def api_start_offer(offer_id: int):
 def api_delete_offer(offer_id: int):
     if (err := A._require_api()):
         return err
+    delete_offer(offer_id)
+    return jsonify({'deleted': offer_id})
+
+
+def delete_offer(offer_id: int) -> None:
+    """Angebot samt Verlauf, Kalender und Caches löschen (Route und MCP delete_offer)."""
     with A.db() as con:
         con.execute('DELETE FROM price_history WHERE offer_id=?', (offer_id,))
         con.execute('DELETE FROM compare_cache WHERE offer_id=?', (offer_id,))
@@ -150,7 +156,6 @@ def api_delete_offer(offer_id: int):
     issues.clear('offer', offer_id)
     A.log.info("Angebot #%d gelöscht", offer_id)
     A.push_ha_sensors()  # entfernt verwaisten Sensor + nummeriert ggf. neu
-    return jsonify({'deleted': offer_id})
 
 
 @bp.route('/api/offers/<int:offer_id>', methods=['PATCH'])

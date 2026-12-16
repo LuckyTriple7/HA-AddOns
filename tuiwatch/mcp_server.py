@@ -794,6 +794,22 @@ def t_set_tags(args: dict):
     return {'offer_id': o['id'], 'tags': _find_offer(o['id'])['tags']}
 
 
+def t_delete_offer(args: dict):
+    import offers_routes
+    o = _find_offer(args.get('offer_id'))
+    if not o:
+        raise ToolError('Angebot nicht gefunden')
+    # Löschen ist endgültig: der Name muss mitkommen, damit eine verwechselte ID
+    # nicht still das falsche Angebot samt Verlauf entfernt.
+    norm = lambda v: ' '.join(str(v or '').split()).casefold()
+    name = _offer_summary(o)['name']
+    if norm(args.get('confirm_name')) not in {norm(name), norm(o.get('hotel'))} - {''}:
+        raise ToolError(f'confirm_name passt nicht; Angebot #{o["id"]} heißt „{name}“')
+    offers_routes.delete_offer(o['id'])
+    A.log.info("MCP: Angebot #%d gelöscht (%s)", o['id'], name)
+    return {'deleted': o['id'], 'name': name}
+
+
 _ID = {'type': 'integer', 'description': 'ID des Angebots (aus list_offers)'}
 _DEST_ID = {'type': 'integer', 'description': 'ID des Reiseziels (aus list_travel_guides)'}
 _WRITE_DEST_ID = {'type': 'integer',
@@ -1013,6 +1029,13 @@ TOOLS = [
          'offer_id': _ID,
          'tags': {'type': 'array', 'items': {'type': 'string'}, 'description': 'z. B. ["Strand", "Familie"]'}},
          'required': ['offer_id', 'tags'], 'additionalProperties': False}},
+    {'name': 'delete_offer', 'handler': t_delete_offer, 'write': True,
+     'description': 'Angebot endgültig löschen, samt Preisverlauf und Preiskalender (nicht '
+                    'rückgängig zu machen). Nur auf ausdrücklichen Wunsch des Nutzers. '
+                    'confirm_name muss der Name (oder Hotelname) aus list_offers sein.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'offer_id': _ID, 'confirm_name': {'type': 'string'}},
+         'required': ['offer_id', 'confirm_name'], 'additionalProperties': False}},
 ]
 
 

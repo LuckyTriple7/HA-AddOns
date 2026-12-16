@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.138.0] - 2026-12-16
+
+- MCP-Server: Das neue Werkzeug `delete_offer` löscht ein Angebot samt Preisverlauf und Kalender. Zur Absicherung muss der Name des Angebots mitgeschickt werden. Braucht **Aktionen erlauben**; in LiteLLM muss das Werkzeug freigeschaltet werden
+
 ## [0.137.0] - 2026-12-16
 
 - MCP-Server: Die neuen Werkzeuge `move_offer` und `set_tags` verschieben Angebote zwischen Angeboten, Preisverlauf, Archiv und „Für andere“-Listen und setzen ihre Tags. `list_offers` zeigt jetzt, in welcher Liste ein Angebot steht. Beide Werkzeuge brauchen **Aktionen erlauben**; in LiteLLM müssen sie freigeschaltet werden

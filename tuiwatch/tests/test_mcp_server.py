@@ -442,3 +442,16 @@ def test_move_offer_and_set_tags(m):
     res = call(c, "set_tags", {"offer_id": oid, "tags": ["Strand", " Strand ", "Familie"]})
     assert res["structuredContent"]["tags"] == ["Strand", "Familie"]
     assert call(c, "set_tags", {"offer_id": oid, "tags": "Strand"})["isError"] is True
+
+
+def test_delete_offer_needs_name(m):
+    oid = _add_offer(m)
+    c = m.app.test_client()
+    m._cfg["mcp_allow_actions"] = True
+    assert call(c, "delete_offer", {"offer_id": oid, "confirm_name": "Rhodos"})["isError"] is True
+    assert call(c, "delete_offer", {"offer_id": oid, "confirm_name": ""})["isError"] is True
+    res = call(c, "delete_offer", {"offer_id": oid, "confirm_name": " kreta "})["structuredContent"]
+    assert res["deleted"] == oid
+    with m.db() as con:
+        assert con.execute("SELECT COUNT(*) FROM offers").fetchone()[0] == 0
+        assert con.execute("SELECT COUNT(*) FROM price_history").fetchone()[0] == 0
