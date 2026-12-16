@@ -2921,7 +2921,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         const when = r.closed
           ? `<div class="hint"><svg class="i"><use href="#i-archive"/></svg> abgeschlossen${r.last_day?` · zuletzt ${fmtD(r.last_day)}`:''}</div>`
           : `<div class="hint">${esc(r.period||'')}</div>`;
-        return `<tr${r.closed?' style="opacity:.7"':''}><td>${esc(r.region)}${when}</td>`
+        return `<tr${r.closed?' style="opacity:.7"':''}><td title="${esc(r.region)}">${esc(r.label||r.region)}${when}</td>`
         + `<td>${marketTrendBadge(r.trend)}${marketIndexLine(r.index)}</td>`
         + (bk.enabled && !r.closed ? `<td>${ampelBadge(r.signal)}</td>` : '')
         + `<td>${troughCell(r.trough)}</td>`
@@ -2940,7 +2940,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       // diese Liste sähe es so aus, als würden sie gar nicht erfasst.
       const waiting = (b.baskets||[]).filter(x => !(b.by_region||[]).some(r=>r.region===x.key));
       const waitRows = waiting.map(x=>
-        `<li>${esc(x.key)}${x.period ? ` <span class="hint">(${esc(x.period)})</span>` : ''}</li>`).join('');
+        `<li title="${esc(x.key)}">${esc(x.label||x.key)}${x.period ? ` <span class="hint">(${esc(x.period)})</span>` : ''}</li>`).join('');
       $('#basket-body').innerHTML =
         `<div class="trend-global"><b>Gesamt:</b> ${marketTrendBadge(b.global.trend)}${marketIndexLine(b.global.index)}</div>`
         + (active.length ? table(active, bk.enabled)

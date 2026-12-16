@@ -1547,6 +1547,9 @@ def basket_payload() -> dict:
     Preisbarometer — also eine gespeicherte Suche samt Reisezeitraum."""
     targets = _basket_targets()   # nur EINMAL — kann Breadcrumb-Abrufe auslösen
     periods = {t['key']: t.get('period') or '' for t in targets}
+    # Anzeigename = Reiseziel; Jahr und Monate stehen schon im Zeitraum darunter.
+    labels = {t['key']: ((t.get('payload') or {}).get('dest') or {}).get('label') or t['key']
+              for t in targets}
     booking = _booking_enabled()
     with A.db() as con:
         keys = [r['basket'] for r in con.execute(
@@ -1566,6 +1569,7 @@ def basket_payload() -> dict:
                 last = con.execute('SELECT MAX(day) d FROM basket_moves WHERE basket=?',
                                    (k,)).fetchone()
                 by_region.append({'region': k, 'period': periods.get(k, ''),
+                                  'label': labels.get(k, k),
                                   'trend': t, 'index': i,
                                   'closed': k not in active,
                                   'last_day': (last['d'] if last else '') or '',
@@ -1579,6 +1583,7 @@ def basket_payload() -> dict:
     return {'enabled': _enabled(), 'global': glob, 'by_region': by_region,
             'last_day': (last['d'] if last else None) or '',
             'baskets': [{'key': t['key'], 'period': t.get('period') or '',
+                         'label': labels[t['key']],
                          'source': t.get('source')} for t in targets],
             'pending': sorted(pending), 'running': _running,
             'progress': dict(_progress),

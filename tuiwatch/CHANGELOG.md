@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.145.1] - 2026-12-16
+
+- Geändert: Im Preisbarometer und unter „Sammelt noch“ steht bei laufenden Messreihen jetzt nur das Reiseziel (z. B. „Gran Canaria“) statt des Suchnamens mit Jahr; Monate und Jahr stehen im Zeitraum darunter, der volle Name im Tooltip. Abgeschlossene Reihen behalten ihren Namen
+
 ## [0.145.0] - 2026-12-16
 
 - Neu: Einstellung **Messreihen aus Angeboten** (Standard an). Ausgeschaltet misst das Preisbarometer nur noch die gespeicherten Suchen statt zusätzlich je verfolgtem Angebot eine Reihe für Region und Abreisemonat. Die bisherigen Angebots-Reihen gelten dann als abgeschlossen; ihre Daten und das Saison-Dashboard bleiben, die Preisprüfung der Angebote läuft weiter
