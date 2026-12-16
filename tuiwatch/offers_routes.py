@@ -157,7 +157,13 @@ def api_delete_offer(offer_id: int):
 def api_update_offer(offer_id: int):
     if (err := A._require_api()):
         return err
-    data = request.get_json(silent=True) or {}
+    payload, status = update_offer(offer_id, request.get_json(silent=True) or {})
+    return jsonify(payload), status
+
+
+def update_offer(offer_id: int, data: dict) -> tuple[dict, int]:
+    """Kern von PATCH /api/offers/<id>; auch der MCP-Server (move_offer, set_tags)
+    geht hier durch, damit Verschieben/Tags nur an einer Stelle geregelt sind."""
     events = []  # (type, text) → nach dem A.db-Block protokollieren (Marker im Verlauf)
     with A.db() as con:
         if 'label' in data:
@@ -268,13 +274,13 @@ def api_update_offer(offer_id: int):
             ti = bool(data.get('transfer_included'))
             row = con.execute('SELECT url FROM offers WHERE id=?', (offer_id,)).fetchone()
             if not row:
-                return jsonify({'error': 'not_found'}), 404
+                return {'error': 'not_found'}, 404
             new_url = A.with_transfer_included(row['url'], ti)
             try:
                 con.execute('UPDATE offers SET url=? WHERE id=?', (new_url, offer_id))
             except sqlite3.IntegrityError:
-                return jsonify({'error': 'duplicate',
-                                'note': 'Dieses Angebot (mit/ohne Transfer) wird bereits verfolgt'}), 409
+                return {'error': 'duplicate',
+                                'note': 'Dieses Angebot (mit/ohne Transfer) wird bereits verfolgt'}, 409
             A.log.info("Angebot #%d: Transfer %s", offer_id, 'inklusive' if ti else 'ohne')
             events.append(('transfer', f"Transfer {'inklusive' if ti else 'ohne'}"))
         if 'tags' in data:
@@ -293,7 +299,7 @@ def api_update_offer(offer_id: int):
                 con.execute('DELETE FROM check24_cache WHERE offer_id=?', (offer_id,))
                 A.log.info("Check24-Verknüpfung #%d entfernt", offer_id)
             elif not hid.isdigit():
-                return jsonify({'error': 'invalid_check24_hotel_id'}), 400
+                return {'error': 'invalid_check24_hotel_id'}, 400
             else:
                 name = (data.get('check24_hotel_name') or '').strip()
                 con.execute('UPDATE offers SET check24_hotel_id=?, check24_link=? WHERE id=?',
@@ -314,7 +320,7 @@ def api_update_offer(offer_id: int):
             else:
                 parsed = check24_client.parse_hotel_link(link)
                 if not parsed:
-                    return jsonify({'error': 'invalid_check24_url'}), 400
+                    return {'error': 'invalid_check24_url'}, 400
                 con.execute('UPDATE offers SET check24_hotel_id=?, check24_link=? WHERE id=?',
                             (parsed['hotel_id'], link, offer_id))
                 con.execute('DELETE FROM check24_cache WHERE offer_id=?', (offer_id,))
@@ -327,7 +333,7 @@ def api_update_offer(offer_id: int):
         A.push_ha_sensors()  # Übersicht/Summary-Sensor neu berechnen
     if 'transfer_included' in data or ('archived' in data and not data.get('archived')):
         A._spawn(A.check_offer, offer_id)
-    return jsonify({'id': offer_id, 'ok': True})
+    return {'id': offer_id, 'ok': True}, 200
 
 
 # ── „Für andere"-Listen ────────────────────────────────────────────────────────

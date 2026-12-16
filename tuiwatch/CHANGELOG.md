@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.137.0] - 2026-12-16
+
+- MCP-Server: Die neuen Werkzeuge `move_offer` und `set_tags` verschieben Angebote zwischen Angeboten, Preisverlauf, Archiv und „Für andere“-Listen und setzen ihre Tags. `list_offers` zeigt jetzt, in welcher Liste ein Angebot steht. Beide Werkzeuge brauchen **Aktionen erlauben**; in LiteLLM müssen sie freigeschaltet werden
+
 ## [0.136.3] - 2026-12-16
 
 - Saison-Dashboard: Ist bei **Hotels im Vergleich** eine Region gewählt, listet **Ein Hotel im Detail** nur noch deren Hotels

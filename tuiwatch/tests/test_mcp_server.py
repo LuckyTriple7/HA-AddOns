@@ -414,3 +414,31 @@ def test_save_region_comparison(m):
     for bad in ({"destinations": ["Korfu"]}, {"destinations": ["Korfu", "korfu"]},
                 {"month": 13}, {"text": ""}):
         assert call(c, "save_region_comparison", dict(args, **bad))["isError"] is True
+
+
+def test_move_offer_and_set_tags(m):
+    oid = _add_offer(m)
+    c = m.app.test_client()
+    names = {t["name"] for t in rpc(c, "tools/list").get_json()["result"]["tools"]}
+    assert "move_offer" not in names and "set_tags" not in names   # nur mit Aktionen
+    m._cfg["mcp_allow_actions"] = True
+    st = lambda: call(c, "list_offers", {"include_archived": True})["structuredContent"]["offers"][0]
+    assert st()["list"] == "angebote"
+    call(c, "move_offer", {"offer_id": oid, "target": "preisverlauf"})
+    assert st()["list"] == "preisverlauf"
+    call(c, "move_offer", {"offer_id": oid, "target": "fuer_andere", "list_name": "Eltern"})
+    assert (st()["list"], st()["foreign_list"]) == ("fuer_andere", "Eltern")
+    call(c, "move_offer", {"offer_id": oid, "target": "archiv"})
+    assert st()["list"] == "archiv"
+    call(c, "move_offer", {"offer_id": oid, "target": "angebote"})
+    assert (st()["list"], st()["foreign_list"]) == ("angebote", "")
+    assert call(c, "move_offer", {"offer_id": oid, "target": "papierkorb"})["isError"] is True
+    # Abgelaufene Reise: nur Preisverlauf/Archiv halten
+    with m.db() as con:
+        con.execute("UPDATE offers SET return_date='2020-01-01' WHERE id=?", (oid,))
+    assert call(c, "move_offer", {"offer_id": oid, "target": "angebote"})["isError"] is True
+    call(c, "move_offer", {"offer_id": oid, "target": "preisverlauf"})
+    assert st()["list"] == "preisverlauf"
+    res = call(c, "set_tags", {"offer_id": oid, "tags": ["Strand", " Strand ", "Familie"]})
+    assert res["structuredContent"]["tags"] == ["Strand", "Familie"]
+    assert call(c, "set_tags", {"offer_id": oid, "tags": "Strand"})["isError"] is True

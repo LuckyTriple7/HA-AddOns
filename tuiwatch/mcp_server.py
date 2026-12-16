@@ -76,9 +76,20 @@ def _offer_summary(o: dict) -> dict:
         'trend': o.get('trend'),
         'paused': o.get('paused'), 'archived': o.get('archived'),
         'history_only': o.get('history_only'),
+        'list': _offer_list(o), 'foreign_list': o.get('foreign_list') or '',
         'last_checked': _iso(o.get('last_ts')), 'last_check_ok': o.get('ok'),
         'tags': o.get('tags') or [], 'url': o.get('url'),
     }
+
+
+def _offer_list(o: dict) -> str:
+    """In welcher Liste der Oberfläche das Angebot steht (Ziele von move_offer).
+    Abgelaufene Preisverlauf-Angebote sind intern archiviert, stehen aber im Preisverlauf."""
+    if o.get('history_only'):
+        return 'preisverlauf'
+    if o.get('archived'):
+        return 'archiv'
+    return 'fuer_andere' if o.get('foreign_list') else 'angebote'
 
 
 def _find_offer(offer_id) -> dict | None:
@@ -733,6 +744,56 @@ def t_pause_offer(args: dict):
     return {'offer_id': o['id'], 'paused': paused}
 
 
+# Ziel → Felder für offers_routes.update_offer, so wie die Oberfläche sie schickt.
+_MOVE = {
+    'angebote':     {'archived': False, 'history_only': False, 'foreign_list': ''},
+    'preisverlauf': {'archived': False, 'history_only': True},
+    'archiv':       {'archived': True, 'history_only': False},
+    'fuer_andere':  {'archived': False, 'history_only': False},
+}
+
+
+def t_move_offer(args: dict):
+    import offers_routes
+    o = _find_offer(args.get('offer_id'))
+    if not o:
+        raise ToolError('Angebot nicht gefunden')
+    target = str(args.get('target') or '')
+    if target not in _MOVE:
+        raise ToolError('target muss angebote, preisverlauf, archiv oder fuer_andere sein')
+    data = dict(_MOVE[target])
+    if target == 'fuer_andere':
+        name = A.normalize_foreign_list(args.get('list_name')) or o.get('foreign_list') \
+            or A.FOREIGN_LIST_DEFAULT
+        data['foreign_list'] = name
+    # Abgelaufene Reisen archiviert _auto_archive_expired sofort wieder; nur
+    # Preisverlauf (bleibt intern archiviert, wird so angezeigt) und Archiv halten.
+    if (o.get('return_date') or '9999') < date.today().isoformat() \
+            and target in ('angebote', 'fuer_andere'):
+        raise ToolError('Die Reise ist schon vorbei; abgelaufene Angebote gehen nur nach '
+                        'preisverlauf oder archiv')
+    if data['archived'] is False and not o.get('archived'):
+        data.pop('archived')        # nicht archiviert: kein „Reaktivieren" (hebt Pause auf)
+    payload, status = offers_routes.update_offer(o['id'], data)
+    if status != 200:
+        raise ToolError(f"Verschieben fehlgeschlagen: {payload.get('error')}")
+    A.log.info("MCP: Angebot #%d → %s", o['id'], target)
+    return _offer_summary(_find_offer(o['id']))
+
+
+def t_set_tags(args: dict):
+    import offers_routes
+    o = _find_offer(args.get('offer_id'))
+    if not o:
+        raise ToolError('Angebot nicht gefunden')
+    tags = args.get('tags')
+    if not isinstance(tags, list) or any(not isinstance(t, str) or len(t) > 40 for t in tags):
+        raise ToolError('tags muss eine Liste von Texten (je höchstens 40 Zeichen) sein')
+    offers_routes.update_offer(o['id'], {'tags': tags})
+    A.log.info("MCP: Tags für Angebot #%d gesetzt", o['id'])
+    return {'offer_id': o['id'], 'tags': _find_offer(o['id'])['tags']}
+
+
 _ID = {'type': 'integer', 'description': 'ID des Angebots (aus list_offers)'}
 _DEST_ID = {'type': 'integer', 'description': 'ID des Reiseziels (aus list_travel_guides)'}
 _WRITE_DEST_ID = {'type': 'integer',
@@ -931,6 +992,27 @@ TOOLS = [
      'inputSchema': {'type': 'object', 'properties': {
          'offer_id': _ID, 'paused': {'type': 'boolean', 'default': True}},
          'required': ['offer_id'], 'additionalProperties': False}},
+    {'name': 'move_offer', 'handler': t_move_offer, 'write': True,
+     'description': 'Angebot in eine Liste der Oberfläche verschieben: angebote (normal verfolgt, '
+                    'mit Benachrichtigungen), preisverlauf (nur Messreihe, 1× am Tag, keine '
+                    'Benachrichtigungen), archiv (gebuchte/erledigte Reisen, keine Preisprüfung) '
+                    'oder fuer_andere (Liste für andere Personen, Benachrichtigungen aus; '
+                    'list_name wählt oder legt die Liste an). Die aktuelle Liste steht in '
+                    'list_offers unter list/foreign_list. Abgelaufene Reisen nur nach '
+                    'preisverlauf oder archiv.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'offer_id': _ID,
+         'target': {'type': 'string', 'enum': list(_MOVE)},
+         'list_name': {'type': 'string', 'description': 'Nur bei fuer_andere: Name der Liste, '
+                       'z. B. „Eltern“; ohne Angabe die bisherige bzw. „Für andere“'}},
+         'required': ['offer_id', 'target'], 'additionalProperties': False}},
+    {'name': 'set_tags', 'handler': t_set_tags, 'write': True,
+     'description': 'Tags eines Angebots setzen. Ersetzt die bisherigen Tags komplett: zum '
+                    'Ergänzen die vorhandenen (aus list_offers) mitschicken, [] entfernt alle.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'offer_id': _ID,
+         'tags': {'type': 'array', 'items': {'type': 'string'}, 'description': 'z. B. ["Strand", "Familie"]'}},
+         'required': ['offer_id', 'tags'], 'additionalProperties': False}},
 ]
 
 

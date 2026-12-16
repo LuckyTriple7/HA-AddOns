@@ -1056,8 +1056,13 @@ mcp_servers:
   `get_price_calendar`, `get_market_trend`, `get_promo_codes`,
   `list_travel_guides`, `get_travel_guide`, `get_climate_table`, `find_destination`;
   mit **Aktionen erlauben** zusätzlich `check_offer`, `set_target_price`,
-  `pause_offer`, `check_packing_items`, `save_travel_guide`, `edit_travel_guide`,
-  `save_climate_table`, `save_region_comparison`.
+  `pause_offer`, `move_offer`, `set_tags`, `check_packing_items`, `save_travel_guide`,
+  `edit_travel_guide`, `save_climate_table`, `save_region_comparison`.
+- Listen und Tags (seit 0.137.0): `move_offer` verschiebt ein Angebot nach
+  `angebote`, `preisverlauf`, `archiv` oder `fuer_andere` (mit `list_name` für die
+  „Für andere“-Liste, eine neue wird dabei angelegt). Abgelaufene Reisen gehen nur
+  nach `preisverlauf` oder `archiv`. `set_tags` ersetzt die Tags eines Angebots
+  komplett. `list_offers` zeigt die aktuelle Liste unter `list` und `foreign_list`.
 - Packliste: ohne `trip_id` gilt immer die **nächste Reise**; abhaken geht per
   ID oder Bezeichnung („Sonnencreme“), mehrdeutige Bezeichnungen bleiben
   unverändert und kommen mit Kandidaten zurück.
