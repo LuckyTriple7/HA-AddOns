@@ -708,7 +708,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
             <div class="offer-main">
               <div class="offer-label">${esc(title)} <button class="rename-btn" onclick="renameOffer(${o.id})" title="Umbenennen"><svg class="i"><use href="#i-pencil"/></svg></button><span class="tag-row card-tags inline">${(o.tags||[]).map(t =>
                 `<span class="tag-pill" onclick="removeTag(${o.id}, '${jsArg(t)}')" title="Entfernen">${esc(t)} ×</span>`
-              ).join('')}<span class="tag-pill add" onclick="addTag(${o.id})" title="Tag hinzufügen">＋</span></span></div>
+              ).join('')}<span class="tag-pill add" onclick="addTag(${o.id}, event)" title="Tag hinzufügen">＋</span></span></div>
               ${o.location?`<a class="offer-loc" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(((o.hotel||o.label||'')+' '+o.location).trim())}" target="_blank" rel="noopener" title="In Google Maps öffnen"><svg class="i"><use href="#i-pin"/></svg> ${esc(o.location)} ↗</a>`:''}
               ${stars?`<div class="meta">${stars}</div>`:''}
               <a class="offer-url" href="${esc(o.url)}" target="_blank" rel="noopener">Angebot auf tui.com öffnen ↗</a>
@@ -842,7 +842,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         const labelRow = `<div class="offer-label"><input type="checkbox" class="bulk-check" ${selected.has(o.id)?'checked':''} onclick="bulkToggle(${o.id}, this.checked)" title="Für Sammelaktion auswählen"> ${esc(title)} <button class="rename-btn" onclick="renameOffer(${o.id})" title="Umbenennen"><svg class="i"><use href="#i-pencil"/></svg></button>${
           o.is_foreign?`<button class="rename-btn foreign-toggle" onclick="toggleForeignOpen(${o.id})" title="${foreignOpen(o)?'Einklappen':'Aufklappen'}">${foreignOpen(o)?'▴':'▾'}</button>`:''}<span class="tag-row card-tags inline">${(o.tags||[]).map(t =>
             `<span class="tag-pill" onclick="removeTag(${o.id}, '${jsArg(t)}')" title="Entfernen">${esc(t)} ×</span>`
-          ).join('')}<span class="tag-pill add" onclick="addTag(${o.id})" title="Tag hinzufügen">＋</span></span></div>`;
+          ).join('')}<span class="tag-pill add" onclick="addTag(${o.id}, event)" title="Tag hinzufügen">＋</span></span></div>`;
         const locRow = o.location?`<a class="offer-loc" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(((o.hotel||o.label||'')+' '+o.location).trim())}" target="_blank" rel="noopener" title="In Google Maps öffnen"><svg class="i"><use href="#i-pin"/></svg> ${esc(o.location)} ↗</a>`:'';
         const bellBtn = o.archived?'':`<button class="icon-btn notify-bell" onclick="toggleNotifyMuted(${o.id}, ${!!o.notify_muted})" title="${o.notify_muted?'Benachrichtigungen (HA/Telegram) stummgeschaltet – klicken zum Aktivieren':'Benachrichtigungen (HA/Telegram) aktiv – klicken zum Stummschalten'}">${o.notify_muted?'<svg class="i"><use href="#i-bell-off"/></svg>':'<svg class="i"><use href="#i-bell"/></svg>'}</button>`;
         if(o.is_foreign && !foreignOpen(o)){
@@ -918,6 +918,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
                  <details class="row-more">
                    <summary class="icon-btn" title="Weitere Aktionen"><svg class="i"><use href="#i-dots"/></svg></summary>
                    <div class="row-menu">
+                     <button class="mm-item" onclick="setHistoryOnly(${o.id}, true, true)" title="Aus dem Archiv holen und nur noch die Messreihe weiterführen (1× am Tag, ohne Benachrichtigungen)"><svg class="i"><use href="#i-chart"/></svg> In den Preisverlauf verschieben</button>
                      <button class="mm-item" onclick="resetOffer(${o.id})" title="Verlauf löschen und neu bei null beginnen"><svg class="i"><use href="#i-reset"/></svg> Zurücksetzen</button>
                      <button class="mm-item danger" onclick="delOffer(${o.id})"><svg class="i"><use href="#i-trash"/></svg> Löschen</button>
                    </div>
@@ -9004,10 +9005,35 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       await fetch(api('/api/offers/'+id), {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({label: v.trim()})});
       toast('Name gespeichert'); loadOffers();
     }
-    async function addTag(id){
+    // Tag-Auswahl statt prompt(): vorhandene Tags aller Angebote anklicken, neue unten
+    // eintippen. Tag-Texte nur per data-i + Delegation, nie ins onclick (freier Text).
+    function closeTagPick(){ const b=$('#tag-pick'); if(b) b.remove(); }
+    document.addEventListener('mousedown', e=>{ const b=$('#tag-pick'); if(b && !b.contains(e.target)) closeTagPick(); });
+    document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeTagPick(); });
+    function addTag(id, ev){
+      closeTagPick();
       const o = (curOffers||[]).find(x=>x.id===id) || {};
-      const v = (prompt('Tag hinzufügen (z. B. Strand, Familie):') || '').trim();
-      if(!v) return;
+      const have = new Set(o.tags||[]);
+      const all = [...new Set((curOffers||[]).flatMap(x=>x.tags||[]))]
+        .filter(t=>!have.has(t)).sort((a,b)=>a.localeCompare(b,'de'));
+      const box = document.createElement('div');
+      box.id = 'tag-pick'; box.className = 'tag-pick';
+      box.innerHTML = `<div class="tag-row">${all.map((t,i)=>`<span class="tag-pill" data-i="${i}">${esc(t)}</span>`).join('')
+          || '<span class="hint">Noch keine weiteren Tags vorhanden</span>'}</div>
+        <input type="text" placeholder="Neuer Tag (z. B. Strand), Enter" maxlength="40">`;
+      box.addEventListener('click', e=>{ const p=e.target.closest('[data-i]'); if(p) saveTag(id, all[+p.dataset.i]); });
+      const inp = box.querySelector('input');
+      inp.addEventListener('keydown', e=>{ if(e.key==='Enter' && inp.value.trim()) saveTag(id, inp.value.trim()); });
+      document.body.appendChild(box);
+      const r = ev.target.getBoundingClientRect();
+      box.style.left = Math.max(8, Math.min(r.left, innerWidth - box.offsetWidth - 8)) + 'px';
+      box.style.top = (r.bottom + 6 + box.offsetHeight > innerHeight ? Math.max(8, r.top - 6 - box.offsetHeight) : r.bottom + 6) + 'px';
+      // Auf dem Handy nicht fokussieren: die Tastatur würde die Auswahl verdecken
+      if(matchMedia('(pointer:fine)').matches) inp.focus();
+    }
+    async function saveTag(id, v){
+      closeTagPick();
+      const o = (curOffers||[]).find(x=>x.id===id) || {};
       const tags = Array.from(new Set([...(o.tags||[]), v]));
       await fetch(api('/api/offers/'+id), {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({tags})});
       toast('Tag hinzugefügt'); loadOffers();
@@ -9048,8 +9074,9 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       await fetch(api('/api/offers/'+id), {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({archived: true})});
       toast('Ins Archiv gelegt'); loadOffers();
     }
-    async function setHistoryOnly(id, on){
-      await fetch(api('/api/offers/'+id), {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({history_only: on})});
+    async function setHistoryOnly(id, on, fromArchive){
+      await fetch(api('/api/offers/'+id), {method:'PATCH', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(fromArchive ? {history_only: on, archived: false} : {history_only: on})});
       toast(on ? 'In den Preisverlauf verschoben – Messreihe läuft weiter' : 'Zurück in den Angeboten'); loadOffers();
     }
     async function unarchiveOffer(id){

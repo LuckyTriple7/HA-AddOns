@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.136.0] - 2026-12-16
+
+- Neu: Archivierte Angebote lassen sich über das ⋯-Menü direkt **in den Preisverlauf verschieben**
+- Neu: Das ＋ an den Tags öffnet eine Auswahl aller schon vergebenen Tags zum Anklicken, darunter ein Feld für einen neuen Tag. Bisher musste jeder Tag neu eingetippt werden
+
 ## [0.135.0] - 2026-12-16
 
 - Neu: Bestehende Angebote lassen sich über das ⋯-Menü **in den Preisverlauf verschieben**: keine Benachrichtigungen mehr, Prüfung einmal am Tag, die Messreihe läuft weiter. **Zu den Angeboten** auf der Preisverlauf-Karte holt sie zurück

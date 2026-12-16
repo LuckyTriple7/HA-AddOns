@@ -415,6 +415,9 @@
     .tag-pill.active { background:var(--accent); border-color:var(--accent); color:#fff; }
     .tag-pill.add { color:var(--muted); border-style:dashed; }
     .card-tags .tag-pill:hover { border-color:var(--red); color:var(--red); }
+    .tag-pick { position:fixed; z-index:200; width:min(320px, calc(100vw - 16px)); padding:10px; background:var(--surf); border:1px solid var(--border); border-radius:var(--r-card); box-shadow:0 8px 24px rgba(0,0,0,.35); }
+    .tag-pick .tag-row { margin:0 0 8px; max-height:180px; overflow:auto; }
+    .tag-pick input { width:100%; box-sizing:border-box; }
     .tag-row.inline { display:inline-flex; margin:0 0 0 10px; vertical-align:middle; }
     .offer-foot { display:flex; flex-direction:column; gap:6px; margin-top:12px; }
     .offer-foot .when { font-size:var(--fs-xs); color:var(--muted); }

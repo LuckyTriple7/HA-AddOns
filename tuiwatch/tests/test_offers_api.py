@@ -87,3 +87,13 @@ def test_move_to_history_and_back_keeps_offer(app_mod):
     assert o["history_only"] is True and o["paused"] is False and o["tags"] == ["Strand"]
     c.patch(f"/api/offers/{oid}", headers=ING, json={"history_only": False})
     assert _offer(c, oid)["history_only"] is False
+
+
+def test_archive_to_history(app_mod):
+    """Aus dem Archiv direkt in den Preisverlauf: ein PATCH setzt beides um."""
+    c = app_mod.app.test_client()
+    oid = _add_offer(c)
+    c.patch(f"/api/offers/{oid}", headers=ING, json={"archived": True})
+    c.patch(f"/api/offers/{oid}", headers=ING, json={"history_only": True, "archived": False})
+    o = _offer(c, oid)
+    assert o["archived"] is False and o["history_only"] is True and o["paused"] is False
