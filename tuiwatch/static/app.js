@@ -2967,7 +2967,6 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         drawSeasonSeries();
         return;
       }
-      if(!d.hotels.some(h=>h.id===_seasonHotel)) _seasonHotel = d.hotels[0].id;
       const o = d.overall, c = o.cheapest, p = o.priciest;
       const tile = (v,l) => `<div class="tstat"><div class="v">${v}</div><div class="l">${l}</div></div>`;
       const tiles = c ? `<div class="trips-stats">`
@@ -2975,15 +2974,17 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         + tile(MONTHS_DE[p.cal-1], `Teuerster Monat · ${pctStr(p.pct)} zum Jahresmittel`)
         + tile(o.hotels, o.hotels===1 ? 'Hotel ausgewertet' : 'Hotels ausgewertet') + `</div>`
         : `<div class="hint">Für den Vergleich über alle Hotels braucht es mindestens ein Hotel mit Preisen aus ${d.min_months} verschiedenen Monaten.</div>`;
+      // Reihenfolge: Region zuerst (setzt sie ggf. zurück), dann Hotel, dann die Tabelle
+      const regionSel = seasonRegionSelect(d.hotels), hotelOpts = seasonHotelOpts();
       box.innerHTML = tiles
         + (c ? seaFig(seasonProfileChart(o.profile), 'Abstand zum Jahresmittel, gemittelt über alle Hotels') : '')
         + `<div class="sea-sec"><h3>Hotels im Vergleich</h3>`
         + `<div class="hint">Abstand jedes Monats zum Jahresmittel des Hotels in Prozent. Blau ist günstiger, orange teurer. Ein Klick auf den Namen zeigt das Hotel unten im Detail.</div>`
-        + seasonRegionSelect(d.hotels)
+        + regionSel
         + `<div class="sea-scroll" id="season-heat">${seasonHeat(d.hotels)}</div></div>`
         + `<div class="sea-sec"><h3>Ein Hotel im Detail</h3>`
         + `<select id="season-hotel" aria-label="Hotel" onchange="pickSeasonHotel(+this.value)">`
-        + d.hotels.map(h=>`<option value="${h.id}">${esc(seasonName(h))}</option>`).join('')
+        + hotelOpts
         + `</select><div id="season-detail"></div></div>`
         + seasonSeriesHtml();
       drawSeasonHotel();
@@ -3032,12 +3033,24 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
             `<option value="${esc(r)}"${r===_seasonRegion?' selected':''}>${esc(r)} (${c})</option>`).join('')
         + '</select>';
     }
+    const seaInRegion = h => !_seasonRegion || seaRegion(h)===_seasonRegion;
+    // Detail-Auswahl folgt der Region aus „Hotels im Vergleich"; liegt das gewählte
+    // Hotel nicht darin, rückt das erste der Region nach. Muss nach
+    // seasonRegionSelect() laufen, das eine verschwundene Region zurücksetzt.
+    function seasonHotelOpts(){
+      const hs = _season.hotels.filter(seaInRegion);
+      if(!hs.some(h=>h.id===_seasonHotel)) _seasonHotel = hs[0].id;
+      return hs.map(h=>`<option value="${h.id}"${h.id===_seasonHotel?' selected':''}>${esc(seasonName(h))}</option>`).join('');
+    }
     function pickSeasonRegion(region){
       _seasonRegion = region;
+      const prev = _seasonHotel;
+      $('#season-hotel').innerHTML = seasonHotelOpts();
       $('#season-heat').innerHTML = seasonHeat(_season.hotels);
+      if(_seasonHotel!==prev) drawSeasonHotel();
     }
     function seasonHeat(all){
-      const hotels = all.filter(h=>!_seasonRegion || seaRegion(h)===_seasonRegion);
+      const hotels = all.filter(seaInRegion);
       const head = '<tr><th>Hotel</th>' + MONTHS_DE.map(m=>`<th>${m.slice(0,3)}</th>`).join('') + '</tr>';
       return `<table class="sea-heat">${head}` + hotels.map(h=>{
         const by = new Map(h.profile.map(x=>[x.cal,x]));

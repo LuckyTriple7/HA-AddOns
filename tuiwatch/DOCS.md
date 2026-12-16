@@ -1394,7 +1394,7 @@ auch die der archivierten Angebote.
   Jahresmittel. Liegen mehrere Reisejahre vor, wird über sie gemittelt. Die Auswahl
   darüber filtert die Tabelle nach Region; Teilregionen zählen zusammen („Malediven: Nord
   Male Atoll" zu „Malediven"). Die Auswertung über alle Hotels bleibt davon unberührt.
-- **Ein Hotel im Detail:** Ø-Preis je Reisemonat, darunter die Preisentwicklung des ganzen
+- **Ein Hotel im Detail:** Die Auswahl zeigt nur die Hotels der oben gewählten Region. Ø-Preis je Reisemonat, darunter die Preisentwicklung des ganzen
   Kalenders seit Beobachtungsbeginn. Für abgereiste Termine zählt der zuletzt gesehene
   Preis, für buchbare der aktuelle. Günstigster und teuerster Monat werden hier nur unter
   den buchbaren gesucht und brauchen mindestens 3 Termine.

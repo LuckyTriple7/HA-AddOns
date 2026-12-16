@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.136.3] - 2026-12-16
+
+- Saison-Dashboard: Ist bei **Hotels im Vergleich** eine Region gewählt, listet **Ein Hotel im Detail** nur noch deren Hotels
+
 ## [0.136.2] - 2026-12-16
 
 - Behoben: Ein archiviertes Angebot, dessen Reise schon vorbei ist, blieb nach **In den Preisverlauf verschieben** im Archiv stehen. Es erscheint jetzt im Preisverlauf und wird weiterhin nicht mehr abgefragt. **Ins Archiv verschieben** im ⋯-Menü legt es zurück. Abgelaufene Angebote, die schon im Preisverlauf waren, stehen jetzt auch dort statt im Archiv
