@@ -194,8 +194,11 @@ def destinations_all() -> list | None:
 # in mehreren Kabinenversionen, heißen die Seiten /os-320-1, -2 …, und /os-320
 # gibt 404. Dasselbe bei ICAO-Codes (FRA liefert A20N), die aeroLOPA nur zum Teil
 # umleitet. Deshalb wird die Seite vorher abgefragt; ohne Treffer bleibt die
-# Airline-Seite, die alle Versionen auflistet. Antwort als JSON statt Redirect:
-# eine Weiterleitung auf ein Ziel aus Anfrage-Werten ist ein CodeQL-Open-Redirect.
+# Airline-Seite, die alle Versionen auflistet. Fehlt die Airline bei aeroLOPA ganz
+# (z. B. TUIfly Deutschland X3), kommt ihre Seite bei seatmaps.com; deren Pfade
+# tragen den Namen (`/airlines/x3-tui-fly-de/`), deshalb aus der Airline-Liste.
+# Antwort als JSON statt Redirect: eine Weiterleitung auf ein Ziel aus
+# Anfrage-Werten ist ein CodeQL-Open-Redirect.
 
 _SEATMAP_BASE = 'https://www.aerolopa.com/'
 _AIRLINE_RE = re.compile(r'[A-Z0-9]{2}')
@@ -203,6 +206,28 @@ _TYPE_RE = re.compile(r'[A-Z0-9]{3,4}')
 _SEATMAP_TTL = 86400
 _seatmap_lock = threading.Lock()
 _seatmap_cache: dict[tuple, tuple[float, str]] = {}
+_SEATMAPS_COM = 'https://seatmaps.com'
+_SEATMAPS_PATH_RE = re.compile(r'href="(/airlines/([a-z0-9]{2})-[a-z0-9-]+/)"')
+_seatmaps_index: tuple[float, dict] = (0.0, {})
+
+
+def _seatmaps_airline(airline: str) -> str:
+    """Airline-Seite bei seatmaps.com oder ''. Die Liste aller Airlines (eine
+    Seite, ~775 Einträge) wird einen Tag gemerkt; ein Fehlschlag nicht."""
+    global _seatmaps_index
+    with _seatmap_lock:
+        ts, index = _seatmaps_index
+    if time.time() - ts >= _SEATMAP_TTL:
+        resp = requests.get(_SEATMAPS_COM + '/airlines/', headers={'User-Agent': USER_AGENT},
+                            timeout=15)
+        resp.raise_for_status()
+        index = {}
+        for path, code in _SEATMAPS_PATH_RE.findall(resp.text):
+            index.setdefault(code.upper(), path)
+        with _seatmap_lock:
+            _seatmaps_index = (time.time(), index)
+    path = index.get(airline)
+    return _SEATMAPS_COM + path if path else ''
 
 
 def _aerolopa_page(path: str) -> str:
@@ -217,9 +242,10 @@ def _aerolopa_page(path: str) -> str:
 
 
 def seatmap_url(airline: str, ac_type: str) -> str:
-    """Beste aeroLOPA-Seite für Airline + Typ: Typ-Seite, sonst Airline-Seite,
-    sonst die Airline-Liste. Ohne Typ (STR/MUC/FKB) gleich die Airline-Seite.
-    Einen Tag gecacht; Netzfehler werden nicht gecacht."""
+    """Beste Sitzplan-Seite für Airline + Typ: aeroLOPA-Typ-Seite, sonst
+    aeroLOPA-Airline-Seite, sonst Airline-Seite bei seatmaps.com, sonst ''.
+    Ohne Typ (STR/MUC/FKB) gleich die Airline-Seite. Einen Tag gecacht;
+    Netzfehler werden nicht gecacht."""
     key = (airline, ac_type)
     with _seatmap_lock:
         hit = _seatmap_cache.get(key)
@@ -228,7 +254,7 @@ def seatmap_url(airline: str, ac_type: str) -> str:
     try:
         url = ((ac_type and _aerolopa_page(f'{airline}-{ac_type}'.lower()))
                or _aerolopa_page(airline.lower())
-               or _SEATMAP_BASE + 'airlines')
+               or _seatmaps_airline(airline))
     except requests.RequestException:
         return _SEATMAP_BASE + airline.lower()
     with _seatmap_lock:

@@ -2332,7 +2332,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       // nur geprüfte Codes ins onclick (A-Z/0-9), sonst bleibt es Text
       if(!/^[A-Z0-9]{2}$/.test(al||'')) return label;
       type = /^[A-Z0-9]{3,4}$/.test(type||'') ? type : '';
-      return `<a href="#" onclick="event.stopPropagation();openSeatmap('${al}','${type}');return false" title="${type?'Sitzplan':'Sitzpläne der Airline'} bei aeroLOPA öffnen"><svg class="i"><use href="#i-seat"/></svg>${label?' '+label:''}</a>`;
+      return `<a href="#" onclick="event.stopPropagation();openSeatmap('${al}','${type}');return false" title="${type?'Sitzplan':'Sitzpläne der Airline'} öffnen (aeroLOPA, sonst seatmaps.com)"><svg class="i"><use href="#i-seat"/></svg>${label?' '+label:''}</a>`;
     }
     async function openSeatmap(al, type){
       // Fenster sofort öffnen, sonst blockt der Pop-up-Blocker nach dem await.
@@ -2340,10 +2340,15 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const haApp = /Home Assistant\//.test(navigator.userAgent);
       const w = haApp ? null : window.open('', '_blank');
       if(w) w.opener = null;
-      let url = '';
-      try { url = (await fetch(api('/api/seatmap?al='+encodeURIComponent(al)+'&type='+encodeURIComponent(type))).then(r=>r.json())).url || ''; }
+      let res = null;
+      try { res = await fetch(api('/api/seatmap?al='+encodeURIComponent(al)+'&type='+encodeURIComponent(type))).then(r=>r.json()); }
       catch(e){}
-      if(!url){ if(w) w.close(); toast('Sitzplan nicht abrufbar'); return; }
+      const url = (res && res.url) || '';
+      if(!url){
+        if(w) w.close();
+        toast(res && 'url' in res ? 'Für diese Airline gibt es keinen Sitzplan bei aeroLOPA oder seatmaps.com' : 'Sitzplan nicht abrufbar');
+        return;
+      }
       if(w){ w.location = url; return; }
       const a = document.createElement('a');
       a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
@@ -2390,7 +2395,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         </tr>`).join('');
       const more = data.total > rows.length ? ` (von ${data.total}, Suchbegriff eingrenzen)` : '';
       $(bodySel).innerHTML = `<div class="hint" style="margin-bottom:6px">${rows.length} Verbindung${rows.length===1?'':'en'}${more}</div>
-        <div style="overflow-x:auto"><table class="hist"><tr><th></th><th>Ziel</th><th>Land</th><th>Flug</th><th>Tage</th><th title="Ortszeit Wien (Abflug bzw. Ankunft)">Zeit ⓘ</th><th title="Zeitraum, in dem der Flug auf der Tafel stand">Gesehen ⓘ</th><th title="Klick öffnet den Sitzplan bei aeroLOPA">Flugzeug ⓘ</th></tr>${rowsHtml}</table></div>${foot}`;
+        <div style="overflow-x:auto"><table class="hist"><tr><th></th><th>Ziel</th><th>Land</th><th>Flug</th><th>Tage</th><th title="Ortszeit Wien (Abflug bzw. Ankunft)">Zeit ⓘ</th><th title="Zeitraum, in dem der Flug auf der Tafel stand">Gesehen ⓘ</th><th title="Klick öffnet den Sitzplan (aeroLOPA, sonst seatmaps.com)">Flugzeug ⓘ</th></tr>${rowsHtml}</table></div>${foot}`;
     }
     async function vieFlightsRefresh(){
       $('#vief-body').innerHTML = progBar('Tafel wird neu abgerufen…');
@@ -2538,7 +2543,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       $('#strf-detail-live').innerHTML = pfCode
         ? `<a href="https://planefinder.net/data/flight/${encodeURIComponent(pfCode)}" target="_blank" rel="noopener"><svg class="i"><use href="#i-signal"/></svg> Live-Position auf planefinder.net</a>`
         : '';
-      if(/^[A-Z0-9]{2}$/.test(r.airline_code||'')) $('#strf-detail-live').innerHTML += ' · ' + seatLink(r.airline_code, '', 'Sitzpläne bei aeroLOPA');
+      if(/^[A-Z0-9]{2}$/.test(r.airline_code||'')) $('#strf-detail-live').innerHTML += ' · ' + seatLink(r.airline_code, '', 'Sitzpläne');
       $('#strf-detail-body').innerHTML = progBar('Lade Flugdetails…');
       $('#strf-detail-bg').style.zIndex = 60;
       $('#strf-detail-bg').classList.add('show');

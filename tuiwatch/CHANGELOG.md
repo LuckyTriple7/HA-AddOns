@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.134.3] - 2026-12-16
+
+- Behoben: Fehlt eine Airline bei aeroLOPA (z. B. TUIfly Deutschland), öffnet der Sitzplan-Link jetzt ihre Seite bei seatmaps.com statt der leeren Airline-Liste von aeroLOPA. Kennt keine der beiden Seiten die Airline, erscheint ein Hinweis
+- Behoben: In der Flughafen-Auswahl war „Karlsruhe/Baden-Baden (FKB)“ seit dem fünften Flughafen abgeschnitten
+
 ## [0.134.2] - 2026-12-16
 
 - Geändert: Links ohne eigene Gestaltung (z. B. planefinder und Sitzpläne im Flugdetail) erscheinen in der Akzentfarbe statt blau unterstrichen; unterstrichen nur noch beim Darüberfahren. Kein weißer Rahmen mehr nach dem Anklicken

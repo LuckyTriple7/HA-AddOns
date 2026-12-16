@@ -27,21 +27,35 @@ def m(tmp_path, monkeypatch):
 def af(m):
     import all_flights_routes as af
     af._seatmap_cache.clear()
+    af._seatmaps_index = (0.0, {})
     return af
 
 
 class _Resp:
-    def __init__(self, url, status):
-        self.url, self.status_code = url, status
+    def __init__(self, url, status, text=""):
+        self.url, self.status_code, self.text = url, status, text
 
     def close(self):
         pass
+
+    def raise_for_status(self):
+        if self.status_code != 200:
+            raise af_requests.HTTPError(self.status_code)
+
+
+import requests as af_requests  # noqa: E402
+
+# Ausschnitt der echten seatmaps.com-Airline-Liste
+_SEATMAPS_LIST = ('<a href="/airlines/x3-tui-fly-de/">TUI fly</a>'
+                  '<a href="/airlines/de-condor/">Condor</a>')
 
 
 def _site(monkeypatch, af, pages, calls):
     """pages: Pfad → Ziel-URL nach Umleitung; alles andere 404."""
     def get(url, **kw):
         calls.append(url)
+        if url == af._SEATMAPS_COM + "/airlines/":
+            return _Resp(url, 200, _SEATMAPS_LIST)
         path = url.removeprefix(af._SEATMAP_BASE)
         return _Resp(pages[path], 200) if path in pages else _Resp(url, 404)
     monkeypatch.setattr(af.requests, "get", get)
@@ -53,7 +67,8 @@ def test_type_page_then_airline_then_list(monkeypatch, af):
     _site(monkeypatch, af, {"fr-73h": base + "fr-738", "os": base + "os", "fr": base + "fr"}, calls)
     assert af.seatmap_url("FR", "73H") == base + "fr-738"      # aeroLOPA-Umleitung übernommen
     assert af.seatmap_url("OS", "320") == base + "os"          # mehrere Versionen → Airline-Seite
-    assert af.seatmap_url("ZZ", "320") == base + "airlines"    # Airline unbekannt
+    assert af.seatmap_url("X3", "73H") == "https://seatmaps.com/airlines/x3-tui-fly-de/"  # nur bei seatmaps
+    assert af.seatmap_url("ZZ", "320") == ""                    # nirgends bekannt
     n = len(calls)
     assert af.seatmap_url("FR", "") == base + "fr"             # ohne Typ: nur Airline-Seite
     assert calls[n:] == [base + "fr"]

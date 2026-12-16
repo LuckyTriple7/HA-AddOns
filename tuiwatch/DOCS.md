@@ -1028,6 +1028,8 @@ Airline + Typ; fliegt die Airline den Typ in mehreren Kabinenversionen (oder ken
 aeroLOPA den Typ nicht), öffnet sich die Seite der Airline mit allen Versionen.
 Stuttgart, München und Karlsruhe/Baden-Baden nennen keinen Typ-Code: Dort führt das
 Sitz-Symbol zur Seite der Airline (bei Stuttgart im Flugdetail, Zeile anklicken).
+Fehlt die Airline bei aeroLOPA (z. B. TUIfly Deutschland), öffnet sich ihre Seite bei
+[seatmaps.com](https://seatmaps.com); kennt keine der beiden sie, gibt es einen Hinweis.
 Welche Version auf einem bestimmten Flug fliegt, sagt keine der Quellen.
 
 ## MCP-Server (seit 0.119.0)
