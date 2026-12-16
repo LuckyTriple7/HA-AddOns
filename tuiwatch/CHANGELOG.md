@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.136.2] - 2026-12-16
+
+- Behoben: Ein archiviertes Angebot, dessen Reise schon vorbei ist, blieb nach **In den Preisverlauf verschieben** im Archiv stehen. Es erscheint jetzt im Preisverlauf und wird weiterhin nicht mehr abgefragt. **Ins Archiv verschieben** im ⋯-Menü legt es zurück. Abgelaufene Angebote, die schon im Preisverlauf waren, stehen jetzt auch dort statt im Archiv
+
 ## [0.136.1] - 2026-12-16
 
 - Neu: Preisverlauf-Karten haben eine Glocke für ihre Kalender-Benachrichtigungen („Kalenderpreise geändert“). Bisher ging das nur im Kalenderfenster

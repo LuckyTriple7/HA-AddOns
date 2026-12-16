@@ -564,8 +564,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       // Nur Tags der aktuell sichtbaren Ansicht: Preisverlauf und Archiv sind
       // exklusive Filter, sonst stehen hier Pills für Angebote, die gar nicht in
       // der Liste sind — und Tags der sichtbaren Liste fehlen.
-      const vis = (offers||[]).filter(o => showHistOnly ? (o.history_only && !o.archived)
-        : showArchived ? o.archived
+      const vis = (offers||[]).filter(o => showHistOnly ? o.history_only
+        : showArchived ? (o.archived && !o.history_only)
         : (!o.archived && !o.history_only));
       const all = new Set();
       vis.forEach(o => (o.tags||[]).forEach(t => all.add(t)));
@@ -605,7 +605,10 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         if(activeTags.size) parts.push('Tag „'+Array.from(activeTags).map(esc).join('/')+'"');
         box.innerHTML = '<div class="empty">Keine Treffer für '+parts.join(' + ')+'.</div>'; return;
       }
-      const hist = sortOffers(list2.filter(o=>!o.archived && o.history_only));
+      // Abgelaufene Preisverlauf-Angebote archiviert _auto_archive_expired (keine
+      // Live-Abfrage mehr möglich); sie bleiben aber in der Preisverlauf-Ansicht —
+      // das Archiv ist für gebuchte Reisen da.
+      const hist = sortOffers(list2.filter(o=>o.history_only));
       let html;
       if(showHistOnly){
         // Preisverlauf-Filter ist exklusiv: nur diese Angebote, sonst nichts.
@@ -613,7 +616,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           : '<div class="empty">Keine Angebote im Preisverlauf-Tracking.</div>';
       } else if(showArchived){
         // Archiv-Filter ebenso exklusiv: nur archivierte Angebote, sonst nichts.
-        const arch = sortOffers(list2.filter(o=>o.archived));
+        const arch = sortOffers(list2.filter(o=>o.archived && !o.history_only));
         html = arch.length
           ? `<div class="arch-head"><svg class="i"><use href="#i-archive"/></svg> Archiv (${arch.length}) — abgelaufene oder manuell archivierte Reisen (keine Live-Abfragen)</div>`
             + arch.map(offerCard).join('')
@@ -625,7 +628,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         const activeAll = list2.filter(o=>!o.archived && !o.history_only);
         const active = sortOffers(activeAll.filter(o=>!o.is_foreign));
         const foreign = activeAll.filter(o=>o.is_foreign);
-        const arch = sortOffers(list2.filter(o=>o.archived));
+        const arch = sortOffers(list2.filter(o=>o.archived && !o.history_only));
         html = active.map(offerCard).join('');
         const groups = new Map();
         foreign.forEach(o=>{ const n = foreignListOf(o);
@@ -690,8 +693,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
 
     // Schlanke Karte für history_only-Angebote (nur Preisverlauf/Preiskalender, keine
     // Benachrichtigungen/Buchungs-UI) — separat von offerCard(), damit die normale
-    // Karte unverändert bleibt. Archivierte history_only-Angebote laufen weiterhin
-    // über den bestehenden Archiv-Zweig in offerCard().
+    // Karte unverändert bleibt. Archivierte history_only-Angebote (Reise vorbei) laufen
+    // über den Archiv-Zweig in offerCard(), stehen aber in der Preisverlauf-Ansicht.
     function historyOfferCard(o){
         const hotel = o.hotel || '';
         const title = o.label || hotel || 'TUI-Angebot #'+o.id;
@@ -919,7 +922,9 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
                  <details class="row-more">
                    <summary class="icon-btn" title="Weitere Aktionen"><svg class="i"><use href="#i-dots"/></svg></summary>
                    <div class="row-menu">
-                     <button class="mm-item" onclick="setHistoryOnly(${o.id}, true, true)" title="Aus dem Archiv holen und nur noch die Messreihe weiterführen (1× am Tag, ohne Benachrichtigungen)"><svg class="i"><use href="#i-chart"/></svg> In den Preisverlauf verschieben</button>
+                     ${o.history_only
+                       ? `<button class="mm-item" onclick="setHistoryOnly(${o.id}, false)" title="Aus dem Preisverlauf ins Archiv (für gebuchte Reisen)"><svg class="i"><use href="#i-archive"/></svg> Ins Archiv verschieben</button>`
+                       : `<button class="mm-item" onclick="setHistoryOnly(${o.id}, true, true)" title="Aus dem Archiv in den Preisverlauf; ist die Reise noch nicht vorbei, läuft die Messreihe weiter (1× am Tag, ohne Benachrichtigungen)"><svg class="i"><use href="#i-chart"/></svg> In den Preisverlauf verschieben</button>`}
                      <button class="mm-item" onclick="resetOffer(${o.id})" title="Verlauf löschen und neu bei null beginnen"><svg class="i"><use href="#i-reset"/></svg> Zurücksetzen</button>
                      <button class="mm-item danger" onclick="delOffer(${o.id})"><svg class="i"><use href="#i-trash"/></svg> Löschen</button>
                    </div>
@@ -9083,7 +9088,9 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     async function setHistoryOnly(id, on, fromArchive){
       await fetch(api('/api/offers/'+id), {method:'PATCH', headers:{'Content-Type':'application/json'},
         body:JSON.stringify(fromArchive ? {history_only: on, archived: false} : {history_only: on})});
-      toast(on ? 'In den Preisverlauf verschoben – Messreihe läuft weiter' : 'Zurück in den Angeboten'); loadOffers();
+      const o = (curOffers||[]).find(x=>x.id===id) || {};
+      toast(on ? (fromArchive ? 'In den Preisverlauf verschoben' : 'In den Preisverlauf verschoben – Messreihe läuft weiter')
+               : (o.archived ? 'Ins Archiv verschoben' : 'Zurück in den Angeboten')); loadOffers();
     }
     async function unarchiveOffer(id){
       await fetch(api('/api/offers/'+id), {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({archived: false})});
@@ -9410,8 +9417,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     function renderOverview(offers){
       const el = $('#overview'); if(!el) return;
       offers = offers || [];
-      const archived = offers.filter(o=>o.archived);
-      const histOnly = offers.filter(o=>!o.archived && o.history_only);
+      const archived = offers.filter(o=>o.archived && !o.history_only);
+      const histOnly = offers.filter(o=>o.history_only);
       const active = offers.filter(o=>!o.archived && !o.history_only);
       // Archiv-/Preisverlauf-Zähler an den Umschaltern
       const ac = $('#arch-count'); if(ac) ac.textContent = archived.length ? '('+archived.length+')' : '';
