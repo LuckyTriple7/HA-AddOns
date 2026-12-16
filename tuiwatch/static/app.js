@@ -2319,7 +2319,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           <td>${esc(r.weekdays_short)}</td>
           <td>${esc(r.departure)}–${esc(r.arrival)}</td>
           <td class="hint">${esc(deDate(r.date_from))}–${esc(deDate(r.date_till))}</td>
-          <td class="hint" title="${esc(r.season)}${r.seats?' · '+esc(r.seats):''}">${seatLink(r.airline_code, '', r.plane)}</td>
+          <td class="hint" title="${esc(r.season)}${r.seats?' · '+esc(r.seats):''}">${seatLink(r.airline_code, '', r.plane, r.flight_no)}</td>
         </tr>`).join('');
       const more = data.total > rows.length ? ` (von ${data.total}, Zeitraum oder Suchbegriff eingrenzen)` : '';
       $(bodySel).innerHTML = `<div class="hint" style="margin-bottom:6px">${rows.length} Verbindung${rows.length===1?'':'en'}${more}</div>
@@ -2336,21 +2336,25 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
 
     // ── Sitzplan bei aeroLOPA (Server sucht die passende Seite, siehe all_flights_routes.py) ──
     // Ohne Typ (STR/MUC/FKB kennen keinen Typ-Code) führt der Link zur Airline-Seite.
-    function seatLink(al, type, label){
+    // `fn` (Flugnummer wie "DE 1508" oder "2168"): ohne Typ ermittelt der Server ihn darüber.
+    function seatLink(al, type, label, fn){
       label = esc(label || type || '');
       // nur geprüfte Codes ins onclick (A-Z/0-9), sonst bleibt es Text
       if(!/^[A-Z0-9]{2}$/.test(al||'')) return label;
       type = /^[A-Z0-9]{3,4}$/.test(type||'') ? type : '';
-      return `<a href="#" onclick="event.stopPropagation();openSeatmap('${al}','${type}');return false" title="${type?'Sitzplan':'Sitzpläne der Airline'} öffnen (aeroLOPA, sonst seatmaps.com)"><svg class="i"><use href="#i-seat"/></svg>${label?' '+label:''}</a>`;
+      fn = String(fn||'').replace(/\s/g, '').toUpperCase();
+      if(/^\d/.test(fn)) fn = al + fn;
+      fn = /^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(fn) ? fn : '';
+      return `<a href="#" onclick="event.stopPropagation();openSeatmap('${al}','${type}','${fn}');return false" title="${type?'Sitzplan':'Sitzpläne der Airline'} öffnen (aeroLOPA, sonst seatmaps.com)"><svg class="i"><use href="#i-seat"/></svg>${label?' '+label:''}</a>`;
     }
-    async function openSeatmap(al, type){
+    async function openSeatmap(al, type, fn){
       // Fenster sofort öffnen, sonst blockt der Pop-up-Blocker nach dem await.
       // Die HA-App kann das nicht und bekommt danach einen Link-Klick wie in openTuiFlight().
       const haApp = /Home Assistant\//.test(navigator.userAgent);
       const w = haApp ? null : window.open('', '_blank');
       if(w) w.opener = null;
       let res = null;
-      try { res = await fetch(api('/api/seatmap?al='+encodeURIComponent(al)+'&type='+encodeURIComponent(type))).then(r=>r.json()); }
+      try { res = await fetch(api('/api/seatmap?al='+encodeURIComponent(al)+'&type='+encodeURIComponent(type)+'&fn='+encodeURIComponent(fn||''))).then(r=>r.json()); }
       catch(e){}
       const url = (res && res.url) || '';
       if(!url){
@@ -2458,7 +2462,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           <td title="${r.direction==='departure'?'Abflug ab MUC':'Ankunft in MUC'}">${r.direction==='departure'?'<svg class="i"><use href="#i-takeoff"/></svg>':'<svg class="i"><use href="#i-landing"/></svg>'}</td>
           <td>${esc(r.airport_name)} <span class="hint">(${esc(r.airport_code)})</span></td>
           <td>${esc(r.country)}</td>
-          <td>${esc(r.airline_name||r.airline_code)} ${esc(r.flight_no)} ${seatLink(r.airline_code)}</td>
+          <td>${esc(r.airline_name||r.airline_code)} ${esc(r.flight_no)} ${seatLink(r.airline_code, '', '', r.flight_no)}</td>
           <td>${esc(r.weekdays_short)}</td>
           <td>${t}${r.stop?' <span class="hint">via '+esc(r.stop)+'</span>':''}</td>
           <td class="hint">${esc(deDate(r.date_from))}–${esc(deDate(r.date_till))}</td>
@@ -2552,7 +2556,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       $('#strf-detail-live').innerHTML = pfCode
         ? `<a href="https://planefinder.net/data/flight/${encodeURIComponent(pfCode)}" target="_blank" rel="noopener"><svg class="i"><use href="#i-signal"/></svg> Live-Position auf planefinder.net</a>`
         : '';
-      if(/^[A-Z0-9]{2}$/.test(r.airline_code||'')) $('#strf-detail-live').innerHTML += ' · ' + seatLink(r.airline_code, '', 'Sitzpläne');
+      if(/^[A-Z0-9]{2}$/.test(r.airline_code||'')) $('#strf-detail-live').innerHTML += ' · ' + seatLink(r.airline_code, '', 'Sitzpläne', r.flight_no);
       $('#strf-detail-body').innerHTML = progBar('Lade Flugdetails…');
       $('#strf-detail-bg').style.zIndex = 60;
       $('#strf-detail-bg').classList.add('show');
@@ -2565,11 +2569,14 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         $('#strf-detail-body').innerHTML = '<div class="cmp-load" style="color:var(--amber)"><svg class="i"><use href="#i-warn"/></svg> Details nicht abrufbar. Bitte später erneut versuchen.</div>';
         return;
       }
+      const acHtml = data.aircraft
+        ? `<div style="margin-bottom:10px"><svg class="i"><use href="#i-plane"/></svg> Flugzeug: ${seatLink(r.airline_code, data.aircraft_icao, data.aircraft + ' (' + data.aircraft_icao + ')')}<div class="hint">laut airportinfo.live, aktueller bzw. nächster Flug mit dieser Nummer</div></div>`
+        : '';
       if(!data.found){
-        $('#strf-detail-body').innerHTML = '<div class="hint">Keine zusätzlichen Daten zu diesem Flug gefunden (externe Quelle kennt diesen Callsign nicht).</div>';
+        $('#strf-detail-body').innerHTML = acHtml + '<div class="hint">Keine Streckendaten zu diesem Flug gefunden (externe Quelle kennt diesen Callsign nicht).</div>';
         return;
       }
-      $('#strf-detail-body').innerHTML = `
+      $('#strf-detail-body').innerHTML = acHtml + `
         <div class="hint" style="margin-bottom:10px">${esc(data.airline_name)} · Callsign ${esc(data.callsign_icao)} (${esc(data.callsign_iata)})</div>
         <table class="hist">
           <tr><th></th><th>Flughafen</th><th>Ort</th></tr>

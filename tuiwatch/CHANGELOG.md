@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.141.0] - 2026-12-16
+
+- Neu: Flugzeugtyp und Sitzplan für Stuttgart, München und Karlsruhe/Baden-Baden. Diese Flughäfen nennen keinen Typ; das Sitz-Symbol schlägt ihn jetzt beim Klick über die Flugnummer bei airportinfo.live nach und öffnet den Sitzplan des Typs statt nur der Airline-Seite. Im Stuttgarter Flugdetail steht der Typ zusätzlich im Klartext. Klappt für Flüge, die gerade im Umlauf sind
+
 ## [0.140.1] - 2026-12-16
 
 - Behoben: Die Reiter in **Meldungen & Fehler** brachen seit dem neuen Reiter **MCP** in eine zweite Zeile um. Die Beschriftungen sind kürzer (**Gesendet**, **Fehler**), und auf schmalen Bildschirmen lässt sich die Reiterzeile seitlich wischen

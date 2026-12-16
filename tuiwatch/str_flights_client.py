@@ -12,6 +12,7 @@ Cloud-/Rechenzentrums-IPs pauschal per Edge-Rule — das API-Backend
 (fsg-datahub.azure-api.net) ist davon nicht betroffen (live verifiziert).
 """
 import logging
+import re
 import threading
 import time
 
@@ -253,4 +254,43 @@ def lookup_callsign(callsign: str, *, verbose: bool = False) -> dict | None:
         _callsign_cache[callsign] = (time.time(), result)
     if verbose:
         log.info("adsbdb %s: %s", callsign, "gefunden" if result["found"] else "keine Routendaten")
+    return result
+
+
+# Flugzeugtyp je Flugnummer über airportinfo.live, für jeden Flughafen ohne eigenen
+# Typ (STR, MUC, FKB; genutzt auch von /api/seatmap). adsbdb kennt nur die Strecke,
+# die STR-Tafel sperrt Abrufe ohne Browser (SCRAPING_STR.md). Die Flugseite nennt
+# den Typ des aktuellen bzw. nächsten Umlaufs im Klartext, robots.txt erlaubt
+# /de/flug/. Kein Typ für Flüge, die gerade nicht im Umlauf sind.
+_AIRCRAFT_URL = "https://airportinfo.live/de/flug/"
+_AIRCRAFT_RE = re.compile(r"Beim Flugzeugtyp handelt es sich um eine?n? ([^<.]+?) ([A-Z][A-Z0-9]{2,3}) von")
+_aircraft_cache: dict = {}
+
+
+def lookup_aircraft(flight: str, *, verbose: bool = False) -> dict:
+    """Flugzeugtyp zu einer IATA-Flugnummer wie "X32168":
+    {'aircraft': 'Boeing 737-86J', 'aircraft_icao': 'B738'}, leer wenn unbekannt
+    oder nicht abrufbar (reine Zusatzinfo, kein Fehlerfall)."""
+    flight = (flight or "").strip().upper()
+    if not re.fullmatch(r"[A-Z0-9]{2}\d{1,4}[A-Z]?", flight):
+        return {}
+    with _callsign_cache_lock:
+        cached = _aircraft_cache.get(flight)
+        if cached and time.time() - cached[0] < _CALLSIGN_CACHE_TTL:
+            return cached[1]
+    try:
+        resp = requests.get(_AIRCRAFT_URL + flight.lower(), timeout=15,
+                            headers={"User-Agent": USER_AGENT, "Accept-Language": "de-DE"})
+    except Exception as e:
+        log.warning("airportinfo-Abruf fehlgeschlagen (%s): %s", flight, e)
+        return {}
+    if resp.status_code != 200:
+        log.warning("airportinfo HTTP %s (%s)", resp.status_code, flight)
+        return {}
+    m = _AIRCRAFT_RE.search(resp.text)
+    result = {"aircraft": m.group(1).strip(), "aircraft_icao": m.group(2)} if m else {}
+    with _callsign_cache_lock:
+        _aircraft_cache[flight] = (time.time(), result)
+    if verbose:
+        log.info("airportinfo %s: %s", flight, result.get("aircraft") or "kein Typ")
     return result

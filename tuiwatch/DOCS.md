@@ -990,7 +990,7 @@ Flughäfen, je ein eigener Schalter:
 | Datenmodell | **Saisonstrecken**: Verbindung mit Wochentagen und Gültigkeit von–bis | **Einzelflüge je Datum** | **Saisonstrecken** wie STR | **Saisonstrecken** wie STR | Wochentagsraster, **aus der Tafel gesammelt** |
 | Horizont | Saison/Inventar des Flughafens | Monate im Voraus (rollierend) | **nur die laufende Saison** (Sommer bzw. Winter) | **alle veröffentlichten Saisons** (Sommer + Winter, laufendes und nächstes Jahr) | **nur die letzten zwei Wochen**, keine künftigen Saisons |
 | Zeigt | Airline + Flugnummer, Wochentage, Zeiten, Saisonzeitraum, Zwischenstopp | Datum, Zeiten, Flugdauer, Airline + Flugnummer, Terminal/Halle/Gate, Check-in-Schalter, Flugzeugtyp + Kennzeichen, Codeshares | Airline + Flugnummer, Wochentage, Zeiten (± Vor-/Folgetag), Gültigkeitszeitraum, Terminal, Zwischenstopp | Airline + Flugnummer, Wochentage, Zeiten, Gültigkeitszeitraum, Flugzeugtyp (Sitzplätze im Tooltip) | Airline + Flugnummer, Land, Wochentage, Uhrzeit in Wien, Zeitraum der Sichtung, Flugzeugtyp |
-| Zeilenklick | Flugdetails über adsbdb.com (Standardroute) | Detailfenster aus den Flugdaten selbst | – | – | – |
+| Zeilenklick | Flugdetails über adsbdb.com (Standardroute), Flugzeugtyp über airportinfo.live | Detailfenster aus den Flugdaten selbst | – | – | – |
 
 Sind **mehrere** aktiv, fragt der ✈️-Knopf zuerst nach dem Flughafen (nur die
 freigeschalteten stehen zur Wahl); ist nur einer aktiv, öffnet er direkt dessen
@@ -1026,8 +1026,12 @@ nutzt Wien nicht, weil die Tafel nicht weit genug in die Zukunft reicht.
 Link zum Sitzplan bei [aeroLOPA](https://www.aerolopa.com). Gesucht wird nach
 Airline + Typ; fliegt die Airline den Typ in mehreren Kabinenversionen (oder kennt
 aeroLOPA den Typ nicht), öffnet sich die Seite der Airline mit allen Versionen.
-Stuttgart, München und Karlsruhe/Baden-Baden nennen keinen Typ-Code: Dort führt das
-Sitz-Symbol zur Seite der Airline (bei Stuttgart im Flugdetail, Zeile anklicken).
+Stuttgart, München und Karlsruhe/Baden-Baden nennen keinen Typ-Code. Dort schlägt das
+Sitz-Symbol den Typ beim Klick über die Flugnummer bei
+[airportinfo.live](https://airportinfo.live) nach und öffnet dann den passenden Sitzplan.
+Das klappt nur, wenn der Flug gerade im Umlauf ist (heute oder demnächst); sonst kommt
+die Seite der Airline. Bei Stuttgart steht der Typ zusätzlich im Flugdetail (Zeile
+anklicken).
 Fehlt die Airline bei aeroLOPA (z. B. TUIfly Deutschland), öffnet sich ihre Seite bei
 [seatmaps.com](https://seatmaps.com); kennt keine der beiden sie, gibt es einen Hinweis.
 Welche Version auf einem bestimmten Flug fliegt, sagt keine der Quellen.

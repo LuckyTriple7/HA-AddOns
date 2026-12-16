@@ -270,4 +270,8 @@ def api_seatmap():
     ac_type = (request.args.get('type') or '').strip().upper()
     if not (_AIRLINE_RE.fullmatch(airline) and (not ac_type or _TYPE_RE.fullmatch(ac_type))):
         return jsonify({'error': 'bad_request'}), 400
+    # Ohne Typ (STR/MUC/FKB) über die Flugnummer nachschlagen; lookup_aircraft prüft sie selbst.
+    fn = (request.args.get('fn') or '').strip()
+    if not ac_type and fn:
+        ac_type = str_flights_client.lookup_aircraft(fn, verbose=A._verbose()).get('aircraft_icao', '')
     return jsonify({'url': seatmap_url(airline, ac_type)})

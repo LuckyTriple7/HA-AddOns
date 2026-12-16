@@ -118,6 +118,13 @@ gibt es auf der Tafel nicht. Die einzigen Nachlade-Pfade,
 20 Flüge ab jetzt, HTML-Fragment mit Typ) und `/de/ajax/info-widget/flights-last-update`,
 bekommen ohne Browser ebenfalls 403.
 
+**Lösung seit 0.141.0:** Typ je Flugnummer statt je Flughafen. Die Flugseite
+`https://airportinfo.live/de/flug/<iata-flugnummer>` (z. B. `x32168`) ist ohne Browser
+abrufbar (robots.txt erlaubt `/de/flug/`) und enthält den Satz „Beim Flugzeugtyp handelt
+es sich um eine Boeing 737-86J B738 von TUI fly." `str_flights_client.lookup_aircraft()`
+liest Typ und ICAO-Code daraus (12 h Cache) und dient auch MUC und FKB über
+`/api/seatmap?fn=`. Gilt nur für Flüge, die gerade im Umlauf sind; sonst fehlt der Satz.
+
 ## Risiko-Hinweis
 
 Offener, unauthentifizierter Endpoint eines Drittanbieters (Flughafen

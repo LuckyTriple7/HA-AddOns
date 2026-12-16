@@ -92,3 +92,17 @@ def test_route_validates_codes(monkeypatch, m, af):
     assert c.get("/api/seatmap?al=OS", headers=ING).status_code == 200   # Typ optional
     for q in ("al=O&type=320", "al=OS&type=32", "al=OS&type=../x", "al=O/&type=320", ""):
         assert c.get("/api/seatmap?" + q, headers=ING).status_code == 400
+
+
+def test_route_type_from_flight_number(monkeypatch, m, af):
+    """Ohne Typ, aber mit Flugnummer: Typ über lookup_aircraft (STR/MUC/FKB)."""
+    _site(monkeypatch, af, {"de-a21n": af._SEATMAP_BASE + "de-a21n"}, [])
+    seen = []
+    monkeypatch.setattr(af.str_flights_client, "lookup_aircraft",
+                        lambda fn, **kw: seen.append(fn) or {"aircraft_icao": "A21N"})
+    c = m.app.test_client()
+    assert c.get("/api/seatmap?al=DE&fn=DE1480", headers=ING).get_json() == {
+        "url": af._SEATMAP_BASE + "de-a21n"}
+    assert seen == ["DE1480"]
+    c.get("/api/seatmap?al=DE&type=320&fn=DE1480", headers=ING)   # Typ bekannt: kein Nachschlagen
+    assert seen == ["DE1480"]
