@@ -2997,17 +2997,18 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         drawSeasonSeries();
         return;
       }
-      const o = d.overall, c = o.cheapest, p = o.priciest;
+      // Reihenfolge: Region zuerst (setzt sie ggf. zurück), dann Diagramm, Hotel, Tabelle
+      const regionSel = seasonRegionSelect(d.hotels), hotelOpts = seasonHotelOpts();
+      const o = (_seasonRegion && (d.overall_by_region||{})[_seasonRegion]) || d.overall, c = o.cheapest, p = o.priciest;
       const tile = (v,l) => `<div class="tstat"><div class="v">${v}</div><div class="l">${l}</div></div>`;
       const tiles = c ? `<div class="trips-stats">`
         + tile(MONTHS_DE[c.cal-1], `Günstigster Monat · ${pctStr(c.pct)} zum Jahresmittel`)
         + tile(MONTHS_DE[p.cal-1], `Teuerster Monat · ${pctStr(p.pct)} zum Jahresmittel`)
         + tile(o.hotels, o.hotels===1 ? 'Hotel ausgewertet' : 'Hotels ausgewertet') + `</div>`
         : `<div class="hint">Für den Vergleich über alle Hotels braucht es mindestens ein Hotel mit Preisen aus ${d.min_months} verschiedenen Monaten.</div>`;
-      // Reihenfolge: Region zuerst (setzt sie ggf. zurück), dann Hotel, dann die Tabelle
-      const regionSel = seasonRegionSelect(d.hotels), hotelOpts = seasonHotelOpts();
       box.innerHTML = tiles
-        + (c ? seaFig(seasonProfileChart(o.profile), 'Abstand zum Jahresmittel, gemittelt über alle Hotels') : '')
+        + (c ? seaFig(seasonProfileChart(o.profile), 'Abstand zum Jahresmittel, gemittelt über '
+            + (_seasonRegion ? `die Hotels in ${_seasonRegion}` : 'alle Hotels')) : '')
         + `<div class="sea-sec"><h3>Hotels im Vergleich</h3>`
         + `<div class="hint">Abstand jedes Monats zum Jahresmittel des Hotels in Prozent. Blau ist günstiger, orange teurer. Ein Klick auf den Namen zeigt das Hotel unten im Detail.</div>`
         + regionSel
@@ -3072,12 +3073,10 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       if(!hs.some(h=>h.id===_seasonHotel)) _seasonHotel = hs[0].id;
       return hs.map(h=>`<option value="${h.id}"${h.id===_seasonHotel?' selected':''}>${esc(seasonName(h))}</option>`).join('');
     }
+    // Kacheln und Diagramm oben hängen an der Region: deshalb alles neu zeichnen.
     function pickSeasonRegion(region){
       _seasonRegion = region;
-      const prev = _seasonHotel;
-      $('#season-hotel').innerHTML = seasonHotelOpts();
-      $('#season-heat').innerHTML = seasonHeat(_season.hotels);
-      if(_seasonHotel!==prev) drawSeasonHotel();
+      renderSeason();
     }
     function seasonHeat(all){
       const hotels = all.filter(seaInRegion);

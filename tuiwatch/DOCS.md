@@ -1430,7 +1430,9 @@ auch die der archivierten Angebote.
 - **Hotels im Vergleich:** eine Zeile je Angebot, blau günstiger, orange teurer als das
   Jahresmittel. Liegen mehrere Reisejahre vor, wird über sie gemittelt. Die Auswahl
   darüber filtert die Tabelle nach Region; Teilregionen zählen zusammen („Malediven: Nord
-  Male Atoll" zu „Malediven"). Die Auswertung über alle Hotels bleibt davon unberührt.
+  Male Atoll" zu „Malediven"). Seit 0.146.0 folgen auch die Kacheln und das Diagramm
+  oben dieser Auswahl: „Gran Canaria" zeigt den günstigsten und teuersten Monat nur über
+  die Gran-Canaria-Hotels. „Alle Regionen" zeigt wieder alle.
 - **Ein Hotel im Detail:** Die Auswahl zeigt nur die Hotels der oben gewählten Region. Ø-Preis je Reisemonat, darunter die Preisentwicklung des ganzen
   Kalenders seit Beobachtungsbeginn. Für abgereiste Termine zählt der zuletzt gesehene
   Preis, für buchbare der aktuelle. Günstigster und teuerster Monat werden hier nur unter

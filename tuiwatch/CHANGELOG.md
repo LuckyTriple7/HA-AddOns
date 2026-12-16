@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.146.0] - 2026-12-16
+
+- Neu: Im **Saison-Dashboard** folgen die Kacheln (günstigster und teuerster Monat) und das Monatsdiagramm jetzt der Regionsauswahl. Mit „Gran Canaria“ gelten sie nur für die Gran-Canaria-Hotels, mit „Alle Regionen“ wie bisher für alle
+
 ## [0.145.1] - 2026-12-16
 
 - Geändert: Im Preisbarometer und unter „Sammelt noch“ steht bei laufenden Messreihen jetzt nur das Reiseziel (z. B. „Gran Canaria“) statt des Suchnamens mit Jahr; Monate und Jahr stehen im Zeitraum darunter, der volle Name im Tooltip. Abgeschlossene Reihen behalten ihren Namen

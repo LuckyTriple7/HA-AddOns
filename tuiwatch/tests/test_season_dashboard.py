@@ -114,6 +114,16 @@ def test_overall_counts_a_hotel_once(m, sd):
     assert o["hotels"] == 2 and prof[2] == prof[3]
 
 
+def test_overall_per_region(m, sd):
+    """Diagramm und Kacheln folgen der Regionsauswahl; Unterregionen zählen zur Hauptregion."""
+    _calendar(m, _offer(m, 1, region="Gran Canaria"), lambda mo: 500 if mo == 5 else 1000)
+    _calendar(m, _offer(m, 2, region="Malediven: Nord Male Atoll"), lambda mo: 500 if mo == 9 else 1000)
+    d = sd.dashboard_payload()
+    assert set(d["overall_by_region"]) == {"Gran Canaria", "Malediven"}
+    assert d["overall_by_region"]["Gran Canaria"]["cheapest"]["cal"] == 5
+    assert d["overall_by_region"]["Malediven"]["cheapest"]["cal"] == 9
+
+
 def test_index_chains_weighted_moves(m, sd):
     oid = _offer(m)
     with m.db() as con:
