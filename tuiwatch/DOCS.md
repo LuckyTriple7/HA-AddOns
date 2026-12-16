@@ -1030,8 +1030,9 @@ Stuttgart, München und Karlsruhe/Baden-Baden nennen keinen Typ-Code. Dort schl�
 Sitz-Symbol den Typ beim Klick über die Flugnummer bei
 [airportinfo.live](https://airportinfo.live) nach und öffnet dann den passenden Sitzplan.
 Das klappt nur, wenn der Flug gerade im Umlauf ist (heute oder demnächst); sonst kommt
-die Seite der Airline. Bei Stuttgart steht der Typ zusätzlich im Flugdetail (Zeile
-anklicken).
+die Seite der Airline. In Stuttgart und München steht der Typ als eigene Spalte
+**Flugzeug** in der Tabelle (nach dem Anzeigen nachgeladen, höchstens 40 Flugnummern je
+Tabelle), in Stuttgart zusätzlich im Flugdetail (Zeile anklicken).
 Fehlt die Airline bei aeroLOPA (z. B. TUIfly Deutschland), öffnet sich ihre Seite bei
 [seatmaps.com](https://seatmaps.com); kennt keine der beiden sie, gibt es einen Hinweis.
 Welche Version auf einem bestimmten Flug fliegt, sagt keine der Quellen.

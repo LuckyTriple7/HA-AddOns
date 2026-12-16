@@ -2336,15 +2336,42 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
 
     // ── Sitzplan bei aeroLOPA (Server sucht die passende Seite, siehe all_flights_routes.py) ──
     // Ohne Typ (STR/MUC/FKB kennen keinen Typ-Code) führt der Link zur Airline-Seite.
+    // Flugnummer wie "DE 1508" oder "2168" → "DE1508"; '' wenn ungültig (geht ins onclick).
+    function fnNorm(al, fn){
+      fn = String(fn||'').replace(/\s/g, '').toUpperCase();
+      if(/^\d/.test(fn)) fn = (al||'') + fn;
+      return /^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(fn) ? fn : '';
+    }
+    // Platzhalter für den Flugzeugtyp, den fillAircraft() nachlädt (STR, MUC: Quelle kennt keinen Typ).
+    function acCell(al, fn){
+      fn = fnNorm(al, fn);
+      return fn && /^[A-Z0-9]{2}$/.test(al||'') ? `<span data-acfn="${fn}" data-al="${al}">…</span>` : '';
+    }
+    // Typ je Flugnummer über /api/aircraft (airportinfo.live). Jede Nummer einmal, höchstens
+    // 40 je Tabelle, in Häppchen zu 8, damit sich die Spalte nach und nach füllt; der Rest
+    // behält das Sitz-Symbol, das den Typ erst beim Klick sucht.
+    async function fillAircraft(sel){
+      const els = [...document.querySelectorAll(sel + ' [data-acfn]')];
+      const fns = [...new Set(els.map(e => e.dataset.acfn))];
+      const put = (fn, a) => els.filter(e => e.dataset.acfn === fn && e.isConnected).forEach(e => {
+        e.outerHTML = a && a.aircraft
+          ? `<span title="${esc(a.aircraft)} (laut airportinfo.live, aktueller Flug)">${seatLink(e.dataset.al, a.aircraft_icao, a.aircraft_icao, fn)}</span>`
+          : seatLink(e.dataset.al, '', '', fn);
+      });
+      for(let i = 0; i < fns.length; i += 8){
+        const part = fns.slice(i, i + 8);
+        let res = {};
+        if(i < 40){ try { res = await fetch(api('/api/aircraft?fn=' + part.join(','))).then(r => r.json()); } catch(e){} }
+        part.forEach(fn => put(fn, res[fn]));
+      }
+    }
     // `fn` (Flugnummer wie "DE 1508" oder "2168"): ohne Typ ermittelt der Server ihn darüber.
     function seatLink(al, type, label, fn){
       label = esc(label || type || '');
       // nur geprüfte Codes ins onclick (A-Z/0-9), sonst bleibt es Text
       if(!/^[A-Z0-9]{2}$/.test(al||'')) return label;
       type = /^[A-Z0-9]{3,4}$/.test(type||'') ? type : '';
-      fn = String(fn||'').replace(/\s/g, '').toUpperCase();
-      if(/^\d/.test(fn)) fn = al + fn;
-      fn = /^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(fn) ? fn : '';
+      fn = fnNorm(al, fn);
       return `<a href="#" onclick="event.stopPropagation();openSeatmap('${al}','${type}','${fn}');return false" title="${type?'Sitzplan':'Sitzpläne der Airline'} öffnen (aeroLOPA, sonst seatmaps.com)"><svg class="i"><use href="#i-seat"/></svg>${label?' '+label:''}</a>`;
     }
     async function openSeatmap(al, type, fn){
@@ -2462,16 +2489,18 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           <td title="${r.direction==='departure'?'Abflug ab MUC':'Ankunft in MUC'}">${r.direction==='departure'?'<svg class="i"><use href="#i-takeoff"/></svg>':'<svg class="i"><use href="#i-landing"/></svg>'}</td>
           <td>${esc(r.airport_name)} <span class="hint">(${esc(r.airport_code)})</span></td>
           <td>${esc(r.country)}</td>
-          <td>${esc(r.airline_name||r.airline_code)} ${esc(r.flight_no)} ${seatLink(r.airline_code, '', '', r.flight_no)}</td>
+          <td>${esc(r.airline_name||r.airline_code)} ${esc(r.flight_no)}</td>
           <td>${esc(r.weekdays_short)}</td>
           <td>${t}${r.stop?' <span class="hint">via '+esc(r.stop)+'</span>':''}</td>
           <td class="hint">${esc(deDate(r.date_from))}–${esc(deDate(r.date_till))}</td>
           <td class="hint">T${esc(r.terminal)}</td>
+          <td class="hint">${acCell(r.airline_code, r.flight_no)}</td>
         </tr>`;
       }).join('');
       const more = data.total > rows.length ? ` (von ${data.total}, Zeitraum oder Suchbegriff eingrenzen)` : '';
       $(bodySel).innerHTML = `<div class="hint" style="margin-bottom:6px">${rows.length} Verbindung${rows.length===1?'':'en'}${more}</div>
-        <div style="overflow-x:auto"><table class="hist"><tr><th></th><th>Ziel</th><th>Land</th><th>Flug</th><th>Tage</th><th>Zeiten</th><th>Zeitraum</th><th>Term.</th></tr>${rowsHtml}</table></div>${foot}`;
+        <div style="overflow-x:auto"><table class="hist"><tr><th></th><th>Ziel</th><th>Land</th><th>Flug</th><th>Tage</th><th>Zeiten</th><th>Zeitraum</th><th>Term.</th><th title="Typ des aktuellen Flugs mit dieser Nummer (airportinfo.live), Klick öffnet den Sitzplan">Flugzeug ⓘ</th></tr>${rowsHtml}</table></div>${foot}`;
+      fillAircraft(bodySel);
     }
     async function mucFlightsRefresh(){
       $('#mucf-body').innerHTML = progBar('Flugplan-PDF wird neu eingelesen…');
@@ -2534,10 +2563,12 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         <td>${esc(r.weekdays_short)}</td>
         <td>${esc(r.departure)}–${esc(r.arrival)}${r.via?' <span class="hint">via '+esc(r.via)+'</span>':''}</td>
         <td class="hint">${strfMonYear(r.date_from)}–${strfMonYear(r.date_till)}</td>
+        <td class="hint">${acCell(r.airline_code, r.flight_no)}</td>
       </tr>`).join('');
       $(bodySel).innerHTML = `<div class="hint" style="margin-bottom:6px">${rows.length} Verbindung${rows.length===1?'':'en'} gefunden — Zeile anklicken für Flugdetails</div>
-        <div style="overflow-x:auto"><table class="hist"><tr><th></th><th>Ziel</th><th>Land</th><th>Flug</th><th>Tage</th><th>Zeiten</th><th>Zeitraum</th></tr>${rowsHtml}</table></div>`;
+        <div style="overflow-x:auto"><table class="hist"><tr><th></th><th>Ziel</th><th>Land</th><th>Flug</th><th>Tage</th><th>Zeiten</th><th>Zeitraum</th><th title="Typ des aktuellen Flugs mit dieser Nummer (airportinfo.live), Klick öffnet den Sitzplan">Flugzeug ⓘ</th></tr>${rowsHtml}</table></div>`;
       strfLastRows = rows;
+      fillAircraft(bodySel);
     }
     let strfLastRows = [];
     function closeStrFlightDetail(){ $('#strf-detail-bg').classList.remove('show'); $('#strf-detail-bg').style.zIndex = ''; }

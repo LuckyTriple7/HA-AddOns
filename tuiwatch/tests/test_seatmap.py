@@ -106,3 +106,17 @@ def test_route_type_from_flight_number(monkeypatch, m, af):
     assert seen == ["DE1480"]
     c.get("/api/seatmap?al=DE&type=320&fn=DE1480", headers=ING)   # Typ bekannt: kein Nachschlagen
     assert seen == ["DE1480"]
+
+
+def test_aircraft_batch(monkeypatch, m, af):
+    """Spalte Flugzeug: Sammelabruf, doppelte und ungültige Nummern fallen raus, höchstens 8."""
+    seen = []
+    monkeypatch.setattr(af.str_flights_client, "lookup_aircraft",
+                        lambda fn, **kw: seen.append(fn) or ({"aircraft": "Boeing 737-86J", "aircraft_icao": "B738"}
+                                                             if fn == "X32168" else {}))
+    c = m.app.test_client()
+    got = c.get("/api/aircraft?fn=x32168,X32168,DE1480,../x", headers=ING).get_json()
+    assert got == {"X32168": {"aircraft": "Boeing 737-86J", "aircraft_icao": "B738"}, "DE1480": {}}
+    assert sorted(seen) == ["DE1480", "X32168"]
+    many = ",".join(f"EW{i}" for i in range(1, 20))
+    assert len(c.get("/api/aircraft?fn=" + many, headers=ING).get_json()) == 8

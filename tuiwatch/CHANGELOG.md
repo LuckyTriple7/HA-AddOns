@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.142.0] - 2026-12-16
+
+- Neu: Spalte **Flugzeug** in den Flugplänen von Stuttgart und München. Der Typ (z. B. B738) wird nach dem Anzeigen über die Flugnummer nachgeladen und ist ein Link zum Sitzplan; der volle Name steht im Tooltip. Jede Flugnummer wird nur einmal abgefragt, höchstens 40 je Tabelle; bei den übrigen sucht das Sitz-Symbol den Typ erst beim Klick
+
 ## [0.141.0] - 2026-12-16
 
 - Neu: Flugzeugtyp und Sitzplan für Stuttgart, München und Karlsruhe/Baden-Baden. Diese Flughäfen nennen keinen Typ; das Sitz-Symbol schlägt ihn jetzt beim Klick über die Flugnummer bei airportinfo.live nach und öffnet den Sitzplan des Typs statt nur der Airline-Seite. Im Stuttgarter Flugdetail steht der Typ zusätzlich im Klartext. Klappt für Flüge, die gerade im Umlauf sind

@@ -262,6 +262,22 @@ def seatmap_url(airline: str, ac_type: str) -> str:
     return url
 
 
+_FN_RE = re.compile(r'[A-Z0-9]{2}\d{1,4}[A-Z]?')
+
+
+@bp.route('/api/aircraft', methods=['GET'])
+def api_aircraft():
+    """Flugzeugtyp zu bis zu 8 Flugnummern (`fn=X32168,EW2262`), für die Spalte
+    Flugzeug bei STR/MUC. Vier parallel, damit airportinfo.live nicht geflutet wird."""
+    if (err := A._require_api()):
+        return err
+    fns = [f for f in dict.fromkeys((request.args.get('fn') or '').upper().split(','))
+           if _FN_RE.fullmatch(f)][:8]
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        found = ex.map(lambda f: str_flights_client.lookup_aircraft(f, verbose=A._verbose()), fns)
+        return jsonify(dict(zip(fns, found)))
+
+
 @bp.route('/api/seatmap', methods=['GET'])
 def api_seatmap():
     if (err := A._require_api()):
