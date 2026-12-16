@@ -495,3 +495,18 @@ def test_search_track_and_room(m, monkeypatch):
         row = con.execute("SELECT url, tags FROM offers WHERE id=?", (oid,)).fetchone()
     assert "roomTypeOpCodes=DZX1" in row["url"] and "Gran Canaria" in row["tags"]
     assert call(c, "set_room", {"offer_id": oid, "code": "DZ X1"})["isError"] is True
+
+
+def test_mcp_log_records_calls(m):
+    oid = _add_offer(m)
+    c = m.app.test_client()
+    call(c, "list_offers")
+    call(c, "get_offer", {"offer_id": 4711})                          # Fehler
+    m._cfg["mcp_allow_actions"] = True
+    call(c, "set_tags", {"offer_id": oid, "tags": ["x" * 200]})       # Fehler, langes Argument
+    call(c, "set_tags", {"offer_id": oid, "tags": ["Strand"]})
+    items = c.get("/api/mcp/log", headers={"X-Ingress-Path": "/test"}).get_json()["items"]
+    assert [i["tool"] for i in items] == ["set_tags", "set_tags", "get_offer", "list_offers"]
+    assert items[0]["write"] == 1 and items[0]["ok"] == 1 and "Strand" in items[0]["args"]
+    assert items[1]["ok"] == 0 and items[1]["note"] and len(items[1]["args"]) < 200
+    assert items[2]["ok"] == 0 and items[3]["write"] == 0

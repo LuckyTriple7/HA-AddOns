@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.140.0] - 2026-12-16
+
+- Neu: Reiter **MCP** in **Meldungen & Fehler**. Er zeigt jeden Aufruf eines KI-Clients über den MCP-Server mit Zeit, Werkzeug und Argumenten. Ändernde Aufrufe sind markiert, Fehlschläge rot mit Grund. Gespeichert werden die letzten 500
+
 ## [0.139.0] - 2026-12-16
 
 - MCP-Server: Hotels suchen und verfolgen. `search_hotels` bietet alle Filter der Suchmaske, `track_offer` legt einen Treffer als Angebot an (auch direkt im Preisverlauf und mit Tags), `get_rooms` und `set_room` wählen das Zimmer. `track_offer` und `set_room` brauchen **Aktionen erlauben**; in LiteLLM müssen die vier Werkzeuge freigeschaltet werden

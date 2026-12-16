@@ -1211,6 +1211,31 @@ def _ok(mid, result: dict) -> dict:
     return {'jsonrpc': '2.0', 'id': mid, 'result': result}
 
 
+def _short(v, n: int = 80):
+    """Argument fürs MCP-Protokoll kürzen: lange Texte (Reiseführer, URLs) abschneiden."""
+    if isinstance(v, str):
+        return v if len(v) <= n else v[:n] + '…'
+    if isinstance(v, list):
+        return [_short(x, n) for x in v[:10]] + (['…'] if len(v) > 10 else [])
+    if isinstance(v, dict):
+        return {str(k)[:40]: _short(x, n) for k, x in list(v.items())[:20]}
+    return v
+
+
+def _log_call(tool: dict, args: dict, ok: bool, note: str = '') -> None:
+    """Werkzeugaufruf in mcp_log festhalten (Reiter „MCP"); Fehler hier stören den Aufruf nie."""
+    try:
+        with A.db() as con:
+            con.execute('INSERT INTO mcp_log (ts, tool, write, args, ok, note) VALUES (?,?,?,?,?,?)',
+                        (int(time.time()), tool['name'], 1 if tool['write'] else 0,
+                         json.dumps(_short(args), ensure_ascii=False, default=str)[:1000],
+                         1 if ok else 0, note[:300]))
+            con.execute('DELETE FROM mcp_log WHERE id NOT IN '
+                        '(SELECT id FROM mcp_log ORDER BY id DESC LIMIT 500)')
+    except Exception as e:                       # noqa: BLE001
+        A.log.warning("mcp_log nicht beschreibbar: %s", type(e).__name__)
+
+
 def _handle(msg) -> dict | None:
     """Eine JSON-RPC-Nachricht. None = Benachrichtigung, keine Antwort."""
     if not isinstance(msg, dict) or msg.get('jsonrpc') != '2.0' or 'method' not in msg:
@@ -1255,11 +1280,14 @@ def _handle(msg) -> dict | None:
             data = tool['handler'](args)
         except ToolError as e:
             # Feste Texte aus diesem Modul, keine fremden Ausnahmen
+            _log_call(tool, args, False, e.args[0])
             return _ok(mid, {'content': [{'type': 'text', 'text': e.args[0]}], 'isError': True})
         except Exception as e:                   # noqa: BLE001
             A.log.warning("MCP-Werkzeug %s fehlgeschlagen: %s", name, type(e).__name__)
+            _log_call(tool, args, False, 'Interner Fehler')
             return _ok(mid, {'content': [{'type': 'text', 'text': 'Interner Fehler'}],
                              'isError': True})
+        _log_call(tool, args, True)
         return _ok(mid, {'content': [{'type': 'text',
                                       'text': json.dumps(data, ensure_ascii=False, default=str)}],
                          'structuredContent': data})
@@ -1314,6 +1342,17 @@ def api_mcp_status():
     return jsonify({'enabled': bool(cfg.get('enable_mcp', False)),
                     'token_set': len(str(cfg.get('mcp_token') or '')) >= MIN_TOKEN_LEN,
                     'actions': bool(cfg.get('mcp_allow_actions', False))})
+
+
+@bp.route('/api/mcp/log', methods=['GET'])
+def api_mcp_log():
+    """Reiter „MCP" in Meldungen & Fehler: letzte Werkzeugaufrufe, neueste zuerst."""
+    if (err := A._require_api()):
+        return err
+    with A.db() as con:
+        rows = con.execute('SELECT ts, tool, write, args, ok, note FROM mcp_log '
+                           'ORDER BY id DESC LIMIT 200').fetchall()
+    return jsonify({'items': [dict(r) for r in rows]})
 
 
 @bp.route('/api/mcp/token', methods=['POST'])

@@ -6542,6 +6542,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       $('#syslog-tab-errors').classList.toggle('sec', tab!=='errors');
       $('#syslog-tab-console').classList.toggle('sec', tab!=='console');
       $('#syslog-tab-memory').classList.toggle('sec', tab!=='memory');
+      $('#syslog-tab-mcp').classList.toggle('sec', tab!=='mcp');
       // Filterzeile gehört nur zur Konsole — die anderen Tabs liefern zu wenig Zeilen,
       // als dass Filtern lohnte.
       $('#syslog-filter').style.display = tab==='console' ? 'flex' : 'none';
@@ -6554,6 +6555,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         url = '/api/logs?q=' + encodeURIComponent(q) + '&level=' + encodeURIComponent(lv);
       }
       if(tab==='memory') url = '/api/memory';
+      if(tab==='mcp') url = '/api/mcp/log';
       let d;
       try {
         const r = await fetch(api(url));
@@ -6570,6 +6572,20 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           return `<div style="padding:2px 0;font-size:.78rem;font-family:ui-monospace,monospace;`
             + `word-break:break-word;color:${col}">${esc(it.msg)}</div>`;
         }).join('') : '<div class="empty">Keine passenden Zeilen.</div>';
+      } else if(tab==='mcp'){
+        $('#syslog-sub').textContent = 'Aufrufe von KI-Clients über den MCP-Server, neueste zuerst — dauerhaft, letzte 500. „ändert" = Werkzeug mit Schreibrecht.';
+        body.innerHTML = items.length ? items.map(it=>{
+          const t = new Date(it.ts*1000).toLocaleString('de-DE');
+          const args = it.args && it.args!=='{}' ? it.args : '';
+          return `<div style="padding:6px 0;border-bottom:1px solid var(--border);font-size:.8rem">
+            <b style="font-family:ui-monospace,monospace">${esc(it.tool)}</b>`
+            + (it.write?' <span class="paused-badge">ändert</span>':'')
+            + (it.ok?'':' <span style="color:var(--red);font-weight:600">✗ Fehler</span>')
+            + `<span class="hint"> · ${esc(t)}</span>`
+            + (args?`<div class="hint" style="font-family:ui-monospace,monospace;word-break:break-word">${esc(args)}</div>`:'')
+            + (it.note?`<div style="color:var(--red);word-break:break-word">${esc(it.note)}</div>`:'')
+            + '</div>';
+        }).join('') : '<div class="empty">Noch keine MCP-Aufrufe.</div>';
       } else if(tab==='errors'){
         $('#syslog-sub').textContent = 'Letzte Warnungen/Fehler seit Add-on-Start (max. 500) — Diagnose ohne HA-Log.';
         body.innerHTML = items.length ? items.map(it=>{

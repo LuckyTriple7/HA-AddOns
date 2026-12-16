@@ -102,7 +102,7 @@ class _BufferHandler(logging.Handler):
 
 logging.getLogger().addHandler(_BufferHandler())
 
-APP_VERSION = "0.139.0"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
+APP_VERSION = "0.140.0"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
 
 # ── Pfade / Flask ──────────────────────────────────────────────────────────────
 _BASE = os.environ.get('TUIWATCH_BASE', '/app')
@@ -1022,6 +1022,17 @@ def init_db(path: str | None = None) -> None:
             message TEXT,
             tag     TEXT,
             ok      INTEGER NOT NULL DEFAULT 1
+        )''')
+        # Aufrufe von MCP-Werkzeugen (Reiter „MCP" in Meldungen & Fehler): was hat
+        # eine KI gelesen oder geändert? Auf die letzten 500 beschnitten.
+        con.execute('''CREATE TABLE IF NOT EXISTS mcp_log (
+            id      INTEGER PRIMARY KEY AUTOINCREMENT,
+            ts      INTEGER NOT NULL,
+            tool    TEXT NOT NULL,
+            write   INTEGER NOT NULL DEFAULT 0,
+            args    TEXT,
+            ok      INTEGER NOT NULL DEFAULT 1,
+            note    TEXT
         )''')
         # Packliste je Reise — Vorlage aus packliste.py wird beim ersten Öffnen einmalig
         # eingespielt (trips.packing_seeded), danach frei editierbar/löschbar/ergänzbar.

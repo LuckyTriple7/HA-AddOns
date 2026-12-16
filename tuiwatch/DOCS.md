@@ -1074,6 +1074,7 @@ mcp_servers:
   (auch direkt in den Preisverlauf und mit Tags); für ein bestimmtes Zimmer mit
   `start_check=false` anlegen, dann `get_rooms` und `set_room`. Suche und
   Zimmerabfrage gehen live an TUI; zwischen zwei Suchen liegen mindestens 3 Sekunden.
+- Jeder Aufruf steht unter **🔔 Meldungen & Fehler → MCP** (seit 0.140.0).
 - `delete_offer` (seit 0.138.0) löscht ein Angebot endgültig samt Preisverlauf und
   Kalender. Zur Absicherung muss `confirm_name` den Namen des Angebots (oder den
   Hotelnamen) enthalten; passt er nicht, wird nichts gelöscht.
@@ -1597,6 +1598,10 @@ am besten über Direktzugriff/Reverse-Proxy nutzen).
   Zeilen). Das komplette Log samt Filter steht unter **🔔 Meldungen & Fehler →
   📜 Konsole**: bis zu 2000 Zeilen seit dem Add-on-Start, durchsuchbar nach Text und
   Log-Stufe — Diagnose ohne Umweg über das HA-Log.
+- **🔔 Meldungen & Fehler → MCP** — jeder Werkzeugaufruf eines KI-Clients über den
+  MCP-Server mit Zeit, Werkzeug und Argumenten (lange Texte gekürzt); Werkzeuge mit
+  Schreibrecht sind als „ändert“ markiert, Fehlschläge rot mit Grund. Dauerhaft, die
+  letzten 500 Aufrufe.
 - **Ausrufezeichen neben dem Logo** — **Störungen**: erscheint nur, wenn etwas
   wiederholt ins Leere läuft und dabei täglich TUI-Aufrufe kostet — eine
   Preisbarometer-Messreihe ohne Treffer (Ziel nicht mehr im Programm), ein Angebot,
