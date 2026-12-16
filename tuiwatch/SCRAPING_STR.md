@@ -13,9 +13,8 @@ sitzt hinter Akamai und blockt Cloud-/Rechenzentrums-IPs pauschal per Edge-Rule
 (`errors.edgesuite.net`, HTTP 403 „Access Denied") — betrifft sowohl einfache
 `requests`/curl-Calls als auch echten Headless-Chromium (Playwright), beide
 identisch geblockt, noch bevor die Seite überhaupt rendert. Kein JS-Challenge,
-kein Cookie-Bootstrap hilft — reiner IP-Block auf Edge-Ebene, kein
-Bot-Detection-Problem der Seite selbst. Von einer normalen Heim-IP aus (nicht
-Cloud) ist die Seite dagegen problemlos erreichbar.
+kein Cookie-Bootstrap hilft. Seit 16.12.2026 gilt das auch von der Heim-IP aus:
+nur ein echter Browser kommt durch (siehe „Abflugtafel" unten).
 
 Die Flugziel-Liste ist auf der Seite **nicht** serverseitig gerendert, sondern
 wird per JavaScript aus einem separaten Backend nachgeladen — per
@@ -111,6 +110,13 @@ und Headless-Chromium über Playwright bekommen beide **HTTP 403** von Akamai. N
 ein echter Browser kommt durch. Damit ist das kein IP-Block mehr, sondern
 Bot-Erkennung; ein Sammler wie bei VIE (vie_flights_client.py) ist deshalb nicht
 gebaut worden.
+
+Ein Netzwerk-Mitschnitt im echten Browser (Claude in Chrome) fand keine
+JSON-API: Tag- und Suchfilter arbeiten nur im Browser, Anfragen an `fsg-datahub`
+gibt es auf der Tafel nicht. Die einzigen Nachlade-Pfade,
+`/de/ajax/flights-table/next-flights?flightDirection=departure&limit=20` (höchstens
+20 Flüge ab jetzt, HTML-Fragment mit Typ) und `/de/ajax/info-widget/flights-last-update`,
+bekommen ohne Browser ebenfalls 403.
 
 ## Risiko-Hinweis
 
