@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.135.0] - 2026-12-16
+
+- Neu: Bestehende Angebote lassen sich über das ⋯-Menü **in den Preisverlauf verschieben**: keine Benachrichtigungen mehr, Prüfung einmal am Tag, die Messreihe läuft weiter. **Zu den Angeboten** auf der Preisverlauf-Karte holt sie zurück
+
 ## [0.134.3] - 2026-12-16
 
 - Behoben: Fehlt eine Airline bei aeroLOPA (z. B. TUIfly Deutschland), öffnet der Sitzplan-Link jetzt ihre Seite bei seatmaps.com statt der leeren Airline-Liste von aeroLOPA. Kennt keine der beiden Seiten die Airline, erscheint ein Hinweis

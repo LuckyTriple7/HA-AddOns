@@ -200,6 +200,15 @@ def api_update_offer(offer_id: int):
                 con.execute('UPDATE offers SET paused=0 WHERE id=?', (offer_id,))
             A.log.info("Angebot #%d %s", offer_id,
                      "archiviert" if arch else "reaktiviert")
+        if 'history_only' in data:
+            # Verschieben zwischen Angeboten und Preisverlauf: Messreihe, Kalender und
+            # Tags hängen am Angebot und laufen weiter. Eine (Auto-)Pause wird
+            # aufgehoben, sonst stünde die Messreihe still und die Preisverlauf-Karte
+            # zeigt keinen Pausen-Knopf; ist die URL kaputt, pausiert es von selbst wieder.
+            ho = 1 if data.get('history_only') else 0
+            con.execute('UPDATE offers SET history_only=?, paused=0 WHERE id=?', (ho, offer_id))
+            A.log.info("Angebot #%d %s", offer_id,
+                       "in den Preisverlauf verschoben" if ho else "zurück in die Angebote")
         if 'notify_muted' in data:
             con.execute('UPDATE offers SET notify_muted=? WHERE id=?',
                         (1 if data.get('notify_muted') else 0, offer_id))

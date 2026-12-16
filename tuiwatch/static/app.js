@@ -727,6 +727,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
             <div class="offer-actions">
               <button class="btn sec" onclick="openHistory(${o.id})">Verlauf</button>
               <button class="btn sec${o.calendar_alert?' cal-alert':''}" onclick="openCalendar(${o.id})" title="Preis je Abreisetag (Preiskalender)">Kalender</button>
+              <button class="btn sec" onclick="setHistoryOnly(${o.id}, false)" title="Zurück in die normalen Angebote — mit Benachrichtigungen und normalem Prüftakt">Zu den Angeboten</button>
               <button class="icon-btn" style="color:var(--red)" onclick="delOffer(${o.id})" title="Löschen">
                 <svg class="i"><use href="#i-trash"/></svg>
               </button>
@@ -949,6 +950,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
                      </div>
                      <div class="mm-group">
                      <button class="mm-item" onclick="archiveOffer(${o.id})" title="Ins Archiv legen — keine Live-Abfragen mehr"><svg class="i"><use href="#i-archive"/></svg> Archivieren</button>
+                     <button class="mm-item" onclick="setHistoryOnly(${o.id}, true)" title="Messreihe läuft weiter (1× am Tag), ohne Benachrichtigungen — Schalter „Preisverlauf“ oben"><svg class="i"><use href="#i-chart"/></svg> In den Preisverlauf verschieben</button>
                      <button class="mm-item${o.is_foreign?' foreign-on':''}" onclick="openForeignPicker([${o.id}])" title="${o.is_foreign
                         ? esc('In Liste „'+foreignListOf(o)+'“ — klicken zum Wechseln oder Entfernen')
                         : 'Rutscht eingeklappt ans Listenende, Benachrichtigungen und Kalender-Meldungen werden stummgeschaltet'}"><svg class="i"><use href="#i-list"/></svg> ${o.is_foreign?esc('Liste: '+foreignListOf(o)):'In Liste verschieben'}</button>
@@ -9045,6 +9047,10 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     async function archiveOffer(id){
       await fetch(api('/api/offers/'+id), {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({archived: true})});
       toast('Ins Archiv gelegt'); loadOffers();
+    }
+    async function setHistoryOnly(id, on){
+      await fetch(api('/api/offers/'+id), {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({history_only: on})});
+      toast(on ? 'In den Preisverlauf verschoben – Messreihe läuft weiter' : 'Zurück in den Angeboten'); loadOffers();
     }
     async function unarchiveOffer(id){
       await fetch(api('/api/offers/'+id), {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({archived: false})});
