@@ -32,6 +32,12 @@
             --fs-lg:17px; --fs-xl:22px; --fs-2xl:30px; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; transition:background .2s,color .2s; }
+    /* Links ohne eigene Klasse: Akzentfarbe statt Browser-Blau, Unterstrich erst beim Hover */
+    /* :where() = Gewicht 0, damit jede Klasse (.btn, .offer-loc …) weiter gewinnt */
+    :where(a) { color:var(--accent); text-decoration:none; }
+    :where(a:hover) { text-decoration:underline; }
+    :where(a:focus) { outline:none; }
+    :where(a:focus-visible) { outline:2px solid var(--accent); outline-offset:2px; border-radius:3px; }
     .wrap { max-width: 1000px; margin: 0 auto; padding: 16px; }
     header { display:grid; grid-template-columns:minmax(0,auto) minmax(0,1fr) minmax(0,auto); align-items:center; gap:12px; margin-bottom:20px; }
     /* Logo und Warnzeichen sitzen als eine Einheit in der ersten Rasterspalte —

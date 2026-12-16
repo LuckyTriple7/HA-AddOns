@@ -2538,7 +2538,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       $('#strf-detail-live').innerHTML = pfCode
         ? `<a href="https://planefinder.net/data/flight/${encodeURIComponent(pfCode)}" target="_blank" rel="noopener"><svg class="i"><use href="#i-signal"/></svg> Live-Position auf planefinder.net</a>`
         : '';
-      if(/^[A-Z0-9]{2}$/.test(r.airline_code||'')) $('#strf-detail-live').innerHTML += ' · ' + seatLink(r.airline_code, '', 'Sitzpläne der Airline bei aeroLOPA');
+      if(/^[A-Z0-9]{2}$/.test(r.airline_code||'')) $('#strf-detail-live').innerHTML += ' · ' + seatLink(r.airline_code, '', 'Sitzpläne bei aeroLOPA');
       $('#strf-detail-body').innerHTML = progBar('Lade Flugdetails…');
       $('#strf-detail-bg').style.zIndex = 60;
       $('#strf-detail-bg').classList.add('show');

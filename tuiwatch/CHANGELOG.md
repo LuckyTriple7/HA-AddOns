@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.134.2] - 2026-12-16
+
+- Geändert: Links ohne eigene Gestaltung (z. B. planefinder und Sitzpläne im Flugdetail) erscheinen in der Akzentfarbe statt blau unterstrichen; unterstrichen nur noch beim Darüberfahren. Kein weißer Rahmen mehr nach dem Anklicken
+
 ## [0.134.1] - 2026-12-16
 
 - Neu: Auch die Flugpläne von Stuttgart, München und Karlsruhe/Baden-Baden verlinken auf die Sitzpläne bei aeroLOPA. Diese Flughäfen nennen keinen Flugzeugtyp, deshalb öffnet sich die Seite der Airline mit allen ihren Sitzplänen. Bei Stuttgart steht der Link im Flugdetail (Zeile anklicken)
