@@ -1687,7 +1687,7 @@ erscheint keine Prognose. Tipp: den Preiskalender eines Angebots einmal öffnen 
 
 ## Tracking-Statistik (📊)
 
-**📊 Statistik** im Footer öffnet Kennzahlen über alle Angebote und den ganzen
+**Statistik** unter **Mehr → Reise-Wissen** öffnet Kennzahlen über alle Angebote und den ganzen
 Preisverlauf: Angebote/Messpunkte/Aufzeichnungsbeginn, **Ersparnis gegenüber dem
 Höchstpreis** je aktivem Angebot, die **größten Einzelbewegungen** (eine Prüfung
 zur nächsten), **Preisänderungen nach Wochentag** (an welchen Tagen bewegt sich

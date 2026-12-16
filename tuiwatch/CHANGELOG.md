@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.142.1] - 2026-12-16
+
+- Geändert: **Statistik** steht jetzt im Menü **Mehr** unter **Reise-Wissen** neben dem Saison-Dashboard statt im Footer, wo sie leicht übersehen wurde
+
 ## [0.142.0] - 2026-12-16
 
 - Neu: Spalte **Flugzeug** in den Flugplänen von Stuttgart und München. Der Typ (z. B. B738) wird nach dem Anzeigen über die Flugnummer nachgeladen und ist ein Link zum Sitzplan; der volle Name steht im Tooltip. Jede Flugnummer wird nur einmal abgefragt, höchstens 40 je Tabelle; bei den übrigen sucht das Sitz-Symbol den Typ erst beim Klick
