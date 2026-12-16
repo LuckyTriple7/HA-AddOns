@@ -1026,6 +1026,8 @@ nutzt Wien nicht, weil die Tafel nicht weit genug in die Zukunft reicht.
 Link zum Sitzplan bei [aeroLOPA](https://www.aerolopa.com). Gesucht wird nach
 Airline + Typ; fliegt die Airline den Typ in mehreren Kabinenversionen (oder kennt
 aeroLOPA den Typ nicht), öffnet sich die Seite der Airline mit allen Versionen.
+Stuttgart, München und Karlsruhe/Baden-Baden nennen keinen Typ-Code: Dort führt das
+Sitz-Symbol zur Seite der Airline (bei Stuttgart im Flugdetail, Zeile anklicken).
 Welche Version auf einem bestimmten Flug fliegt, sagt keine der Quellen.
 
 ## MCP-Server (seit 0.119.0)

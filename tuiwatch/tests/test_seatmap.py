@@ -50,10 +50,13 @@ def _site(monkeypatch, af, pages, calls):
 def test_type_page_then_airline_then_list(monkeypatch, af):
     base = af._SEATMAP_BASE
     calls = []
-    _site(monkeypatch, af, {"fr-73h": base + "fr-738", "os": base + "os"}, calls)
+    _site(monkeypatch, af, {"fr-73h": base + "fr-738", "os": base + "os", "fr": base + "fr"}, calls)
     assert af.seatmap_url("FR", "73H") == base + "fr-738"      # aeroLOPA-Umleitung übernommen
     assert af.seatmap_url("OS", "320") == base + "os"          # mehrere Versionen → Airline-Seite
     assert af.seatmap_url("ZZ", "320") == base + "airlines"    # Airline unbekannt
+    n = len(calls)
+    assert af.seatmap_url("FR", "") == base + "fr"             # ohne Typ: nur Airline-Seite
+    assert calls[n:] == [base + "fr"]
     n = len(calls)
     assert af.seatmap_url("OS", "320") == base + "os" and len(calls) == n   # aus dem Cache
 
@@ -71,5 +74,6 @@ def test_route_validates_codes(monkeypatch, m, af):
     c = m.app.test_client()
     assert c.get("/api/seatmap?al=os&type=32n", headers=ING).get_json() == {
         "url": af._SEATMAP_BASE + "os-32n"}
+    assert c.get("/api/seatmap?al=OS", headers=ING).status_code == 200   # Typ optional
     for q in ("al=O&type=320", "al=OS&type=32", "al=OS&type=../x", "al=O/&type=320", ""):
         assert c.get("/api/seatmap?" + q, headers=ING).status_code == 400

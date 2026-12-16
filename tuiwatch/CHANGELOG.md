@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.134.1] - 2026-12-16
+
+- Neu: Auch die Flugpläne von Stuttgart, München und Karlsruhe/Baden-Baden verlinken auf die Sitzpläne bei aeroLOPA. Diese Flughäfen nennen keinen Flugzeugtyp, deshalb öffnet sich die Seite der Airline mit allen ihren Sitzplänen. Bei Stuttgart steht der Link im Flugdetail (Zeile anklicken)
+
 ## [0.134.0] - 2026-12-16
 
 - Neu: Im Flugplan von Wien und im Flugdetail von Frankfurt öffnet ein Klick auf den Flugzeugtyp den Sitzplan bei aeroLOPA. Fliegt die Airline den Typ in mehreren Kabinenversionen oder kennt aeroLOPA den Typ nicht, öffnet sich die Seite der Airline mit allen ihren Sitzplänen

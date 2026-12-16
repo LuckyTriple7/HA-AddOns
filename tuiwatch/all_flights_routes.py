@@ -218,14 +218,15 @@ def _aerolopa_page(path: str) -> str:
 
 def seatmap_url(airline: str, ac_type: str) -> str:
     """Beste aeroLOPA-Seite für Airline + Typ: Typ-Seite, sonst Airline-Seite,
-    sonst die Airline-Liste. Einen Tag gecacht; Netzfehler werden nicht gecacht."""
+    sonst die Airline-Liste. Ohne Typ (STR/MUC/FKB) gleich die Airline-Seite.
+    Einen Tag gecacht; Netzfehler werden nicht gecacht."""
     key = (airline, ac_type)
     with _seatmap_lock:
         hit = _seatmap_cache.get(key)
         if hit and time.time() - hit[0] < _SEATMAP_TTL:
             return hit[1]
     try:
-        url = (_aerolopa_page(f'{airline}-{ac_type}'.lower())
+        url = ((ac_type and _aerolopa_page(f'{airline}-{ac_type}'.lower()))
                or _aerolopa_page(airline.lower())
                or _SEATMAP_BASE + 'airlines')
     except requests.RequestException:
@@ -241,6 +242,6 @@ def api_seatmap():
         return err
     airline = (request.args.get('al') or '').strip().upper()
     ac_type = (request.args.get('type') or '').strip().upper()
-    if not (_AIRLINE_RE.fullmatch(airline) and _TYPE_RE.fullmatch(ac_type)):
+    if not (_AIRLINE_RE.fullmatch(airline) and (not ac_type or _TYPE_RE.fullmatch(ac_type))):
         return jsonify({'error': 'bad_request'}), 400
     return jsonify({'url': seatmap_url(airline, ac_type)})

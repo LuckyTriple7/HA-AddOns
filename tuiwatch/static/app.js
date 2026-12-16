@@ -2310,7 +2310,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           <td>${esc(r.weekdays_short)}</td>
           <td>${esc(r.departure)}–${esc(r.arrival)}</td>
           <td class="hint">${esc(deDate(r.date_from))}–${esc(deDate(r.date_till))}</td>
-          <td class="hint" title="${esc(r.season)}${r.seats?' · '+esc(r.seats):''}">${esc(r.plane)}</td>
+          <td class="hint" title="${esc(r.season)}${r.seats?' · '+esc(r.seats):''}">${seatLink(r.airline_code, '', r.plane)}</td>
         </tr>`).join('');
       const more = data.total > rows.length ? ` (von ${data.total}, Zeitraum oder Suchbegriff eingrenzen)` : '';
       $(bodySel).innerHTML = `<div class="hint" style="margin-bottom:6px">${rows.length} Verbindung${rows.length===1?'':'en'}${more}</div>
@@ -2326,11 +2326,13 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     }
 
     // ── Sitzplan bei aeroLOPA (Server sucht die passende Seite, siehe all_flights_routes.py) ──
+    // Ohne Typ (STR/MUC/FKB kennen keinen Typ-Code) führt der Link zur Airline-Seite.
     function seatLink(al, type, label){
       label = esc(label || type || '');
       // nur geprüfte Codes ins onclick (A-Z/0-9), sonst bleibt es Text
-      if(!/^[A-Z0-9]{2}$/.test(al||'') || !/^[A-Z0-9]{3,4}$/.test(type||'')) return label;
-      return `<a href="#" onclick="openSeatmap('${al}','${type}');return false" title="Sitzplan bei aeroLOPA öffnen"><svg class="i"><use href="#i-seat"/></svg> ${label}</a>`;
+      if(!/^[A-Z0-9]{2}$/.test(al||'')) return label;
+      type = /^[A-Z0-9]{3,4}$/.test(type||'') ? type : '';
+      return `<a href="#" onclick="event.stopPropagation();openSeatmap('${al}','${type}');return false" title="${type?'Sitzplan':'Sitzpläne der Airline'} bei aeroLOPA öffnen"><svg class="i"><use href="#i-seat"/></svg>${label?' '+label:''}</a>`;
     }
     async function openSeatmap(al, type){
       // Fenster sofort öffnen, sonst blockt der Pop-up-Blocker nach dem await.
@@ -2442,7 +2444,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           <td title="${r.direction==='departure'?'Abflug ab MUC':'Ankunft in MUC'}">${r.direction==='departure'?'<svg class="i"><use href="#i-takeoff"/></svg>':'<svg class="i"><use href="#i-landing"/></svg>'}</td>
           <td>${esc(r.airport_name)} <span class="hint">(${esc(r.airport_code)})</span></td>
           <td>${esc(r.country)}</td>
-          <td>${esc(r.airline_name||r.airline_code)} ${esc(r.flight_no)}</td>
+          <td>${esc(r.airline_name||r.airline_code)} ${esc(r.flight_no)} ${seatLink(r.airline_code)}</td>
           <td>${esc(r.weekdays_short)}</td>
           <td>${t}${r.stop?' <span class="hint">via '+esc(r.stop)+'</span>':''}</td>
           <td class="hint">${esc(deDate(r.date_from))}–${esc(deDate(r.date_till))}</td>
@@ -2536,6 +2538,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       $('#strf-detail-live').innerHTML = pfCode
         ? `<a href="https://planefinder.net/data/flight/${encodeURIComponent(pfCode)}" target="_blank" rel="noopener"><svg class="i"><use href="#i-signal"/></svg> Live-Position auf planefinder.net</a>`
         : '';
+      if(/^[A-Z0-9]{2}$/.test(r.airline_code||'')) $('#strf-detail-live').innerHTML += ' · ' + seatLink(r.airline_code, '', 'Sitzpläne der Airline bei aeroLOPA');
       $('#strf-detail-body').innerHTML = progBar('Lade Flugdetails…');
       $('#strf-detail-bg').style.zIndex = 60;
       $('#strf-detail-bg').classList.add('show');
