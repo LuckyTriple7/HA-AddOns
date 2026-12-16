@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.140.1] - 2026-12-16
+
+- Behoben: Die Reiter in **Meldungen & Fehler** brachen seit dem neuen Reiter **MCP** in eine zweite Zeile um. Die Beschriftungen sind kürzer (**Gesendet**, **Fehler**), und auf schmalen Bildschirmen lässt sich die Reiterzeile seitlich wischen
+
 ## [0.140.0] - 2026-12-16
 
 - Neu: Reiter **MCP** in **Meldungen & Fehler**. Er zeigt jeden Aufruf eines KI-Clients über den MCP-Server mit Zeit, Werkzeug und Argumenten. Ändernde Aufrufe sind markiert, Fehlschläge rot mit Grund. Gespeichert werden die letzten 500

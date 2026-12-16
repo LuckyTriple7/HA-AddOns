@@ -1613,7 +1613,7 @@ am besten über Direktzugriff/Reverse-Proxy nutzen).
   Einträge bleiben ausgegraut stehen, damit nicht in Vergessenheit gerät, dass da
   etwas stillgelegt wurde; „Ausblenden" entfernt nur den Eintrag — tritt der Leerlauf
   wieder auf, kommt er zurück. Liefert die Quelle von selbst wieder etwas,
-  verschwindet die Störung ohne Zutun. Anders als **🔔 Meldungen → Warnungen/Fehler**
+  verschwindet die Störung ohne Zutun. Anders als **🔔 Meldungen → Fehler**
   (jede Warnung seit dem Start) stehen hier nur die wiederkehrenden, abschaltbaren
   Fälle.
 - **Rechtsklick auf das Logo** — **Nächste Läufe**: wann Preis-Checks, Suchabos,

@@ -415,6 +415,10 @@
     .tag-pill.active { background:var(--accent); border-color:var(--accent); color:#fff; }
     .tag-pill.add { color:var(--muted); border-style:dashed; }
     .card-tags .tag-pill:hover { border-color:var(--red); color:var(--red); }
+    /* Reiter in Meldungen & Fehler: eine Zeile; wird es zu eng (Handy), seitlich wischen statt umbrechen */
+    .syslog-tabs { display:flex; gap:6px; margin:8px 0; overflow-x:auto; scrollbar-width:none; }
+    .syslog-tabs::-webkit-scrollbar { display:none; }
+    .syslog-tabs .btn { flex:0 0 auto; }
     .tag-pick { position:fixed; z-index:200; width:min(320px, calc(100vw - 16px)); padding:10px; background:var(--surf); border:1px solid var(--border); border-radius:var(--r-card); box-shadow:0 8px 24px rgba(0,0,0,.35); }
     .tag-pick .tag-row { margin:0 0 8px; max-height:180px; overflow:auto; }
     .tag-pick input { width:100%; box-sizing:border-box; }
@@ -1713,9 +1717,9 @@
         <svg class="i"><use href="#i-close"/></svg>
       </button>
       <h2><svg class="i"><use href="#i-bell"/></svg> Meldungen &amp; Fehler</h2>
-      <div style="display:flex;gap:6px;margin:8px 0;flex-wrap:wrap">
-        <button class="btn sec" id="syslog-tab-notify" onclick="openSyslog('notify')"><svg class="i"><use href="#i-bell"/></svg> Benachrichtigungen</button>
-        <button class="btn sec" id="syslog-tab-errors" onclick="openSyslog('errors')"><svg class="i"><use href="#i-warn"/></svg> Warnungen/Fehler</button>
+      <div class="syslog-tabs">
+        <button class="btn sec" id="syslog-tab-notify" onclick="openSyslog('notify')" title="Gesendete Benachrichtigungen (HA & Telegram)"><svg class="i"><use href="#i-bell"/></svg> Gesendet</button>
+        <button class="btn sec" id="syslog-tab-errors" onclick="openSyslog('errors')" title="Warnungen und Fehler seit dem Add-on-Start"><svg class="i"><use href="#i-warn"/></svg> Fehler</button>
         <button class="btn sec" id="syslog-tab-console" onclick="openSyslog('console')"><svg class="i"><use href="#i-terminal"/></svg> Konsole</button>
         <button class="btn sec" id="syslog-tab-memory" onclick="openSyslog('memory')"><svg class="i"><use href="#i-chart"/></svg> Speicher</button>
         <button class="btn sec" id="syslog-tab-mcp" onclick="openSyslog('mcp')" title="Aufrufe über den MCP-Server (KI-Clients)"><svg class="i"><use href="#i-ai"/></svg> MCP</button>
