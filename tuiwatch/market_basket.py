@@ -296,7 +296,7 @@ def _lead_days() -> int:
 
 
 def _max_regions() -> int:
-    """Obergrenze für die täglich abgefragten Messreihen, auf 1…50 begrenzt.
+    """Obergrenze für die täglich abgefragten Messreihen, auf 1…100 begrenzt.
     Der Deckel ist reiner Lastschutz: eine Messreihe kostet je 50 Hotels einen
     API-Aufruf pro Tag (typisch 1–6), der Standard also grob 100 Requests täglich —
     Kleingeld gegenüber dem normalen Poller."""
@@ -304,7 +304,7 @@ def _max_regions() -> int:
         v = int(A.load_config().get('market_basket_max_regions', BASKET_MAX_REGIONS_DEFAULT))
     except (TypeError, ValueError):
         return BASKET_MAX_REGIONS_DEFAULT
-    return max(1, min(50, v))
+    return max(1, min(100, v))
 
 
 def _period(p: dict) -> str:
@@ -1688,7 +1688,11 @@ def api_market_basket_region_delete():
     region = (body.get('region') or '').strip()
     if not region:
         return jsonify({'error': 'invalid'}), 400
-    purge = bool(body.get('purge_troughs'))
+    return jsonify(delete_series(region, bool(body.get('purge_troughs'))))
+
+
+def delete_series(region: str, purge: bool = False) -> dict:
+    """Löscht die Daten einer Messreihe (Route oben und MCP-Werkzeug delete_series)."""
     with A.db() as con:
         # Vor dem Löschen fortschreiben — sonst ginge ein Tiefpunkt verloren, der seit
         # dem letzten Barometer-Lauf entstanden ist.
@@ -1705,5 +1709,38 @@ def api_market_basket_region_delete():
     A.log.info("Barometer-Daten für „%s“ gelöscht: %d Snapshots, %d Tagesbewegungen, "
                "%d Preisniveaus, %d Tiefpunkte behalten%s", region, snaps, moves, levels,
                kept, f", {troughs} verworfen" if purge else "")
-    return jsonify({'region': region, 'snapshots': snaps, 'moves': moves,
-                    'levels': levels, 'troughs_deleted': troughs, 'troughs_kept': kept})
+    return {'region': region, 'snapshots': snaps, 'moves': moves,
+            'levels': levels, 'troughs_deleted': troughs, 'troughs_kept': kept}
+
+
+def series_keys(con, base: str) -> list:
+    """Alle Schlüssel, unter denen eine gespeicherte Suche gemessen wurde: ihr Name
+    und seine Folgesaisons („Name · Saison 2028“)."""
+    prefix = base + SEASON_SUFFIX
+    rows = con.execute(
+        'SELECT basket FROM basket_snapshots WHERE basket=? OR substr(basket,1,?)=? '
+        'UNION SELECT basket FROM basket_moves WHERE basket=? OR substr(basket,1,?)=? '
+        'UNION SELECT basket FROM basket_levels WHERE basket=? OR substr(basket,1,?)=? '
+        'UNION SELECT basket FROM basket_troughs WHERE basket=? OR substr(basket,1,?)=?',
+        (base, len(prefix), prefix) * 4).fetchall()
+    return sorted(k for k in (r['basket'] for r in rows)
+                  if k == base or (len(k) == len(prefix) + 4 and _SEASON_RE.search(k)))
+
+
+def rename_series(con, old: str, new: str) -> int:
+    """Messreihe einer umbenannten Suche mitnehmen. Ihr Schlüssel ist der Name der
+    Suche; ohne das begänne unter dem neuen Namen eine leere Reihe, und die alte
+    stünde als abgeschlossen da. Liefert die Zahl der umbenannten Schlüssel."""
+    keys = series_keys(con, old)
+    if keys and series_keys(con, new):
+        raise ValueError('Unter dem neuen Namen gibt es schon Messdaten')
+    for k in keys:
+        nk = new + k[len(old):]
+        con.execute('UPDATE basket_snapshots SET basket=? WHERE basket=?', (nk, k))
+        con.execute('UPDATE basket_moves SET basket=? WHERE basket=?', (nk, k))
+        con.execute('UPDATE basket_levels SET basket=? WHERE basket=?', (nk, k))
+        con.execute('UPDATE basket_troughs SET basket=? WHERE basket=?', (nk, k))
+        con.execute("UPDATE issues SET key=? WHERE kind='basket' AND key=?", (nk, k))
+    if keys:
+        _invalidate_curve()
+    return len(keys)

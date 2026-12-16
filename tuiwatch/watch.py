@@ -300,20 +300,43 @@ def api_searches():
     name = (data.get('name') or '').strip()
     if not name:
         return jsonify({'error': 'name_required'}), 400
-    payload = json.dumps(data.get('payload') or {}, ensure_ascii=False)
+    return jsonify({'ok': True, 'id': save_search(name, data.get('payload') or {})})
+
+
+def save_search(name: str, payload: dict) -> int:
+    """Anlegen oder, bei gleichem Namen, überschreiben (Route oben und MCP)."""
+    raw = json.dumps(payload, ensure_ascii=False)
     ts = int(time.time())
     with A.db() as con:
         row = con.execute('SELECT id FROM saved_searches WHERE name=?', (name,)).fetchone()
         if row:
             con.execute('UPDATE saved_searches SET payload=?, ts=? WHERE id=?',
-                        (payload, ts, row['id']))
-            sid = row['id']
-        else:
-            cur = con.execute(
-                'INSERT INTO saved_searches (name, payload, ts) VALUES (?,?,?)',
-                (name, payload, ts))
-            sid = cur.lastrowid
-    return jsonify({'ok': True, 'id': sid})
+                        (raw, ts, row['id']))
+            return row['id']
+        return con.execute('INSERT INTO saved_searches (name, payload, ts) VALUES (?,?,?)',
+                           (name, raw, ts)).lastrowid
+
+
+def rename_search(sid: int, new: str) -> tuple[str, int]:
+    """Suche umbenennen, ihre Messreihe zieht mit. Liefert (alter Name, Zahl der
+    mitgenommenen Messreihen-Schlüssel). LookupError: unbekannt, ValueError: Name belegt."""
+    import market_basket
+    with A.db() as con:
+        row = con.execute('SELECT name FROM saved_searches WHERE id=?', (sid,)).fetchone()
+        if not row:
+            raise LookupError(sid)
+        if con.execute('SELECT 1 FROM saved_searches WHERE name=? AND id<>?',
+                       (new, sid)).fetchone():
+            raise ValueError('Es gibt schon eine gespeicherte Suche mit diesem Namen')
+        moved = market_basket.rename_series(con, row['name'], new)
+        con.execute('UPDATE saved_searches SET name=? WHERE id=?', (new, sid))
+    return row['name'], moved
+
+
+def delete_search(sid: int) -> None:
+    with A.db() as con:
+        con.execute('DELETE FROM saved_searches WHERE id=?', (sid,))
+    issues.clear('search', sid)
 
 
 @bp.route('/api/searches/<int:sid>', methods=['DELETE'])
@@ -321,9 +344,7 @@ def api_searches_delete(sid):
     """Gespeicherte Suche löschen."""
     if (err := A._require_api()):
         return err
-    with A.db() as con:
-        con.execute('DELETE FROM saved_searches WHERE id=?', (sid,))
-    issues.clear('search', sid)
+    delete_search(sid)
     return jsonify({'ok': True})
 
 

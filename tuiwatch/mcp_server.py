@@ -14,7 +14,8 @@ Absicherung, bewusst getrennt vom Login der Oberfläche:
 - Browser-Anfragen von fremden Seiten (Origin ≠ eigener Host) werden abgelehnt.
 - Standardmäßig nur lesende Werkzeuge; Aktionen (prüfen, Wunschpreis,
   pausieren, Packliste abhaken, Reiseführer/Klimatabelle/Regionenvergleich
-  speichern) nur mit `mcp_allow_actions`.
+  speichern, gespeicherte Suchen und Messreihen anlegen, umbenennen, löschen)
+  nur mit `mcp_allow_actions`.
 """
 from __future__ import annotations
 
@@ -47,6 +48,8 @@ INSTRUCTIONS = (
     "Regionenvergleiche save_region_comparison — sofern Aktionen erlaubt sind. "
     "Neue Hotels: find_destination, dann search_hotels; verfolgen mit track_offer, "
     "ein bestimmtes Zimmer über get_rooms und set_room. "
+    "Messreihen (Preisbarometer): gespeicherte Suchen mit list_searches, anlegen mit "
+    "save_search, umbenennen rename_search, löschen delete_search bzw. delete_series. "
     "Bei Fragen zu fehlenden Preisen zuerst get_problems und get_api_status.")
 
 
@@ -911,6 +914,146 @@ def t_set_room(args: dict):
     return {'offer_id': o['id'], 'room': code or 'günstigstes (automatisch)', 'check_started': True}
 
 
+# ── Gespeicherte Suchen und Messreihen ──────────────────────────────────────
+# Jede gespeicherte Suche mit Ziel ist zugleich eine Messreihe des Preisbarometers
+# (Schlüssel = ihr Name, abgelaufene Zeiträume laufen als „Name · Saison JJJJ“ weiter).
+
+def _searches() -> list:
+    with A.db() as con:
+        rows = con.execute('SELECT id, name, payload, watch FROM saved_searches '
+                           'ORDER BY name COLLATE NOCASE').fetchall()
+    out = []
+    for r in rows:
+        try:
+            p = json.loads(r['payload']) or {}
+        except (TypeError, ValueError):
+            p = {}
+        out.append((r, p))
+    return out
+
+
+def _find_search(sid):
+    try:
+        sid = int(sid)
+    except (TypeError, ValueError):
+        sid = None
+    hit = next(((r, p) for r, p in _searches() if r['id'] == sid), None)
+    if not hit:
+        raise ToolError('Gespeicherte Suche nicht gefunden (IDs aus list_searches)')
+    return hit
+
+
+def t_list_searches(args: dict):
+    import market_basket
+    out = []
+    for r, p in _searches():
+        dest = p.get('dest') or {}
+        try:
+            series = market_basket._season(r['name'], p)[0] if dest.get('giata') else None
+        except (TypeError, ValueError, AttributeError):
+            series = None
+        out.append({'id': r['id'], 'name': r['name'], 'destination': dest.get('label') or '',
+                    'destination_id': dest.get('giata'), 'start': p.get('vom') or '',
+                    'end': p.get('bis') or '', 'nights': p.get('dur'),
+                    'exact_nights': bool(p.get('exact')), 'travellers': p.get('trav'),
+                    'airport': p.get('airport') or '', 'boards': p.get('boards') or [],
+                    'price_alert': bool(r['watch']), 'series': series})
+    return {'count': len(out), 'searches': out}
+
+
+def _iso_date(v, what: str) -> date:
+    try:
+        return date.fromisoformat(_text(v, what, 10))
+    except ValueError:
+        raise ToolError(f'{what}: Datum JJJJ-MM-TT erwartet') from None
+
+
+def t_save_search(args: dict):
+    import offers_routes
+    import watch
+    name = _text(args.get('name'), 'name', 80)
+    giata = _number(args.get('destination_id'), 'destination_id', 1, 2**53, whole=True)
+    if not offers_routes._dest_index:
+        raise ToolError('Der Reiseziel-Index wird gerade aufgebaut; erst find_destination aufrufen')
+    label = next((i.get('label') for i in offers_routes._dest_index
+                  if str(i.get('giata')) == str(giata)), '')
+    if not label:
+        raise ToolError('Unbekannte destination_id, bitte mit find_destination nachschlagen')
+    start, end = _iso_date(args.get('start'), 'start'), _iso_date(args.get('end'), 'end')
+    if end <= start:
+        raise ToolError('end muss nach start liegen')
+    nights = _number(args.get('nights', 7), 'nights', 1, 30, whole=True)
+    trav = _number(args.get('travellers', 2), 'travellers', 1, 9, whole=True)
+    airport = _text(args.get('airport'), 'airport', 4, required=False).upper()
+    for key, allowed in (('boards', _BOARDS), ('location', _LOCATIONS), ('brands', _BRANDS)):
+        if any(x not in allowed for x in args.get(key) or []):
+            raise ToolError(f'{key} erlaubt nur: ' + ', '.join(allowed))
+    if any(r['name'] == name for r, _ in _searches()) and args.get('replace') is not True:
+        raise ToolError(f'Eine Suche „{name}“ gibt es schon. Zum Überschreiben replace=true '
+                        'setzen (ihre Messreihe läuft dann mit den neuen Filtern weiter)')
+    payload = {
+        'dest': {'giata': giata, 'label': label}, 'airport': airport,
+        'vom': start.isoformat(), 'bis': end.isoformat(), 'dur': nights,
+        'exact': bool(args.get('exact_nights')), 'trav': trav,
+        'tui': args.get('operator_tui', True) is not False, 'direct': bool(args.get('direct')),
+        'adults_only': bool(args.get('adults_only')),
+        'transfer_included': bool(args.get('transfer_included')),
+        'boards': list(args.get('boards') or []),
+        'location': [_LOCATIONS[x] for x in args.get('location') or []],
+        'brands': list(args.get('brands') or []), 'airlines': [],
+        'stars': _number(args['min_stars'], 'min_stars', 0, 5) if 'min_stars' in args else '',
+        'rec': _number(args['min_recommend'], 'min_recommend', 0, 100) if 'min_recommend' in args else '',
+        'max_price': '', 'qual_off': False}
+    sid = watch.save_search(name, payload)
+    A.log.info("MCP: Suche „%s“ (#%d) gespeichert", name, sid)
+    return {'search_id': sid, 'name': name, 'destination': label,
+            'hint': 'Die Messreihe beginnt mit dem nächsten Barometer-Lauf (einmal täglich).'}
+
+
+def t_rename_search(args: dict):
+    import watch
+    r, _ = _find_search(args.get('search_id'))
+    new = _text(args.get('new_name'), 'new_name', 80)
+    try:
+        old, moved = watch.rename_search(r['id'], new)
+    except ValueError as e:
+        raise ToolError(str(e)) from None
+    A.log.info("MCP: Suche #%d umbenannt: „%s“ → „%s“", r['id'], old, new)
+    return {'search_id': r['id'], 'old_name': old, 'name': new, 'series_moved': moved}
+
+
+def t_delete_search(args: dict):
+    import market_basket
+    import watch
+    r, _ = _find_search(args.get('search_id'))
+    norm = lambda v: ' '.join(str(v or '').split()).casefold()
+    if norm(args.get('confirm_name')) != norm(r['name']):
+        raise ToolError(f'confirm_name passt nicht; Suche #{r["id"]} heißt „{r["name"]}“')
+    watch.delete_search(r['id'])
+    deleted = []
+    if args.get('delete_series'):
+        with A.db() as con:
+            keys = market_basket.series_keys(con, r['name'])
+        deleted = [market_basket.delete_series(k)['region'] for k in keys]
+    A.log.info("MCP: Suche #%d „%s“ gelöscht, %d Messreihen", r['id'], r['name'], len(deleted))
+    return {'deleted': r['id'], 'name': r['name'], 'series_deleted': deleted}
+
+
+def t_delete_series(args: dict):
+    import market_basket
+    key = _text(args.get('series'), 'series', 200)
+    with A.db() as con:
+        known = con.execute('SELECT 1 FROM basket_snapshots WHERE basket=? UNION '
+                            'SELECT 1 FROM basket_moves WHERE basket=? UNION '
+                            'SELECT 1 FROM basket_levels WHERE basket=?', (key,) * 3).fetchone()
+    if not known:
+        raise ToolError('Keine Messdaten unter diesem Namen; die genauen Namen stehen in '
+                        'get_market_trend unter basket.by_region[].region')
+    res = market_basket.delete_series(key, bool(args.get('purge_troughs')))
+    A.log.info("MCP: Messreihe „%s“ gelöscht", key)
+    return res
+
+
 _ID = {'type': 'integer', 'description': 'ID des Angebots (aus list_offers)'}
 _DEST_ID = {'type': 'integer', 'description': 'ID des Reiseziels (aus list_travel_guides)'}
 _WRITE_DEST_ID = {'type': 'integer',
@@ -1189,6 +1332,60 @@ TOOLS = [
      'inputSchema': {'type': 'object', 'properties': {
          'offer_id': _ID, 'confirm_name': {'type': 'string'}},
          'required': ['offer_id', 'confirm_name'], 'additionalProperties': False}},
+    {'name': 'list_searches', 'handler': t_list_searches, 'write': False,
+     'description': 'Gespeicherte Suchen mit Ziel, Zeitraum und Filtern. Jede ist zugleich eine '
+                    'Messreihe des Preisbarometers; series ist ihr aktueller Name dort (nach Ablauf '
+                    'des Zeitraums automatisch „Name · Saison JJJJ“ im Folgejahr).',
+     'inputSchema': {'type': 'object', 'properties': {}, 'additionalProperties': False}},
+    {'name': 'save_search', 'handler': t_save_search, 'write': True,
+     'description': 'Suche speichern und damit eine Messreihe anlegen (läuft täglich, jedes Jahr '
+                    'weiter). Für eine Messreihe einen Zeitraum von etwa einem Monat wählen, kein '
+                    'festes Datum. destination_id aus find_destination.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'name': {'type': 'string', 'description': 'Name, z. B. „Mallorca Mai“'},
+         'destination_id': {'type': 'integer', 'description': 'Region/Ziel aus find_destination'},
+         'start': {'type': 'string', 'description': 'Frühester Abflug, JJJJ-MM-TT'},
+         'end': {'type': 'string', 'description': 'Späteste Rückkehr, JJJJ-MM-TT'},
+         'nights': {'type': 'integer', 'default': 7},
+         'exact_nights': {'type': 'boolean', 'description': 'Reisedauer = genau der Zeitraum start–end'},
+         'travellers': {'type': 'integer', 'default': 2, 'description': 'Erwachsene'},
+         'airport': {'type': 'string', 'description': 'Ein Abflughafen, z. B. STR; leer = alle'},
+         'boards': {'type': 'array', 'items': {'type': 'string', 'enum': _BOARDS}},
+         'min_stars': {'type': 'number'}, 'min_recommend': {'type': 'number'},
+         'location': {'type': 'array', 'items': {'type': 'string', 'enum': list(_LOCATIONS)}},
+         'brands': {'type': 'array', 'items': {'type': 'string', 'enum': _BRANDS}},
+         'direct': {'type': 'boolean'}, 'adults_only': {'type': 'boolean'},
+         'transfer_included': {'type': 'boolean'},
+         'operator_tui': {'type': 'boolean', 'default': True},
+         'replace': _REPLACE},
+         'required': ['name', 'destination_id', 'start', 'end'], 'additionalProperties': False}},
+    {'name': 'rename_search', 'handler': t_rename_search, 'write': True,
+     'description': 'Gespeicherte Suche umbenennen; ihre Messreihe samt Folgesaisons zieht mit.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'search_id': {'type': 'integer', 'description': 'ID aus list_searches'},
+         'new_name': {'type': 'string'}},
+         'required': ['search_id', 'new_name'], 'additionalProperties': False}},
+    {'name': 'delete_search', 'handler': t_delete_search, 'write': True,
+     'description': 'Gespeicherte Suche löschen; die Messreihe misst danach nicht mehr. Ihre Daten '
+                    'bleiben als abgeschlossener Verlauf stehen, außer delete_series=true. Nur auf '
+                    'ausdrücklichen Wunsch; confirm_name = Name aus list_searches.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'search_id': {'type': 'integer', 'description': 'ID aus list_searches'},
+         'confirm_name': {'type': 'string'},
+         'delete_series': {'type': 'boolean', 'default': False,
+                           'description': 'Messdaten aller Saisons mitlöschen'}},
+         'required': ['search_id', 'confirm_name'], 'additionalProperties': False}},
+    {'name': 'delete_series', 'handler': t_delete_series, 'write': True,
+     'description': 'Messdaten einer Messreihe löschen (Name aus get_market_trend, '
+                    'basket.by_region[].region). Reihen aus Angeboten laufen im Folgejahr nur '
+                    'weiter, solange es Daten zum Monat gibt: alle Jahre dieses Monats löschen '
+                    'beendet die Fortsetzung. Ein noch verfolgtes Angebot oder eine gespeicherte '
+                    'Suche misst weiter, dafür delete_offer bzw. delete_search. Der Tiefpunkt '
+                    'bleibt im Archiv, außer purge_troughs=true. Nur auf ausdrücklichen Wunsch.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'series': {'type': 'string'},
+         'purge_troughs': {'type': 'boolean', 'default': False}},
+         'required': ['series'], 'additionalProperties': False}},
 ]
 
 

@@ -459,7 +459,7 @@ def test_max_regions_default_and_clamp(m, mb, monkeypatch):
     monkeypatch.setattr(m, "load_config", lambda: {})
     assert mb._max_regions() == mb.BASKET_MAX_REGIONS_DEFAULT
     monkeypatch.setattr(m, "load_config", lambda: {"market_basket_max_regions": 999})
-    assert mb._max_regions() == 50
+    assert mb._max_regions() == 100
     monkeypatch.setattr(m, "load_config", lambda: {"market_basket_max_regions": 0})
     assert mb._max_regions() == 1
     monkeypatch.setattr(m, "load_config", lambda: {"market_basket_max_regions": "viele"})

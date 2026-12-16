@@ -1060,11 +1060,12 @@ mcp_servers:
   `search_flights`, `list_flight_destinations`, `get_notifications`,
   `get_price_calendar`, `get_market_trend`, `get_promo_codes`,
   `list_travel_guides`, `get_travel_guide`, `get_climate_table`, `find_destination`,
-  `search_hotels`, `get_rooms`;
+  `search_hotels`, `get_rooms`, `list_searches`;
   mit **Aktionen erlauben** zusätzlich `check_offer`, `set_target_price`,
   `pause_offer`, `move_offer`, `set_tags`, `delete_offer`, `track_offer`, `set_room`,
   `check_packing_items`, `save_travel_guide`,
-  `edit_travel_guide`, `save_climate_table`, `save_region_comparison`.
+  `edit_travel_guide`, `save_climate_table`, `save_region_comparison`,
+  `save_search`, `rename_search`, `delete_search`, `delete_series`.
 - Listen und Tags (seit 0.137.0): `move_offer` verschiebt ein Angebot nach
   `angebote`, `preisverlauf`, `archiv` oder `fuer_andere` (mit `list_name` für die
   „Für andere“-Liste, eine neue wird dabei angelegt). Abgelaufene Reisen gehen nur
@@ -1079,6 +1080,12 @@ mcp_servers:
   (auch direkt in den Preisverlauf und mit Tags); für ein bestimmtes Zimmer mit
   `start_check=false` anlegen, dann `get_rooms` und `set_room`. Suche und
   Zimmerabfrage gehen live an TUI; zwischen zwei Suchen liegen mindestens 3 Sekunden.
+- Messreihen (seit 0.144.0): `save_search` legt eine gespeicherte Suche an, die als
+  Messreihe täglich misst und im Folgejahr weiterläuft (am besten ein Zeitraum von etwa
+  einem Monat). `rename_search` nimmt die Messdaten samt Folgesaisons unter den neuen
+  Namen mit. `delete_search` löscht die Suche, mit `delete_series=true` auch ihre
+  Messdaten. `delete_series` löscht eine einzelne Messreihe nach ihrem Namen aus
+  `get_market_trend`. Beide Löschwerkzeuge verlangen ausdrücklich den Namen.
 - Jeder Aufruf steht unter **🔔 Meldungen & Fehler → MCP** (seit 0.140.0).
 - `delete_offer` (seit 0.138.0) löscht ein Angebot endgültig samt Preisverlauf und
   Kalender. Zur Absicherung muss `confirm_name` den Namen des Angebots (oder den
@@ -1260,7 +1267,8 @@ Woche 3 % gefallen" — die Zahl, die bei der Buchungsentscheidung hilft.
     über 🗑 entfernen. Eine pausierte Reihe bleibt pausiert.
   - Wird eine Suche **gelöscht oder umbenannt**, endet ihre Reihe, denn der Schlüssel ist
     ihr Name. Index und Beitrag zur Booking-Kurve bleiben, bis du sie über 🗑 wegräumst.
-- Die Obergrenze steht in `market_basket_max_regions` (Standard 20, erlaubt 1…50) und
+    Das MCP-Werkzeug `rename_search` benennt die Messreihe dagegen mit um.
+- Die Obergrenze steht in `market_basket_max_regions` (Standard 20, erlaubt 1…100) und
   ist reiner Lastschutz — je 50 Hotels ein API-Aufruf pro Tag (typisch 1–6 je Suche).
   Werden mehr Messreihen gefunden als erlaubt, nennt das Add-on-Log die weggelassenen;
   sie fallen also nicht stillschweigend weg.

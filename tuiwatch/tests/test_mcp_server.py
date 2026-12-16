@@ -510,3 +510,37 @@ def test_mcp_log_records_calls(m):
     assert items[0]["write"] == 1 and items[0]["ok"] == 1 and "Strand" in items[0]["args"]
     assert items[1]["ok"] == 0 and items[1]["note"] and len(items[1]["args"]) < 200
     assert items[2]["ok"] == 0 and items[3]["write"] == 0
+
+
+def test_saved_search_tools(m, monkeypatch):
+    """Anlegen, Umbenennen (Messreihe zieht mit), Löschen samt Messdaten."""
+    import offers_routes
+    monkeypatch.setattr(offers_routes, "_dest_index", [{"giata": 133, "label": "Mallorca", "path": ""}])
+    c = m.app.test_client()
+    assert "save_search" not in {t["name"] for t in rpc(c, "tools/list").get_json()["result"]["tools"]}
+    m._cfg["mcp_allow_actions"] = True
+    base = {"name": "Mallorca Mai", "destination_id": 133, "start": "2027-05-01",
+            "end": "2027-05-31", "travellers": 1, "airport": "str", "boards": ["AI"]}
+    assert call(c, "save_search", dict(base, destination_id=999))["isError"] is True
+    assert call(c, "save_search", dict(base, end="2027-04-01"))["isError"] is True
+    assert call(c, "save_search", dict(base, boards=["XX"]))["isError"] is True
+    sid = call(c, "save_search", base)["structuredContent"]["search_id"]
+    assert call(c, "save_search", base)["isError"] is True            # Name belegt
+    assert call(c, "save_search", dict(base, replace=True))["structuredContent"]["search_id"] == sid
+    s = call(c, "list_searches")["structuredContent"]["searches"][0]
+    assert (s["destination"], s["airport"], s["boards"], s["series"]) == ("Mallorca", "STR", ["AI"], "Mallorca Mai")
+    with m.db() as con:
+        for key in ("Mallorca Mai", "Mallorca Mai · Saison 2026", "Mallorca Maier"):
+            con.execute("INSERT INTO basket_levels (ts, day, basket, n_hotels) VALUES (0,'2026-12-01',?,5)", (key,))
+    res = call(c, "rename_search", {"search_id": sid, "new_name": "Mallorca Mai/Juni"})["structuredContent"]
+    assert res["series_moved"] == 2
+    with m.db() as con:
+        keys = {r[0] for r in con.execute("SELECT basket FROM basket_levels")}
+    assert keys == {"Mallorca Mai/Juni", "Mallorca Mai/Juni · Saison 2026", "Mallorca Maier"}
+    assert call(c, "delete_search", {"search_id": sid, "confirm_name": "Mallorca Mai"})["isError"] is True
+    res = call(c, "delete_search", {"search_id": sid, "confirm_name": "mallorca mai/juni",
+                                    "delete_series": True})["structuredContent"]
+    assert len(res["series_deleted"]) == 2
+    assert call(c, "list_searches")["structuredContent"]["count"] == 0
+    assert call(c, "delete_series", {"series": "Gibt es nicht"})["isError"] is True
+    assert call(c, "delete_series", {"series": "Mallorca Maier"})["structuredContent"]["levels"] == 1

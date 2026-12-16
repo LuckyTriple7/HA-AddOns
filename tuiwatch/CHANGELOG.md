@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.144.0] - 2026-12-16
+
+- Neu: MCP-Werkzeuge für gespeicherte Suchen und Messreihen. `list_searches` zeigt die Suchen, `save_search` legt eine an (sie misst dann täglich als Messreihe und läuft im Folgejahr weiter), `rename_search` benennt um und nimmt die Messdaten samt Folgesaisons mit, `delete_search` löscht eine Suche (auf Wunsch samt Messdaten), `delete_series` löscht eine einzelne Messreihe. Die schreibenden Werkzeuge gibt es nur mit „Aktionen erlauben“, die Löschwerkzeuge verlangen den Namen zur Bestätigung
+- Geändert: Einstellung **Maximale Messreihen** erlaubt jetzt bis zu 100 statt 50
+
 ## [0.143.1] - 2026-12-16
 
 - Sicherheit: Der Flugzeugtyp von airportinfo.live wird ohne reguläre Ausdrücke über die ganze Seite gelesen (CodeQL-Fund: langsame Regex auf fremdem HTML)
