@@ -99,6 +99,19 @@ extrahiert deshalb nur `Via.Code`.
   `Country`-Feld) — kein separates Autocomplete-API wie bei Check24 nötig,
   da die komplette Liste bereits lokal vorliegt.
 
+## Abflugtafel (Flugzeugtyp) — nicht nutzbar
+
+`GetConnections` liefert keinen Flugzeugtyp. Die Tafel unter
+`/de/reisende-besucher/fliegen/ankunft-abflug` hätte ihn (Spalte „Flugzeugtyp",
+IATA-Code wie `295`, Zelle `.flights-table__cell-aircraft`). Sie ist serverseitig
+gerendertes HTML (heute, morgen, frühere Flüge), ohne eigenen JSON-Endpunkt.
+
+Geprüft am 16.12.2026 von einer Heim-IP: `requests` (mit und ohne Browser-Header)
+und Headless-Chromium über Playwright bekommen beide **HTTP 403** von Akamai. Nur
+ein echter Browser kommt durch. Damit ist das kein IP-Block mehr, sondern
+Bot-Erkennung; ein Sammler wie bei VIE (vie_flights_client.py) ist deshalb nicht
+gebaut worden.
+
 ## Risiko-Hinweis
 
 Offener, unauthentifizierter Endpoint eines Drittanbieters (Flughafen
