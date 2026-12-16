@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.143.1] - 2026-12-16
+
+- Sicherheit: Der Flugzeugtyp von airportinfo.live wird ohne reguläre Ausdrücke über die ganze Seite gelesen (CodeQL-Fund: langsame Regex auf fremdem HTML)
+
 ## [0.143.0] - 2026-12-16
 
 - Geändert: **Statistik** überarbeitet. Die Kachel „Ersparnis ggü. Höchstpreis“ ist weg, weil die Summe über alle Angebote kein echtes gespartes Geld war; die Tabelle heißt jetzt „Aktuell unter dem Höchstpreis“. Preisstürze und Anstiege zählen in Prozent statt Euro, Sprünge über 40 % (Datenfehler) sind ausgeblendet und zählen auch nicht als Höchstpreis. Der Wochentags-Block entfällt. „Wann war es am günstigsten?“ kommt jetzt aus der Buchungszeitpunkt-Analyse des Markttrends statt aus einer eigenen, verzerrten Rückschau

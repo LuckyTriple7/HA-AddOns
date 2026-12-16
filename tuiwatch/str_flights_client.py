@@ -263,8 +263,25 @@ def lookup_callsign(callsign: str, *, verbose: bool = False) -> dict | None:
 # den Typ des aktuellen bzw. nächsten Umlaufs im Klartext, robots.txt erlaubt
 # /de/flug/. Kein Typ für Flüge, die gerade nicht im Umlauf sind.
 _AIRCRAFT_URL = "https://airportinfo.live/de/flug/"
-_AIRCRAFT_RE = re.compile(r"Beim Flugzeugtyp handelt es sich um eine?n? ([^<.]+?) ([A-Z][A-Z0-9]{2,3}) von")
+_AIRCRAFT_MARK = "Beim Flugzeugtyp handelt es sich um ein"
 _aircraft_cache: dict = {}
+
+
+def _parse_aircraft(html: str) -> dict:
+    """„… um eine Boeing 737-86J B738 von TUI fly." → Name + ICAO-Code. Mit
+    String-Operationen statt einer Regex über die ganze Seite: die war ein
+    CodeQL-Fund (polynomial ReDoS) auf fremdem HTML."""
+    i = html.find(_AIRCRAFT_MARK)
+    if i < 0:
+        return {}
+    seg = html[i + len(_AIRCRAFT_MARK):i + len(_AIRCRAFT_MARK) + 120]
+    seg = seg.partition(" von ")[0]                   # "e Boeing 737-86J B738"
+    article, _, rest = seg.partition(" ")             # "e" / "en" / ""
+    name, _, code = rest.strip().rpartition(" ")
+    if article not in ("", "e", "en") or not name or "<" in name \
+            or not re.fullmatch(r"[A-Z][A-Z0-9]{2,3}", code):
+        return {}
+    return {"aircraft": name.strip(), "aircraft_icao": code}
 
 
 def lookup_aircraft(flight: str, *, verbose: bool = False) -> dict:
@@ -287,8 +304,7 @@ def lookup_aircraft(flight: str, *, verbose: bool = False) -> dict:
     if resp.status_code != 200:
         log.warning("airportinfo HTTP %s (%s)", resp.status_code, flight)
         return {}
-    m = _AIRCRAFT_RE.search(resp.text)
-    result = {"aircraft": m.group(1).strip(), "aircraft_icao": m.group(2)} if m else {}
+    result = _parse_aircraft(resp.text)
     with _callsign_cache_lock:
         _aircraft_cache[flight] = (time.time(), result)
     if verbose:

@@ -36,3 +36,14 @@ def test_kein_typ_und_fehler_sind_leer(monkeypatch):
     _mock(monkeypatch, _Resp("", status=403))
     assert strc.lookup_aircraft("EW2262") == {}
     assert strc.lookup_aircraft("../etc") == {}   # nur echte Flugnummern in die URL
+
+
+def test_parse_varianten():
+    p = strc._parse_aircraft
+    assert p("um ein Airbus A320-214 A320 von Eurowings.") == {}   # ohne Satzanfang: nichts
+    assert p("Beim Flugzeugtyp handelt es sich um ein Airbus A320-214 A320 von EW.") == {
+        "aircraft": "Airbus A320-214", "aircraft_icao": "A320"}
+    assert p("Beim Flugzeugtyp handelt es sich um einen Embraer 195 E195 von X.")["aircraft_icao"] == "E195"
+    assert p("Beim Flugzeugtyp handelt es sich um eine <b>x</b> B738 von X.") == {}
+    assert p("Beim Flugzeugtyp handelt es sich um eine Boeing b738 von X.") == {}
+    assert p("Beim Flugzeugtyp handelt es sich um ein" + " -" * 50000) == {}       # kein Hänger
