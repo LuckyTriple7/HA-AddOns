@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.60.2] - 2026-12-17
+- Fix: Spiele im Mitgliederbereich zeigten bei durchgesetzter Inhaltsregel (`csp_mode: on`) nur „Dieser Inhalt ist blockiert“. Die Seite darf sich jetzt selbst einbetten, fremde Seiten weiterhin nicht
+
 ## [0.60.1] - 2026-12-14
 - Fix: Sehr lange Zeichenketten ohne Leerzeichen konnten KI-Aufrufe ausbremsen, während E-Mail-Adressen durch Platzhalter ersetzt wurden
 

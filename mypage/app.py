@@ -15910,15 +15910,17 @@ def _csp_common() -> str:
 
 # Oeffentlich: die beiden Video-Hosts aus `parse_video` und die Karte
 # (`loadMap()` in public.html, OpenStreetMap-Einbettung erst auf Klick) duerfen
-# eingebettet werden, umgekehrt darf die Seite nirgends eingebettet werden
-# (Klickjacking). Wer einen weiteren Einbettungs-Host einfuehrt, traegt ihn hier
+# eingebettet werden, umgekehrt darf die Seite nur von sich selbst eingebettet
+# werden (Klickjacking): Die Spiele im Mitgliederbereich oeffnen als iframe auf
+# /bereich/<spiel>, mit 'none' blieb dort nur „Inhalt blockiert" stehen.
+# Wer einen weiteren Einbettungs-Host einfuehrt, traegt ihn hier
 # ein — sonst bleibt der Rahmen bei `csp_mode = on` leer, und die
 # Playwright-Pruefung merkt es nicht, weil Karte und Video erst auf Klick laden.
 _CSP_PUBLIC_TAIL = ("; font-src 'self'; connect-src 'self'; "
                     "manifest-src 'self'; base-uri 'none'; "
-                    "frame-src https://www.youtube-nocookie.com https://player.vimeo.com "
+                    "frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com "
                     "https://www.openstreetmap.org; "
-                    "frame-ancestors 'none'")
+                    "frame-ancestors 'self'")
 
 
 def _csp_public() -> str:
