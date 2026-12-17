@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.60.3] - 2026-12-17
+- Fix: 66 startete beim Antippen einer Schwierigkeit sofort, bevor man die Regeln wählen konnte. Schwierigkeit und Regeln sind jetzt beide eine Auswahl, los geht es mit *Neues Match*. Läuft noch ein Match, fragt das Spiel vorher nach
+
 ## [0.60.2] - 2026-12-17
 - Fix: Spiele im Mitgliederbereich zeigten bei durchgesetzter Inhaltsregel (`csp_mode: on`) nur „Dieser Inhalt ist blockiert“. Die Seite darf sich jetzt selbst einbetten, fremde Seiten weiterhin nicht
 
