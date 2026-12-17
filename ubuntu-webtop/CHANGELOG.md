@@ -1,3 +1,10 @@
+## [2.0.19] - 2026-12-17
+
+### Aktualisiert
+
+- GitHub CLI: 2.107.0 → 2.108.0
+- Claude Desktop: 3.3.25+claude19.9903.1 → 3.3.26+claude19.28495.1
+
 ## [2.0.18] - 2026-12-15
 
 ### Aktualisiert
