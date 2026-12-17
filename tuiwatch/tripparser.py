@@ -372,6 +372,17 @@ def apply_derived_fields(data: dict) -> dict:
             extras_total += _parse_eur(p)
     data["extras_summe"] = _fmt_eur(extras_total)
 
+    # Direkt gebuchte Extras (z. B. bei der Airline, stehen nicht im TUI-PDF):
+    # kommen zum TUI-Gesamtpreis HINZU, statt wie `extras` herausgerechnet zu werden.
+    data.pop("extras_direkt_summe", None)
+    data.pop("gesamtkosten", None)
+    if data.get("extras_direkt"):
+        direkt = sum(_parse_eur(e.get("preis")) for e in data["extras_direkt"]
+                     if e.get("preis") and e.get("preis") != "inkl.")
+        data["extras_direkt_summe"] = _fmt_eur(direkt)
+        if data.get("gesamtpreis"):
+            data["gesamtkosten"] = _fmt_eur(_parse_eur(data["gesamtpreis"]) + direkt)
+
     # Rabatte-Summe (negativ)
     rabatte_total = 0.0
     for r in data.get("rabatte") or []:

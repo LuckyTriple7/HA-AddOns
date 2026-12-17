@@ -3608,6 +3608,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         row('Zimmer', d.zimmertyp),
         row('Verpflegung', d.verpflegung),
         row('Gesamtpreis', d.gesamtpreis?d.gesamtpreis+' €':''),
+        row('Gesamtkosten (inkl. direkt gebuchter Extras)', d.gesamtkosten?d.gesamtkosten+' €':''),
         row('Paketpreis (brutto)', d.paketpreis?d.paketpreis+' €':''),
         row('Reisepreis (o. Extras, n. Rabatt)', d.paketpreis_netto?d.paketpreis_netto+' €':''),
         row('€/Nacht (Reisepreis)', d.preis_pro_nacht_paket?d.preis_pro_nacht_paket+' €':''),
@@ -3650,10 +3651,50 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       box.innerHTML = `<h3>${esc(t.title||('Reise #'+id))}</h3>
         <div style="margin-bottom:6px">${pdf} ${dbg} ${rescan} <button class="btn sec" onclick="shareTripBanner(${id})" title="Reise als Bild teilen"><svg class="i"><use href="#i-share"/></svg> Teilen</button> <a class="btn sec" href="${api('/api/trips/'+id+'/ics')}" title="Diese Reise als Kalender-Termin (.ics) herunterladen"><svg class="i"><use href="#i-calendar"/></svg> Kalender</a> <button class="btn sec" onclick="$('#trip-detail').style.display='none'">schließen</button></div>
         ${attRow}
-        ${warnBox}<div class="dgrid">${grid}</div>${reisende}${fluege}${extras}${rabatte}${wuensche}
+        ${warnBox}<div class="dgrid">${grid}</div>${reisende}${fluege}${extras}<div id="trip-dx">${tripDirektView(id, d)}</div>${rabatte}${wuensche}
         ${packHtml}`;
       box.style.display='block';
       box.scrollIntoView({behavior:'smooth', block:'nearest'});
+    }
+    // Direkt gebuchte Extras (z. B. Gepäck/Sitzplatz bei der Airline) — stehen nicht
+    // im TUI-PDF, werden manuell erfasst und zum Gesamtpreis addiert.
+    function tripDirektView(id, d){
+      const list = d.extras_direkt||[];
+      const head = `<div class="dsec">Direkt gebuchte Extras <span class="hint">(nicht im PDF, z. B. bei der Airline)</span> <button class="btn sec" style="font-size:.75rem;padding:2px 8px" onclick="editTripDirekt(${id})" title="Positionen erfassen, die du außerhalb von TUI gebucht hast"><svg class="i"><use href="#i-pencil"/></svg> ${list.length?'Bearbeiten':'Erfassen'}</button></div>`;
+      if(!list.length) return head;
+      return head + `<table class="tdt"><tr><th>Typ</th><th>Details</th><th>Preis</th></tr>${
+        list.map(e=>`<tr><td>${esc(e.typ||'')}</td><td>${esc([e.details,(e.anzahl?('x'+e.anzahl):'')].filter(Boolean).join(' '))}</td><td>${esc(e.preis==='inkl.'?'inkl.':(e.preis?e.preis+' €':''))}</td></tr>`).join('')
+      }<tr><td colspan="2"><b>Summe</b></td><td><b>${esc(d.extras_direkt_summe||'0,00')} €</b></td></tr></table>`;
+    }
+    function editTripDirekt(id){
+      const list = ((_lastTripDetail||{}).data||{}).extras_direkt||[];
+      $('#trip-dx').innerHTML = `<div class="dsec">Direkt gebuchte Extras bearbeiten</div>
+        <table class="tdt dbg-ex-tbl"><tr><th>Typ</th><th>Details</th><th>Anz.</th><th>Preis € (gesamt)</th><th></th></tr>
+          <tbody id="trip-dx-rows">${(list.length?list:[{}]).map(dbgExtraRow).join('')}</tbody></table>
+        <div style="margin-top:4px;display:flex;gap:6px">
+          <button class="btn sec" onclick="$('#trip-dx-rows').insertAdjacentHTML('beforeend', dbgExtraRow())">＋ Zeile</button>
+          <button class="btn" onclick="saveTripDirekt(${id})"><svg class="i"><use href="#i-save"/></svg> Speichern</button>
+          <button class="btn sec" onclick="showTripDetail(${id})">Abbrechen</button>
+        </div>`;
+    }
+    async function saveTripDirekt(id){
+      const rows = [...document.querySelectorAll('#trip-dx-rows tr')].map(tr=>({
+        typ: tr.querySelector('.dbg-ex-typ').value.trim(),
+        details: tr.querySelector('.dbg-ex-det').value.trim(),
+        anzahl: tr.querySelector('.dbg-ex-anz').value.trim(),
+        preis: tr.querySelector('.dbg-ex-preis').value.trim(),
+      })).filter(r=>r.typ);
+      try {
+        const r = await fetch(api('/api/trips/'+id+'/fields'), {method:'PATCH',
+          headers:{'Content-Type':'application/json'}, body:JSON.stringify({fields:{extras_direkt: rows}})});
+        const d = await r.json().catch(()=>({})); if(!r.ok) throw d;
+      } catch(e){
+        toast(e&&e.error==='invalid_value'?'Ungültige Eingabe (Typ max. 60 Zeichen, Preis z. B. 45,00)':'Speichern fehlgeschlagen');
+        return;
+      }
+      toast('Gespeichert ✓');
+      await loadTrips();
+      showTripDetail(id);
     }
     function flightCheckCell(c){
       if(!c) return '';

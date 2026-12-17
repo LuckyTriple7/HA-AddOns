@@ -712,6 +712,11 @@ Preis-Tracking, als dauerhaftes Archiv (Vergangenheit und Zukunft).
   **Reisepreis pro Nacht** (Hotel/Flug/Transfer **nach Rabatt, ohne Extras**). Klick auf
   **„Details"** zeigt die komplette Aufschlüsselung inkl. Flügen, Extras, Zahlungen sowie
   **€/Nacht** und **€/Person/Nacht** (Reisepreis und gesamt).
+- **Direkt gebuchte Extras:** Gepäck, Sitzplatz o. Ä., die du direkt bei der Fluggesellschaft
+  gebucht hast, stehen nicht im TUI-PDF. In den Details unter **„Direkt gebuchte Extras" →
+  „Erfassen"** trägst du sie ein (Typ, Details, Anzahl, Preis gesamt). Sie werden zum
+  Gesamtpreis addiert (**Gesamtkosten**, zählt auch in der Statistik), der Reisepreis
+  bleibt unverändert. Die Positionen überleben „Neu einlesen" und erneuten Import.
 - **Statistik:** Anzahl Reisen, Summe Nächte, **Gesamtausgaben** (Summe aller Reisepreise
   inkl. Extras), **Eigene Kosten** (je Reise Gesamtpreis geteilt durch die Anzahl
   Reisende, aufsummiert = dein persönlicher Anteil) und **Ø €/Nacht pro Person** — gesamt

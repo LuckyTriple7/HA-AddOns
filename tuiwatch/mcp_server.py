@@ -161,7 +161,8 @@ _TRIP_DETAIL_KEYS = ('buchungsdatum', 'reisezeitraum', 'naechte', 'reiseziel', '
                      'verpflegung', 'gesamtpreis', 'paketpreis', 'paketpreis_netto',
                      'extras_summe', 'rabatte_summe', 'preis_pro_nacht', 'preis_pro_person_nacht',
                      'preis_pro_nacht_paket', 'preis_pro_person_nacht_paket', 'rabatte',
-                     'zahlungsart', 'anzahlung', 'restzahlung')
+                     'zahlungsart', 'anzahlung', 'restzahlung', 'extras_direkt_summe',
+                     'gesamtkosten')
 _FLIGHT_KEYS = ('datum', 'typ', 'abflug_zeit', 'ankunft_zeit', 'dauer', 'von', 'nach',
                 'flugnummer')
 _EXTRA_KEYS = ('typ', 'code', 'teilnehmer', 'anzahl', 'gewicht', 'plaetze', 'preis')
@@ -181,6 +182,9 @@ def _trip_details(data: dict) -> dict:
                      if isinstance(f, dict)]
     out['extras'] = [_pick(e, _EXTRA_KEYS) for e in (data.get('extras') or [])
                      if isinstance(e, dict)]
+    # ohne Freitext `details` (könnte Namen enthalten)
+    out['extras_direkt'] = [_pick(e, _EXTRA_KEYS) for e in (data.get('extras_direkt') or [])
+                            if isinstance(e, dict)]
     # Reisende nur als Anzahl und Preis je Person — ohne Namen und Geburtsdatum
     reisende = [x for x in (data.get('reisende') or []) if isinstance(x, dict)]
     out['reisende_anzahl'] = len(reisende) or None

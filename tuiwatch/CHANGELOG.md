@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.147.0] - 2026-12-17
+
+- Neu: In **Meine Reisen** lassen sich in den Details **direkt gebuchte Extras** erfassen (z. B. Gepäck oder Sitzplatz, direkt bei der Fluggesellschaft gebucht und daher nicht im TUI-PDF). Sie werden zum Gesamtpreis addiert und zählen in der Statistik mit; der Reisepreis bleibt unverändert
+
 ## [0.146.0] - 2026-12-16
 
 - Neu: Im **Saison-Dashboard** folgen die Kacheln (günstigster und teuerster Monat) und das Monatsdiagramm jetzt der Regionsauswahl. Mit „Gran Canaria“ gelten sie nur für die Gran-Canaria-Hotels, mit „Alle Regionen“ wie bisher für alle
