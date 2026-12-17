@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.148.0] - 2026-12-17
+
+- Neu: **Hilfe-Knopf (?)** oben rechts. Erklärt die Funktionen in Alltagssprache, mit Suchfeld; darunter eine Gegenüberstellung von Messreihe und getracktem Hotel
+
 ## [0.147.0] - 2026-12-17
 
 - Neu: In **Meine Reisen** lassen sich in den Details **direkt gebuchte Extras** erfassen (z. B. Gepäck oder Sitzplatz, direkt bei der Fluggesellschaft gebucht und daher nicht im TUI-PDF). Sie werden zum Gesamtpreis addiert und zählen in der Statistik mit; der Reisepreis bleibt unverändert

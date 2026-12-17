@@ -2081,6 +2081,21 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       return false;  // unterdrückt das Browser-Kontextmenü
     }
     function closePriceSplit(){ $('#split-bg').classList.remove('show'); }
+    function openHelp(){ $('#help-bg').classList.add('show'); $('#help-q').focus(); }
+    function closeHelp(){ $('#help-bg').classList.remove('show'); }
+    $('#help-bg').addEventListener('click', e=>{ if(e.target.id==='help-bg') closeHelp(); });
+    // Volltextsuche über Titel + Text; Treffer aufklappen, leere Suche klappt alles zu.
+    function filterHelp(){
+      const words = $('#help-q').value.toLowerCase().split(/\s+/).filter(Boolean);
+      let n = 0;
+      document.querySelectorAll('#help-list .help-item').forEach(el=>{
+        const hit = words.every(w=>el.textContent.toLowerCase().includes(w));
+        el.style.display = hit ? '' : 'none';
+        el.open = hit && words.length>0;
+        if(hit) n++;
+      });
+      $('#help-none').style.display = n ? 'none' : '';
+    }
     $('#split-bg').addEventListener('click', e=>{ if(e.target.id==='split-bg') closePriceSplit(); });
 
     // ── Flugplan-Einstieg (<svg class="i"><use href="#i-plane"/></svg>) ────────────────────────────────────────────────
@@ -3353,6 +3368,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       // deshalb VOR diesen geprüft werden, sonst schlösse ESC das darunterliegende
       // Fenster und ließe das sichtbare offen.
       ['ai-bg', closeAiSummary],
+      ['help-bg', closeHelp],
       ['climate-bg', closeClimate],   // wird aus der Suchmaske geöffnet, liegt darüber
       ['guide-bg', closeGuide],       // dito
       ['cal-bg', closeCalendar],

@@ -1495,6 +1495,9 @@ zusammen. Bis 1 % Abweichung gilt als „gleich".
 
 ## Bedienung
 
+- **Hilfe (?)** — Knopf oben rechts neben dem Zahnrad. Erklärt die Funktionen in
+  Alltagssprache, darunter den Unterschied zwischen Messreihe und getracktem Hotel.
+  Das Suchfeld filtert die Abschnitte und klappt die Treffer auf.
 - **👥 Für andere** — Angebote, die nicht für dich selbst sind (z. B. Vorschläge, die
   du über einen öffentlichen Link weitergibst). Das 👥-Symbol in der Knopfleiste einer
   Karte legt sie in eine Liste; für mehrere auf einmal gibt es „👥 Für andere" in der
