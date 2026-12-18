@@ -1,3 +1,12 @@
+## [2.0.20] - 2026-12-18
+
+### Aktualisiert
+
+- Bitwarden: 2026.11.1 → 2026.11.2
+- Claude Desktop: 3.3.26+claude19.28495.1 → 3.3.26+claude19.39161.1
+- OpenCode: 2.5.1 → 2.6.3
+- Node.js: 26.15.0 → 26.15.1
+
 ## [2.0.19] - 2026-12-17
 
 ### Aktualisiert
