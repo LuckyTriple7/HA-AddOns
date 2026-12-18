@@ -295,8 +295,15 @@ def _lead_days() -> int:
     return max(14, min(365, v))
 
 
+def _offer_series() -> bool:
+    """Messreihen auch aus den getrackten Angeboten bilden (Quelle 2 in
+    `_basket_targets`). Aus = nur gespeicherte Suchen; die Angebots-Reihen gelten
+    dann als abgeschlossen, ihre Daten bleiben."""
+    return bool(A.load_config().get('market_basket_offer_series', True))
+
+
 def _max_regions() -> int:
-    """Obergrenze für die täglich abgefragten Messreihen, auf 1…50 begrenzt.
+    """Obergrenze für die täglich abgefragten Messreihen, auf 1…100 begrenzt.
     Der Deckel ist reiner Lastschutz: eine Messreihe kostet je 50 Hotels einen
     API-Aufruf pro Tag (typisch 1–6), der Standard also grob 100 Requests täglich —
     Kleingeld gegenüber dem normalen Poller."""
@@ -304,7 +311,7 @@ def _max_regions() -> int:
         v = int(A.load_config().get('market_basket_max_regions', BASKET_MAX_REGIONS_DEFAULT))
     except (TypeError, ValueError):
         return BASKET_MAX_REGIONS_DEFAULT
-    return max(1, min(50, v))
+    return max(1, min(100, v))
 
 
 def _period(p: dict) -> str:
@@ -449,7 +456,8 @@ def _basket_targets() -> list:
         seen.add(key)
         out.append({'key': key, 'base': base, 'rolled': key != base, 'giata': giata,
                     'payload': payload, 'period': _period(payload), 'source': 'search'})
-    out += _offer_targets(seen)
+    if _offer_series():
+        out += _offer_targets(seen)
     out.sort(key=lambda t: t['rolled'])     # stabil: Folgesaisons ans Ende
     # Störungen zu Messreihen, die es nicht mehr gibt (Suche gelöscht, Angebot
     # entfernt, Termin vorbei), verschwinden mit ihrem Bezugsobjekt.
@@ -1490,8 +1498,9 @@ def _active_keys(con) -> set:
     except (TypeError, json.JSONDecodeError):
         cache = {}
     measured = _measured_keys(con)
-    for o in con.execute('SELECT url, region, return_date, COALESCE(archived,0) archived '
-                         'FROM offers').fetchall():
+    offers = con.execute('SELECT url, region, return_date, COALESCE(archived,0) archived '
+                         'FROM offers').fetchall() if _offer_series() else []
+    for o in offers:
         try:
             rg = cache.get(A._giata_from_url(o['url']))
             season = _offer_season(o, rg, measured) if rg else None
@@ -1538,6 +1547,9 @@ def basket_payload() -> dict:
     Preisbarometer — also eine gespeicherte Suche samt Reisezeitraum."""
     targets = _basket_targets()   # nur EINMAL — kann Breadcrumb-Abrufe auslösen
     periods = {t['key']: t.get('period') or '' for t in targets}
+    # Anzeigename = Reiseziel; Jahr und Monate stehen schon im Zeitraum darunter.
+    labels = {t['key']: ((t.get('payload') or {}).get('dest') or {}).get('label') or t['key']
+              for t in targets}
     booking = _booking_enabled()
     with A.db() as con:
         keys = [r['basket'] for r in con.execute(
@@ -1557,6 +1569,7 @@ def basket_payload() -> dict:
                 last = con.execute('SELECT MAX(day) d FROM basket_moves WHERE basket=?',
                                    (k,)).fetchone()
                 by_region.append({'region': k, 'period': periods.get(k, ''),
+                                  'label': labels.get(k, k),
                                   'trend': t, 'index': i,
                                   'closed': k not in active,
                                   'last_day': (last['d'] if last else '') or '',
@@ -1570,6 +1583,7 @@ def basket_payload() -> dict:
     return {'enabled': _enabled(), 'global': glob, 'by_region': by_region,
             'last_day': (last['d'] if last else None) or '',
             'baskets': [{'key': t['key'], 'period': t.get('period') or '',
+                         'label': labels[t['key']],
                          'source': t.get('source')} for t in targets],
             'pending': sorted(pending), 'running': _running,
             'progress': dict(_progress),
@@ -1688,7 +1702,11 @@ def api_market_basket_region_delete():
     region = (body.get('region') or '').strip()
     if not region:
         return jsonify({'error': 'invalid'}), 400
-    purge = bool(body.get('purge_troughs'))
+    return jsonify(delete_series(region, bool(body.get('purge_troughs'))))
+
+
+def delete_series(region: str, purge: bool = False) -> dict:
+    """Löscht die Daten einer Messreihe (Route oben und MCP-Werkzeug delete_series)."""
     with A.db() as con:
         # Vor dem Löschen fortschreiben — sonst ginge ein Tiefpunkt verloren, der seit
         # dem letzten Barometer-Lauf entstanden ist.
@@ -1705,5 +1723,38 @@ def api_market_basket_region_delete():
     A.log.info("Barometer-Daten für „%s“ gelöscht: %d Snapshots, %d Tagesbewegungen, "
                "%d Preisniveaus, %d Tiefpunkte behalten%s", region, snaps, moves, levels,
                kept, f", {troughs} verworfen" if purge else "")
-    return jsonify({'region': region, 'snapshots': snaps, 'moves': moves,
-                    'levels': levels, 'troughs_deleted': troughs, 'troughs_kept': kept})
+    return {'region': region, 'snapshots': snaps, 'moves': moves,
+            'levels': levels, 'troughs_deleted': troughs, 'troughs_kept': kept}
+
+
+def series_keys(con, base: str) -> list:
+    """Alle Schlüssel, unter denen eine gespeicherte Suche gemessen wurde: ihr Name
+    und seine Folgesaisons („Name · Saison 2028“)."""
+    prefix = base + SEASON_SUFFIX
+    rows = con.execute(
+        'SELECT basket FROM basket_snapshots WHERE basket=? OR substr(basket,1,?)=? '
+        'UNION SELECT basket FROM basket_moves WHERE basket=? OR substr(basket,1,?)=? '
+        'UNION SELECT basket FROM basket_levels WHERE basket=? OR substr(basket,1,?)=? '
+        'UNION SELECT basket FROM basket_troughs WHERE basket=? OR substr(basket,1,?)=?',
+        (base, len(prefix), prefix) * 4).fetchall()
+    return sorted(k for k in (r['basket'] for r in rows)
+                  if k == base or (len(k) == len(prefix) + 4 and _SEASON_RE.search(k)))
+
+
+def rename_series(con, old: str, new: str) -> int:
+    """Messreihe einer umbenannten Suche mitnehmen. Ihr Schlüssel ist der Name der
+    Suche; ohne das begänne unter dem neuen Namen eine leere Reihe, und die alte
+    stünde als abgeschlossen da. Liefert die Zahl der umbenannten Schlüssel."""
+    keys = series_keys(con, old)
+    if keys and series_keys(con, new):
+        raise ValueError('Unter dem neuen Namen gibt es schon Messdaten')
+    for k in keys:
+        nk = new + k[len(old):]
+        con.execute('UPDATE basket_snapshots SET basket=? WHERE basket=?', (nk, k))
+        con.execute('UPDATE basket_moves SET basket=? WHERE basket=?', (nk, k))
+        con.execute('UPDATE basket_levels SET basket=? WHERE basket=?', (nk, k))
+        con.execute('UPDATE basket_troughs SET basket=? WHERE basket=?', (nk, k))
+        con.execute("UPDATE issues SET key=? WHERE kind='basket' AND key=?", (nk, k))
+    if keys:
+        _invalidate_curve()
+    return len(keys)

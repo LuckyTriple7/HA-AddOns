@@ -6,6 +6,7 @@ Zwei Server in einem Prozess:
   - Port 17761: Admin-Panel (Login + Brute-Force-Schutz, auch via HA Ingress)
 """
 import base64
+import colorsys
 import bisect
 import copy
 import csv
@@ -50,6 +51,7 @@ import markdown.extensions.toc as md_toc_ext
 import nh3
 from markupsafe import Markup, escape
 
+import linkcheck
 import litellm_client
 import mcp_server
 import pdfimport
@@ -108,8 +110,12 @@ logging.basicConfig(format='[%(levelname)s] [%(asctime)s] %(message)s',
 log = logging.getLogger(__name__)
 logging.getLogger('werkzeug').setLevel(logging.ERROR)
 # fontTools protokolliert beim PDF-Erzeugen jeden Teilschritt der Schrift-Optimierung
-# ("glyf pruned", "GDEF pruned", …) auf INFO — pro PDF dutzende Zeilen. Nur Warnungen.
-for _noisy in ('fontTools', 'fontTools.subset', 'fontTools.ttLib'):
+# ("glyf pruned", "GDEF pruned", …) auf INFO — pro PDF dutzende Zeilen. WeasyPrint
+# meldet dort jeden Arbeitsschritt und jede Seite. Nur Warnungen.
+# Waitress warnt schon, wenn eine einzige Anfrage kurz wartet. Beim Öffnen eines Reiters
+# mit vielen Bildern ist das normal; erst ein voller Durchgang aller 8 Threads ist ein Stau.
+logging.getLogger('waitress.queue').addFilter(lambda r: not r.args or r.args[0] >= 8)
+for _noisy in ('fontTools', 'fontTools.subset', 'fontTools.ttLib', 'weasyprint.progress'):
     logging.getLogger(_noisy).setLevel(logging.WARNING)
 # google-genai meldet bei jeder Anfrage „AFC is enabled with max remote calls: 10"
 # auf INFO — eine Einstellung, die MyPage gar nicht nutzt. Nur Warnungen.
@@ -638,6 +644,13 @@ WEB_FONTS = {
     'montserrat':   ("Montserrat",   "sans-serif",  [(400, 'Montserrat-400.woff2'), (700, 'Montserrat-700.woff2')]),
     'lato':         ("Lato",         "sans-serif",  [(400, 'Lato-400.woff2'), (700, 'Lato-700.woff2')]),
     'merriweather': ("Merriweather", "serif",       [(400, 'Merriweather-400.woff2'), (700, 'Merriweather-700.woff2')]),
+    'playfair':     ("Playfair Display", "serif",   [(400, 'PlayfairDisplay-400.woff2'), (700, 'PlayfairDisplay-700.woff2')]),
+    'bitter':       ("Bitter",       "serif",       [(400, 'Bitter-400.woff2'), (700, 'Bitter-700.woff2')]),
+    'spacegrotesk': ("Space Grotesk", "sans-serif", [(400, 'SpaceGrotesk-400.woff2'), (700, 'SpaceGrotesk-700.woff2')]),
+    'quicksand':    ("Quicksand",    "sans-serif",  [(400, 'Quicksand-400.woff2'), (700, 'Quicksand-700.woff2')]),
+    'atkinson':     ("Atkinson Hyperlegible", "sans-serif",
+                     [(400, 'AtkinsonHyperlegible-400.woff2'), (700, 'AtkinsonHyperlegible-700.woff2')]),
+    'caveat':       ("Caveat",       "cursive",     [(400, 'Caveat-400.woff2'), (700, 'Caveat-700.woff2')]),
 }
 SYSTEM_FONTS = {
     'system':  "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
@@ -714,7 +727,7 @@ DEFAULT_SITE = {
         'banner_enabled': False, 'banner_dismissible': True,
         'banner_text_de': '', 'banner_text_en': '',
         'banner_link_url': '', 'banner_link_label_de': '', 'banner_link_label_en': '',
-        'font': 'system', 'custom_css': '',
+        'font': 'system', 'heading_font': '', 'custom_css': '',
         'custom_font': '', 'custom_font_name': '',
         'support_url': '', 'support_label': '',
         'booking_url': '', 'booking_label': '',
@@ -724,6 +737,7 @@ DEFAULT_SITE = {
         'easter_eggs': False, 'egg_message': '', 'egg_tagline': '',
         'mini_games': False,
         'reveal_effect': 'off', 'reveal_stagger': True,
+        'accent_auto': True,                # Akzentfarbe je Modus lesbar machen
         'icon_accent': True,                # Lucide-Symbole in Akzentfarbe
         'card_deck': 'knoll',
         'meta_title_de': '', 'meta_title_en': '',   # Titel der Startseite im Suchtreffer
@@ -797,6 +811,7 @@ DEFAULT_SITE = {
     'projects_nav_menu': False,
     'photos_nav_menu': False,
     'blog_nav_menu': False,
+    'travel_nav_menu': False,
     'tips_stats': {},
     'indexnow_key': '',
     'slot_jackpot': 500,
@@ -1961,17 +1976,68 @@ admin_app.jinja_env.globals['link_platform'] = link_platform
 admin_app.jinja_env.globals['support_platform'] = support_platform
 
 
+def _contrast(a: tuple, b: tuple) -> float:
+    """Kontrast zweier RGB-Farben (0–1 je Kanal) nach WCAG, 1 bis 21."""
+    def lum(c):
+        r, g, b = (x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def _rgb(hexcol: str) -> tuple:
+    return tuple(int(hexcol[i:i + 2], 16) / 255 for i in (1, 3, 5))
+
+
+def accent_css(design: dict) -> str:
+    """Akzentfarbe je Modus so weit abdunkeln bzw. aufhellen, dass sie als Text lesbar ist.
+
+    Maßstab ist die ungünstigste Fläche (`--surf2`) und das 4,5-fache aus WCAG AA.
+    `--on-accent` ist die Schrift auf Knöpfen in Akzentfarbe.
+    """
+    accent = design.get('accent') or ''
+    if design.get('accent_auto') is False or not re.fullmatch(r'#[0-9A-Fa-f]{6}', accent):
+        return ''
+    css = ''
+    for sel, ground, step in ((':root', '#1c2230', 0.01), ('[data-theme="light"]', '#f0f2f5', -0.01)):
+        col, (h, li, s) = _rgb(accent), colorsys.rgb_to_hls(*_rgb(accent))
+        while _contrast(col, _rgb(ground)) < 4.5 and 0 < li + step < 1:
+            li += step
+            col = colorsys.hls_to_rgb(h, li, s)
+        on = max(('#ffffff', '#0d1117'), key=lambda c: min(_contrast(_rgb(c), col), 4.5))
+        css += f"{sel}{{--accent:#{''.join(f'{round(x * 255):02x}' for x in col)};--on-accent:{on};}}\n"
+    return css
+
+
+# Was mit der Überschriften-Schrift erscheint: echte Überschriften und die Titel
+# der Karten und Listen, die in den Templates keine h-Elemente sind.
+HEADING_SELECTOR = ('h1,h2,h3,h4,h5,h6,.brand,.card-title,.svc-title,.svc-acc-title,.min-title,.post-title,'
+                    '.lib-name,.trav-name,.day-title,.about-hl-title,.album-title,.related-post-title')
+
+
 def font_css(design: dict) -> tuple[str, str]:
-    """Liefert (font-family-Stack, @font-face-CSS) für die gewählte Schrift."""
-    f = design.get('font') or 'system'
+    """Liefert (font-family-Stack für den Text, CSS mit @font-face, Überschriften-Schrift und Akzentfarben)."""
+    text = design.get('font') or 'system'
+    family, css = _font_face(text, design)
+    head = design.get('heading_font')
+    if head and head != text:
+        head_family, head_css = _font_face(head, design)
+        css += f"{head_css}{HEADING_SELECTOR}{{font-family:{head_family};}}\n"
+    return family, css + accent_css(design)
+
+
+def _font_face(f: str, design: dict) -> tuple[str, str]:
+    """Liefert (font-family-Stack, @font-face-CSS) für eine Schrift."""
     if f in SYSTEM_FONTS:
         return SYSTEM_FONTS[f], ''
     if f in WEB_FONTS:
         family, fallback, files = WEB_FONTS[f]
         faces = ''
+        # Caveat zeichnet sehr kleine Buchstaben, neben anderen Schriften wirkt sie sonst winzig
+        size = 'size-adjust:130%;' if f == 'caveat' else ''
         for weight, fn in files:
             faces += (f"@font-face{{font-family:'{family}';font-style:normal;"
-                      f"font-weight:{weight};font-display:swap;"
+                      f"font-weight:{weight};font-display:swap;{size}"
                       f"src:url('/fonts/{fn}') format('woff2');}}\n")
         return f"'{family}', {fallback}", faces
     if f == 'custom' and design.get('custom_font'):
@@ -3282,6 +3348,11 @@ def is_valid_session(token: str | None) -> bool:
     return True
 
 
+# Tailscale und Anschlüsse hinter Provider-NAT. Python zählt das Netz nicht zu
+# `is_private`, im Internet taucht es aber nie als Absender auf.
+_SHARED_NET = ipaddress.ip_network('100.64.0.0/10')
+
+
 def _is_public_ip(value: str) -> bool:
     """True nur für gültige, öffentlich routbare IP-Adressen."""
     try:
@@ -3289,7 +3360,8 @@ def _is_public_ip(value: str) -> bool:
     except ValueError:
         return False
     return not (addr.is_private or addr.is_loopback or addr.is_link_local
-                or addr.is_reserved or addr.is_multicast or addr.is_unspecified)
+                or addr.is_reserved or addr.is_multicast or addr.is_unspecified
+                or addr in _SHARED_NET)
 
 
 def _peer_addr(req) -> str:
@@ -3365,16 +3437,18 @@ _ip_note_maybe = True
 
 
 def _called_by_ip(req) -> bool:
-    """Wurde die Seite ueber ihre IP-Adresse geoeffnet (`http://192.168.…:17760`)?
+    """Wurde die Seite am Proxy vorbei geoeffnet (`http://192.168.…:17760`, `http://localhost:17102`)?
 
-    Dann lief der Aufruf am Proxy vorbei und sagt nichts ueber ihn aus.
+    Erkannt an der IP-Adresse oder einem Namen aus dem eigenen Netz. Dann lief der Aufruf am Proxy vorbei und sagt nichts ueber ihn aus.
     shortcut: ein Proxy, der weder Host noch eine Besucher-Kopfzeile setzt, sieht
     genauso aus und wird nicht gemeldet; aendern, falls das jemandem passiert.
     """
+    host = urlsplit('//' + (req.host or '')).hostname or ''
     try:
-        ipaddress.ip_address(urlsplit('//' + (req.host or '')).hostname or '')
+        ipaddress.ip_address(host)
     except ValueError:
-        return False
+        if not _is_local_host(host):
+            return False
     return not any(req.headers.get(h) for h in _PROXY_IP_HEADERS)
 
 
@@ -3388,6 +3462,12 @@ def _warn_missing_client_ip(req, ip: str) -> None:
     global _last_ip_warning, _ip_note_maybe
     if _called_by_ip(req):
         return
+    # Eine Tailscale-Adresse ist die echte Adresse, der Proxy arbeitet also richtig.
+    try:
+        if ipaddress.ip_address(ip) in _SHARED_NET:
+            return
+    except ValueError:      # „unknown" oder Unsinn aus X-Forwarded-For
+        pass
     now = time.time()
     if now - _last_ip_warning < 3600:
         return
@@ -3821,7 +3901,9 @@ def _safe_next(raw: str) -> str:
 # ── Besucherzähler ────────────────────────────────────────────────────────────
 
 _BOT_UA = ('bot', 'crawl', 'spider', 'curl', 'wget', 'python-requests',
-           'headless', 'lighthouse', 'pingdom', 'uptime')
+           'headless', 'lighthouse', 'pingdom', 'uptime',
+           # Google-Crawler ohne „bot" in der Kennung (Search-Console-Test u. a.)
+           'google-inspectiontool', 'googleother')
 
 
 def visit_log_max() -> int:
@@ -4574,22 +4656,28 @@ NOTFOUND_MAX_PATHS = 200      # so viele verschiedene Pfade werden gemerkt
 NOTFOUND_IPS_MAX = 5          # so viele verschiedene Adressen je Pfad
 
 
+# Eindeutige Angriffe: Nur sie zaehlen fuer die Sperre (`block_scanners`). Was auch
+# ein Mensch ausloesen kann, steht unten in `_PROBE_PARTS`: alte WordPress-Bilder
+# und -Stile aus einem Zwischenspeicher, Outlook mit /autodiscover/, ein getipptes /shop.
+_ATTACK_PARTS = ('/wp-admin', '/wp-login', '/wp-config', '/wp-json', 'wlwmanifest.xml',
+                 'xmlrpc.php', '/.env', '/.git', '/.ssh', '/.aws', '/phpmyadmin', '/pma/',
+                 '/cgi-bin/', '/telescope/', '/actuator/', '/solr/', '/owa/',
+                 '/server-status')
+
 # Pfade, die es auf dieser Website nie gab und nie geben wird: Sonden auf
 # fremde Software. `.php` und `wp-` suchen WordPress, `.env`, `.git/` und
 # `.ssh` suchen ausgeplauderte Zugangsdaten, `asset-manifest.json` und
 # `/api/graphql` fragen ab, ob hinter der Adresse eine React-App mit
 # Schnittstelle steckt. Erkannt wird am Pfad, nicht an der Browserkennung:
 # Die faelscht jeder Scanner, den Pfad braucht er echt.
-_PROBE_PARTS = ('/wp-', '/wordpress', 'xmlrpc.php', '/.env', '/.git', '/.ssh',
-                '/.aws', '/vendor/', '/phpmyadmin', '/pma/', '/cgi-bin/',
+_PROBE_PARTS = ('/wp-', '/wordpress', '/vendor/',
                 '/asset-manifest.json', '/api/graphql', '/graphql',
-                '/config.json', '/telescope/', '/actuator/', '/solr/',
-                '/owa/', '/autodiscover/', '/wp-json',
+                '/config.json', '/autodiscover/',
                 # Ausgabeordner der ueblichen JavaScript-Baukaesten. MyPage legt
                 # nichts davon an: Eigene Dateien liegen unter /static, /uploads
                 # und /fonts.
                 '/dist/', '/assets/', '/build/', '/node_modules/',
-                '/package.json', '/composer.json', '/server-status')
+                '/package.json', '/composer.json')
 
 # Verrutschte Sicherungen und Editorreste — hier gibt es sie nicht, gesucht
 # werden sie trotzdem. `.zip` steht bewusst nicht dabei: Eine Mitgliederdatei
@@ -4625,6 +4713,13 @@ _PROBE_YEAR_RE = re.compile(r'^/(19|20)\d{2}/?$')
 _PROBE_PROJECT_FILE_RE = re.compile(r'^/p/[^/]+/(readme|changelog|license)(\.md|\.txt)?$')
 
 
+def _is_attack(path: str) -> bool:
+    """Sucht der Aufruf eindeutig nach Luecken oder Zugangsdaten?"""
+    p = (path or '').lower()
+    return ((p.startswith('/.') and not p.startswith('/.well-known'))
+            or p.endswith(_PROBE_SUFFIXES) or any(part in p for part in _ATTACK_PARTS))
+
+
 def _is_probe(path: str) -> bool:
     """Sucht der Aufruf fremde Software statt einer Seite von hier?"""
     p = (path or '').lower()
@@ -4643,7 +4738,7 @@ def _is_probe(path: str) -> bool:
         return True
     if _PROBE_PROJECT_FILE_RE.match(p):
         return True
-    return p.endswith(_PROBE_SUFFIXES) or any(part in p for part in _PROBE_PARTS)
+    return _is_attack(p) or any(part in p for part in _PROBE_PARTS)
 
 
 def record_notfound(req) -> None:
@@ -7539,6 +7634,8 @@ def api_design():
         d['hero_image'] = _clean_str(raw['hero_image'], 500)
     if raw.get('font') in (set(SYSTEM_FONTS) | set(WEB_FONTS) | {'custom'}):
         d['font'] = raw['font']
+    if raw.get('heading_font') in (set(SYSTEM_FONTS) | set(WEB_FONTS) | {'custom', ''}):
+        d['heading_font'] = raw['heading_font']
     if raw.get('reveal_effect') in ('off', 'fade', 'slide', 'zoom', 'blur'):
         d['reveal_effect'] = raw['reveal_effect']
     if 'card_deck' in raw:
@@ -7571,7 +7668,7 @@ def api_design():
                  'dm_ha_notify', 'directory_enabled', 'search_enabled', 'weekly_review',
                  'travel_enabled', 'forms_enabled', 'feed_projects', 'feed_library',
                  'blog_enabled', 'library_enabled', 'projects_enabled',
-                 'visit_archive', 'icon_accent'):
+                 'visit_archive', 'icon_accent', 'accent_auto'):
         if flag in raw:
             d[flag] = bool(raw[flag])
     if 'default_lang' in raw:
@@ -7846,7 +7943,7 @@ def api_sections():
     if raw.get('services_layout') in ('cards', 'list', 'accordion'):
         site['services_layout'] = raw['services_layout']
     for key in ('tips_random', 'services_nav_menu', 'projects_nav_menu',
-                'photos_nav_menu', 'blog_nav_menu'):
+                'photos_nav_menu', 'blog_nav_menu', 'travel_nav_menu'):
         if key in raw:
             site[key] = bool(raw[key])
     if 'album_protect' in raw:
@@ -10468,6 +10565,64 @@ _STR = {'type': 'string'}
 _STR_LIST = {'type': 'array', 'items': {'type': 'string'}}
 
 
+# Wörter in Profilnamen, die kein Name sind („Familie Muster“) und im Text ständig vorkommen
+_AI_NAME_SKIP = {'Familie', 'Die', 'Der', 'Das', 'Mein', 'Meine', 'Unsere', 'Und', 'The', 'Family', 'Prof', 'Team'}
+# {1,64} statt +: sonst quadratische Laufzeit bei langen Zeichenketten ohne @ (64 = Obergrenze laut RFC 5321)
+_AI_MAIL_RE = re.compile(r'[\w.+-]{1,64}@[\w-]+(?:\.[\w-]+)+')
+_AI_MASK_RE = re.compile(r'\{?\b((?:NAME|MAIL)\d+)\b\}?')
+_AI_MASK_NOTE = (
+    "\n\nIn den Vorgaben stehen Platzhalter wie {NAME1} oder {MAIL1} für Namen und Adressen. "
+    "Übernimm sie samt Klammern genau so, wo Name oder Adresse stehen soll, erkläre sie nicht "
+    "und erfinde keine neuen. Sie sind von einem Verbot von Platzhaltern ausgenommen.")
+
+
+def _ai_name_res() -> list:
+    """Suchmuster für den Namen des Betreibers, der nie an ein KI-Modell geht."""
+    site = load_site()
+    person = (site['design'].get('entity_type') or 'person') == 'person'
+    name = _clean_str(site['profile'].get('name') or (site['design'].get('site_title') if person else ''), 200)
+    if len(name) < 3:
+        return []
+    out = [re.compile(r'(?<!\w)' + re.escape(name) + r'(?=s?(?!\w))', re.I)]
+    if person:      # bei Personen auch Vor- und Nachname einzeln; bei Firmen träfe das gewöhnliche Wörter
+        out += [re.compile(r'(?<!\w)' + re.escape(w) + r'(?=s?(?!\w))')
+                for w in re.findall(r'[^\W\d_]{3,}', name) if w[0].isupper() and w not in _AI_NAME_SKIP]
+    return out
+
+
+def _ai_mask(texts: list[str]) -> tuple[list[str], dict]:
+    """Name des Betreibers und E-Mail-Adressen durch Platzhalter ersetzen.
+
+    Jede Schreibweise bekommt ihren eigenen Platzhalter, damit `_ai_unmask` exakt
+    den Ursprung wiederherstellt.
+    """
+    found: dict = {}
+
+    def swap(kind):
+        def sub(m):
+            key = next((k for k, v in found.items() if v == m[0]), None)
+            if key is None:
+                key = f'{kind}{len(found) + 1}'
+                found[key] = m[0]
+            return '{' + key + '}'
+        return sub
+
+    texts = [_AI_MAIL_RE.sub(swap('MAIL'), t) for t in texts]
+    for rx in _ai_name_res():
+        texts = [rx.sub(swap('NAME'), t) for t in texts]
+    return texts, found
+
+
+def _ai_unmask(val, found: dict):
+    if isinstance(val, str):
+        return _AI_MASK_RE.sub(lambda m: found.get(m[1], m[0]), val)
+    if isinstance(val, list):
+        return [_ai_unmask(v, found) for v in val]
+    if isinstance(val, dict):
+        return {k: _ai_unmask(v, found) for k, v in val.items()}
+    return val
+
+
 def _ai_call(*, model: str, system: str, prompt: str, schema: dict | None = None,
              image: tuple[bytes, str] | None = None, log_ctx: str = 'KI-Anfrage',
              search: bool = False):
@@ -10477,12 +10632,15 @@ def _ai_call(*, model: str, system: str, prompt: str, schema: dict | None = None
     ein dict, ohne der Text. Codes: 'refused', 'empty', 'model_missing',
     'failed' — '' bei Erfolg. Gebucht wird der Verbrauch hier, für beide Wege.
     `search` = mit Websuche; gefundene Quellen stehen dann unter `_sources`.
+    Der Name des Betreibers und E-Mail-Adressen gehen nur als Platzhalter raus.
     """
-    if litellm_client.is_litellm_model(model):
-        return _litellm_call(model=model, system=system, prompt=prompt, schema=schema,
-                             image=image, log_ctx=log_ctx, search=search)
-    return _gemini_call(model=model, system=system, prompt=prompt, schema=schema,
-                        image=image, log_ctx=log_ctx, search=search)
+    (system, prompt), masked = _ai_mask([system, prompt])
+    if masked:
+        system += _AI_MASK_NOTE
+    call = _litellm_call if litellm_client.is_litellm_model(model) else _gemini_call
+    data, code, detail = call(model=model, system=system, prompt=prompt, schema=schema,
+                              image=image, log_ctx=log_ctx, search=search)
+    return (_ai_unmask(data, masked) if masked else data), code, detail
 
 
 def _litellm_call(*, model, system, prompt, schema, image, log_ctx, search=False):
@@ -14407,7 +14565,7 @@ def _reference_blob(site: dict) -> str:
             + json.dumps(_ai_prompts_load(), ensure_ascii=False)
             # Bilder in Änderungen, die noch auf Freigabe warten
             + json.dumps([c for c in _mcp_pending()
-                          if c['tool'] in ('save_content', 'update_site_part')], ensure_ascii=False))
+                          if c['tool'] in ('save_content', 'replace_text', 'update_site_part')], ensure_ascii=False))
 
 
 # Dateinamen der Uploads sind UUIDs mit fester Endung — dieselbe Annahme, auf
@@ -14855,6 +15013,35 @@ def api_site_urls():
     if err:
         return err
     return jsonify({'urls': _public_urls(load_site())})
+
+
+def _link_entities(site: dict) -> list:
+    """(Ort, Teilbaum) für jeden Inhalt mit Links. `id`/`trip` öffnen im Admin den Eintrag."""
+    out = [({'kind': kind, 'label': _clean_str(label, 80), 'id': obj.get('id') or ''}, obj)
+           for kind, label, _url, obj in _usage_entities(site) if obj and kind != 'travel']
+    out += [({'kind': 'form', 'label': _clean_str(f.get('title_de') or f.get('title_en'), 80), 'id': f.get('id')}, f)
+            for f in site.get('forms', [])]
+    lib = {k: v for k, v in _library(site).items() if k != 'entries'}
+    out += [({'kind': 'legal', 'label': '', 'id': ''}, site.get('legal')), ({'kind': 'library', 'label': '', 'id': ''}, lib)]
+    for trip in load_travel().get('trips') or []:
+        name = trip.get('name') or trip.get('destination') or ''
+        out.append(({'kind': 'trip', 'label': _clean_str(name, 80), 'id': trip.get('id'), 'trip': trip.get('id')},
+                    {k: v for k, v in trip.items() if k != 'days'}))
+        out += [({'kind': 'day', 'label': _clean_str(f"{name} — {d.get('day_number') or d.get('date') or ''}", 80),
+                  'id': d.get('id'), 'trip': trip.get('id')}, d) for d in trip.get('days') or []]
+    return out
+
+
+@admin_app.route('/api/linkcheck', methods=['GET', 'POST'])
+def api_linkcheck():
+    """Links zu fremden Websites prüfen: POST startet, GET liefert Stand und Ergebnis."""
+    err = _api_auth()
+    if err:
+        return err
+    if request.method == 'POST':
+        own = _own_domain()
+        linkcheck.start(_link_entities(load_site()), lambda host: _is_own_host(host, own))
+    return jsonify(linkcheck.status())
 
 
 @admin_app.route('/api/stats/notfound')
@@ -15468,6 +15655,34 @@ def admin_uploads(filename: str):
 # außen. Für Suchmaschinen war die Seite dadurch nicht einzuordnen, und jeder
 # Zwischenspeicher durfte eine der beiden Fassungen für alle festhalten.
 
+def _has_both_langs(obj: dict, key: str) -> bool:
+    """Steht unter `key` wirklich in jeder Sprache ein eigener Text?
+
+    Fehlt eine Fassung, zeigt `loc` die andere. Für Besucher ist das richtig,
+    als eigene Adresse gemeldet wäre es eine Dublette.
+    """
+    texts = [(obj.get(f'{key}_{lg}') or '').strip() for lg in SITE_LANGS]
+    return all(texts) and len(set(texts)) == len(texts)
+
+
+def _project_both_langs(p: dict) -> bool:
+    # Ohne Langtext zeigt die Projektseite die Kurzbeschreibung.
+    return _has_both_langs(p, 'long' if p.get('long_de') or p.get('long_en') else 'desc')
+
+
+def _trav_day_both_langs(day: dict) -> bool:
+    art = day.get('article') or {}
+    return _has_both_langs({f'body_{lg}': (art.get(lg) or {}).get('body')
+                            for lg in SITE_LANGS}, 'body')
+
+
+def _trav_trip_both_langs(trip: dict) -> bool:
+    rc = (trip.get('recap') or {}) if trip.get('recap_published') else {}
+    return (_has_both_langs({f'body_{lg}': (rc.get(lg) or {}).get('body')
+                             for lg in SITE_LANGS}, 'body')
+            or any(_trav_day_both_langs(d) for d in _trav_public_days(trip)))
+
+
 def _seo_urls(lang: str) -> dict:
     """Kanonische Adresse und Sprachvarianten der gerade gerenderten Seite.
 
@@ -15478,6 +15693,9 @@ def _seo_urls(lang: str) -> dict:
     Steht die Standardsprache auf „automatisch", trägt die nackte Adresse keine
     feste Sprache. Dann ist sie für beide Fassungen die kanonische, und nur die
     `hreflang`-Angaben benennen die eindeutigen Adressen.
+
+    Setzt die Route `g.mypage_both_langs = False`, gibt es den Inhalt nur in
+    einer Sprache: dann gilt überall die nackte Adresse, ohne Varianten.
     """
     # Ausnahme von der Regel oben: in der Blog-Übersicht bleibt `?seite=` stehen.
     # Seite 2 zeigt andere Beiträge als Seite 1 — wer sie auf Seite 1
@@ -15491,6 +15709,8 @@ def _seo_urls(lang: str) -> dict:
              and not (request.args.get('q') or request.args.get('tag')))
     page = _page_arg() if paged else 1
     base = _base_url() + request.path + (f'?seite={page}' if page > 1 else '')
+    if not getattr(g, 'mypage_both_langs', True):
+        return {'canonical_url': base, 'hreflang_urls': []}
     sep = '&' if page > 1 else '?'
     default = site_default_lang()
     alts = [(lg, base if lg == default else f'{base}{sep}lang={lg}') for lg in SITE_LANGS]
@@ -15542,6 +15762,113 @@ def _storage_after(resp):
     return resp
 
 
+# ------------------------------------------------------------------ Bot-Abwehr
+#
+# Fuer Installationen ohne Anubis oder CrowdSec davor. Drei Schalter, ab Werk aus.
+# Bots, die sich als Browser ausgeben, erkennt das nicht.
+
+SCAN_MAX_PATHS = 5            # so viele verschiedene Angriffs-Pfade ...
+SCAN_WINDOW    = 10 * 60      # ... in dieser Zeit ...
+SCAN_BLOCK     = 60 * 60      # ... sperren die Adresse so lange
+
+_scan_seen: dict = {}         # (IP, Pfad) -> Zeitstempel
+_scan_hits: dict = {}         # IP -> Zeitstempel je neuem Pfad
+_scan_blocked: dict = {}      # IP -> gesperrt bis
+_bots_logged: dict = {}       # Bot-Name -> Tag der letzten Meldung
+
+# Werden nie als Scanner gesperrt: Nach einem Umzug von WordPress ruft eine
+# Suchmaschine die alten Adressen noch monatelang ab.
+# shortcut: nur die Kennung zaehlt, ein falscher Googlebot entgeht der Sperre und
+# bekommt bloss leere 404; per Reverse-DNS pruefen, falls das auffaellt.
+_SEARCH_UA = ('google', 'bingbot', 'duckduckbot', 'applebot', 'qwantbot', 'ecosia',
+              'slurp', 'mojeekbot', 'seznambot')
+
+# Stand: Anubis-Liste „aggressive" (anubis/policy.ai-aggressive.yaml), ohne
+# GoogleOther (gehoert zur Google-Suche) und ohne Allerweltswoerter.
+_AI_BOTS = ('GPTBot', 'ChatGPT-User', 'OAI-SearchBot', 'ClaudeBot', 'Claude-User',
+            'Claude-SearchBot', 'Claude-Web', 'anthropic-ai', 'PerplexityBot',
+            'Perplexity-User', 'MistralAI-User', 'Meta-ExternalAgent',
+            'Meta-ExternalFetcher', 'meta-webindexer', 'FacebookBot', 'Amazonbot',
+            'Bytespider', 'TikTokSpider', 'CCBot', 'cohere-ai',
+            'cohere-training-data-crawler', 'AI2Bot', 'Diffbot', 'DuckAssistBot',
+            'Google-CloudVertexBot', 'FirecrawlAgent', 'ImagesiftBot', 'img2dataset',
+            'omgili', 'PanguBot', 'PetalBot', 'Timpibot', 'Webzio-Extended', 'YouBot')
+
+# Einstellung -> (Textstuecke in der Browserkennung, Namen fuer robots.txt).
+# Yandex ueber die Bot-Adresse, die jeder seiner Crawler nennt: „Yandex" allein
+# steht auch in der Such-App echter Nutzer.
+_BOT_GROUPS = {
+    'block_ai_bots': (
+        _AI_BOTS,
+        # Die letzten zwei sind keine Crawler, sondern reine robots.txt-Namen.
+        _AI_BOTS + ('Google-Extended', 'Applebot-Extended')),
+    'block_ru_cn_search': (
+        ('yandex.com/bots', 'YandexBot', 'Mail.RU_Bot', 'StackRambler', 'SputnikBot',
+         'Baiduspider', 'Sogou web spider', 'Sogou inst spider', '360Spider',
+         'HaosouSpider', 'YisouSpider', 'ChinasoSpider', 'Toutiaospider', 'PetalBot'),
+        ('Yandex', 'Mail.RU_Bot', 'StackRambler', 'SputnikBot', 'Baiduspider',
+         'Sogou web spider', 'Sogou inst spider', '360Spider', 'HaosouSpider',
+         'YisouSpider', 'ChinasoSpider', 'Toutiaospider', 'PetalBot')),
+}
+
+
+def _blocked_bot(ua: str) -> str:
+    """Name des Bots, den eine der eingeschalteten Gruppen abweist, sonst ''."""
+    ua, cfg = (ua or '').lower(), load_config()
+    return next((name for key, (names, _) in _BOT_GROUPS.items() if cfg.get(key)
+                 for name in names if name.lower() in ua), '')
+
+
+def _note_attack(req) -> None:
+    """Einen Angriffs-Pfad zaehlen und die Adresse ab SCAN_MAX_PATHS sperren.
+
+    Gezaehlt werden verschiedene Pfade, damit ein Programm, das immer dieselbe
+    alte Adresse abfragt, niemanden aussperrt. Nur oeffentliche Adressen: Reicht
+    der Proxy die echte nicht durch, traefe die Sperre sonst alle Besucher.
+    """
+    ip = get_client_ip(req)
+    ua = (req.headers.get('User-Agent') or '').lower()
+    if not _is_public_ip(ip) or any(s in ua for s in _SEARCH_UA):
+        return
+    now, key = time.time(), (ip, req.path[:120])
+    if _hits(_scan_seen, key, SCAN_WINDOW):
+        return
+    _scan_seen[key] = [now]
+    _scan_hits[ip] = _hits(_scan_hits, ip, SCAN_WINDOW) + [now]
+    if len(_scan_hits[ip]) < SCAN_MAX_PATHS:
+        return
+    for old, until in list(_scan_blocked.items()):
+        if until <= now:
+            _scan_blocked.pop(old, None)
+    _scan_blocked[ip] = now + SCAN_BLOCK
+    log.warning("Scanner %s für %d Minuten gesperrt (%d Angriffs-Pfade, zuletzt %r)",
+                ip, SCAN_BLOCK // 60, len(_scan_hits[ip]), req.path[:120])
+
+
+def _bot_guard():
+    # robots.txt bleibt fuer alle lesbar, dort steht die Absage.
+    if request.path == '/robots.txt':
+        return None
+    ua = request.headers.get('User-Agent') or ''
+    bot = _blocked_bot(ua)
+    # Jeder Browser nennt sich. Aus dem Heimnetz bleibt es erlaubt (eigene Skripte).
+    if (not ua.strip() and load_config().get('block_scanners')
+            and _is_public_ip(get_client_ip(request))):
+        bot = 'ohne Kennung'
+    if bot:
+        today = date.today().isoformat()
+        if _bots_logged.get(bot) != today:
+            _bots_logged[bot] = today
+            log.info("Bot %s abgewiesen (weitere Aufrufe heute ohne Meldung)", bot)
+    elif not (_scan_blocked and load_config().get('block_scanners')
+              and _scan_blocked.get(get_client_ip(request), 0) > time.time()
+              and not any(s in ua.lower() for s in _SEARCH_UA)):
+        return None
+    # no-store: Cloudflare hielte das 403 sonst auch fuer echte Besucher vor.
+    return '', 403, {'Cache-Control': 'no-store'}
+
+
+public_app.before_request(_bot_guard)
 public_app.before_request(_storage_guard)
 admin_app.before_request(_storage_guard)
 public_app.after_request(_storage_after)
@@ -15583,15 +15910,17 @@ def _csp_common() -> str:
 
 # Oeffentlich: die beiden Video-Hosts aus `parse_video` und die Karte
 # (`loadMap()` in public.html, OpenStreetMap-Einbettung erst auf Klick) duerfen
-# eingebettet werden, umgekehrt darf die Seite nirgends eingebettet werden
-# (Klickjacking). Wer einen weiteren Einbettungs-Host einfuehrt, traegt ihn hier
+# eingebettet werden, umgekehrt darf die Seite nur von sich selbst eingebettet
+# werden (Klickjacking): Die Spiele im Mitgliederbereich oeffnen als iframe auf
+# /bereich/<spiel>, mit 'none' blieb dort nur „Inhalt blockiert" stehen.
+# Wer einen weiteren Einbettungs-Host einfuehrt, traegt ihn hier
 # ein — sonst bleibt der Rahmen bei `csp_mode = on` leer, und die
 # Playwright-Pruefung merkt es nicht, weil Karte und Video erst auf Klick laden.
 _CSP_PUBLIC_TAIL = ("; font-src 'self'; connect-src 'self'; "
                     "manifest-src 'self'; base-uri 'none'; "
-                    "frame-src https://www.youtube-nocookie.com https://player.vimeo.com "
+                    "frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com "
                     "https://www.openstreetmap.org; "
-                    "frame-ancestors 'none'")
+                    "frame-ancestors 'self'")
 
 
 def _csp_public() -> str:
@@ -16129,6 +16458,15 @@ def overlay_image(filename: str):
     return _serve_image_with_overlay(filename, detect_language(request))
 
 
+@admin_app.route('/img/<path:filename>')
+def admin_overlay_image(filename: str):
+    """Dieselben Bilder für die Vorschau von Reisetagen und Bibliothek im Admin."""
+    err = _api_auth()
+    if err:
+        return err
+    return _serve_image_with_overlay(filename, detect_language(request))
+
+
 def _base_url() -> str:
     site = load_site()
     return (site['design'].get('public_url') or request.url_root.rstrip('/')).rstrip('/')
@@ -16272,7 +16610,11 @@ def robots():
     site = load_site()
     if not site['design'].get('allow_indexing', True):
         return ('User-agent: *\nDisallow: /\n', 200, {'Content-Type': 'text/plain'})
-    return (f'User-agent: *\nAllow: /\nSitemap: {_base_url()}/sitemap.xml\n',
+    cfg = load_config()
+    names = dict.fromkeys(n for key, (_, robots_names) in _BOT_GROUPS.items()
+                          if cfg.get(key) for n in robots_names)
+    deny = ''.join(f'User-agent: {n}\n' for n in names) + 'Disallow: /\n\n' if names else ''
+    return (f'{deny}User-agent: *\nAllow: /\nSitemap: {_base_url()}/sitemap.xml\n',
             200, {'Content-Type': 'text/plain'})
 
 
@@ -18412,31 +18754,37 @@ def sitemap():
         return bool(re.match(r'^\d{4}-\d{2}-\d{2}$', str(d or '')))
 
     newest = max((p['date'] for p in posts if _valid_date(p.get('date'))), default='')
-    # (URL, lastmod) — lastmod optional
-    entries = [(base + '/', newest)]
-    entries += [(f"{base}/seite/{p['slug']}", '') for p in site.get('pages', []) if p.get('visible')]
+    # (URL, lastmod, in beiden Sprachen vorhanden) — lastmod optional
+    entries = [(base + '/', newest, True)]
+    entries += [(f"{base}/seite/{p['slug']}", '', _has_both_langs(p, 'body'))
+                for p in site.get('pages', []) if p.get('visible')]
     lib_entries = _lib_public_entries(site)
     if lib_entries:
-        entries.append((base + '/bibliothek', ''))
+        entries.append((base + '/bibliothek', '',
+                        any(_has_both_langs(e, 'body') for e in lib_entries)))
         entries += [(f"{base}/bibliothek/{e['slug']}",
-                     e['updated'] if _valid_date(e.get('updated')) else '')
+                     e['updated'] if _valid_date(e.get('updated')) else '',
+                     _has_both_langs(e, 'body'))
                     for e in lib_entries]
     trav_trips = _trav_public_trips(site)
     if trav_trips:
-        entries.append((base + '/reiseblog', ''))
+        entries.append((base + '/reiseblog', '',
+                        any(_trav_trip_both_langs(tr) for tr in trav_trips)))
         for tr in trav_trips:
-            entries.append((f"{base}/reiseblog/{tr['slug']}", ''))
+            entries.append((f"{base}/reiseblog/{tr['slug']}", '', _trav_trip_both_langs(tr)))
             entries += [(f"{base}/reiseblog/{tr['slug']}/{d['slug']}",
-                         d['date'] if _valid_date(d.get('date')) else '')
+                         d['date'] if _valid_date(d.get('date')) else '',
+                         _trav_day_both_langs(d))
                         for d in _trav_public_days(tr)]
-    entries += [(f"{base}/p/{p['id']}", '') for p in projects_public(site)
-                if _has_detail(p)]
+    entries += [(f"{base}/p/{p['id']}", '', _project_both_langs(p))
+                for p in projects_public(site) if _has_detail(p)]
     if posts:
-        entries.append((base + '/blog', newest))
-        entries += [(f"{base}/blog/{p['id']}", p['date'] if _valid_date(p.get('date')) else '')
+        entries.append((base + '/blog', newest, any(_has_both_langs(p, 'text') for p in posts)))
+        entries += [(f"{base}/blog/{p['id']}", p['date'] if _valid_date(p.get('date')) else '',
+                     _has_both_langs(p, 'text'))
                     for p in posts]
-    # Sprachvarianten mitmelden. Jede Adresse liefert beide Fassungen, die
-    # englische unter `?lang=en` — in der Sitemap stand davon bisher nichts, und
+    # Sprachvarianten mitmelden, sofern es beide gibt. Die englische steht unter
+    # `?lang=en` — in der Sitemap stand davon bisher nichts, und
     # eine Adresse, die nirgends genannt wird, findet ein Roboter allenfalls
     # zufällig. `xhtml:link` benennt die Fassungen an derselben Stelle, an der
     # die Seite ohnehin gemeldet wird.
@@ -18453,11 +18801,12 @@ def sitemap():
     xml = '<?xml version="1.0" encoding="UTF-8"?>\n'
     xml += ('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
             ' xmlns:xhtml="http://www.w3.org/1999/xhtml">\n')
-    for loc, lastmod in entries:
+    for loc, lastmod, both_langs in entries:
         xml += f'  <url>\n    <loc>{html_mod.escape(loc)}</loc>\n'
         if lastmod:
             xml += f'    <lastmod>{lastmod}</lastmod>\n'
-        xml += _alts(loc)
+        if both_langs:
+            xml += _alts(loc)
         xml += '  </url>\n'
     xml += '</urlset>\n'
     return xml, 200, {'Content-Type': 'application/xml'}
@@ -18813,6 +19162,9 @@ def not_found(_e):
         record_notfound(request)
     except Exception as e:      # eine Fehlerseite darf an nichts scheitern
         log.warning("404 konnte nicht festgehalten werden: %s", e)
+    if load_config().get('block_scanners') and _is_attack(request.path):
+        _note_attack(request)
+        return '', 404
     lang = detect_language(request)
     t = load_translations(lang)
     return render_template('404.html', t=t, lang=lang, site=site), 404
@@ -19057,6 +19409,12 @@ def public_index():
              'href': '/blog/' + p['id']}
             for p in sorted_posts(site, public_only=True)[:15] if loc(p, 'title')
         ] + [{'label': t.get('blog_all', 'Blog') + ' →', 'ext': False, 'href': '/blog'}]
+    if site.get('travel_nav_menu'):
+        nav_subs['travel'] = [
+            {'label': ('🔒 ' if tr['members_only'] else '') + tr['name'], 'ext': False,
+             'href': '/reiseblog/' + tr['slug']}
+            for tr in travel_trips
+        ] + [{'label': t.get('trav_all_trips', 'Alle Reisen') + ' →', 'ext': False, 'href': '/reiseblog'}]
     if _library(site).get('nav_menu'):
         cat_names = {c.get('id'): loc(c, 'name') for c in _library(site).get('categories', [])}
         nav_subs['library'] = [
@@ -19152,6 +19510,7 @@ def blog_index():
         abort(404)
     query = _clean_str(request.args.get('q'), 80)
     tag = _clean_str(request.args.get('tag'), 30)
+    g.mypage_both_langs = any(_has_both_langs(p, 'text') for p in all_posts)
     page = _page_arg()
     pager = blog_pager(filter_posts(all_posts, query, tag), page, query, tag)
     # Eine Seitenzahl jenseits des Bestandes ist keine Seite. Ohne 404 gäbe es
@@ -19283,6 +19642,7 @@ def blog_post(pid: str):
         abort(404)
     count_visit(request)
     views = bump_post_view(pid, request)
+    g.mypage_both_langs = _has_both_langs(post, 'text')
     t = load_translations(lang)
     loc = _loc_factory(lang)
     member = current_member(request)
@@ -19526,6 +19886,7 @@ def project_detail(pid: str):
     count_visit(request)
     t = load_translations(lang)
     loc = _loc_factory(lang)
+    g.mypage_both_langs = _project_both_langs(proj)
     long_html = _repo_abs_links(render_md(loc(proj, 'long')), proj.get('repo_url', ''))
     return render_template('project.html', t=t, lang=lang, site=site, loc=loc, p=proj,
                            long_html=long_html,
@@ -20230,6 +20591,8 @@ def contact():
 
 
 def _render_form(form: dict, site: dict, lang: str, *, error: str = '', ok: bool = False):
+    g.mypage_both_langs = (_has_both_langs(form, 'title') or _has_both_langs(form, 'intro')
+                           or any(_has_both_langs(f, 'label') for f in form.get('fields', [])))
     t = load_translations(lang)
     loc = _loc_factory(lang)
     fields = []
@@ -20376,6 +20739,7 @@ def custom_page(slug: str):
     count_visit(request)
     t = load_translations(lang)
     loc = _loc_factory(lang)
+    g.mypage_both_langs = _has_both_langs(page, 'body')
     title = loc(page, 'title') or t.get('page_untitled', '')
     full_html = render_md(loc(page, 'body'))
     locked = bool(page.get('members_only')) and not is_member(request)
@@ -20477,6 +20841,8 @@ def library_index():
     tag = _clean_str(request.args.get('tag'), 30)
     query = _clean_str(request.args.get('q'), 80)
     count_visit(request)
+    g.mypage_both_langs = any(_has_both_langs(e, 'body')
+                              for e in _lib_public_entries(site))
     intro = loc(_library(site), 'intro')
     # Filter-Chips als fertige Adressen — jeder Chip behält die übrigen Filter bei,
     # ein erneuter Klick auf den aktiven Chip hebt ihn auf.
@@ -20506,6 +20872,7 @@ def _render_library_entry(site: dict, entry: dict, lang: str, preview: bool = Fa
     loc = _loc_factory(lang)
     cat = next((c for c in _library(site).get('categories', [])
                 if c.get('id') == entry.get('cat')), None)
+    g.mypage_both_langs = _has_both_langs(entry, 'body')
     full_html = _overlay_html_images(render_md(loc(entry, 'body')))
     locked = bool(entry.get('members_only')) and not preview and not is_member(request)
     body_html = ('<p>' + _locked_teaser(full_html) + '</p>') if locked else full_html
@@ -20849,6 +21216,7 @@ def travel_index():
     if not trips:
         abort(404)
     count_visit(request)
+    g.mypage_both_langs = any(_trav_trip_both_langs(tr) for tr in trips)
     t, loc, font_family, font_faces = _trav_head(site, lang)
     return render_template(
         'travel.html', t=t, lang=lang, site=site, loc=loc,
@@ -20872,6 +21240,7 @@ def travel_trip_page(tslug: str):
         abort(404)
     count_visit(request)
     t, loc, font_family, font_faces = _trav_head(site, lang)
+    g.mypage_both_langs = _trav_trip_both_langs(trip)
     view = _trav_trip_view(trip, lang)
     locked = _trav_locked(trip, False)
     # Bei gesperrten Reisen nur der Anriss — derselbe Weg wie beim Tagesbericht.
@@ -20896,6 +21265,7 @@ def travel_trip_page(tslug: str):
 
 def _render_travel_day(site: dict, trip: dict, day: dict, lang: str, preview: bool = False):
     t, loc, font_family, font_faces = _trav_head(site, lang)
+    g.mypage_both_langs = _trav_day_both_langs(day)
     art = _trav_article(day, lang)
     # Geblättert wird nur über veröffentlichte Tage. In der Vorschau eines noch
     # nicht freigegebenen Tages steht er nicht in der Liste — dann entfällt die
@@ -21099,6 +21469,9 @@ if __name__ == '__main__':
 
     threading.Thread(target=_run_public, daemon=True).start()
     threading.Thread(target=refresh_project_stars, daemon=True).start()
+    # Neu beurteilen: ein echter Proxyfehler meldet sich beim nächsten Besuch wieder
+    health_note('client_ip', ok=True)
+
     threading.Thread(target=_sensor_worker, daemon=True).start()
     threading.Thread(target=_ha_games_worker, daemon=True).start()
     threading.Thread(target=_geoip_worker, daemon=True).start()

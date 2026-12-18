@@ -5,7 +5,7 @@ LABEL org.opencontainers.image.description="Homepage builder for Home Assistant"
 LABEL org.opencontainers.image.source="https://github.com/LuckyTriple7/HA-AddOns"
 LABEL org.opencontainers.image.licenses="MIT"
 
-# pango + libffi: Laufzeit-Bibliotheken für WeasyPrint (PDF-Erzeugung der Bibliothek).
+# pango + harfbuzz-subset + libffi: Laufzeit-Bibliotheken für WeasyPrint (PDF-Erzeugung der Bibliothek).
 # font-dejavu (früher ttf-dejavu) liefert die Schrift, die das erzeugte PDF verwendet.
 RUN apk add --no-cache \
     curl=8.23.0-r0 \
@@ -13,6 +13,7 @@ RUN apk add --no-cache \
     jq=1.8.2-r0 \
     font-dejavu=2.37-r6 \
     pango=1.57.1-r0 \
+    harfbuzz-subset=13.2.1-r0 \
     libffi=3.8.3-r0
 
 WORKDIR /app
@@ -33,6 +34,7 @@ COPY mcp_server.py .
 COPY travelblog.py .
 COPY visitexplorer.py .
 COPY pdfimport.py .
+COPY linkcheck.py .
 COPY setup_wizard.py .
 COPY game_66.py .
 COPY game_20ab.py .

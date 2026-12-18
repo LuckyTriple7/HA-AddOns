@@ -712,6 +712,11 @@ Preis-Tracking, als dauerhaftes Archiv (Vergangenheit und Zukunft).
   **Reisepreis pro Nacht** (Hotel/Flug/Transfer **nach Rabatt, ohne Extras**). Klick auf
   **„Details"** zeigt die komplette Aufschlüsselung inkl. Flügen, Extras, Zahlungen sowie
   **€/Nacht** und **€/Person/Nacht** (Reisepreis und gesamt).
+- **Direkt gebuchte Extras:** Gepäck, Sitzplatz o. Ä., die du direkt bei der Fluggesellschaft
+  gebucht hast, stehen nicht im TUI-PDF. In den Details unter **„Direkt gebuchte Extras" →
+  „Erfassen"** trägst du sie ein (Typ, Details, Anzahl, Preis gesamt). Sie werden zum
+  Gesamtpreis addiert (**Gesamtkosten**, zählt auch in der Statistik), der Reisepreis
+  bleibt unverändert. Die Positionen überleben „Neu einlesen" und erneuten Import.
 - **Statistik:** Anzahl Reisen, Summe Nächte, **Gesamtausgaben** (Summe aller Reisepreise
   inkl. Extras), **Eigene Kosten** (je Reise Gesamtpreis geteilt durch die Anzahl
   Reisende, aufsummiert = dein persönlicher Anteil) und **Ø €/Nacht pro Person** — gesamt
@@ -981,16 +986,16 @@ tui.com (`/aktionscode/`) — **ohne Login** — und benachrichtigt dich bei **n
 ## Flugplan (✈️)
 
 Eigenständige Flugplan-Suche ohne Bezug zu deinen getrackten Angeboten — Daten
-kommen direkt von den Flughäfen, es sind **keine** Pauschalreise-Preise. Vier
+kommen direkt von den Flughäfen, es sind **keine** Pauschalreise-Preise. Fünf
 Flughäfen, je ein eigener Schalter:
 
-| | **Stuttgart (STR)**, `enable_str_flights` | **Frankfurt (FRA)**, `enable_fra_flights` | **München (MUC)**, `enable_muc_flights` | **Karlsruhe/Baden-Baden (FKB)**, `enable_fkb_flights` |
-|---|---|---|---|---|
-| Quelle | offenes JSON des Flughafens | offenes JSON des Flughafens | offizielles **Flugplan-PDF** (kein API vorhanden) | Saisonflugplan der Website (gerendertes HTML, kein Daten-API) |
-| Datenmodell | **Saisonstrecken**: Verbindung mit Wochentagen und Gültigkeit von–bis | **Einzelflüge je Datum** | **Saisonstrecken** wie STR | **Saisonstrecken** wie STR |
-| Horizont | Saison/Inventar des Flughafens | Monate im Voraus (rollierend) | **nur die laufende Saison** (Sommer bzw. Winter) | **alle veröffentlichten Saisons** (Sommer + Winter, laufendes und nächstes Jahr) |
-| Zeigt | Airline + Flugnummer, Wochentage, Zeiten, Saisonzeitraum, Zwischenstopp | Datum, Zeiten, Flugdauer, Airline + Flugnummer, Terminal/Halle/Gate, Check-in-Schalter, Flugzeugtyp + Kennzeichen, Codeshares | Airline + Flugnummer, Wochentage, Zeiten (± Vor-/Folgetag), Gültigkeitszeitraum, Terminal, Zwischenstopp | Airline + Flugnummer, Wochentage, Zeiten, Gültigkeitszeitraum, Flugzeugtyp (Sitzplätze im Tooltip) |
-| Zeilenklick | Flugdetails über adsbdb.com (Standardroute) | Detailfenster aus den Flugdaten selbst | – | – |
+| | **Stuttgart (STR)**, `enable_str_flights` | **Frankfurt (FRA)**, `enable_fra_flights` | **München (MUC)**, `enable_muc_flights` | **Karlsruhe/Baden-Baden (FKB)**, `enable_fkb_flights` | **Wien (VIE)**, `enable_vie_flights` |
+|---|---|---|---|---|---|
+| Quelle | offenes JSON des Flughafens | offenes JSON des Flughafens | offizielles **Flugplan-PDF** (kein API vorhanden) | Saisonflugplan der Website (gerendertes HTML, kein Daten-API) | offenes JSON der **Abflug-/Ankunftstafel** (kein Saisonplan vorhanden) |
+| Datenmodell | **Saisonstrecken**: Verbindung mit Wochentagen und Gültigkeit von–bis | **Einzelflüge je Datum** | **Saisonstrecken** wie STR | **Saisonstrecken** wie STR | Wochentagsraster, **aus der Tafel gesammelt** |
+| Horizont | Saison/Inventar des Flughafens | Monate im Voraus (rollierend) | **nur die laufende Saison** (Sommer bzw. Winter) | **alle veröffentlichten Saisons** (Sommer + Winter, laufendes und nächstes Jahr) | **nur die letzten zwei Wochen**, keine künftigen Saisons |
+| Zeigt | Airline + Flugnummer, Wochentage, Zeiten, Saisonzeitraum, Zwischenstopp | Datum, Zeiten, Flugdauer, Airline + Flugnummer, Terminal/Halle/Gate, Check-in-Schalter, Flugzeugtyp + Kennzeichen, Codeshares | Airline + Flugnummer, Wochentage, Zeiten (± Vor-/Folgetag), Gültigkeitszeitraum, Terminal, Zwischenstopp | Airline + Flugnummer, Wochentage, Zeiten, Gültigkeitszeitraum, Flugzeugtyp (Sitzplätze im Tooltip) | Airline + Flugnummer, Land, Wochentage, Uhrzeit in Wien, Zeitraum der Sichtung, Flugzeugtyp |
+| Zeilenklick | Flugdetails über adsbdb.com (Standardroute), Flugzeugtyp über airportinfo.live | Detailfenster aus den Flugdaten selbst | – | – | – |
 
 Sind **mehrere** aktiv, fragt der ✈️-Knopf zuerst nach dem Flughafen (nur die
 freigeschalteten stehen zur Wahl); ist nur einer aktiv, öffnet er direkt dessen
@@ -1006,13 +1011,36 @@ erzwingt es sofort.
 > Frankfurt hat kein Datumsfilter im Backend und liefert feste 25 Treffer je
 > Seite; TUIWatch sucht die passende Seite deshalb per Binärsuche und begrenzt
 > auf 300 Flüge je Abfrage. Steht „weitere vorhanden", grenze den Zeitraum ein.
-> Technische Details: [SCRAPING_STR.md](SCRAPING_STR.md) / [SCRAPING_FRA.md](SCRAPING_FRA.md) / [SCRAPING_MUC.md](SCRAPING_MUC.md) / [SCRAPING_FKB.md](SCRAPING_FKB.md).
+> Technische Details: [SCRAPING_STR.md](SCRAPING_STR.md) / [SCRAPING_FRA.md](SCRAPING_FRA.md) / [SCRAPING_MUC.md](SCRAPING_MUC.md) / [SCRAPING_FKB.md](SCRAPING_FKB.md) / [SCRAPING_VIE.md](SCRAPING_VIE.md).
 
 Der Plan von Karlsruhe/Baden-Baden umfasst rund 1.000 Verbindungen (Abflug +
 Ankunft) über alle veröffentlichten Saisons und liegt sechs Stunden im Speicher;
 **„🔄 Flugplan neu laden"** im Fenster holt ihn sofort neu. Ein Land nennt diese
 Quelle nicht — in der Gesamtliste „Alle Flugziele" füllt es sich aus den anderen
 Flugplänen, sofern das Ziel dort ebenfalls vorkommt.
+
+Wien veröffentlicht keinen Saisonflugplan, nur eine Tafel für heute und morgen.
+TUIWatch ruft sie alle sechs Stunden ab und merkt sich die Flüge der letzten
+zwei Wochen; daraus entstehen die Wochentage. Direkt nach dem Einschalten
+stehen deshalb nur ein bis zwei Tage drin, das Raster ist erst nach einer
+Woche vollständig. Die Zeit ist immer die in Wien (Abflug bzw. Ankunft), die
+Gegenseite kennt die Tafel nicht. Der Flugzeiten-Wächter für gebuchte Reisen
+nutzt Wien nicht, weil die Tafel nicht weit genug in die Zukunft reicht.
+
+**Sitzplan:** Im Wiener Plan und im Frankfurter Flugdetail ist der Flugzeugtyp ein
+Link zum Sitzplan bei [aeroLOPA](https://www.aerolopa.com). Gesucht wird nach
+Airline + Typ; fliegt die Airline den Typ in mehreren Kabinenversionen (oder kennt
+aeroLOPA den Typ nicht), öffnet sich die Seite der Airline mit allen Versionen.
+Stuttgart, München und Karlsruhe/Baden-Baden nennen keinen Typ-Code. Dort schlägt das
+Sitz-Symbol den Typ beim Klick über die Flugnummer bei
+[airportinfo.live](https://airportinfo.live) nach und öffnet dann den passenden Sitzplan.
+Das klappt nur, wenn der Flug gerade im Umlauf ist (heute oder demnächst); sonst kommt
+die Seite der Airline. In Stuttgart und München steht der Typ als eigene Spalte
+**Flugzeug** in der Tabelle (nach dem Anzeigen nachgeladen, höchstens 40 Flugnummern je
+Tabelle), in Stuttgart zusätzlich im Flugdetail (Zeile anklicken).
+Fehlt die Airline bei aeroLOPA (z. B. TUIfly Deutschland), öffnet sich ihre Seite bei
+[seatmaps.com](https://seatmaps.com); kennt keine der beiden sie, gibt es einen Hinweis.
+Welche Version auf einem bestimmten Flug fliegt, sagt keine der Quellen.
 
 ## MCP-Server (seit 0.119.0)
 
@@ -1036,13 +1064,51 @@ mcp_servers:
   `get_trip`, `get_packing_list`, `next_trip`, `get_status`, `get_problems`, `get_api_status`,
   `search_flights`, `list_flight_destinations`, `get_notifications`,
   `get_price_calendar`, `get_market_trend`, `get_promo_codes`,
-  `list_travel_guides`, `get_travel_guide`, `get_climate_table`; mit **Aktionen erlauben** zusätzlich
-  `check_offer`, `set_target_price`, `pause_offer`, `check_packing_items`.
+  `list_travel_guides`, `get_travel_guide`, `get_climate_table`, `find_destination`,
+  `search_hotels`, `get_rooms`, `list_searches`;
+  mit **Aktionen erlauben** zusätzlich `check_offer`, `set_target_price`,
+  `pause_offer`, `move_offer`, `set_tags`, `delete_offer`, `track_offer`, `set_room`,
+  `check_packing_items`, `save_travel_guide`,
+  `edit_travel_guide`, `save_climate_table`, `save_region_comparison`,
+  `save_search`, `rename_search`, `delete_search`, `delete_series`.
+- Listen und Tags (seit 0.137.0): `move_offer` verschiebt ein Angebot nach
+  `angebote`, `preisverlauf`, `archiv` oder `fuer_andere` (mit `list_name` für die
+  „Für andere“-Liste, eine neue wird dabei angelegt). Abgelaufene Reisen gehen nur
+  nach `preisverlauf` oder `archiv`. `set_tags` ersetzt die Tags eines Angebots
+  komplett. `list_offers` zeigt die aktuelle Liste unter `list` und `foreign_list`.
+- Suchen und verfolgen (seit 0.139.0): `search_hotels` ist die Suchmaske mit allen
+  Filtern (Ziel per `find_destination`, Zeitraum, Nächte, Reisende, Abflughäfen,
+  Verpflegung, Sterne, Weiterempfehlung, Höchstpreis, Lage, Hotelketten, Airlines,
+  Direktflug, Adults only, Transfer, nur TUI). Statt eines Ziels geht auch eine
+  TUI-Such-URL oder `similar_to_offer_id` (wie „Ähnliche Hotels“). Bis zu 50 Hotels
+  je Seite, weitere mit `offset`. `track_offer` legt einen Treffer als Angebot an
+  (auch direkt in den Preisverlauf und mit Tags); für ein bestimmtes Zimmer mit
+  `start_check=false` anlegen, dann `get_rooms` und `set_room`. Suche und
+  Zimmerabfrage gehen live an TUI; zwischen zwei Suchen liegen mindestens 3 Sekunden.
+- Messreihen (seit 0.144.0): `save_search` legt eine gespeicherte Suche an, die als
+  Messreihe täglich misst und im Folgejahr weiterläuft (am besten ein Zeitraum von etwa
+  einem Monat). `rename_search` nimmt die Messdaten samt Folgesaisons unter den neuen
+  Namen mit. `delete_search` löscht die Suche, mit `delete_series=true` auch ihre
+  Messdaten. `delete_series` löscht eine einzelne Messreihe nach ihrem Namen aus
+  `get_market_trend`. Beide Löschwerkzeuge verlangen ausdrücklich den Namen.
+- Jeder Aufruf steht unter **🔔 Meldungen & Fehler → MCP** (seit 0.140.0).
+- `delete_offer` (seit 0.138.0) löscht ein Angebot endgültig samt Preisverlauf und
+  Kalender. Zur Absicherung muss `confirm_name` den Namen des Angebots (oder den
+  Hotelnamen) enthalten; passt er nicht, wird nichts gelöscht.
 - Packliste: ohne `trip_id` gilt immer die **nächste Reise**; abhaken geht per
   ID oder Bezeichnung („Sonnencreme“), mehrdeutige Bezeichnungen bleiben
   unverändert und kommen mit Kandidaten zurück.
 - Reiseführer und Klimatabellen: geliefert wird nur, was schon gespeichert ist.
   Der Abruf erzeugt nichts neu und kostet keinen KI-Aufruf in TUIWatch.
+- Selbst geschriebene Inhalte speichern (seit 0.131.0): Der KI-Client liefert den
+  fertigen Text, TUIWatch prüft die Form und speichert **sofort, ohne Freigabe**.
+  Die ID eines neuen Ziels liefert `find_destination`. Vorhandene Reiseführer und
+  Klimatabellen werden nur mit `replace: true` überschrieben, die alte Fassung ist
+  dann weg. Regionenvergleiche landen als neuer Eintrag im KI-Verlauf. Als Modell
+  steht z. B. „Claude (MCP)“ dabei.
+- Einzelne Korrektur (seit 0.132.0): `edit_travel_guide` ersetzt eine Textstelle,
+  die im Reiseführer genau einmal vorkommt, ebenfalls **sofort**. Datum und Modell
+  bleiben stehen.
 - Neues Token erzeugen macht das alte sofort ungültig.
 - Keine Personendaten: Namen und Geburtsdaten der Reisenden, Sonderwünsche und
   die Buchungsnummer gehen nicht an das KI-Modell.
@@ -1190,6 +1256,10 @@ Woche 3 % gefallen" — die Zahl, die bei der Buchungsentscheidung hilft.
     dort eingetragene.
   - Reihen mit anderer Dauer aus der Zeit vor 0.124.0 stehen unter **„Abgeschlossene
     Messreihen“**. Ihre Daten bleiben, bis du sie über 🗑 entfernst.
+  - **Abschalten** (seit 0.145.0): Einstellung **Messreihen aus Angeboten** aus. Dann
+    misst das Preisbarometer nur deine gespeicherten Suchen. Die Angebots-Reihen gelten
+    als abgeschlossen, ihre Daten und das Saison-Dashboard bleiben. Die Preisprüfung der
+    Angebote läuft unverändert weiter.
 - **Abgelaufene Reisezeiträume laufen im nächsten Jahr weiter.** Ist der Zeitraum einer
   gespeicherten Suche vorbei, steht ihre Messreihe in der zugeklappten Liste
   **„Abgeschlossene Messreihen“**, und eine neue mit dem Zusatz **„· Saison 2028“** misst denselben Zeitraum ein
@@ -1206,7 +1276,8 @@ Woche 3 % gefallen" — die Zahl, die bei der Buchungsentscheidung hilft.
     über 🗑 entfernen. Eine pausierte Reihe bleibt pausiert.
   - Wird eine Suche **gelöscht oder umbenannt**, endet ihre Reihe, denn der Schlüssel ist
     ihr Name. Index und Beitrag zur Booking-Kurve bleiben, bis du sie über 🗑 wegräumst.
-- Die Obergrenze steht in `market_basket_max_regions` (Standard 20, erlaubt 1…50) und
+    Das MCP-Werkzeug `rename_search` benennt die Messreihe dagegen mit um.
+- Die Obergrenze steht in `market_basket_max_regions` (Standard 20, erlaubt 1…100) und
   ist reiner Lastschutz — je 50 Hotels ein API-Aufruf pro Tag (typisch 1–6 je Suche).
   Werden mehr Messreihen gefunden als erlaubt, nennt das Add-on-Log die weggelassenen;
   sie fallen also nicht stillschweigend weg.
@@ -1364,8 +1435,10 @@ auch die der archivierten Angebote.
 - **Hotels im Vergleich:** eine Zeile je Angebot, blau günstiger, orange teurer als das
   Jahresmittel. Liegen mehrere Reisejahre vor, wird über sie gemittelt. Die Auswahl
   darüber filtert die Tabelle nach Region; Teilregionen zählen zusammen („Malediven: Nord
-  Male Atoll" zu „Malediven"). Die Auswertung über alle Hotels bleibt davon unberührt.
-- **Ein Hotel im Detail:** Ø-Preis je Reisemonat, darunter die Preisentwicklung des ganzen
+  Male Atoll" zu „Malediven"). Seit 0.146.0 folgen auch die Kacheln und das Diagramm
+  oben dieser Auswahl: „Gran Canaria" zeigt den günstigsten und teuersten Monat nur über
+  die Gran-Canaria-Hotels. „Alle Regionen" zeigt wieder alle.
+- **Ein Hotel im Detail:** Die Auswahl zeigt nur die Hotels der oben gewählten Region. Ø-Preis je Reisemonat, darunter die Preisentwicklung des ganzen
   Kalenders seit Beobachtungsbeginn. Für abgereiste Termine zählt der zuletzt gesehene
   Preis, für buchbare der aktuelle. Günstigster und teuerster Monat werden hier nur unter
   den buchbaren gesucht und brauchen mindestens 3 Termine.
@@ -1422,6 +1495,9 @@ zusammen. Bis 1 % Abweichung gilt als „gleich".
 
 ## Bedienung
 
+- **Hilfe (?)** — Knopf oben rechts neben dem Zahnrad. Erklärt die Funktionen in
+  Alltagssprache, darunter den Unterschied zwischen Messreihe und getracktem Hotel.
+  Das Suchfeld filtert die Abschnitte und klappt die Treffer auf.
 - **👥 Für andere** — Angebote, die nicht für dich selbst sind (z. B. Vorschläge, die
   du über einen öffentlichen Link weitergibst). Das 👥-Symbol in der Knopfleiste einer
   Karte legt sie in eine Liste; für mehrere auf einmal gibt es „👥 Für andere" in der
@@ -1447,7 +1523,8 @@ zusammen. Bis 1 % Abweichung gilt als „gleich".
 
   Alles andere bleibt unverändert: Preisprüfung, Preisverlauf, Preiskalender, Tags,
   Wunschpreis, Überblick, HA-Sensoren und die Teilen-Funktion.
-- **Tags** — frei vergebbare Schlagworte je Angebot (＋-Pille auf der Karte); Klick auf
+- **Tags** — frei vergebbare Schlagworte je Angebot (＋-Pille auf der Karte öffnet eine
+  Auswahl aller schon vergebenen Tags zum Anklicken, darunter ein Feld für einen neuen); Klick auf
   einen Tag entfernt ihn wieder. Unter der Suchleiste zeigt eine Pill-Zeile alle
   aktuell verwendeten Tags — Klick filtert die Liste sofort (wie die Suche, live, kein
   Neuladen); erneuter Klick hebt den Filter auf. Wird im Backup/Restore mitgesichert.
@@ -1530,6 +1607,7 @@ zusammen. Bis 1 % Abweichung gilt als „gleich".
   Zimmer mit Fotos/Beschreibung auf tui.com; **„Günstigstes automatisch"** hebt die
   Festlegung wieder auf.
 - **Pausieren / Fortsetzen** (ebenfalls im ⋯-Menü) — setzt die automatische Prüfung für ein Angebot aus, ohne es zu löschen. Der **Preiskalender** läuft dabei täglich weiter: er fragt immer ab heute nach vorn, liefert also auch dann noch Preise für andere Abreisetage, wenn der eigene Termin kurz vor Abreise nicht mehr buchbar ist und das Angebot deshalb automatisch pausiert wurde. So reißt der Preisverlauf zwischen Pause und Archivierung nicht ab.
+- **In den Preisverlauf verschieben** (⋯-Menü) — macht aus einem normalen Angebot ein reines Preisverlauf-Angebot (Schalter **„Preisverlauf"** oben): schlanke Karte, keine Benachrichtigungen, Prüfung 1× am Tag. Es bleibt dasselbe Angebot, Messreihe, Preiskalender, Tags und Wunschpreis laufen weiter. Eine Pause wird dabei aufgehoben. **„Zu den Angeboten"** auf der Preisverlauf-Karte holt es zurück. Archivierte Angebote haben denselben Menüpunkt: er holt sie aus dem Archiv direkt in den Preisverlauf. Ist die Reise schon vorbei, bleibt das Angebot intern archiviert (keine Abfragen mehr), steht aber in der Preisverlauf-Ansicht; **„Ins Archiv verschieben“** im ⋯-Menü legt es zurück ins Archiv. Die Glocke auf der Preisverlauf-Karte schaltet die Kalender-Benachrichtigungen („Kalenderpreise geändert“), die einzigen, die ein Preisverlauf-Angebot noch verschickt.
 - **Zurücksetzen** — löscht den Preisverlauf (und Vergleichs-/Kalender-Cache samt Kalender-Trend-Historie) und beginnt nach einer frischen Abfrage wieder bei „null". Angebot, Name und Wunschpreis bleiben.
 - **Archivieren / Reaktivieren** — legt ein Angebot ins Archiv (keine Live-Abfragen mehr) bzw. holt es zurück. Reisen werden **automatisch archiviert**, sobald ihr Rückreisedatum vergangen ist; manuell z. B. wenn ein Angebot ausgebucht/nicht mehr verfügbar ist. Der Schalter **„Archiv"** oben zeigt **nur** die archivierten Angebote (wie „Preisverlauf" für die Verlaufs-Hotels; beide Schalter schließen sich gegenseitig aus). Bei Prüfungen, Übersicht und E-Mail-Versand bleiben archivierte Angebote außen vor.
   **Ausnahme Preiskalender:** der läuft weiter (`calendar_archived_refresh`, Standard an) - alle 3 Tage statt täglich und immer erst, nachdem die aktiven Angebote dran waren. Grund: der Preis der abgelaufenen Reise ist zwar tot, der Kalender beschreibt aber Hotel, Zimmer, Verpflegung und Dauer und schaut immer **ab heute** nach vorn (das alte Reisedatum der URL geht in die Abfrage gar nicht ein). So wächst der Preisverlauf desselben Hotels über Jahre weiter, statt mit dem Archivieren abzureißen. Archivierte Karten haben dafür einen eigenen **Kalender**-Knopf.
@@ -1547,6 +1625,10 @@ am besten über Direktzugriff/Reverse-Proxy nutzen).
   Zeilen). Das komplette Log samt Filter steht unter **🔔 Meldungen & Fehler →
   📜 Konsole**: bis zu 2000 Zeilen seit dem Add-on-Start, durchsuchbar nach Text und
   Log-Stufe — Diagnose ohne Umweg über das HA-Log.
+- **🔔 Meldungen & Fehler → MCP** — jeder Werkzeugaufruf eines KI-Clients über den
+  MCP-Server mit Zeit, Werkzeug und Argumenten (lange Texte gekürzt); Werkzeuge mit
+  Schreibrecht sind als „ändert“ markiert, Fehlschläge rot mit Grund. Dauerhaft, die
+  letzten 500 Aufrufe.
 - **Ausrufezeichen neben dem Logo** — **Störungen**: erscheint nur, wenn etwas
   wiederholt ins Leere läuft und dabei täglich TUI-Aufrufe kostet — eine
   Preisbarometer-Messreihe ohne Treffer (Ziel nicht mehr im Programm), ein Angebot,
@@ -1558,7 +1640,7 @@ am besten über Direktzugriff/Reverse-Proxy nutzen).
   Einträge bleiben ausgegraut stehen, damit nicht in Vergessenheit gerät, dass da
   etwas stillgelegt wurde; „Ausblenden" entfernt nur den Eintrag — tritt der Leerlauf
   wieder auf, kommt er zurück. Liefert die Quelle von selbst wieder etwas,
-  verschwindet die Störung ohne Zutun. Anders als **🔔 Meldungen → Warnungen/Fehler**
+  verschwindet die Störung ohne Zutun. Anders als **🔔 Meldungen → Fehler**
   (jede Warnung seit dem Start) stehen hier nur die wiederkehrenden, abschaltbaren
   Fälle.
 - **Rechtsklick auf das Logo** — **Nächste Läufe**: wann Preis-Checks, Suchabos,
@@ -1625,15 +1707,23 @@ Garantie**. Reichen die Daten nicht (keine Kalenderhistorie, kein Markttrend),
 erscheint keine Prognose. Tipp: den Preiskalender eines Angebots einmal öffnen bzw.
 `calendar_daily_refresh` anlassen — je mehr Kalenderhistorie, desto besser die Kurve.
 
-## Tracking-Statistik (📊)
+## Tracking-Statistik
 
-**📊 Statistik** im Footer öffnet Kennzahlen über alle Angebote und den ganzen
-Preisverlauf: Angebote/Messpunkte/Aufzeichnungsbeginn, **Ersparnis gegenüber dem
-Höchstpreis** je aktivem Angebot, die **größten Einzelbewegungen** (eine Prüfung
-zur nächsten), **Preisänderungen nach Wochentag** (an welchen Tagen bewegt sich
-was, Ø-Richtung), gebuchte Angebote vs. heutiger Preis sowie die
-**Tiefstpreis-Rückschau**: bei abgeschlossenen (archivierten) Angeboten, wie viele
-Tage vor Abreise der tiefste Preis lag (Median).
+**Statistik** unter **Mehr → Reise-Wissen** öffnet Kennzahlen über alle Angebote und den
+ganzen Preisverlauf:
+
+- Angebote, Messpunkte und Aufzeichnungsbeginn.
+- **Aktuell unter dem Höchstpreis:** je aktivem Angebot der Abstand zum bisher höchsten
+  Preis. Bewusst ohne Summe, denn addiert wäre das kein Geld, das jemand gespart hat.
+- **Größte Preisstürze und Anstiege** von einer Prüfung zur nächsten, in **Prozent**
+  (in Euro stünden immer die teuersten Reisen oben). Sprünge über 40 % sind
+  ausgeblendet und zählen auch nicht als Höchstpreis: Das sind fast immer Datenfehler,
+  etwa ein kurz nicht verfügbares Zimmer.
+- Gebuchte Angebote vs. heutiger Preis.
+- **Wann war es am günstigsten?** Der typische Tiefpunkt in Tagen vor Abreise aus der
+  Buchungszeitpunkt-Analyse des Markttrends (Median, mittlere Hälfte, Aufschlag danach).
+  Sie lässt Messreihen weg, deren Tiefpunkt am ersten Messtag liegt oder die zu früh
+  enden, und braucht mindestens 5 davon.
 
 ## Öffentliche Angebots-Links (🔗 Teilen)
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.8.20.2] - 2026-12-14
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
+## [1.8.20.1] - 2026-12-14
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
 ## [1.8.20] - 2026-12-04
 - Oberfläche entschlackt: Emoji-Symbole durch Linien-Icons ersetzt (Logo, Gruppen-/Kanal-/Bot-Avatare, Offline-Hinweis, Sende-Status, Album-Platzhalter) und Emojis aus Beschriftungen entfernt
 - Ein Telegram-Blau statt sechs Blautönen, ein Rot für Löschen/Fehler; Abmelde-Dialog und Offline-Banner in Telegram- statt WhatsApp-Farben

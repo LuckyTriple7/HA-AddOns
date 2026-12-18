@@ -306,3 +306,241 @@ def test_travel_guides_and_climate(m):
     assert call(c, "get_climate_table", {"destination_id": 2})["structuredContent"]["months"] == climate["months"]
     assert call(c, "get_travel_guide", {"destination_id": 2})["isError"] is True
     assert call(c, "get_climate_table")["isError"] is True
+
+
+# ── Selbst geschriebene Inhalte speichern (0.131.0) ───────────────────────────
+
+def _guide(n=5, **extra):
+    return dict({"destination_id": 7, "model": "Claude", "zusammenfassung": ["kurz"],
+                 "sections": [{"titel": f"T{i}", "punkte": [{"text": "x", "volatil": True}]}
+                              for i in range(n)]}, **extra)
+
+
+def _climate(**extra):
+    return dict({"destination_id": 7, "beste_monate": [6, 5], "zusammenfassung": "mild", "months": [
+        {"monat": i, "temp_tag": 20.5, "temp_nacht": 10, "wasser": 18, "sonnenstunden": 7,
+         "regentage": 3} for i in range(12, 0, -1)]}, **extra)
+
+
+def test_save_guide_and_climate(m, monkeypatch):
+    import offers_routes
+    c = m.app.test_client()
+    assert rpc(c, "tools/call", {"name": "save_travel_guide", "arguments": _guide()}
+               ).get_json()["error"]["code"] == -32602          # Aktionen nicht erlaubt
+    m._cfg["mcp_allow_actions"] = True
+    monkeypatch.setattr(offers_routes, "_dest_index", [])
+    assert call(c, "find_destination", {"query": "kor"})["isError"] is True
+    assert call(c, "save_travel_guide", _guide())["isError"] is True      # Ziel unbekannt
+    monkeypatch.setattr(offers_routes, "_dest_index",
+                        [{"giata": "7", "label": "Korfu", "path": "Griechenland"}])
+    assert call(c, "find_destination", {"query": "kor"})["structuredContent"]["destinations"] == [
+        {"destination_id": 7, "destination": "Korfu", "path": "Griechenland"}]
+    assert call(c, "save_travel_guide", _guide())["structuredContent"] == {
+        "destination_id": 7, "destination": "Korfu", "replaced": False}
+    got = call(c, "get_travel_guide", {"destination_id": 7})["structuredContent"]
+    assert got["model"] == "Claude (MCP)"
+    assert got["sections"][0] == {"titel": "T0", "einleitung": "",
+                                  "punkte": [{"label": "", "text": "x", "volatil": True}]}
+    # Überschreiben nur ausdrücklich
+    assert call(c, "save_travel_guide", _guide(6))["isError"] is True
+    assert len(call(c, "get_travel_guide", {"destination_id": 7})["structuredContent"]["sections"]) == 5
+    assert call(c, "save_travel_guide", _guide(6, replace=True))["structuredContent"]["replaced"] is True
+    assert len(call(c, "get_travel_guide", {"destination_id": 7})["structuredContent"]["sections"]) == 6
+    call(c, "save_climate_table", _climate())
+    clim = call(c, "get_climate_table", {"destination_id": 7})["structuredContent"]
+    assert [x["monat"] for x in clim["months"]] == list(range(1, 13))
+    assert clim["beste_monate"] == [5, 6] and clim["months"][0]["hinweis"] == ""
+
+
+def test_save_rejects_bad_content(m, monkeypatch):
+    import offers_routes
+    monkeypatch.setattr(offers_routes, "_dest_index", [{"giata": 7, "label": "Korfu", "path": ""}])
+    m._cfg["mcp_allow_actions"] = True
+    c = m.app.test_client()
+    dup, bad_temp, flag = _climate(), _climate(), _climate()
+    dup["months"][0]["monat"] = 1
+    bad_temp["months"][0]["temp_tag"] = "20"
+    flag["months"][0]["regentage"] = True
+    for args in (dup, bad_temp, flag, _climate(months=_climate()["months"][:11]),
+                 _climate(months=["x"] * 12), _climate(beste_monate=[13]), _climate(destination_id="x")):
+        res = call(c, "save_climate_table", args)
+        assert res["isError"] is True and "Interner Fehler" not in res["content"][0]["text"]
+    for args in (_guide(4), _guide(sections=["x"] * 5), _guide(zusammenfassung=[1]),
+                 _guide(sections=[{"titel": "T", "punkte": [{"text": " "}]}] * 5)):
+        res = call(c, "save_travel_guide", args)
+        assert res["isError"] is True and "Interner Fehler" not in res["content"][0]["text"]
+    assert call(c, "list_travel_guides")["structuredContent"]["count"] == 0
+
+
+def test_edit_travel_guide(m):
+    m._cfg["mcp_allow_actions"] = True
+    c = m.app.test_client()
+    data = {"sections": [{"titel": "Flug", "einleitung": "", "punkte": [
+        {"label": "Ab", "text": "ab Ulm und Rom", "volatil": True}, {"label": "Rom", "text": "Rom"}]}],
+        "zusammenfassung": ["kurz"]}
+    with m.db() as con:
+        con.execute("INSERT INTO guide (giata, label, ts, model, data) VALUES (?,?,?,?,?)",
+                    (7, "Korfu", 1750000000, "m", json.dumps(data)))
+
+    def edit(old, new, dest=7):
+        return call(c, "edit_travel_guide", {"destination_id": dest, "old_text": old, "new_text": new})
+    before = call(c, "get_travel_guide", {"destination_id": 7})["structuredContent"]
+    for bad in (("Rom", "x"), ("Wien", "x"), ("", "x"), ("kurz", "kurz"), ("kurz", " "),
+                ("kurz", "x" * 3001), ("kurz", None), ("kurz", "x", 8)):
+        res = edit(*bad)
+        assert res["isError"] is True and "Interner Fehler" not in res["content"][0]["text"]
+    assert call(c, "get_travel_guide", {"destination_id": 7})["structuredContent"] == before
+    assert edit("Ulm und", "Ulm, Bonn und")["structuredContent"] == {
+        "destination_id": 7, "destination": "Korfu", "changed": True}
+    before["sections"][0]["punkte"][0]["text"] = "ab Ulm, Bonn und Rom"
+    assert call(c, "get_travel_guide", {"destination_id": 7})["structuredContent"] == before
+
+
+def test_save_region_comparison(m):
+    m._cfg["mcp_allow_actions"] = True
+    c = m.app.test_client()
+    args = {"destinations": ["Korfu", "Madeira"], "month": 6, "text": "| a | b |", "model": "Claude"}
+    res = call(c, "save_region_comparison", args)["structuredContent"]
+    assert res["title"] == "Korfu · Madeira · Juni"
+    with m.db() as con:
+        row = con.execute("SELECT * FROM ai_analyses WHERE id=?", (res["id"],)).fetchone()
+    assert row["kind"] == "region_compare" and row["summary"] == "| a | b |"
+    assert row["model"] == "Claude (MCP)" and "Korfu" in row["prompt"]
+    # „Claude (MCP)“ ist nur ein Name: Folgefragen brauchen ein echtes Modell
+    import ai_routes
+    assert ai_routes._ai_model_label(row["model"]) == "Claude (MCP)"
+    key, model = ai_routes._followup_config(row["model"])
+    assert (key, model) == ai_routes._ai_config("compare") and "MCP" not in model
+    for bad in ({"destinations": ["Korfu"]}, {"destinations": ["Korfu", "korfu"]},
+                {"month": 13}, {"text": ""}):
+        assert call(c, "save_region_comparison", dict(args, **bad))["isError"] is True
+
+
+def test_move_offer_and_set_tags(m):
+    oid = _add_offer(m)
+    c = m.app.test_client()
+    names = {t["name"] for t in rpc(c, "tools/list").get_json()["result"]["tools"]}
+    assert "move_offer" not in names and "set_tags" not in names   # nur mit Aktionen
+    m._cfg["mcp_allow_actions"] = True
+    st = lambda: call(c, "list_offers", {"include_archived": True})["structuredContent"]["offers"][0]
+    assert st()["list"] == "angebote"
+    call(c, "move_offer", {"offer_id": oid, "target": "preisverlauf"})
+    assert st()["list"] == "preisverlauf"
+    call(c, "move_offer", {"offer_id": oid, "target": "fuer_andere", "list_name": "Eltern"})
+    assert (st()["list"], st()["foreign_list"]) == ("fuer_andere", "Eltern")
+    call(c, "move_offer", {"offer_id": oid, "target": "archiv"})
+    assert st()["list"] == "archiv"
+    call(c, "move_offer", {"offer_id": oid, "target": "angebote"})
+    assert (st()["list"], st()["foreign_list"]) == ("angebote", "")
+    assert call(c, "move_offer", {"offer_id": oid, "target": "papierkorb"})["isError"] is True
+    # Abgelaufene Reise: nur Preisverlauf/Archiv halten
+    with m.db() as con:
+        con.execute("UPDATE offers SET return_date='2020-01-01' WHERE id=?", (oid,))
+    assert call(c, "move_offer", {"offer_id": oid, "target": "angebote"})["isError"] is True
+    call(c, "move_offer", {"offer_id": oid, "target": "preisverlauf"})
+    assert st()["list"] == "preisverlauf"
+    res = call(c, "set_tags", {"offer_id": oid, "tags": ["Strand", " Strand ", "Familie"]})
+    assert res["structuredContent"]["tags"] == ["Strand", "Familie"]
+    assert call(c, "set_tags", {"offer_id": oid, "tags": "Strand"})["isError"] is True
+
+
+def test_delete_offer_needs_name(m):
+    oid = _add_offer(m)
+    c = m.app.test_client()
+    m._cfg["mcp_allow_actions"] = True
+    assert call(c, "delete_offer", {"offer_id": oid, "confirm_name": "Rhodos"})["isError"] is True
+    assert call(c, "delete_offer", {"offer_id": oid, "confirm_name": ""})["isError"] is True
+    res = call(c, "delete_offer", {"offer_id": oid, "confirm_name": " kreta "})["structuredContent"]
+    assert res["deleted"] == oid
+    with m.db() as con:
+        assert con.execute("SELECT COUNT(*) FROM offers").fetchone()[0] == 0
+        assert con.execute("SELECT COUNT(*) FROM price_history").fetchone()[0] == 0
+
+
+def test_search_track_and_room(m, monkeypatch):
+    seen = {}
+
+    def fake_search(**kw):
+        seen.update(kw)
+        return {"ok": True, "total": 120, "results": [
+            {"giata": 2781, "name": "Riu Papayas", "stars": 4, "recommendation": 90, "price": 1500,
+             "region": "Gran Canaria", "image": "https://x/y.jpg",
+             "offer_url": "https://www.tui.com/pauschalreisen/suchen/angebote/riu-papayas/2781/offer/?travellers=1"},
+            {"giata": 1, "name": "Billig", "stars": 2, "price": 500, "offer_url": "https://www.tui.com/a/1/"}]}
+    monkeypatch.setattr(m, "fetch_search_params", fake_search)
+    monkeypatch.setattr(m, "fetch_rooms", lambda url, verbose=False: {
+        "ok": True, "rooms": [{"code": "DZX1", "name": "Doppelzimmer", "board": "AI", "price": 1500, "url": url}]})
+    c = m.app.test_client()
+    # Suche ist lesend und auch ohne „Aktionen erlauben" sichtbar
+    res = call(c, "search_hotels", {"destination_id": 128, "start": "2099-05-01", "end": "2099-05-30",
+                                    "nights": 10, "travellers": 1, "airports": ["STR"], "boards": ["AI"],
+                                    "min_stars": 4, "location": ["direkt_am_strand"], "brands": ["RIU"]})
+    out = res["structuredContent"]
+    assert [h["name"] for h in out["hotels"]] == ["Riu Papayas"]          # Sterne-Nachfilter
+    assert "image" not in out["hotels"][0] and out["next_offset"] == 2
+    assert seen["region"] == 128 and seen["location"] == [9] and seen["brands"] == ["RIU"]
+    assert seen["min_category"] == 4 and seen["boards"] == ["AI"] and seen["airports"] == ["STR"]
+    assert call(c, "search_hotels", {"destination_id": 128})["isError"] is True      # ohne Daten
+    assert call(c, "search_hotels", {"url": "https://www.tui.com/x/", "similar_to_offer_id": 1})["isError"] is True
+    m._cfg["mcp_allow_actions"] = True
+    url = out["hotels"][0]["offer_url"]
+    tr = call(c, "track_offer", {"offer_url": url, "tags": ["Gran Canaria"], "start_check": False})
+    oid = tr["structuredContent"]["offer_id"]
+    assert tr["structuredContent"]["check_started"] is False
+    assert call(c, "track_offer", {"offer_url": url})["isError"] is True               # doppelt
+    rooms = call(c, "get_rooms", {"offer_id": oid})["structuredContent"]["rooms"]
+    assert rooms == [{"code": "DZX1", "name": "Doppelzimmer", "board": "AI", "price": 1500}]
+    call(c, "set_room", {"offer_id": oid, "code": "DZX1", "name": "Doppelzimmer"})
+    with m.db() as con:
+        row = con.execute("SELECT url, tags FROM offers WHERE id=?", (oid,)).fetchone()
+    assert "roomTypeOpCodes=DZX1" in row["url"] and "Gran Canaria" in row["tags"]
+    assert call(c, "set_room", {"offer_id": oid, "code": "DZ X1"})["isError"] is True
+
+
+def test_mcp_log_records_calls(m):
+    oid = _add_offer(m)
+    c = m.app.test_client()
+    call(c, "list_offers")
+    call(c, "get_offer", {"offer_id": 4711})                          # Fehler
+    m._cfg["mcp_allow_actions"] = True
+    call(c, "set_tags", {"offer_id": oid, "tags": ["x" * 200]})       # Fehler, langes Argument
+    call(c, "set_tags", {"offer_id": oid, "tags": ["Strand"]})
+    items = c.get("/api/mcp/log", headers={"X-Ingress-Path": "/test"}).get_json()["items"]
+    assert [i["tool"] for i in items] == ["set_tags", "set_tags", "get_offer", "list_offers"]
+    assert items[0]["write"] == 1 and items[0]["ok"] == 1 and "Strand" in items[0]["args"]
+    assert items[1]["ok"] == 0 and items[1]["note"] and len(items[1]["args"]) < 200
+    assert items[2]["ok"] == 0 and items[3]["write"] == 0
+
+
+def test_saved_search_tools(m, monkeypatch):
+    """Anlegen, Umbenennen (Messreihe zieht mit), Löschen samt Messdaten."""
+    import offers_routes
+    monkeypatch.setattr(offers_routes, "_dest_index", [{"giata": 133, "label": "Mallorca", "path": ""}])
+    c = m.app.test_client()
+    assert "save_search" not in {t["name"] for t in rpc(c, "tools/list").get_json()["result"]["tools"]}
+    m._cfg["mcp_allow_actions"] = True
+    base = {"name": "Mallorca Mai", "destination_id": 133, "start": "2027-05-01",
+            "end": "2027-05-31", "travellers": 1, "airport": "str", "boards": ["AI"]}
+    assert call(c, "save_search", dict(base, destination_id=999))["isError"] is True
+    assert call(c, "save_search", dict(base, end="2027-04-01"))["isError"] is True
+    assert call(c, "save_search", dict(base, boards=["XX"]))["isError"] is True
+    sid = call(c, "save_search", base)["structuredContent"]["search_id"]
+    assert call(c, "save_search", base)["isError"] is True            # Name belegt
+    assert call(c, "save_search", dict(base, replace=True))["structuredContent"]["search_id"] == sid
+    s = call(c, "list_searches")["structuredContent"]["searches"][0]
+    assert (s["destination"], s["airport"], s["boards"], s["series"]) == ("Mallorca", "STR", ["AI"], "Mallorca Mai")
+    with m.db() as con:
+        for key in ("Mallorca Mai", "Mallorca Mai · Saison 2026", "Mallorca Maier"):
+            con.execute("INSERT INTO basket_levels (ts, day, basket, n_hotels) VALUES (0,'2026-12-01',?,5)", (key,))
+    res = call(c, "rename_search", {"search_id": sid, "new_name": "Mallorca Mai/Juni"})["structuredContent"]
+    assert res["series_moved"] == 2
+    with m.db() as con:
+        keys = {r[0] for r in con.execute("SELECT basket FROM basket_levels")}
+    assert keys == {"Mallorca Mai/Juni", "Mallorca Mai/Juni · Saison 2026", "Mallorca Maier"}
+    assert call(c, "delete_search", {"search_id": sid, "confirm_name": "Mallorca Mai"})["isError"] is True
+    res = call(c, "delete_search", {"search_id": sid, "confirm_name": "mallorca mai/juni",
+                                    "delete_series": True})["structuredContent"]
+    assert len(res["series_deleted"]) == 2
+    assert call(c, "list_searches")["structuredContent"]["count"] == 0
+    assert call(c, "delete_series", {"series": "Gibt es nicht"})["isError"] is True
+    assert call(c, "delete_series", {"series": "Mallorca Maier"})["structuredContent"]["levels"] == 1

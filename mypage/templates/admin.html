@@ -792,11 +792,12 @@
     .preset-card:hover { transform: translateY(-2px); }
     .preset-card.active { border-color: var(--accent); }
     /* Schriftvorschau: jede Schrift zeigt sich selbst, darunter ein Mustertext */
-    {% for _k, (_fam, _fb, _files) in WEB_FONTS.items() %}{% for _w, _fn in _files %}@font-face { font-family: 'MPV {{ _fam }}'; font-weight: {{ _w }}; font-display: swap; src: url('fonts/{{ _fn }}') format('woff2'); }
+    {% for _k, (_fam, _fb, _files) in WEB_FONTS.items() %}{% for _w, _fn in _files %}@font-face { font-family: 'MPV {{ _fam }}'; font-weight: {{ _w }}; font-display: swap;{% if _k == 'caveat' %} size-adjust: 130%;{% endif %} src: url('fonts/{{ _fn }}') format('woff2'); }
     {% endfor %}{% endfor %}
     .font-gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 4px; }
     .font-sw { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border: 2px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); cursor: pointer; text-align: left; transition: border-color .15s; }
     .font-sw:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+    .font-sw[hidden] { display: none; }
     .font-sw.active { border-color: var(--accent); }
     .font-sw-aa { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
     .font-sw-name { font-size: .78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
@@ -1590,6 +1591,12 @@
           <button class="btn small" onclick="openTripModal()">+ {{ t.trav_new_trip }}</button>
         </h3>
         <p class="hint">{{ t.trav_trips_hint }}</p>
+        <label for="tv-nav">{{ t.nav_menu }}</label>
+        <select id="tv-nav" data-nodirty onchange="saveNow('api/sections', { travel_nav_menu: this.value === '1' })">
+          <option value="0">{{ t.no }}</option>
+          <option value="1">{{ t.yes }}</option>
+        </select>
+        <p class="hint" style="margin-bottom:14px">{{ t.nav_menu_hint }}</p>
         <div class="proj-list" id="trav-trip-list"></div>
       </div>
       <div class="panel" id="trav-days-panel" style="display:none">
@@ -2238,6 +2245,14 @@
             </select>
           </div>
           <div class="opt">
+            <label>{{ t.field_accent_auto }}</label>
+            <select id="d-accent_auto">
+              <option value="1">{{ t.yes }}</option>
+              <option value="0">{{ t.no }}</option>
+            </select>
+            <p class="hint">{{ t.accent_auto_hint }}</p>
+          </div>
+          <div class="opt">
             <label>{{ t.field_icon_accent }}</label>
             <select id="d-icon_accent">
               <option value="1">{{ t.yes }}</option>
@@ -2286,28 +2301,31 @@
           </div>
           <p class="hint">{{ t.hero_image_hint }}</p>
         </div>
+        {% macro font_options() %}
+              <optgroup label="{{ t.font_group_system }}">
+                {% for _k in SYSTEM_FONTS %}<option value="{{ _k }}">{{ t['font_' + _k] }}</option>
+                {% endfor %}
+              </optgroup>
+              <optgroup label="{{ t.font_group_web }}">
+                {% for _k, (_fam, _fb, _files) in WEB_FONTS.items() %}<option value="{{ _k }}">{{ _fam }}</option>
+                {% endfor %}
+              </optgroup>
+              <optgroup label="{{ t.font_group_custom }}">
+                <option value="custom" class="d-font-custom-opt" disabled>{{ t.font_custom_none }}</option>
+              </optgroup>
+        {% endmacro %}
         <div class="row">
           <div class="opt">
             <label>{{ t.field_font }}</label>
-            <select id="d-font">
-              <optgroup label="{{ t.font_group_system }}">
-                <option value="system">{{ t.font_system }}</option>
-                <option value="classic">{{ t.font_classic }}</option>
-                <option value="rounded">{{ t.font_rounded }}</option>
-                <option value="serif">{{ t.font_serif }}</option>
-                <option value="mono">{{ t.font_mono }}</option>
-              </optgroup>
-              <optgroup label="{{ t.font_group_web }}">
-                <option value="inter">Inter</option>
-                <option value="poppins">Poppins</option>
-                <option value="montserrat">Montserrat</option>
-                <option value="lato">Lato</option>
-                <option value="merriweather">Merriweather</option>
-              </optgroup>
-              <optgroup label="{{ t.font_group_custom }}">
-                <option value="custom" id="d-font-custom-opt" disabled>{{ t.font_custom_none }}</option>
-              </optgroup>
+            <select id="d-font">{{ font_options() }}</select>
+          </div>
+          <div class="opt">
+            <label>{{ t.font_heading_label }}</label>
+            <select id="d-heading_font">
+              <option value="">{{ t.font_heading_same }}</option>
+              {{ font_options() }}
             </select>
+            <p class="hint">{{ t.font_heading_hint }}</p>
           </div>
           <div class="opt">
             <label>{{ t.font_upload_label }}</label>
@@ -3143,6 +3161,16 @@
           <div id="nf-list"></div>
         </details>
 
+        <details class="panel fold" id="sy-links" data-load="loadLinkcheck">
+          <summary><h3>{{ t.lc_heading }}</h3><span class="count" id="lc-info"></span></summary>
+          <p class="hint">{{ t.lc_hint }}</p>
+          <div class="media-bar">
+            <button type="button" class="btn secondary small" id="lc-start" onclick="loadLinkcheck(true)">{{ t.lc_start }}</button>
+            <label class="checkbox filter"><input type="checkbox" id="lc-blocked" onchange="renderLinkcheck()"> {{ t.lc_show_blocked }}</label>
+          </div>
+          <div id="lc-list" aria-live="polite"></div>
+        </details>
+
         <details class="panel fold" id="sy-redirects" data-load="ensureSiteUrls">
           <summary><h3>{{ t.redirects_heading }}</h3><span class="count" id="redirects-info"></span></summary>
           <p class="hint">{{ t.redirects_hint }}</p>
@@ -3465,6 +3493,17 @@
         <label style="margin-top:12px">{{ t.set_visit_bot_nets }}</label>
         <textarea rows="3" data-set="visit_bot_nets" data-list placeholder="203.0.113.0/24"></textarea>
         <p class="hint">{{ t.set_visit_bot_nets_hint }}</p>
+      </div>
+
+      <div class="panel" data-jump-panel>
+        <h3>{{ ic('shield') }}{{ t.set_bots_heading }}</h3>
+        <p class="hint">{{ t.set_bots_hint }}</p>
+        <label class="checkbox"><input type="checkbox" role="switch" data-set="block_scanners"> {{ t.set_block_scanners }}</label>
+        <p class="hint">{{ t.set_block_scanners_hint }}</p>
+        <label class="checkbox"><input type="checkbox" role="switch" data-set="block_ai_bots"> {{ t.set_block_ai_bots }}</label>
+        <p class="hint">{{ t.set_block_ai_bots_hint }}</p>
+        <label class="checkbox"><input type="checkbox" role="switch" data-set="block_ru_cn_search"> {{ t.set_block_ru_cn_search }}</label>
+        <p class="hint">{{ t.set_block_ru_cn_search_hint }}</p>
       </div>
 
       <div class="panel" data-jump-panel>
@@ -3792,6 +3831,7 @@
             <div id="setup-ai-box">
               <label>{{ t.setup_me }}</label>
               <textarea id="setup-me" rows="4" maxlength="1500" placeholder="{{ t.setup_me_ph }}" oninput="setupAns.me = this.value; setupChanged()"></textarea>
+              <p class="hint">{{ t.setup_me_privacy }}</p>
               <p class="hint" id="setup-ana-link"><a href="#" onclick="setupToAnalysis(); return false">{{ t.setup_ana_link }}</a></p>
               <div class="row">
                 <div>
@@ -4781,14 +4821,17 @@
     }
     async function mcpDecide(id, method, btns) {
       btns.querySelectorAll('button').forEach(b => { b.disabled = true; });
-      const r = await apiJson('api/mcp/pending/' + id, method, {});
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) toast(T.mcp_not_applied, true);
-      else if ((d.adjusted || []).length) toast(T.mcp_adjusted.replace('{fields}', d.adjusted.join(', ')), true);
-      else toast(method === 'POST' ? T.mcp_approved : T.mcp_rejected);
+      // Bibliothekseinträge bauen dabei ihr PDF neu, das dauert einige Sekunden.
+      if (method === 'POST') busyShow(T.mcp_applying);
+      const r = await apiJson('api/mcp/pending/' + id, method, {}).catch(() => null);
+      const d = r ? await r.json().catch(() => ({})) : {};
+      if (!r) busyDone(T.error_save, true);
+      else if (!r.ok) busyDone(T.mcp_not_applied, true);
+      else if ((d.adjusted || []).length) busyDone(T.mcp_adjusted.replace('{fields}', d.adjusted.join(', ')), true);
+      else busyDone(method === 'POST' ? T.mcp_approved : T.mcp_rejected);
       MCP_PENDING = '';   // neu zeichnen, auch wenn die Änderung stehen blieb
       await loadMcp();
-      if (r.ok && method === 'POST') loadSite();
+      if (r && r.ok && method === 'POST') loadSite();
     }
     async function mcpApproveAll(ids) {
       if (!confirm(T.mcp_approve_all_confirm.replace('{n}', ids.length))) return;
@@ -4797,19 +4840,20 @@
       const adjusted = new Set();
       let done = 0;
       try {
-        for (const id of ids) {   // nacheinander, in der Reihenfolge des Eingangs
+        for (const [i, id] of ids.entries()) {   // nacheinander, in der Reihenfolge des Eingangs
+          busyShow(T.mcp_applying_n.replace('{i}', i + 1).replace('{n}', ids.length));
           const r = await apiJson('api/mcp/pending/' + id, 'POST', {}).catch(() => null);
           if (!r || !r.ok) continue;
           done++;
           ((await r.json().catch(() => ({}))).adjusted || []).forEach(f => adjusted.add(f));
         }
         MCP_PENDING = '';
-        await loadMcp();
+        await loadMcp().catch(() => {});   // sonst bliebe der Banner stehen
       } finally { MCP_BUSY = false; }
       const failed = ids.length - done;
-      if (failed) toast(T.mcp_all_partial.replace('{n}', done).replace('{f}', failed), true);
-      else if (adjusted.size) toast(T.mcp_adjusted.replace('{fields}', [...adjusted].join(', ')), true);
-      else toast(T.mcp_all_done.replace('{n}', done));
+      if (failed) busyDone(T.mcp_all_partial.replace('{n}', done).replace('{f}', failed), true);
+      else if (adjusted.size) busyDone(T.mcp_adjusted.replace('{fields}', [...adjusted].join(', ')), true);
+      else busyDone(T.mcp_all_done.replace('{n}', done));
       if (done) loadSite();
     }
     async function mcpReview(box) {
@@ -5855,6 +5899,7 @@
       '#d-accent': 'farbe akzent color theme',
       '#d-default_lang': 'sprache language deutsch englisch',
       '#sy-redirects': 'weiterleitung redirect umleitung 301',
+      '#sy-links': 'tote links defekt kaputt prüfen broken dead link check',
       '#sy-notfound': '404 nicht gefunden not found fehlerseite',
       '[data-set="smtp_host"]': 'mail email smtp server versand postausgang outgoing',
       '#sy-autobackup': 'backup sicherung datensicherung restore wiederherstellen',
@@ -5863,6 +5908,9 @@
       '#d-custom_css': 'css stylesheet aussehen style',
       '#a-watermark': 'wasserzeichen watermark copyright',
       '[data-set="csp_mode"]': 'csp sicherheit security header content security policy',
+      '[data-set="block_scanners"]': 'bot abwehr scanner sonden sperre ip block firewall anubis crowdsec',
+      '[data-set="block_ai_bots"]': 'ki bot crawler gptbot chatgpt claude perplexity ai block',
+      '[data-set="block_ru_cn_search"]': 'yandex baidu russland china russia suchmaschine search engine',
       '#d-newsletter_enabled': 'newsletter abonnenten subscribers mail',
       '[data-set="telegram_bot_token"]': 'telegram benachrichtigung notification push',
       '[data-set="litellm_bypass_headroom"]': 'headroom litellm proxy komprimierung compression',
@@ -7189,6 +7237,7 @@
       el('pj-nav').value = SITE.projects_nav_menu ? '1' : '0';
       el('a-nav').value = SITE.photos_nav_menu ? '1' : '0';
       el('bl-nav').value = SITE.blog_nav_menu ? '1' : '0';
+      el('tv-nav').value = SITE.travel_nav_menu ? '1' : '0';
       el('tips-list').innerHTML = '';
       (s.tips || []).forEach(x => addTipRow(x));
       updateTipHints();
@@ -9355,6 +9404,60 @@
       });
     }
 
+    // ── Links zu fremden Websites prüfen ──
+    let LC = null, lcTimer = null;
+    async function loadLinkcheck(start) {
+      clearTimeout(lcTimer);
+      const r = await (start === true ? apiJson('api/linkcheck', 'POST', {}) : api('api/linkcheck'));
+      if (!r.ok) { toast(T.error_load, true); return; }
+      LC = await r.json();
+      renderLinkcheck();
+      if (LC.running) lcTimer = setTimeout(loadLinkcheck, 1500);
+    }
+    function renderLinkcheck() {
+      if (!LC) return;
+      const bad = LC.rows.filter(r => r.state === 'dead' || r.state === 'error');
+      const rows = el('lc-blocked').checked ? LC.rows : bad;
+      const box = el('lc-list');
+      el('lc-start').disabled = LC.running;
+      el('lc-info').textContent = LC.running ? T.lc_running.replace('{n}', LC.done).replace('{t}', LC.total)
+        : (LC.at ? T.lc_info.replace('{n}', bad.length).replace('{t}', LC.total) : '');
+      box.innerHTML = '';
+      if (!rows.length) {
+        if (LC.at) box.innerHTML = '<p class="hint">' + escHtml(T.lc_none) + '</p>';
+        return;
+      }
+      rows.forEach(r => {
+        const row = document.createElement('div');
+        row.className = 'health-row' + (r.state === 'dead' ? ' err' : r.state === 'error' ? ' warn' : '');
+        const tag = document.createElement('span');
+        tag.className = 'nf-tag';
+        tag.textContent = T['lc_' + r.state] + (/^\d+$/.test(r.detail) ? ' ' + r.detail
+          : T['lc_why_' + r.detail] ? ': ' + T['lc_why_' + r.detail] : '');
+        const a = document.createElement('a');
+        a.className = 'nf-path';
+        a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = r.url;
+        row.append(tag, a);
+        r.places.forEach(p => {
+          const name = (T['media_kind_' + p.kind] || T['sp_kind_' + p.kind] || T['lc_kind_' + p.kind]) + (p.label ? ': ' + p.label : '');
+          const b = document.createElement(p.id && SP_KIND_TAB[p.kind] ? 'button' : 'span');
+          b.textContent = name;
+          if (b.tagName === 'BUTTON') {
+            b.type = 'button'; b.className = 'btn secondary small';
+            b.onclick = () => spOpenContent({ ckind: p.kind, id: p.id, trip: p.trip });
+          } else b.className = 'hint';
+          row.appendChild(b);
+        });
+        if (r.n > r.places.length) {
+          const more = document.createElement('span');
+          more.className = 'hint';
+          more.textContent = T.nf_ip_more.replace('{n}', r.n - r.places.length);
+          row.appendChild(more);
+        }
+        box.appendChild(row);
+      });
+    }
+
     // ── Ins Leere laufende Aufrufe ──
     // Der Nutzen entsteht erst durch die Verbindung zu den Weiterleitungen
     // direkt darunter: erkennen, was kaputt ist, und es in einem Zug reparieren.
@@ -9974,6 +10077,7 @@
       el('d-favicon').value = d.favicon || '';
       el('d-layout').value = d.layout || 'cards';
       el('d-entity_type').value = d.entity_type || 'person';
+      el('d-accent_auto').value = d.accent_auto === false ? '0' : '1';
       el('d-icon_accent').value = d.icon_accent === false ? '0' : '1';
       el('d-hero_layout').value = d.hero_layout || 'side';
       el('d-avatar_shape').value = d.avatar_shape || 'circle';
@@ -9994,17 +10098,17 @@
       el('d-booking_label').value = d.booking_label || '';
       el('d-footer_text').value = d.footer_text || '';
       // Eigene Schrift: Option aktivieren wenn hochgeladen
-      const opt = el('d-font-custom-opt');
+      document.querySelectorAll('.d-font-custom-opt').forEach(opt => {
+        opt.disabled = !d.custom_font;
+        opt.textContent = d.custom_font ? (d.custom_font_name || T.font_custom_generic) : T.font_custom_none;
+      });
       if (d.custom_font) {
-        opt.disabled = false;
-        opt.textContent = (d.custom_font_name || T.font_custom_generic);
         el('d-font-current').textContent = T.font_current + ': ' + (d.custom_font_name || '—');
       } else {
-        opt.disabled = true;
-        opt.textContent = T.font_custom_none;
         el('d-font-current').textContent = '';
       }
       el('d-font').value = d.font || 'system';
+      el('d-heading_font').value = d.heading_font || '';
       fontCustomSet(d.custom_font || '', d.custom_font_name || '');
       fontPreviewSync();
       el('d-custom_css').value = d.custom_css || '';
@@ -10095,7 +10199,7 @@
         const bg = dark ? '#0d1117' : '#f6f8fa';
         const txt = dark ? '#c9d1d9' : '#1f2328';
         const active = curHex === p.accent.toLowerCase() && (d.mode || 'dark') === p.mode
-          && (d.font || 'system') === p.font && (d.layout || 'cards') === p.layout;
+          && (d.font || 'system') === p.font && !d.heading_font && (d.layout || 'cards') === p.layout;
         const layoutLabel = T['layout_' + p.layout] || p.layout;
         const card = document.createElement('button');
         card.type = 'button';
@@ -10121,6 +10225,7 @@
       el('d-mode').value = p.mode;
       el('d-accent').value = p.accent.toLowerCase();
       el('d-font').value = p.font;
+      el('d-heading_font').value = '';
       fontPreviewSync();
       el('d-layout').value = p.layout;
       // aktive Kachel markieren (Felder gesetzt, Speichern wendet an)
@@ -10137,11 +10242,13 @@
         mode:            el('d-mode').value,
         layout:          el('d-layout').value,
         entity_type:     el('d-entity_type').value,
+        accent_auto:     el('d-accent_auto').value === '1',
         icon_accent:     el('d-icon_accent').value === '1',
         hero_layout:     el('d-hero_layout').value,
         avatar_shape:    el('d-avatar_shape').value,
         hero_image:      el('d-hero_image').value,
         font:            el('d-font').value,
+        heading_font:    el('d-heading_font').value,
         custom_css:      el('d-custom_css').value,
         easter_eggs:     el('d-easter_eggs').value === '1',
         mini_games:      el('d-mini_games').value === '1',
@@ -10947,14 +11054,16 @@
 
     // ── Schriftvorschau ──
     function fontPreviewSync() {
-      const v = el('d-font').value;
-      let fam = '';
+      const v = el('d-font').value, h = el('d-heading_font').value;
+      let fam = '', head = '';
       document.querySelectorAll('#font-gal .font-sw').forEach(b => {
         const on = b.dataset.font === v;
         b.classList.toggle('active', on);
         if (on) fam = b.style.fontFamily;
+        if (b.dataset.font === h) head = b.style.fontFamily;
       });
       el('font-sample').style.fontFamily = fam;
+      document.querySelector('.font-sample-h').style.fontFamily = head;
     }
     let fontCustomUrl = '';
     function fontCustomSet(url, name) {
@@ -10974,6 +11083,7 @@
       el('d-font').dispatchEvent(new Event('change', { bubbles: true }));
     });
     el('d-font').addEventListener('change', fontPreviewSync);
+    el('d-heading_font').addEventListener('change', fontPreviewSync);
     el('font-input').addEventListener('change', async e => {
       const f = e.target.files[0];
       if (!f) return;

@@ -1,4 +1,8 @@
-.claude/
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
+!.claude/agents/
+!.claude/skills/
 gitpulse/dev_data/
 mypage/dev_data/
 mypage/.venv/

@@ -1,3 +1,33 @@
+## [2.0.20] - 2026-12-18
+
+### Aktualisiert
+
+- Bitwarden: 2026.11.1 → 2026.11.2
+- Claude Desktop: 3.3.26+claude19.28495.1 → 3.3.26+claude19.39161.1
+- OpenCode: 2.5.1 → 2.6.3
+- Node.js: 26.15.0 → 26.15.1
+
+## [2.0.19] - 2026-12-17
+
+### Aktualisiert
+
+- GitHub CLI: 2.107.0 → 2.108.0
+- Claude Desktop: 3.3.25+claude19.9903.1 → 3.3.26+claude19.28495.1
+
+## [2.0.18] - 2026-12-15
+
+### Aktualisiert
+
+- VS Code: 1.150.0 → 1.151.0
+- Firefox: 162.0 → 162.0.1
+- Tailscale: 1.106.5 → 1.106.6
+
+## [2.0.17] - 2026-12-14
+
+### Neu
+
+- Node.js 26.15.0 (LTS) mit `npm` und `npx` ist fest eingebaut. VS-Code-Erweiterungen und Claude-Plugins, die `node` brauchen, finden es jetzt ohne eigene Installation.
+
 ## [2.0.16] - 2026-12-13
 
 ### Aktualisiert

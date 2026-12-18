@@ -1,0 +1,75 @@
+name: Check Anubis IP Lists
+
+# Frischt die IP-Bereiche der Suchmaschinen und KI-Bots in anubis/policy.*.yaml
+# aus den offiziellen Listen der Anbieter auf. Veralten sie, landen echte Bots
+# auf der Prüfseite. Ist eine Liste nicht abrufbar oder unplausibel, schlägt der
+# Lauf fehl, statt still mit alten Adressen weiterzumachen.
+on:
+  schedule:
+    - cron: '0 2 * * 1'   # montags um 2:00 UTC
+  push:                   # nach Änderungen am Abruf selbst gleich prüfen
+    branches: [dev]
+    paths:
+      - '.github/workflows/check-anubis-ip-lists.yml'
+      - 'anubis/tools/refresh_ips.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: dev
+
+      - name: Listen abrufen
+        id: refresh
+        run: |
+          python3 anubis/tools/refresh_ips.py
+          if git diff --quiet -- anubis; then
+            echo "Alle Listen sind aktuell."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --stat -- anubis | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # PRs mit GITHUB_TOKEN lösen keine weiteren Workflows aus, deshalb hier prüfen.
+      - name: Regeln prüfen
+        run: |
+          python3 -c 'import yaml' || pip install --quiet pyyaml
+          python3 anubis/test_policies.py
+
+      - name: Version anheben
+        if: steps.refresh.outputs.changed == 'true'
+        env:
+          PR_TITLE: IP-Listen der Suchmaschinen und KI-Bots
+        run: git diff --name-only | python3 .github/scripts/bot-version-bump.py
+
+      - name: Pull Request erstellen
+        if: steps.refresh.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          base: dev
+          # Fester Name: ein noch offener PR wird aktualisiert statt verdoppelt.
+          branch: update/anubis-ip-lists
+          delete-branch: true
+          add-paths: anubis
+          commit-message: "chore(anubis): IP-Listen der Suchmaschinen und KI-Bots aufgefrischt"
+          title: "Anubis: IP-Listen der Suchmaschinen und KI-Bots aufgefrischt"
+          body: |
+            Die Anbieter haben ihre offiziellen Crawler-Adressen geändert. `anubis/tools/refresh_ips.py` hat die Listen übernommen, `anubis/test_policies.py` ist durchgelaufen.
+
+            Nach dem Merge baut `build-anubis.yml` das neue Image.
+
+            ---
+            _Automatisch erstellt von GitHub Actions. Bitte prüfen und mergen._
+          labels: "auto-update"

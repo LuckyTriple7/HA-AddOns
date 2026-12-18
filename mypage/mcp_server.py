@@ -147,20 +147,20 @@ TRAVEL_HOW = (
 PARTS = {
     'profile': {'api': 'api/profile', 'keys': 'tagline_de tagline_en bio_de bio_en avatar cta'.split()},
     'design': {'api': 'api/design', 'keys': (
-        'accent mode layout hero_layout avatar_shape hero_image font reveal_effect reveal_stagger '
-        'custom_css site_title footer_text favicon meta_title_de meta_title_en meta_description_de meta_description_en '
+        'accent mode layout hero_layout avatar_shape hero_image font heading_font reveal_effect '
+        'reveal_stagger custom_css site_title footer_text favicon meta_title_de meta_title_en meta_description_de meta_description_en '
         'banner_enabled banner_dismissible banner_text_de banner_text_en banner_link_url '
         'banner_link_label_de banner_link_label_en show_nav show_counter share_enabled '
         'search_enabled blog_enabled library_enabled projects_enabled forms_enabled '
         'booking_url booking_label support_url support_label default_lang allow_indexing '
         'maintenance maintenance_until maintenance_text_de maintenance_text_en travel_enabled contact_enabled '
         'contact_collapsed comments_enabled feed_lang feed_projects feed_library indexnow '
-        'entity_type icon_accent mini_games easter_eggs egg_message egg_tagline').split()},
+        'entity_type icon_accent accent_auto mini_games easter_eggs egg_message egg_tagline').split()},
     'sections': {'api': 'api/sections', 'keys': (
         'about skills timeline section_titles news links faq services events facts partners '
         'videos downloads tips countdown freetext poll').split(),
         'top': ('section_order hidden_sections members_sections services_layout services_nav_menu '
-                'projects_nav_menu photos_nav_menu blog_nav_menu tips_rotation tips_random album_protect album_seconds watermark_text').split()},
+                'projects_nav_menu photos_nav_menu blog_nav_menu travel_nav_menu tips_rotation tips_random album_protect album_seconds watermark_text').split()},
     'library': {'api': 'api/library/settings',
                 'keys': 'label_de label_en intro_de intro_en nav nav_menu layout'.split()},
     'redirects': {'api': 'api/redirects', 'keys': [], 'top': ['redirects']},
@@ -244,6 +244,15 @@ TOOLS = [
      'inputSchema': _schema({'kind': _KIND, 'id': _ID,
                              'fields': {'type': 'object', 'additionalProperties': True}},
                             ('kind', 'fields'))},
+    {'name': 'replace_text',
+     'description': 'Replace one passage in a text field and leave the rest as it is. Prefer this to '
+                    'save_content for corrections in long texts. old_text must occur exactly once in '
+                    'the field: copy it literally and include enough of the surrounding text. An empty '
+                    'new_text deletes the passage. field is a name from save_content, e.g. body_de; '
+                    'inside an object use dots, e.g. article.de.body. While changes wait for approval, '
+                    'old_text is compared with the text that is live now.',
+     'inputSchema': _schema({'kind': _KIND, 'id': _ID, 'field': _STR, 'old_text': _STR, 'new_text': _STR},
+                            ('kind', 'id', 'field', 'old_text', 'new_text'))},
     {'name': 'travel_interview',
      'description': 'Start here when the user wants to write the travel blog ("Reiseblog", '
                     '"Reisetag"). Without trip: the trips and the fields of a new one. With trip: the '
@@ -341,7 +350,7 @@ TOOLS = [
 _TOOL_SCHEMA = {t['name']: t['inputSchema'] for t in TOOLS}
 # Was auf Wunsch erst nach Freigabe im Admin-Panel geschieht. Das Hochladen gehört
 # nicht dazu: Eine Datei, die nirgends eingebunden ist, ändert an der Website nichts.
-CHANGES = ('save_content', 'delete_content', 'update_site_part', 'update_image', 'delete_media',
+CHANGES = ('save_content', 'replace_text', 'delete_content', 'update_site_part', 'update_image', 'delete_media',
            'reorder_content', 'restore_version')
 PENDING_MAX = 100
 
@@ -501,6 +510,8 @@ class Server:
             if c['tool'] == 'save_content':
                 new = args['fields']
                 old = {k: item.get(k) for k in new}
+            elif c['tool'] == 'replace_text':
+                old, new = self._passage(item, args)
             elif c['tool'] == 'update_site_part':
                 new = args['values']
                 old = self._part(args['part'])
@@ -547,6 +558,8 @@ class Server:
                     raise ToolError('a new item needs a title (or name)')
             if 'normalize' in KINDS[kind]:
                 self._check_travel(kind, args.get('id', ''), fields)
+        elif name == 'replace_text':
+            self._check_change('save_content', self._replaced(**args))
         elif name == 'delete_content':
             item = self._item(args['kind'], args['id'])   # nur bekannte Kennungen kommen in die Adresse
             # Eine ganze Reise auf einen Schlag zu löschen, bleibt Sache des Admins.
@@ -624,6 +637,40 @@ class Server:
                 return e
         raise ToolError(f'no {kind} with this id; use list_content')
 
+    @staticmethod
+    def _text_at(item: dict, field: str):
+        for key in field.split('.'):
+            item = item.get(key) if isinstance(item, dict) else None
+        return item
+
+    def _replaced(self, kind: str, id: str, field: str, old_text: str, new_text: str) -> dict:      # noqa: A002
+        """Die Argumente für save_content, gemessen am jetzigen Text. Vorgemerkt wird nur die
+        Textstelle: Mit dem ganzen Text höbe eine zweite wartende Korrektur die erste auf."""
+        text = self._text_at(self._item(kind, id), field)
+        if field.split('.')[0] not in KINDS[kind]['fields'] or not isinstance(text, str):
+            raise ToolError(f'{field} is not a text field of this {kind}')
+        if not old_text or old_text == new_text:
+            raise ToolError('old_text must not be empty or equal to new_text')
+        if (n := text.count(old_text)) != 1:
+            raise ToolError(f'old_text occurs {n} times in {field}, must be exactly once; '
+                            + ('include more of the surrounding text' if n else 'read the item with get_content'))
+        value = text.replace(old_text, new_text)
+        for key in reversed(field.split('.')):
+            value = {key: value}
+        return {'kind': kind, 'id': id, 'fields': value}
+
+    def _passage(self, item: dict, args: dict) -> tuple:
+        """Bisher und neu für die Freigabe: die ganzen Zeilen, damit auch ein kurzes
+        Wort im Zusammenhang steht. Gibt es die Stelle nicht mehr, nur sie selbst."""
+        field, old, new = args['field'], args['old_text'], args['new_text']
+        text = self._text_at(item, field)
+        if isinstance(text, str) and text.count(old) == 1:
+            at = text.index(old)
+            head = text[text.rfind('\n', 0, at) + 1:at]
+            tail = text[at + len(old):].split('\n', 1)[0]
+            old, new = head + old + tail, head + new + tail
+        return {field: old}, {field: new}
+
     def _address(self, site: dict, kind: str, item: dict) -> str:
         tpl = KINDS[kind]['url']
         if not tpl:
@@ -691,6 +738,9 @@ class Server:
             if k in spec['fields']:
                 out[k] = bool(item.get(k))
         return out
+
+    def _t_replace_text(self, **args) -> dict:
+        return self._t_save_content(**self._replaced(**args))
 
     def _t_delete_content(self, kind: str, id: str) -> dict:      # noqa: A002
         api = KINDS[kind]['api'].format(trip=self._item(kind, id).get('trip'))

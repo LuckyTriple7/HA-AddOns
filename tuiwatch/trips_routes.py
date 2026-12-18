@@ -265,7 +265,7 @@ _MANUAL_TRIP_KEYS = frozenset({
     'reisezeitraum_von', 'reisezeitraum_bis', 'naechte', 'verpflegung',
     'gesamtpreis', 'reisende_anzahl', 'anzahlung_betrag', 'anzahlung_faelligkeit',
     'restzahlung_betrag', 'restzahlung_faelligkeit', 'extras', 'rabatte',
-    'rabatt_inklusive',
+    'rabatt_inklusive', 'extras_direkt',
 })
 
 
@@ -301,6 +301,7 @@ def _apply_manual_overrides(data: dict) -> dict:
     berechnet die abgeleiteten Felder neu. Overrides schlagen Parser-Ergebnis —
     Ausnahme `reisende_anzahl`: nie echte, vom Parser erkannte Reisende (Namen/
     Geburtsdaten) durch anonyme Platzhalter ersetzen."""
+    data.pop('extras_direkt', None)   # gibt es nur manuell — gelöscht = weg, auch ohne PDF
     for key, val in (data.get('_manual') or {}).items():
         if key not in _MANUAL_TRIP_KEYS or val in (None, '', []):
             continue
@@ -360,7 +361,8 @@ def _trip_row(data: dict, pdf_name: str, orig_name: str, created: int) -> dict:
         'end_date': A._iso_date((data.get('reisezeitraum') or {}).get('bis')),
         'nights': data.get('naechte'),
         'travellers': len(data.get('reisende') or []) or None,
-        'total_price': A._parse_eur_num(data.get('gesamtpreis')),
+        # inkl. direkt gebuchter Extras: Statistik „Gesamtausgaben" zählt alles
+        'total_price': A._parse_eur_num(data.get('gesamtkosten') or data.get('gesamtpreis')),
         'package_price': A._parse_eur_num(data.get('paketpreis')),
         'net_per_night': A._parse_eur_num(data.get('preis_pro_person_nacht_paket')),
         'meal': data.get('verpflegung'),
@@ -564,7 +566,7 @@ def _normalize_manual_value(key, val):
     """Validiert/normalisiert EINEN manuellen Override-Wert (Preise ins deutsche
     Format, Datums-Keys TT.MM.JJJJ, Zahlen mit Grenzen). Rückgabe: normalisierter
     Wert oder None bei ungültiger Eingabe."""
-    if key == 'extras':
+    if key in ('extras', 'extras_direkt'):
         return _normalize_manual_extras(val)
     if key == 'rabatte':
         return _normalize_manual_rabatte(val)

@@ -90,9 +90,10 @@ def test_cache_gilt_je_angebot(m):
     assert _stats(m, a)[0] == 500 and _stats(m, b)[0] == 900
 
 
-def test_zuruecksetzen_leert_den_cache(m):
+def test_zuruecksetzen_leert_den_cache(m, monkeypatch):
     """Beim Zuruecksetzen verschwinden Zeilen, ohne dass eine neue dazukommt — genau
     der Fall, den der Zeitstempel-Schluessel allein nicht erkennen wuerde."""
+    monkeypatch.setattr(m, "_spawn", lambda *a, **k: None)   # kein echter Preis-Check
     oid = _offer(m)
     _price(m, oid, 1000, 500)
     _price(m, oid, 2000, 600)

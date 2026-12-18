@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.16.3] - 2026-12-14
+
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
+## [1.4.16.2] - 2026-12-14
+
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
 ## [1.4.16.1] - 2026-12-08
 
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)

@@ -1,3 +1,6 @@
 # Nur für die Tests (nicht im Add-on-Image). Installation: pip install -r tests/requirements.txt
-pytest>=9.2.0
-requests>=2
+# Die Pakete des Add-ons gehören dazu: ohne Flask überspringt pytest ganze Testdateien.
+# Feste Versionen: ohne sie bricht der Sammel-Lauf von Dependabot ab ("Previous version was not provided").
+-r ../requirements.txt
+pytest==9.2.0
+pyyaml==6.0.4

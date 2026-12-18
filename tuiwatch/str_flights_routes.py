@@ -40,4 +40,4 @@ def api_str_flights_callsign():
     result = str_flights_client.lookup_callsign(airline + no, verbose=A._verbose())
     if result is None:
         return jsonify({'error': 'fetch_failed'}), 502
-    return jsonify(result)
+    return jsonify({**result, **str_flights_client.lookup_aircraft(airline + no, verbose=A._verbose())})

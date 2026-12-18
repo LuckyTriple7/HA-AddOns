@@ -75,3 +75,25 @@ def test_unarchive_resumes_and_checks(app_mod, monkeypatch):
     assert checked == [] and _offer(c, oid)["paused"] is True
     c.patch(f"/api/offers/{oid}", headers=ING, json={"archived": False})
     assert checked == [(oid,)] and _offer(c, oid)["paused"] is False
+
+
+def test_move_to_history_and_back_keeps_offer(app_mod):
+    """In den Preisverlauf und zurück: dasselbe Angebot (Messreihe bleibt), Pause wird aufgehoben."""
+    c = app_mod.app.test_client()
+    oid = _add_offer(c)
+    c.patch(f"/api/offers/{oid}", headers=ING, json={"tags": ["Strand"], "paused": True})
+    c.patch(f"/api/offers/{oid}", headers=ING, json={"history_only": True})
+    o = _offer(c, oid)
+    assert o["history_only"] is True and o["paused"] is False and o["tags"] == ["Strand"]
+    c.patch(f"/api/offers/{oid}", headers=ING, json={"history_only": False})
+    assert _offer(c, oid)["history_only"] is False
+
+
+def test_archive_to_history(app_mod):
+    """Aus dem Archiv direkt in den Preisverlauf: ein PATCH setzt beides um."""
+    c = app_mod.app.test_client()
+    oid = _add_offer(c)
+    c.patch(f"/api/offers/{oid}", headers=ING, json={"archived": True})
+    c.patch(f"/api/offers/{oid}", headers=ING, json={"history_only": True, "archived": False})
+    o = _offer(c, oid)
+    assert o["archived"] is False and o["history_only"] is True and o["paused"] is False

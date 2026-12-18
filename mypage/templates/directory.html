@@ -41,7 +41,7 @@
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
     .mcard { background: var(--surf); border: 1px solid var(--border); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; }
     .ava { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); margin-bottom: 10px; }
-    .ava-fb { width: 72px; height: 72px; border-radius: 50%; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 700; color: #fff; background: var(--accent); }
+    .ava-fb { width: 72px; height: 72px; border-radius: 50%; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 700; color: var(--on-accent, #fff); background: var(--accent); }
     .mname { font-weight: 600; }
     .me-tag { font-size: 0.7rem; color: var(--muted); border: 1px solid var(--border); border-radius: 10px; padding: 0 7px; margin-left: 6px; }
     .mbio { color: var(--muted); font-size: 0.84rem; margin: 6px 0 12px; white-space: pre-wrap; word-break: break-word; }
@@ -52,13 +52,14 @@
   </style>
 </head>
 <body>
+{% include '_skip.html' %}
   <header>
     <div class="wrap header-inner">
       <a class="brand" href="/bereich">&larr; {{ t.member_area }}</a>
       <a class="logout" href="/bereich/logout">{{ t.member_logout }} ({{ member.email }})</a>
     </div>
   </header>
-  <main class="wrap">
+  <main class="wrap" id="inhalt" tabindex="-1">
     <h1>👥 {{ t.dir_title }}</h1>
     <p class="sub">{{ t.dir_page_sub }}</p>
     {% if members %}

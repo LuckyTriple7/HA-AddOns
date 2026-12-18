@@ -106,6 +106,23 @@ def main():
           'Fehlerhaftes wird gar nicht erst vorgemerkt')
     res, _ = tool('update_site_part', part='profile', values={'tagline_de': 'X'})
     check(tool('withdraw_change', change_id=res['change_id'])[0] == {'ok': True} and not waiting(), 'zurueckgezogen')
+    # Zwei wartende Korrekturen am selben Text duerfen einander nicht aufheben
+    app.save_site({**app.load_site(), 'posts': [{**app.load_site()['posts'][0], 'text_de': 'Eins\nab Ulm und Rom\nDrei Drei'}]})
+
+    def swap(a, b, field='text_de'):
+        return tool('replace_text', kind='post', id=pid, field=field, old_text=a, new_text=b)
+    swap('Ulm', 'Bonn')
+    swap('Eins', '/uploads/stelle.webp')
+    w = waiting()
+    check(w[0]['changes'] == [{'field': 'text_de', 'old': 'ab Ulm und Rom', 'new': 'ab Bonn und Rom'}],
+          'Textstelle: Freigabe zeigt die ganze Zeile')
+    check('stelle.webp' in app._reference_blob(app.load_site()), 'Bild in wartender Textstelle gilt als verwendet')
+    check([adm.post('/api/mcp/pending/' + c['id'], **ing).status_code for c in w] == [200, 200]
+          and app.load_site()['posts'][0]['text_de'] == '/uploads/stelle.webp\nab Bonn und Rom\nDrei Drei',
+          'beide Textstellen uebernommen, Rest unveraendert')
+    check('2 times' in swap('Drei', 'x')[1] and '0 times' in swap('Ulm', 'x')[1] and swap('', 'x')[1]
+          and swap('a', 'b', 'tags')[1] and swap('a', 'b', 'id')[1] and not waiting(),
+          'mehrdeutige, fehlende und leere Stelle abgelehnt')
     tool('delete_content', kind='post', id=pid)
     tool('save_content', kind='post', id=pid, fields={'title_de': 'Zu spaet'})
     w = waiting()

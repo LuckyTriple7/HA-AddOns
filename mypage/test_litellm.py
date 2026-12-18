@@ -9,6 +9,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).parent.resolve()
@@ -173,6 +174,35 @@ check(sent['messages'][0]['role'] == 'system' and 'Redakteur' in sent['messages'
       'Systemanweisung als system-Nachricht')
 check(sent['cache'] == {'no-cache': True, 'no-store': True}, 'LiteLLM-Cache übergangen')
 check('reasoning_effort' not in sent, 'kein reasoning_effort bei Nicht-Gemini (Claude dächte sonst erst recht)')
+
+print('app – Name und E-Mail gehen nicht an das Modell')
+site = app.load_site()
+alt = dict(site['profile'])
+site['profile']['name'] = 'Petra Musterfrau'
+app.save_site(site)
+NEXT[:] = [chat_resp(json.dumps({'de': {'title': '{NAME3}s Reisen', 'meta': 'Von {NAME2}', 'tags': ['{NAME4}'],
+                                        'text': 'Mail an {MAIL1}, NAME3'}}))]
+data, code, _d = app._ai_generate_text(
+    topic='Petras Blog von PETRA MUSTERFRAU und Frau Musterfrau, petra@example.org', kind='blog',
+    tone='sachlich', length='kurz', langs=['de'], mode='native', model='litellm/claude-sonnet')
+raus = json.dumps(CALLS[-1]['json'], ensure_ascii=False)
+check('petra' not in raus.lower() and 'musterfrau' not in raus.lower() and '{NAME2}' in raus,
+      'Anfrage enthält nur Platzhalter')
+check(data['de']['title'] == 'Petras Reisen' and data['de']['meta'] == 'Von PETRA MUSTERFRAU'
+      and data['de']['tags'] == ['Musterfrau'] and data['de']['text'] == 'Mail an petra@example.org, Petra',
+      'Antwort enthält wieder die echten Angaben')
+site['design']['entity_type'] = 'organization'
+site['profile']['name'] = 'Verein Berlin'
+check(app.save_site(site) is not False and app._ai_mask(['Verein Berlin in Berlin'])[0] == ['{NAME1} in Berlin'],
+      'bei Vereinen nur der vollständige Name')
+site['design']['entity_type'] = 'person'
+site['profile'] = alt
+app.save_site(site)
+
+check(app._ai_mask(['an a.b+c@d-e.co.uk, bitte'])[0] == ['an {MAIL1}, bitte'], 'E-Mail-Adresse wird maskiert')
+t0 = time.perf_counter()
+app._ai_mask(['+' * 100_000])
+check(time.perf_counter() - t0 < 2, 'lange Zeichenkette ohne @ bremst das Maskieren nicht')
 
 print('app – Gemini über LiteLLM: Denkbudget begrenzt')
 NEXT[:] = [chat_resp(json.dumps({'desc': 'D'}))]

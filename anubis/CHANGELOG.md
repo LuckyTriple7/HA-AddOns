@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.6] - 2026-12-14
+
+### Behoben
+- `ai_bot_policy`: `moderate` und `permissive` ließen die meisten KI-Bots trotz Freigabe nicht durch
+  - OpenAI: Die Regeln kannten nur alte Versionsnummern von GPTBot und OAI-SearchBot. Die Version spielt jetzt keine Rolle mehr
+  - PerplexityBot und Perplexity-User wurden gesperrt, weil die Sammel-Regel vor ihrer Freigabe stand
+  - Die IP-Listen von OpenAI, Perplexity und Mistral waren veraltet, bei ChatGPT-User fehlten 314 von 364 Bereichen
+
+### Neu
+- Claude-User und Claude-SearchBot kommen ab `moderate` durch, ClaudeBot bei `permissive` (Anthropic veröffentlicht inzwischen eine IP-Liste)
+- IP-Listen von Google, Bing, Qwant, Mojeek und Common Crawl aufgefrischt
+
+## [0.1.5.1] - 2026-12-14
+
+- Abhängigkeit aktualisiert: ghcr.io/techarohq/anubis docker tag to v1.29.0
+
 ## [0.1.5] - 2026-11-19
 
 ### Neu

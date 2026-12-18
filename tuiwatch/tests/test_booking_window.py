@@ -420,6 +420,8 @@ def test_payload_marks_closed_rows(m, mb):
     assert rows["Laeuft"]["closed"] is False
     assert rows["Vorbei"]["closed"] is True
     assert rows["Vorbei"]["last_day"] == _day(0)
+    # Anzeige: laufende Reihe unter dem Reiseziel, abgeschlossene unter ihrem Namen
+    assert (rows["Laeuft"]["label"], rows["Vorbei"]["label"]) == ("Ziel", "Vorbei")
     # Index und damit die Historie bleiben erhalten
     assert rows["Vorbei"]["index"] is not None
 

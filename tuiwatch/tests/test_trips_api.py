@@ -227,6 +227,31 @@ def test_manual_extras_override_replaces_and_recomputes(client):
                            (tid,)).fetchone()["package_price"] == 985.0
 
 
+def test_direkt_extras_add_to_total_and_can_be_removed(client):
+    """Bei der Airline gebuchte Extras stehen nicht im PDF: sie kommen zum
+    Gesamtpreis dazu (Statistik), der TUI-Paketpreis bleibt unverändert."""
+    import importlib
+    m = importlib.import_module("app")
+    tid = _import_pdf(client).get_json()["id"]
+    r = _patch_fields(client, tid, {"extras_direkt": [
+        {"typ": "Aufgabegepäck", "details": "23kg", "anzahl": 2, "preis": "90,00"},
+        {"typ": "Sitzplatz", "preis": "inkl."}]})
+    assert r.status_code == 200
+    d = r.get_json()["data"]
+    assert d["extras_direkt_summe"] == "90,00"
+    assert d["gesamtkosten"] == "1.090,00"
+    assert d["paketpreis"] == "1.000,00"               # TUI-Rechnung unberührt
+    with m.db() as con:
+        assert con.execute("SELECT total_price FROM trips WHERE id=?",
+                           (tid,)).fetchone()["total_price"] == 1090.0
+    _import_pdf(client)                                # Re-Import behält sie
+    d = client.get(f"/api/trips/{tid}", headers=ING).get_json()["data"]
+    assert d["gesamtkosten"] == "1.090,00"
+    d = _patch_fields(client, tid, {"extras_direkt": []}).get_json()["data"]
+    assert "extras_direkt" not in d and "gesamtkosten" not in d
+    assert _patch_fields(client, tid, {"extras_direkt": [{"preis": "5"}]}).status_code == 400
+
+
 def test_manual_rabatte_override_and_inklusive_flag(client):
     """Rabatte manuell setzen: Betrag wird negativ normalisiert und standardmäßig
     zum Brutto-Paketpreis zurückgerechnet. Mit rabatt_inklusive (Rabatt steckt

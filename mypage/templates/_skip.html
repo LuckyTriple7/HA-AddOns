@@ -1,0 +1,7 @@
+{# Sprunglink für Tastatur und Screenreader: erst sichtbar, wenn er den Fokus hat #}
+<a class="skip-link" href="#inhalt">{{ t.skip_to_content }}</a>
+<style>
+  .skip-link { position: fixed; left: 12px; top: -60px; z-index: 1000; background: var(--accent); color: var(--on-accent, #fff); padding: 10px 18px; border-radius: 8px; font-weight: 600; }
+  .skip-link:focus { top: 12px; }
+  #inhalt:focus { outline: none; }
+</style>

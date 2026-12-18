@@ -114,6 +114,16 @@ def test_overall_counts_a_hotel_once(m, sd):
     assert o["hotels"] == 2 and prof[2] == prof[3]
 
 
+def test_overall_per_region(m, sd):
+    """Diagramm und Kacheln folgen der Regionsauswahl; Unterregionen zählen zur Hauptregion."""
+    _calendar(m, _offer(m, 1, region="Gran Canaria"), lambda mo: 500 if mo == 5 else 1000)
+    _calendar(m, _offer(m, 2, region="Malediven: Nord Male Atoll"), lambda mo: 500 if mo == 9 else 1000)
+    d = sd.dashboard_payload()
+    assert set(d["overall_by_region"]) == {"Gran Canaria", "Malediven"}
+    assert d["overall_by_region"]["Gran Canaria"]["cheapest"]["cal"] == 5
+    assert d["overall_by_region"]["Malediven"]["cheapest"]["cal"] == 9
+
+
 def test_index_chains_weighted_moves(m, sd):
     oid = _offer(m)
     with m.db() as con:
@@ -176,6 +186,18 @@ def test_archived_offer_continues_only_if_it_was_measured(m, mb, nights):
     assert [x["key"] for x in t] == [mb._offer_key("Kreta", mb._add_years(dep, 1))]
     with m.db() as con:
         assert mb._active_keys(con) == {t[0]["key"]}
+
+
+def test_offer_series_switch(m, mb, monkeypatch):
+    """Aus = nur gespeicherte Suchen messen; Angebots-Reihen gelten als abgeschlossen."""
+    _search(m, "Suche", _iso(30), _iso(60))
+    _offer(m, 11, ret=_iso(120))
+    m._meta_set("basket_region_map", json.dumps({"11": 5}))
+    assert len(mb._basket_targets()) == 2
+    monkeypatch.setattr(m, "load_config", lambda: {"market_basket_offer_series": False})
+    assert [t["key"] for t in mb._basket_targets()] == ["Suche"]
+    with m.db() as con:
+        assert mb._active_keys(con) == {"Suche"}
 
 
 def test_muted_series_stays_muted_next_season(m, mb):

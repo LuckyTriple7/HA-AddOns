@@ -1,6 +1,7 @@
-"""Flask-Blueprint: Tracking-Statistik (📊) — Kennzahlen über alle Angebote und
-den gesamten Preisverlauf: Ersparnis gegenüber Höchstpreis, größte Einzelbewegungen,
-Preisänderungen nach Wochentag, empirischer Tiefstpreis-Zeitpunkt.
+"""Flask-Blueprint: Tracking-Statistik — Kennzahlen über alle Angebote und den
+gesamten Preisverlauf: Abstand zum Höchstpreis, größte Einzelbewegungen in Prozent,
+gebuchte Angebote vs. heute und der typische Tiefpunkt aus der
+Buchungszeitpunkt-Analyse (market_basket.trough_stats).
 
 Geteilte Primitiven über `import app as A` (spät gebunden, monkeypatch-sicher),
 gleiches Muster wie trips_routes/watch (Backlog #12).
@@ -13,7 +14,9 @@ import app as A
 
 bp = Blueprint('stats', __name__)
 
-_WEEKDAYS = ('Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So')
+# Einzelbewegungen darüber sind fast immer Datenfehler (Zimmer oder Flug kurz nicht
+# verfügbar, anderer Tarif) und keine echte Preisänderung.
+_MAX_MOVE_PCT = 40
 
 
 def _collect_stats() -> dict:
@@ -25,26 +28,7 @@ def _collect_stats() -> dict:
             'SELECT COUNT(*) c FROM price_history WHERE ok=1 AND price IS NOT NULL'
         ).fetchone()['c']
 
-        # Preisbewegungen nach Wochentag (aus price_moves — jede echte Änderung
-        # zwischen zwei Polls, überlebt gelöschte Angebote)
-        weekday = [{'name': _WEEKDAYS[i], 'n': 0, 'drops': 0, 'rises': 0, 'sum_pct': 0.0}
-                   for i in range(7)]
-        for r in con.execute('SELECT ts, pct_change FROM price_moves'):
-            w = weekday[datetime.fromtimestamp(r['ts']).weekday()]
-            pct = r['pct_change'] or 0.0
-            if not pct:
-                continue
-            w['n'] += 1
-            w['sum_pct'] += pct
-            if pct < 0:
-                w['drops'] += 1
-            else:
-                w['rises'] += 1
-        for w in weekday:
-            w['avg_pct'] = round(w['sum_pct'] / w['n'], 2) if w['n'] else None
-            del w['sum_pct']
-
-        saved_rows, top_drops, top_rises, low_days = [], [], [], []
+        saved_rows, top_drops, top_rises = [], [], []
         booked_diffs = []
         for o in offers:
             name = o.get('label') or o.get('hotel') or f"#{o['id']}"
@@ -54,61 +38,58 @@ def _collect_stats() -> dict:
             if not hist:
                 continue
             prices = [h['price'] for h in hist]
-            cur, peak = prices[-1], max(prices)
-            # Ersparnis ggü. Höchstpreis — nur aktive Angebote (bei archivierten
-            # ist "sparen" vorbei)
+            # Höchstpreis ohne Datenfehler: Preise, die per Sprung über _MAX_MOVE_PCT
+            # erreicht wurden, zählen nicht (gleiche Regel wie bei den Bewegungen).
+            plausible = [prices[0]] + [b for a, b in zip(prices, prices[1:])
+                                       if a > 0 and abs(b - a) / a * 100 <= _MAX_MOVE_PCT]
+            cur, peak = prices[-1], max(plausible)
+            # Abstand zum Höchstpreis je aktivem Angebot. Bewusst keine Summe: über
+            # alle Angebote addiert wäre das kein Geld, das jemand gespart hat.
             if not o.get('archived') and peak > cur:
                 saved_rows.append({'name': name, 'saved': round(peak - cur),
                                    'peak': round(peak), 'price': round(cur)})
-            # größte Einzelbewegung zwischen zwei aufeinanderfolgenden Messungen
+            # größte Einzelbewegung zwischen zwei Messungen, in Prozent (in Euro
+            # stünden immer die teuersten Reisen oben)
             for a, b in zip(hist, hist[1:]):
                 d = b['price'] - a['price']
-                if d < 0:
-                    top_drops.append({'name': name, 'delta': round(d),
-                                      'ts': b['ts'], 'price': round(b['price'])})
-                elif d > 0:
-                    top_rises.append({'name': name, 'delta': round(d),
-                                      'ts': b['ts'], 'price': round(b['price'])})
+                if not d or a['price'] <= 0:
+                    continue
+                pct = d / a['price'] * 100
+                if abs(pct) > _MAX_MOVE_PCT:
+                    continue
+                (top_drops if d < 0 else top_rises).append(
+                    {'name': name, 'delta': round(d), 'pct': round(pct, 1),
+                     'ts': b['ts'], 'price': round(b['price'])})
             # gebucht vs. aktueller Preis (nur aktiv + Buchungspreis hinterlegt)
             if o.get('booked_price') and not o.get('archived'):
                 booked_diffs.append({'name': name,
                                      'diff': round(cur - o['booked_price'])})
-            # Rückschau (nur abgeschlossene = archivierte Angebote): wie viele Tage
-            # vor Abreise lag der Tiefstpreis?
-            if o.get('archived') and o.get('return_date'):
-                nights = A._offer_nights(o.get('details') or '') or 0
-                try:
-                    start = date.fromisoformat(o['return_date'][:10]) - timedelta(days=nights)
-                    ts_low = min(hist, key=lambda h: h['price'])['ts']
-                    days = (start - datetime.fromtimestamp(ts_low).date()).days
-                    if days >= 0:
-                        low_days.append(days)
-                except ValueError:
-                    pass
 
-        top_drops.sort(key=lambda x: x['delta'])
-        top_rises.sort(key=lambda x: -x['delta'])
+        # Typischer Tiefpunkt aus der Buchungszeitpunkt-Analyse: Sie lässt Messreihen
+        # mit Tiefpunkt am ersten Tag oder zu frühem Ende weg. Die frühere eigene
+        # Rückschau über archivierte Angebote zählte genau die mit.
+        import market_basket  # spät: market_basket importiert selbst app
+        troughs = market_basket.trough_stats(con)
+        top_drops.sort(key=lambda x: x['pct'])
+        top_rises.sort(key=lambda x: -x['pct'])
         saved_rows.sort(key=lambda x: -x['saved'])
         return {
             'offers_total': len(offers),
             'offers_active': sum(1 for o in offers if not o.get('archived')),
             'points': points,
             'since_ts': first_ts,
-            'saved_total': round(sum(r['saved'] for r in saved_rows)),
             'saved_rows': saved_rows[:10],
             'top_drops': top_drops[:5],
             'top_rises': top_rises[:5],
-            'weekday': weekday,
+            'max_move_pct': _MAX_MOVE_PCT,
             'booked': booked_diffs,
-            'low_days_median': (sorted(low_days)[len(low_days) // 2]
-                                if low_days else None),
-            'low_days_n': len(low_days),
+            'troughs': troughs,
         }
 
 
 @bp.route('/api/stats', methods=['GET'])
 def api_stats():
-    """Tracking-Statistik fürs 📊-Fenster."""
+    """Tracking-Statistik (Mehr → Reise-Wissen → Statistik)."""
     if (err := A._require_api()):
         return err
     return jsonify(_collect_stats())

@@ -13,9 +13,8 @@ sitzt hinter Akamai und blockt Cloud-/Rechenzentrums-IPs pauschal per Edge-Rule
 (`errors.edgesuite.net`, HTTP 403 „Access Denied") — betrifft sowohl einfache
 `requests`/curl-Calls als auch echten Headless-Chromium (Playwright), beide
 identisch geblockt, noch bevor die Seite überhaupt rendert. Kein JS-Challenge,
-kein Cookie-Bootstrap hilft — reiner IP-Block auf Edge-Ebene, kein
-Bot-Detection-Problem der Seite selbst. Von einer normalen Heim-IP aus (nicht
-Cloud) ist die Seite dagegen problemlos erreichbar.
+kein Cookie-Bootstrap hilft. Seit 16.12.2026 gilt das auch von der Heim-IP aus:
+nur ein echter Browser kommt durch (siehe „Abflugtafel" unten).
 
 Die Flugziel-Liste ist auf der Seite **nicht** serverseitig gerendert, sondern
 wird per JavaScript aus einem separaten Backend nachgeladen — per
@@ -98,6 +97,33 @@ extrahiert deshalb nur `Via.Code`.
   Substring-Feld (z. B. „Spanien" findet auch „GRAN CANARIA" über das
   `Country`-Feld) — kein separates Autocomplete-API wie bei Check24 nötig,
   da die komplette Liste bereits lokal vorliegt.
+
+## Abflugtafel (Flugzeugtyp) — nicht nutzbar
+
+`GetConnections` liefert keinen Flugzeugtyp. Die Tafel unter
+`/de/reisende-besucher/fliegen/ankunft-abflug` hätte ihn (Spalte „Flugzeugtyp",
+IATA-Code wie `295`, Zelle `.flights-table__cell-aircraft`). Sie ist serverseitig
+gerendertes HTML (heute, morgen, frühere Flüge), ohne eigenen JSON-Endpunkt.
+
+Geprüft am 16.12.2026 von einer Heim-IP: `requests` (mit und ohne Browser-Header)
+und Headless-Chromium über Playwright bekommen beide **HTTP 403** von Akamai. Nur
+ein echter Browser kommt durch. Damit ist das kein IP-Block mehr, sondern
+Bot-Erkennung; ein Sammler wie bei VIE (vie_flights_client.py) ist deshalb nicht
+gebaut worden.
+
+Ein Netzwerk-Mitschnitt im echten Browser (Claude in Chrome) fand keine
+JSON-API: Tag- und Suchfilter arbeiten nur im Browser, Anfragen an `fsg-datahub`
+gibt es auf der Tafel nicht. Die einzigen Nachlade-Pfade,
+`/de/ajax/flights-table/next-flights?flightDirection=departure&limit=20` (höchstens
+20 Flüge ab jetzt, HTML-Fragment mit Typ) und `/de/ajax/info-widget/flights-last-update`,
+bekommen ohne Browser ebenfalls 403.
+
+**Lösung seit 0.141.0:** Typ je Flugnummer statt je Flughafen. Die Flugseite
+`https://airportinfo.live/de/flug/<iata-flugnummer>` (z. B. `x32168`) ist ohne Browser
+abrufbar (robots.txt erlaubt `/de/flug/`) und enthält den Satz „Beim Flugzeugtyp handelt
+es sich um eine Boeing 737-86J B738 von TUI fly." `str_flights_client.lookup_aircraft()`
+liest Typ und ICAO-Code daraus (12 h Cache) und dient auch MUC und FKB über
+`/api/seatmap?fn=`. Gilt nur für Flüge, die gerade im Umlauf sind; sonst fehlt der Satz.
 
 ## Risiko-Hinweis
 

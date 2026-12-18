@@ -1,5 +1,79 @@
 # Changelog
 
+## [0.60.3] - 2026-12-17
+- Fix: 66 startete beim Antippen einer Schwierigkeit sofort, bevor man die Regeln wählen konnte. Schwierigkeit und Regeln sind jetzt beide eine Auswahl, los geht es mit *Neues Match*. Läuft noch ein Match, fragt das Spiel vorher nach
+
+## [0.60.2] - 2026-12-17
+- Fix: Spiele im Mitgliederbereich zeigten bei durchgesetzter Inhaltsregel (`csp_mode: on`) nur „Dieser Inhalt ist blockiert“. Die Seite darf sich jetzt selbst einbetten, fremde Seiten weiterhin nicht
+
+## [0.60.1] - 2026-12-14
+- Fix: Sehr lange Zeichenketten ohne Leerzeichen konnten KI-Aufrufe ausbremsen, während E-Mail-Adressen durch Platzhalter ersetzt wurden
+
+## [0.60.0] - 2026-12-14
+- **Aufklappmenü für Reisen:** Neuer Schalter im Reiter *Reiseblog*, ab Werk aus. Am PC zeigt der Eintrag in der Navigationsleiste der Startseite beim Überfahren die Reisen und den Link zu allen
+- Fix: Beim Blättern zwischen Reisetagen wurde beim Überfahren der ganze Link unterstrichen, auch „Nächster Tag“. Jetzt wird nur die kleine Zeile heller
+
+## [0.59.2] - 2026-12-14
+- Fix: Aufrufe über Tailscale (`100.64.0.0/10`) zählen jetzt zum Heimnetz. Sie stehen nicht mehr im Besucher-Log und werden von *Scanner abwehren* nie gesperrt
+
+## [0.59.1] - 2026-12-14
+- *Scanner abwehren* weist jetzt auch Aufrufe ohne Browserkennung (User-Agent) ab, denn jeder normale Browser schickt eine mit. Aufrufe aus dem Heimnetz bleiben erlaubt
+
+## [0.59.0] - 2026-12-14
+- **Bot-Abwehr:** Drei neue Schalter unter *Einstellungen → Bot-Abwehr*, alle ab Werk aus. Gedacht für Websites ohne Anubis oder CrowdSec davor
+  - *Scanner abwehren*: Wer nach Sicherheitslücken sucht (`/.env`, `/wp-login.php` …), bekommt eine leere Seite und wird nach 5 verschiedenen Versuchen in 10 Minuten eine Stunde gesperrt
+  - *KI-Bots abweisen*: GPTBot, ClaudeBot, PerplexityBot und andere
+  - *Russische und chinesische Suchmaschinen abweisen*: Yandex, Mail.ru, Baidu, Sogou und andere. Google, Bing und DuckDuckGo kommen weiter durch
+
+## [0.58.0] - 2026-12-14
+- **Großansicht im Reiseblog:** Ein Klick auf ein Foto unter einem Reisetag zeigt es groß mit Bildunterschrift. Schließen mit Klick, ✕ oder Esc
+
+## [0.57.6] - 2026-12-14
+- Fix: Die Fotos unter einem Reisetag waren an den Rändern beschnitten, dadurch fehlte ein Teil des Wasserzeichens. Sie werden jetzt vollständig gezeigt, auch Hochkant-Bilder
+
+## [0.57.5] - 2026-12-14
+- Fix: In der Admin-Vorschau von Reisetagen und Bibliothekseinträgen fehlten die Bilder. Sie erscheinen jetzt so wie auf der Website, bei aktivem *Bilder schützen* mit Wasserzeichen
+
+## [0.57.4] - 2026-12-14
+- Fix: Der Live-Test der Google Search Console (`Google-InspectionTool`) und der Crawler `GoogleOther` zählten als echte Besucher. Sie gelten jetzt als Bot. Bereits gezählte Aufrufe bleiben unverändert
+
+## [0.57.3] - 2026-12-14
+- **Fortschritt beim Übernehmen von KI-Änderungen:** Unter *System → Zugang* zeigt ein Banner oben, dass gearbeitet wird, bei *Alle übernehmen* mit Zähler („Änderung 3 von 14 …“). Bei Bibliothekseinträgen dauert das länger, weil MyPage ihr PDF neu erzeugt
+
+## [0.57.2] - 2026-12-14
+- Fix: Inhalte ohne Übersetzung wurden Suchmaschinen trotzdem in zwei Sprachen gemeldet. Unter `?lang=en` stand dann derselbe deutsche Text ein zweites Mal. Sitemap, `hreflang` und `canonical` nennen die zweite Fassung jetzt nur noch, wenn es sie wirklich gibt. Für Besucher ändert sich nichts
+
+## [0.57.1.1] - 2026-12-14
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
+## [0.57.1] - 2026-12-13
+- Fix: *Systemzustand → Echte Besucher-Adresse* schlug Alarm, wenn die Website direkt auf dem Server geöffnet wurde, etwa von einem Prüfskript über `localhost`. Solche Aufrufe laufen am Proxy vorbei und zählen nicht mehr. Nach einem Neustart wird neu geprüft, eine alte Meldung bleibt also nicht stehen
+- „Task queue depth is 1“ steht nicht mehr im Protokoll. Gemeldet wird erst ein echter Stau ab 8 wartenden Anfragen
+
+## [0.57.0] - 2026-12-13
+- **Tote Links finden:** Unter *System → Links zu anderen Websites prüfen* ruft MyPage auf Knopfdruck alle Links zu fremden Websites auf und zeigt die defekten mit Grund und Fundstelle. Ein Klick öffnet den betroffenen Eintrag. Websites, die automatische Prüfungen ablehnen, zählen nicht als defekt
+
+## [0.56.0] - 2026-12-13
+- **Akzentfarbe bleibt lesbar:** MyPage dunkelt sie im hellen Modus ab und hellt sie im dunklen auf, wenn Links und Untertitel sonst schwer zu lesen wären. Auf Knöpfen in Akzentfarbe steht je nach Farbe weiße oder dunkle Schrift. Abschaltbar unter *Design → Akzentfarbe lesbar halten*
+- „Zum Inhalt springen“: Wer mit der Tastatur oder einem Screenreader unterwegs ist, überspringt damit Kopfleiste und Menü
+- Die Schrift für Überschriften gilt auch für den Seitennamen oben links
+- Fix: Die Suchseite nutzte die gewählte Schriftart nicht
+
+## [0.55.0] - 2026-12-13
+- **Datenschutz:** Dein Name aus dem Profil und alle E-Mail-Adressen gehen nicht mehr an das KI-Modell. MyPage schickt Platzhalter und setzt die echten Angaben in der Antwort wieder ein. Das gilt für alle KI-Texte, auch Seiten-Assistent, Übersetzung und Reiseberichte. Namen anderer Personen erkennt MyPage nicht, darauf weist jetzt ein Hinweis im Assistenten hin
+
+## [0.54.0] - 2026-12-13
+- **Sechs neue Schriften** unter *Design*: Playfair Display (elegant), Bitter (Serife für lange Texte), Space Grotesk (modern), Quicksand (rund), Atkinson Hyperlegible (besonders gut lesbar) und Caveat (Handschrift). Das Add-on liefert sie selbst aus, es geht keine Anfrage an Google
+- **Schrift für Überschriften:** Überschriften und Kartentitel können eine eigene Schrift bekommen. Standard ist „Wie der Text“, bestehende Seiten sehen also aus wie bisher
+- Die Lizenztexte aller mitgelieferten Schriften liegen jetzt bei (`fonts/OFL.txt`)
+- Fix: Die Vorschau-Kachel „Eigene Schrift“ erschien auch dann, wenn keine Schrift hochgeladen war
+
+## [0.53.1] - 2026-12-13
+- Beim Erzeugen von PDFs steht die Warnung „Using fontTools instead of HarfBuzz-Subset“ nicht mehr im Log, die fehlende Bibliothek ist jetzt im Image. Auch die Meldungen zu jedem Arbeitsschritt („Step 5 - Creating layout …“) entfallen
+
+## [0.53.0] - 2026-12-13
+- KI-Zugang (MCP): Das neue Werkzeug `replace_text` ändert eine einzelne Textstelle, ohne den ganzen Text neu zu senden. Korrekturen dauern damit Sekunden statt Minuten. Mit Bestätigung zeigt der Admin nur die betroffene Zeile als „Bisher“ und „Neu“. In LiteLLM muss das Werkzeug freigeschaltet werden
+
 ## [0.52.1] - 2026-12-13
 - Das Aufklappmenü der Bibliothek zeigt hinter jedem Titel die Kategorie. Gleichnamige Einträge, etwa Steckbrief und Klimatabelle, lassen sich so unterscheiden
 

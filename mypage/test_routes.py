@@ -16,6 +16,7 @@ Tests je Funktion; dieser hier ist das Netz darunter.
 """
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -224,6 +225,8 @@ def main():
                 '/bibliothek/gibtsnicht', '/reiseblog/x/y'):
         check(pub.get(url).status_code == 404, f'unbekannte Adresse {url} -> 404')
 
+    check_single_language(pub)
+
     # Profilbild-Form „auto": quadratisch → abgerundet, breit → unbeschnitten.
     # Ein breites Logo im Quadrat verlor bis 0.12.3 links und rechts die Hälfte.
     if app._HAS_PIL:
@@ -243,7 +246,7 @@ def main():
         site['profile']['avatar'] = '/uploads/breit.png'
         site['design']['avatar_shape'] = 'auto'
         app.save_site(site)
-        html = pub.get('/').get_data(as_text=True)
+        html = app.public_app.test_client().get('/').get_data(as_text=True)
         check('class="avatar free"' in html, 'Startseite: breites Profilbild mit Klasse free')
 
         # Responsive Bilder: kleinere Fassungen über ?w=, gerechnet beim Abruf
@@ -283,9 +286,18 @@ def main():
         Image.new('RGB', (1200, 800), (200, 200, 200)).save(app.UPLOADS_DIR / 'bild-ai.png')
         r = pub.get('/uploads/bild-ai.png?w=480')
         with Image.open(_io.BytesIO(r.data)) as im:
-            check(r.mimetype == 'image/webp' and im.size == (480, 320)
-                  and im.convert('RGB').getpixel((470, 312)) != (200, 200, 200),
+            # Ganze Ecke statt eines Punktes: welcher Punkt Schrift trägt, hängt an
+            # der installierten Schriftart.
+            lo, hi = im.convert('L').crop((380, 295, 480, 320)).getextrema()
+            check(r.mimetype == 'image/webp' and im.size == (480, 320) and hi - lo > 40,
                   'KI-Bild: verkleinert und weiter gekennzeichnet')
+        r.close()
+        # Vorschau im Admin: Reisetage und Bibliothek verweisen auf /img/.
+        adm_img = app.admin_app.test_client()
+        check(adm_img.get('/img/klein.png').status_code == 401, 'Admin: /img/ nur angemeldet')
+        r = adm_img.get('/img/klein.png', headers={'X-Ingress-Path': '/x'},
+                        environ_base={'REMOTE_ADDR': '172.30.32.2'})
+        check(r.status_code == 200 and r.mimetype.startswith('image/'), f'Admin: /img/ für die Vorschau ({r.status_code})')
         r.close()
         check(app._wm_cache_forget('gross.png') >= 1 and not list(app.WM_CACHE_DIR.glob('gross-w480*')),
               'Ersetzen/Löschen räumt die Fassungen mit weg')
@@ -380,11 +392,16 @@ def main():
     check('<a href="/bibliothek/kreta">Kreta</a><a href="/bibliothek/kreta-klima">Kreta <small>Klimatabellen</small></a>'
           '<a href="/bibliothek">' in nav and 'Versteckt' not in nav,
           'Aufklappmenü: Bibliothek mit Kategorie, ohne versteckte Einträge')
+    check('class="nav-sub"><a href="/reiseblog/' not in nav, 'Aufklappmenü: Reisen ab Werk aus')
+    adm.post('/api/sections', json={'travel_nav_menu': True}, **_ing)
+    nav = pub.get('/').get_data(as_text=True).split('<nav class="site-nav"', 1)[1].split('</nav>', 1)[0]
+    check('<a href="#reiseblog">Reisen</a><div class="nav-sub"><a href="/reiseblog/testreise">' in nav
+          and '<a href="/reiseblog">' in nav, 'Aufklappmenü: Reisen und Link zur Übersicht')
     site = app.load_site()
     for k, v in saved.items():
         site[k] = v
     site['design']['blog_enabled'], site['design']['library_enabled'] = blog_on, lib_on
-    site['photos_nav_menu'] = site['blog_nav_menu'] = False
+    site['photos_nav_menu'] = site['blog_nav_menu'] = site['travel_nav_menu'] = False
     site['projects'] = old_projects
     site['services_nav_menu'] = site['projects_nav_menu'] = False
     app.save_site(site)
@@ -683,6 +700,7 @@ def main():
     check(0 < blocked_at <= app.RATE_LIMIT_PEER_MAX + 1,
           f'wechselnde Adressen laufen in die Verbindungssperre (Versuch {blocked_at})')
 
+    check_bot_guard()
     check_shared_state()
 
     # Die Abdeckung offen ausweisen. Ein Rauchtest, der verschweigt, was er
@@ -695,6 +713,107 @@ def main():
         print(f'  uebersprungen: {line}')
     print(f'\n{len(FAILS)} Fehler')
     return 1 if FAILS else 0
+
+
+def check_single_language(pub):
+    """Ohne Übersetzung darf keine Sprachvariante gemeldet werden (Dubletten bei Google)."""
+    url = 'https://beispiel.invalid/bibliothek/testeintrag'
+
+    def seo():
+        html = pub.get('/bibliothek/testeintrag?lang=en').get_data(as_text=True)
+        xml = pub.get('/sitemap.xml').get_data(as_text=True)
+        block = next(b for b in xml.split('<url>') if f'<loc>{url}</loc>' in b)
+        return html, block
+
+    html, block = seo()
+    check(f'rel="canonical" href="{url}?lang=en"' in html and 'hreflang="en"' in html
+          and 'hreflang="en"' in block, 'zweisprachiger Eintrag meldet beide Sprachen')
+
+    site = app.load_site()
+    before = json.loads(json.dumps(site))
+    entry = site['library']['entries'][0]
+    for body_en, label in (('', 'fehlende'), (entry['body_de'], 'kopierte')):
+        entry['body_en'] = body_en
+        app.save_site(site)
+        html, block = seo()
+        check(f'rel="canonical" href="{url}"' in html and 'hreflang' not in html
+              and 'hreflang' not in block, f'{label} Übersetzung: nur die Originaladresse')
+    app.save_site(before)
+
+
+def check_bot_guard():
+    """Bot-Abwehr: ab Werk aus, sperrt Scanner und lässt alle anderen durch."""
+    print('\nBot-Abwehr:')
+    ff = 'Mozilla/5.0 Firefox/130'
+
+    def get(path, ip='93.184.216.34', ua=ff):
+        return app.public_app.test_client().get(
+            path, headers={'User-Agent': ua}, environ_base={'REMOTE_ADDR': ip})
+
+    def switch(**values):
+        app.settings_store.save(values)
+        app._settings_changed()
+
+    attacks = [f'/{n}.php' for n in 'abcdef']
+    codes = [get(p).status_code for p in attacks] + [get('/', ua='GPTBot/1.2').status_code]
+    check(codes == [404] * 6 + [200] and get('/.env').data and not app._scan_blocked,
+          f'ab Werk aus ({codes})')
+
+    switch(block_scanners=True, block_ai_bots=True, block_ru_cn_search=True)
+    check(get('/.env', ip='93.184.216.1').data == b'', 'Angriff bekommt ein leeres 404')
+    check(get('/shop').data and get('/wp-content/uploads/a.jpg').data
+          and get('/.well-known/security.txt').data, 'harmlose Fehlgriffe behalten die Fehlerseite')
+    for _ in range(8):
+        get('/immer-gleich.php', ip='93.184.216.2')
+    check(get('/', ip='93.184.216.2').status_code == 200, 'derselbe Pfad zaehlt nur einmal')
+    for p in attacks[:4]:
+        get(p)
+    check(get('/').status_code == 200, 'vier Pfade sperren noch nicht')
+    get(attacks[4])
+    r = get('/')
+    check(r.status_code == 403 and r.data == b'' and r.headers['Cache-Control'] == 'no-store',
+          'nach fuenf Pfaden ist die Adresse gesperrt')
+    check(get('/', ip='93.184.216.3').status_code == 200, 'andere Adressen bleiben frei')
+    check(get('/', ua='Mozilla/5.0 (compatible; Googlebot/2.1)').status_code == 200,
+          'Suchmaschine trotz Sperre frei')
+    for p in attacks:
+        get(p, ip='192.168.1.5')
+        get(p, ip='66.249.66.1', ua='Mozilla/5.0 (compatible; Googlebot/2.1)')
+    check(list(app._scan_blocked) == ['93.184.216.34'], 'Heimnetz und Googlebot nie gesperrt')
+    app._scan_blocked['93.184.216.34'] = 1
+    check(get('/').status_code == 200, 'Sperre laeuft ab')
+
+    for ua, code in (('Mozilla/5.0; compatible; GPTBot/1.2', 403), ('ClaudeBot/1.0', 403),
+                     ('Mozilla/5.0 (compatible; YandexImages/3.0; +http://yandex.com/bots)', 403),
+                     ('Mozilla/5.0 (compatible; Baiduspider/2.0)', 403),
+                     ('Mozilla/5.0 (Linux; Android 14) YandexSearch/24.1 YaBrowser', 200),
+                     ('Mozilla/5.0 (compatible; bingbot/2.0)', 200), ('DuckDuckBot/1.1', 200),
+                     ('Mozilla/5.0 (compatible; GoogleOther)', 200),
+                     ('facebookexternalhit/1.1', 200), ('', 403), (' ', 403)):
+        got = get('/', ua=ua).status_code
+        check(got == code, f'{ua[:60] or "ohne Kennung"}: {got}')
+    check(get('/', ip='192.168.1.5', ua='').status_code == 200
+          and get('/', ip='100.101.102.103', ua='').status_code == 200,
+          'ohne Kennung aus Heimnetz und Tailscale frei')
+    check(not app._is_public_ip('100.64.0.1') and not app._is_public_ip('100.127.255.254')
+          and app._is_public_ip('100.63.0.1') and app._is_public_ip('100.128.0.1')
+          and app._is_public_ip('2003:c0::1'), 'nur 100.64.0.0/10 gehoert zu Tailscale')
+    app._last_ip_warning = 0.0
+    app.public_app.test_client().get('/', base_url='https://beispiel.invalid', headers={
+        'User-Agent': ff, 'X-Real-IP': '100.101.102.103', 'X-Forwarded-For': '100.101.102.103'},
+        environ_base={'REMOTE_ADDR': '172.30.32.1'})
+    check(app._last_ip_warning == 0.0, 'Tailscale-Aufruf meldet keinen falschen Proxy-Fehler')
+    r = app.public_app.test_client().get('/', base_url='https://beispiel.invalid', headers={
+        'User-Agent': ff, 'X-Forwarded-For': 'unsinn'}, environ_base={'REMOTE_ADDR': '172.30.32.1'})
+    check(r.status_code == 200 and app._last_ip_warning > 0, 'Unsinn in X-Forwarded-For: Warnung statt Fehler')
+    txt = get('/robots.txt', ua='GPTBot/1.2').get_data(as_text=True)
+    deny, rest = txt.split('Disallow: /\n\n')
+    check('User-agent: GPTBot\n' in deny and 'User-agent: Yandex\n' in deny
+          and rest.startswith('User-agent: *\nAllow: /'), 'robots.txt nennt die Abgewiesenen')
+    switch(block_scanners=False, block_ai_bots=False, block_ru_cn_search=False)
+    check(get('/', ua='').status_code == 200, 'ohne Schalter kommt auch ein Aufruf ohne Kennung durch')
+    check(get('/robots.txt').get_data(as_text=True).startswith('User-agent: *\nAllow: /'),
+          'robots.txt ohne Schalter unveraendert')
 
 
 def check_shared_state():
@@ -735,6 +854,15 @@ def check_shared_state():
     check(after.get('total', 0) - total0 == 2,
           f'Seitenaufrufe gepuffert ({after.get("total", 0) - total0} statt 2)')
     check(after.get('posts', {}).get('puffer-test') == post0 + 2, 'Beitragsaufrufe geschrieben')
+
+    for tool in ('Google-InspectionTool/1.0;', 'GoogleOther'):
+        req = Req('/', '66.249.66.161')
+        req.headers['User-Agent'] = f'Mozilla/5.0 (compatible; {tool})'
+        app.count_visit(req)
+    app._traffic_flush()
+    stats = app.load_stats()
+    check(stats.get('total', 0) == after.get('total', 0)
+          and all(e['bot'] for e in stats['log'][-2:]), 'Google-Werkzeuge zaehlen als Bot')
     app.record_notfound(Req('/puffer-test-404', '8.8.4.9'))
     app._traffic_flush()
     e = app.load_stats()['notfound']['/puffer-test-404']
@@ -802,6 +930,79 @@ def check_shared_state():
           and 'blog' in s['hidden_sections'], 'Assistent: Abschnitte nach Zielgruppe und Zielen')
     check(s['profile']['name'] == 'Pruefstand' and s['design']['layout'] == 'list'
           and s['design']['font'] != 'evil', 'Assistent: vorhandener Name bleibt, Stil geprüft übernommen')
+
+    # Schriften: Dateien vorhanden, Überschriften-Schrift geprüft und ausgeliefert
+    check(all((app.FONTS_DIR / fn).is_file() for _, _, files in app.WEB_FONTS.values() for _, fn in files),
+          'Schriften: alle Dateien liegen bei')
+    check(app.HEADING_SELECTOR not in app.font_css({'font': 'inter'})[1]
+          and app.font_css({'font': 'inter', 'heading_font': 'inter'}) == app.font_css({'font': 'inter'}),
+          'Schriften: ohne eigene Überschriften-Schrift bleibt alles wie bisher')
+    ac.post('/api/design', json={'font': 'atkinson', 'heading_font': 'caveat'}, **ing4)
+    ac.post('/api/design', json={'heading_font': 'evil'}, **ing4)
+    html = app.public_app.test_client().get('/').get_data(as_text=True)
+    check(app.load_site()['design']['heading_font'] == 'caveat'
+          and app.HEADING_SELECTOR + "{font-family:'Caveat', cursive;}" in html
+          and "--font: 'Atkinson Hyperlegible', sans-serif" in html,
+          'Schriften: Überschriften-Schrift auf der Website, ungültige abgelehnt')
+    # Aufrufe am Proxy vorbei sind kein Proxyfehler
+    def vorbei(host, **kopf):
+        with app.public_app.test_request_context('/', base_url=f'http://{host}', headers=kopf):
+            return app._called_by_ip(app.request)
+    check(vorbei('localhost:17102') and vorbei('server.local:17760') and not vorbei('seite.example')
+          and not vorbei('localhost', **{'X-Forwarded-For': '10.0.0.1'}),
+          'Besucher-Adresse: direkte Aufrufe auf dem Server melden keinen Proxyfehler')
+    warte = app.logging.getLogger('waitress.queue')
+    satz = lambda n: warte.filter(app.logging.LogRecord('waitress.queue', 30, '', 0, 'Task queue depth is %d', (n,), None))
+    check(not satz(1) and satz(8), 'Warteschlange: kurze Wartezeit wird nicht gemeldet, ein Stau schon')
+
+    # Linkprüfung: Adressen sauber herauslösen, eigenes Netz nie aufrufen
+    lc = app.linkcheck
+    check(lc.find_urls({'a': ['[x](https://a.example/b), <https://c.example/d?x=1&amp;y=2> und https://e.example/F_(G).',
+                              '![](/uploads/x.webp) https://a.example/b#teil']})
+          == {'https://a.example/b', 'https://c.example/d?x=1&y=2', 'https://e.example/F_(G)'},
+          'Linkprüfung: Adressen aus Markdown')
+
+    class Antwort:
+        def __init__(self, code, ziel=None):
+            self.status_code, self.headers = code, {'Location': ziel} if ziel else {}
+        __enter__ = lambda s: s
+        __exit__ = lambda s, *a: None
+    web = {'https://ok.example/': Antwort(200), 'https://weg.example/': Antwort(404),
+           'https://zu.example/': Antwort(403), 'https://um.example/': Antwort(302, '/neu'),
+           'https://um.example/neu': Antwort(200), 'https://falle.example/': Antwort(301, 'http://intern.example/geheim')}
+    besucht = []
+    orig_lc = (lc.requests.get, lc.socket.getaddrinfo)
+    lc.requests.get = lambda url, **kw: besucht.append(url) or web[url]
+    lc.socket.getaddrinfo = lambda host, *a, **kw: [(0, 0, 0, '', ('192.168.1.5' if 'intern' in host else '93.184.216.34', 0))]
+    try:
+        check([lc.check(f'https://{h}.example/')[0] for h in ('ok', 'weg', 'zu', 'um', 'falle')]
+              == ['ok', 'dead', 'blocked', 'ok', 'local'] and not any('intern' in u for u in besucht),
+              'Linkprüfung: Zustände richtig, kein Aufruf ins eigene Netz')
+        s = app.load_site()
+        s['posts'][0]['text_de'] += ' [alt](https://weg.example/)'
+        app.save_site(s)
+        ac.post('/api/linkcheck', **ing4)
+        for _ in range(100):
+            d = ac.get('/api/linkcheck', **ing4).get_json()
+            if not d['running']:
+                break
+            lc.time.sleep(0.1)
+        weg = [r for r in d['rows'] if r['url'] == 'https://weg.example/']
+        check(weg and weg[0]['state'] == 'dead' and weg[0]['places'][0]['id'] == s['posts'][0]['id'],
+              'Linkprüfung: Fundstelle am Eintrag')
+    finally:
+        lc.requests.get, lc.socket.getaddrinfo = orig_lc
+    # Akzentfarbe: in beiden Modi lesbar, abschaltbar; Sprunglink zeigt auf den Inhalt
+    for farbe in ('#58a6ff', '#ffff00', '#000000', '#ffffff', '#2563eb', '#808080'):
+        (dunkel, auf_d), (hell, auf_h) = re.findall(r'--accent:(#\w{6});--on-accent:(#\w{6})',
+                                                    app.accent_css({'accent': farbe}))
+        k = lambda a, b: app._contrast(app._rgb(a), app._rgb(b))
+        check(min(k(dunkel, '#1c2230'), k(hell, '#f0f2f5'), k(dunkel, auf_d), k(hell, auf_h)) >= 4.4,
+              f'Kontrast: {farbe} wird lesbar ({dunkel}, {hell})')
+    check(app.accent_css({'accent': '#58a6ff', 'accent_auto': False}) == '', 'Kontrast: abschaltbar')
+    check('href="#inhalt"' in html and 'id="inhalt"' in html and '--on-accent:' in html,
+          'Kontrast: Farben und Sprunglink auf der Website')
+    s = app.load_site()
     check([x['title_de'] for x in s['sections']['services']] == ['Kinderturnen', 'Yoga']
           and s['sections']['about']['lead_de'] == 'Wir turnen.', 'Assistent: leere Abschnitte gefüllt')
     ac.post('/api/setup/apply', json=dict(ans, offers=['Anders'], ai={}), **ing4)

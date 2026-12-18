@@ -5,7 +5,7 @@ markdown==3.11.4
 # Bereinigt das Markdown-HTML vor der Ausgabe mit |safe (Skripte, on*-Attribute).
 nh3==0.3.8
 pillow==13.0.0
-cryptography==50.0.2
+cryptography==51.0.1
 qrcode==8.2
 # PDF-Import der Rechtstexte (Impressum/Datenschutz aus einem Generator-PDF).
 # Reines Python, bringt pdfminer.six mit — keine zusätzlichen Systempakete.
@@ -15,4 +15,4 @@ pdfplumber==0.11.11
 weasyprint==70.0
 # KI-Bilderzeugung (Google Gemini) für Bibliothek-Titelbilder. Fehlt das Paket oder
 # der API-Key, bleibt der Knopf im Admin einfach aus (siehe _HAS_GENAI).
-google-genai==3.6.1
+google-genai==3.7.0

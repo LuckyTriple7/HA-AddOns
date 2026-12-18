@@ -32,6 +32,12 @@
             --fs-lg:17px; --fs-xl:22px; --fs-2xl:30px; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; transition:background .2s,color .2s; }
+    /* Links ohne eigene Klasse: Akzentfarbe statt Browser-Blau, Unterstrich erst beim Hover */
+    /* :where() = Gewicht 0, damit jede Klasse (.btn, .offer-loc …) weiter gewinnt */
+    :where(a) { color:var(--accent); text-decoration:none; }
+    :where(a:hover) { text-decoration:underline; }
+    :where(a:focus) { outline:none; }
+    :where(a:focus-visible) { outline:2px solid var(--accent); outline-offset:2px; border-radius:3px; }
     .wrap { max-width: 1000px; margin: 0 auto; padding: 16px; }
     header { display:grid; grid-template-columns:minmax(0,auto) minmax(0,1fr) minmax(0,auto); align-items:center; gap:12px; margin-bottom:20px; }
     /* Logo und Warnzeichen sitzen als eine Einheit in der ersten Rasterspalte —
@@ -292,14 +298,6 @@
     .sr-new { font-size:.8em; }
     .sr-drop { color:var(--green); font-size:.8em; font-weight:600; white-space:nowrap; }
     /* Tracking-Statistik */
-    .stats-wk { display:flex; flex-direction:column; gap:4px; margin:8px 0; }
-    .stats-wk-row { display:flex; align-items:center; gap:8px; font-size:var(--fs-sm); }
-    .stats-wk-row .wkd { width:24px; color:var(--muted); font-weight:600; }
-    .stats-wk-row .wkbar { flex:0 0 140px; height:10px; background:var(--surf); border:1px solid var(--border); border-radius:var(--r-pill); overflow:hidden; }
-    .stats-wk-row .wkbar i { display:block; height:100%; background:var(--muted); }
-    .stats-wk-row .wkbar i.down { background:var(--green); }
-    .stats-wk-row .wkbar i.up { background:var(--red); }
-    .stats-wk-row .wkn { color:var(--muted); white-space:nowrap; }
     #stats-body h3 { margin:16px 0 6px; }
     /* Preis-Aufschlüsselung (Rechtsklick auf den Preis) */
     .split-table { width:100%; border-collapse:collapse; margin:10px 0; }
@@ -409,6 +407,13 @@
     .tag-pill.active { background:var(--accent); border-color:var(--accent); color:#fff; }
     .tag-pill.add { color:var(--muted); border-style:dashed; }
     .card-tags .tag-pill:hover { border-color:var(--red); color:var(--red); }
+    /* Reiter in Meldungen & Fehler: eine Zeile; wird es zu eng (Handy), seitlich wischen statt umbrechen */
+    .syslog-tabs { display:flex; gap:6px; margin:8px 0; overflow-x:auto; scrollbar-width:none; }
+    .syslog-tabs::-webkit-scrollbar { display:none; }
+    .syslog-tabs .btn { flex:0 0 auto; }
+    .tag-pick { position:fixed; z-index:200; width:min(320px, calc(100vw - 16px)); padding:10px; background:var(--surf); border:1px solid var(--border); border-radius:var(--r-card); box-shadow:0 8px 24px rgba(0,0,0,.35); }
+    .tag-pick .tag-row { margin:0 0 8px; max-height:180px; overflow:auto; }
+    .tag-pick input { width:100%; box-sizing:border-box; }
     .tag-row.inline { display:inline-flex; margin:0 0 0 10px; vertical-align:middle; }
     .offer-foot { display:flex; flex-direction:column; gap:6px; margin-top:12px; }
     .offer-foot .when { font-size:var(--fs-xs); color:var(--muted); }
@@ -876,6 +881,13 @@
     .cal-day-chart.show { display:block; }
     .cal-day-hd { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:var(--fs-sm); }
     .modal-close { float:right; }
+    .help-search { width:100%; box-sizing:border-box; margin:6px 0 10px; }
+    .help-item { border:1px solid var(--border); border-radius:var(--r-ui); margin:6px 0; padding:0 10px; }
+    .help-item > summary { cursor:pointer; font-weight:600; padding:8px 0; }
+    .help-item p, .help-item ul { margin:0 0 8px; font-size:var(--fs-sm); line-height:1.5; }
+    .help-item ul { padding-left:18px; }
+    .help-cmp { width:100%; border-collapse:collapse; font-size:var(--fs-sm); margin-bottom:8px; }
+    .help-cmp th, .help-cmp td { border:1px solid var(--border); padding:4px 6px; text-align:left; vertical-align:top; }
     /* Zwei Zeilen: oben der Zustand (Version, Intervall, DB, API), darunter die
        Werkzeuge. Vorher stand beides in einer einzigen, mit „·" verketteten Zeile.
        Gestapelt und zentriert statt space-between: bei breitem Fenster passten beide
@@ -1219,6 +1231,9 @@
       </div>
       <div class="header-actions">
         <button class="btn sec" id="check-all" title="Alle Angebote jetzt prüfen"><svg class="i"><use href="#i-refresh"/></svg> <span class="btn-lbl">Alle prüfen</span></button>
+        <button class="icon-btn" onclick="openHelp()" title="Hilfe: Funktionen erklärt">
+          <svg class="i"><use href="#i-help"/></svg>
+        </button>
         <button class="icon-btn" onclick="openSettings()" title="Einstellungen">
           <svg class="i"><use href="#i-gear"/></svg>
         </button>
@@ -1259,6 +1274,8 @@
         <div class="more-menu">
           <div class="mm-group mm-wissen">
             <div class="mm-head">Reise-Wissen</div>
+            <button class="mm-item" onclick="openStats()"
+                    title="Tracking-Statistik: Abstand zum Höchstpreis, größte Preisbewegungen, gebuchte Angebote, günstigster Buchungszeitpunkt"><svg class="i"><use href="#i-chart"/></svg> Statistik</button>
             <button class="mm-item" onclick="openSeason()"
                     title="Saison-Dashboard: günstigster und teuerster Reisemonat je Hotel und über alle Hotels, aus den gesammelten Preiskalendern — auch von archivierten Angeboten"><svg class="i"><use href="#i-calendar"/></svg> Saison-Dashboard</button>
             <button class="mm-item ai-feature" onclick="openClimateList()"
@@ -1357,7 +1374,6 @@
       </div>
       <div class="foot-tools">
         <span class="hc-foot" onclick="openSyslog('notify')" title="Verlauf gesendeter Benachrichtigungen + letzte Warnungen/Fehler">Meldungen</span>
-        <span class="hc-foot" onclick="openStats()" title="Tracking-Statistik: Ersparnis, größte Preisbewegungen, Wochentags-Muster, Tiefstpreis-Rückschau">Statistik</span>
         <span class="hc-foot share-feature" onclick="openShareList()" title="Öffentliche Links verwalten: Aufrufe, Gültigkeit, widerrufen">Geteilte Links</span>
         <span class="hc-foot" onclick="backupOffers()" title="Komplettes Backup (gesamte Datenbank, Reise-PDFs, Einstellungen) als ZIP">Backup</span>
         <span class="hc-foot" onclick="document.getElementById('restore-file').click()" title="Backup wiederherstellen – ersetzt den kompletten Stand, der jetzige wird vorher gesichert. Backups bis Version 0.122.1 ergänzen nur Fehlendes">Restore</span>
@@ -1587,6 +1603,149 @@
     </div>
   </div>
 
+  <!-- Hilfe: Funktionen in Alltagssprache, durchsuchbar (Filter in app.js: filterHelp) -->
+  <div class="modal-bg" id="help-bg">
+    <div class="modal" style="max-width:760px">
+      <button class="icon-btn modal-close" onclick="closeHelp()">
+        <svg class="i"><use href="#i-close"/></svg>
+      </button>
+      <h2><svg class="i"><use href="#i-help"/></svg> Hilfe</h2>
+      <input type="search" id="help-q" class="help-search" placeholder="Suchen, z. B. Messreihe, Kalender, Wunschpreis …" oninput="filterHelp()" autocomplete="off">
+      <div class="hint" id="help-none" style="display:none">Nichts gefunden. Versuch ein anderes Wort.</div>
+      <div id="help-list">
+
+        <details class="help-item"><summary>Ein Angebot verfolgen (tracken)</summary>
+          <p>Du suchst auf tui.com eine Reise mit Datum, Personen und Abflughafen, kopierst die Adresse der Angebotsseite und fügst sie oben ein. Alternativ über <b>Suche</b> ein Hotel finden und <b>Tracken</b> klicken.</p>
+          <p>Ab dann prüft TUIWatch regelmäßig den Preis genau <b>dieses</b> Angebots: gleiches Hotel, gleicher Termin, gleiche Dauer, gleiches Zimmer. Jeder Preis landet im Preisverlauf der Karte.</p>
+          <p><b>Alle prüfen</b> oben rechts holt sofort für alle Angebote den aktuellen Preis, statt auf die nächste automatische Prüfung zu warten.</p>
+        </details>
+
+        <details class="help-item"><summary>Messreihe oder getracktes Hotel: was ist der Unterschied?</summary>
+          <p>Beide sammeln Preise, beantworten aber verschiedene Fragen.</p>
+          <table class="help-cmp">
+            <tr><th></th><th>Getracktes Hotel</th><th>Messreihe</th></tr>
+            <tr><td>Frage</td><td>Was kostet <b>dieses Hotel</b>, und an welchem Anreisetag ist es am günstigsten?</td><td>Werden die Preise <b>am Markt</b> gerade teurer oder billiger, und ist jetzt ein guter Zeitpunkt zum Buchen?</td></tr>
+            <tr><td>Was wird gemessen</td><td>Ein Hotel. Der Preis deines Termins und im Preiskalender alle Anreisetage.</td><td>Alle Hotels, die deine Suche findet (oft 30 bis 300), einmal am Tag.</td></tr>
+            <tr><td>Zeitraum</td><td>Der Kalender reicht vom aktuellen Monat bis zum Ende dessen, was TUI verkauft. Vergangene Tage bleiben grau sichtbar.</td><td>Nur der Reisezeitraum deiner Suche, mit deren Dauer und Filtern.</td></tr>
+            <tr><td>Wie entsteht sie</td><td>Angebot hinzufügen oder in der Suche „Tracken“.</td><td>Eine Suche unter einem Namen speichern. Ein Suchabo braucht es dafür nicht.</td></tr>
+          </table>
+          <p><b>Die 7 Nächte</b> gelten nur für Messreihen, die automatisch aus getrackten Angeboten entstehen (Einstellung „Messreihen aus Angeboten“). Dort wird je Region und Abreisemonat immer mit 7 Nächten gemessen, weil es eine Woche fast überall gibt. Eine gespeicherte Suche misst mit der Dauer, die du in der Suche eingetragen hast.</p>
+        </details>
+
+        <details class="help-item"><summary>Messreihe und Preisbarometer</summary>
+          <p>Einmal am Tag läuft jede gespeicherte Suche erneut, mit deinen Terminen, deiner Dauer und deinen Filtern. Jedes Hotel wird mit seinem eigenen Preis vom Vortag verglichen. Daraus entsteht eine Zahl wie „alle Hotels für meinen Mai-Termin auf Teneriffa sind diese Woche 3 % billiger geworden“.</p>
+          <p>Zu finden unter <b>Markttrend → Preisbarometer</b>. <b>Jetzt füllen</b> startet einen Lauf sofort. Neue Messreihen stehen unter „Sammelt noch“, bis zwei vergleichbare Tage da sind.</p>
+          <p>Ist der Reisezeitraum vorbei, misst eine neue Reihe „· Saison 2028“ denselben Zeitraum ein Jahr später weiter. Löschst oder benennst du die Suche um, endet ihre Messreihe.</p>
+        </details>
+
+        <details class="help-item"><summary>Ampel „Buchen?“: Ist jetzt ein guter Zeitpunkt?</summary>
+          <p>Die Ampel steht im Preisbarometer und als kleines Symbol auf den Angebotskarten. Sie rechnet aus drei Dingen: dem aktuellen Trend, wo der Preis im bisherigen Verlauf steht, und wie sich Preise erfahrungsgemäß bis zur Abreise noch bewegen.</p>
+          <ul><li>🟢 guter Zeitpunkt</li><li>🟡 neutral</li><li>🔴 eher warten (gibt es unter 14 Tagen vor Abreise nie)</li></ul>
+          <p>Ist die Datenlage zu dünn, zeigt TUIWatch bewusst keine Ampel. Mit der Maus über der Ampel siehst du die einzelnen Werte.</p>
+        </details>
+
+        <details class="help-item"><summary>Tiefpunkte: Wann war es wirklich am günstigsten?</summary>
+          <p>Schaut zurück statt nach vorn: Für jede Messreihe steht, an welchem Tag und wie viele Tage vor Abreise die Preise am tiefsten waren und um wie viel sie danach gestiegen sind. Daraus wird mit der Zeit sichtbar, wie früh sich Buchen typischerweise lohnt. Mit „≈“ markierte Zeilen sind unsicher, etwa weil die Messung erst kurz vorher begann.</p>
+        </details>
+
+        <details class="help-item"><summary>Preiskalender eines Hotels</summary>
+          <p>Knopf <b>Kalender</b> an jedem Angebot. Er zeigt für jeden Anreisetag den günstigsten Preis pro Person, eingefärbt von grün (günstig) bis rot (teuer). Das Sparschwein markiert den günstigsten Tag insgesamt.</p>
+          <ul>
+            <li>Klick auf einen Tag öffnet genau diesen Termin auf tui.com, Rechtsklick legt ihn als eigenes Angebot an.</li>
+            <li>Umschalter <b>Preis / Trend / Vorjahr</b>: nach Preis, nach Änderung seit dem letzten Abruf oder im Vergleich zum gleichen Termin im Vorjahr färben.</li>
+            <li>Die Monatsübersicht zeigt, ob ein Reisemonat teurer oder billiger wird.</li>
+            <li>Pulsiert der Knopf, hat sich seit dem letzten Öffnen ein Preis geändert.</li>
+          </ul>
+        </details>
+
+        <details class="help-item"><summary>Wunschpreis und Benachrichtigungen</summary>
+          <p>Trag an einem Angebot einen Wunschpreis ein. Fällt der Preis darauf oder darunter, bekommst du eine Meldung über Home Assistant, Telegram oder per Push aufs Handy.</p>
+          <p>Außerdem meldet TUIWatch zum Beispiel: jede Preisänderung, einen deutlich günstigeren anderen Anreisetag, wenn ein Angebot nicht mehr buchbar ist, geänderte Flugzeiten, und wenn der Preis unter deinen gebuchten Preis fällt. Was gemeldet wird, stellst du in den Einstellungen ein.</p>
+          <p>Der <b>Wochenüberblick</b> fasst die Woche einmal zusammen. Unter <b>Meldungen</b> steht, was zuletzt verschickt wurde.</p>
+        </details>
+
+        <details class="help-item"><summary>Hotels suchen, gespeicherte Suchen und Suchabo</summary>
+          <p><b>Suche</b> durchsucht eine ganze Region: Ziel wählen, Abflughafen, Zeitraum, Nächte, Reisende und Filter wie Verpflegung, Sterne oder Strandlage. Aus der Trefferliste kannst du Hotels tracken.</p>
+          <p><b>★ Speichern</b> merkt sich die Suche unter einem Namen. Damit entsteht automatisch auch eine Messreihe.</p>
+          <p>Mit <b>Beobachten</b> wird daraus ein Suchabo: mit Schwellenpreis meldet es Hotels, die darunter fallen. Ohne Schwellenpreis meldet es, sobald TUI für den Zeitraum überhaupt etwas verkauft.</p>
+        </details>
+
+        <details class="help-item"><summary>Markttrend</summary>
+          <p>Zeigt, ob die Preise deiner getrackten Angebote in den letzten 14 Tagen insgesamt gestiegen oder gefallen sind, gesamt und je Reiseziel. Der Knopf färbt sich rot (steigend) oder grün (fallend). Oben im Fenster steht das Preisbarometer mit den Messreihen, das eine viel breitere Basis hat.</p>
+        </details>
+
+        <details class="help-item"><summary>Saison-Dashboard: Welcher Reisemonat ist günstig?</summary>
+          <p>Unter <b>Mehr → Saison-Dashboard</b>. Wertet die gesammelten Preiskalender aus, auch archivierter Angebote, und zeigt den günstigsten und teuersten Reisemonat, gesamt und je Region und Hotel. Darunter die Messreihen im Jahresvergleich.</p>
+        </details>
+
+        <details class="help-item"><summary>Vergleich, Nächte und Preis-Aufschlüsselung</summary>
+          <ul>
+            <li><b>Vergleich</b>: Preis pro Person für deine Personenzahl gegen 2 Personen (oder 1). Zeigt, ob sich zum Beispiel ein Einzelzimmer-Zuschlag lohnt.</li>
+            <li><b>Nächte</b>: Preise für kürzere und längere Aufenthalte, etwa 7 bis 13 statt 10 Nächte.</li>
+            <li><b>Rechtsklick auf den Preis</b>: Aufteilung in Hotel, Hinflug und Rückflug, dazu Gepäck, Anzahlung und Flugdetails.</li>
+          </ul>
+        </details>
+
+        <details class="help-item"><summary>Meine Reisen (gebuchte Reisen)</summary>
+          <p>Hier legst du deine gebuchten Reisen ab: TUI-Bestätigung als PDF hochladen, TUIWatch liest Termine, Hotel, Flüge, Extras und Preise aus. Die PDF bleibt gespeichert.</p>
+          <ul>
+            <li><b>Direkt gebuchte Extras</b> (z. B. Gepäck oder Sitzplatz bei der Airline) trägst du in den Details unter „Erfassen“ ein. Sie zählen zu den Gesamtkosten.</li>
+            <li>Die Statistik zeigt Ausgaben, deinen eigenen Anteil und den Preis pro Person und Nacht, auch je Jahr.</li>
+            <li>Weitere Knöpfe: Flugplan prüfen, Kalendertermin, Packliste, als Bild teilen.</li>
+          </ul>
+        </details>
+
+        <details class="help-item"><summary>KI-Funktionen</summary>
+          <p>Nur mit hinterlegtem KI-Schlüssel. Jeder Aufruf kostet etwas, die geschätzten Kosten stehen ganz unten auf der Seite.</p>
+          <ul>
+            <li><b>TripPilot</b>: passende Reiseziele nach deinen Vorlieben finden.</li>
+            <li><b>KI-Fazit</b> und <b>Vergleichen</b>: Einschätzung zu einem oder mehreren Angeboten.</li>
+            <li><b>Frage stellen</b>: zu deinen Angeboten oder allgemein zum Reisen.</li>
+            <li><b>Klima</b> und <b>Reiseführer</b>: werden einmal je Ziel erstellt und gespeichert.</li>
+            <li><b>Regionen vergleichen</b>: bis zu 5 Ziele für einen Reisemonat.</li>
+            <li>Unter <b>KI-Verlauf</b> findest du alle bisherigen Antworten.</li>
+          </ul>
+        </details>
+
+        <details class="help-item"><summary>Flugplan</summary>
+          <p>Über <b>✈️ Flugplan</b> siehst du, welche Flüge ab Stuttgart, Frankfurt, München, Karlsruhe/Baden-Baden oder Wien zu einem Ziel gehen, mit Wochentagen und Zeiten. Die Daten kommen direkt von den Flughäfen, es sind keine Reisepreise.</p>
+          <p>Bei gebuchten Reisen gleicht <b>Flugplan prüfen</b> deine Flüge mit dem Plan ab und zeigt, ob sich Zeiten geändert haben.</p>
+        </details>
+
+        <details class="help-item"><summary>Ordnung: Tags, Listen, Archiv</summary>
+          <ul>
+            <li><b>Tags</b>: eigene Schlagworte je Angebot. Ein Klick auf einen Tag unter der Suchleiste filtert die Liste.</li>
+            <li><b>Listen</b> („In Liste verschieben“): Angebote für andere Leute. Sie rutschen eingeklappt ans Ende und melden nichts mehr.</li>
+            <li><b>Archiv</b>: abgelaufene oder von dir archivierte Angebote. Ihre Daten bleiben erhalten.</li>
+            <li><b>Preisverlauf</b>: Hotels, die nur für den Preisverlauf mitlaufen, ohne Meldungen.</li>
+            <li>Mehrere Angebote markieren öffnet eine Leiste für Prüfen, Archivieren, Löschen, Teilen und mehr.</li>
+          </ul>
+        </details>
+
+        <details class="help-item"><summary>Teilen per öffentlichem Link</summary>
+          <p>Markierte Angebote als Link teilen, den andere ohne Anmeldung ansehen, aber nicht ändern können. Unter <b>Geteilte Links</b> siehst du Aufrufe und Kommentare und kannst Links wieder sperren.</p>
+        </details>
+
+        <details class="help-item"><summary>Aktionscodes</summary>
+          <p>Zeigt die aktuellen öffentlichen TUI-Gutscheincodes und meldet neue. Erscheint an einem Hotel „% Aktionscode möglich“, gibt es dort gerade einen Rabatt; den genauen Betrag zeigt tui.com.</p>
+        </details>
+
+        <details class="help-item"><summary>Backup und Wiederherstellen</summary>
+          <p><b>Backup</b> lädt eine ZIP-Datei mit allem herunter: Angebote mit Preisverlauf, Reisen mit PDFs, Suchen, Einstellungen. <b>Restore</b> ersetzt den kompletten Stand durch das Backup, der jetzige Stand wird vorher gesichert.</p>
+        </details>
+
+        <details class="help-item"><summary>Ganz unten auf der Seite: DB, API, Kosten</summary>
+          <ul>
+            <li><b>DB</b>: Größe der Datenbank, Aufräumen und Verdichten.</li>
+            <li><b>API</b>: ob die Verbindung zu TUI funktioniert, mit Selbsttest. Daneben die Zahl der Abfragen heute.</li>
+            <li><b>€-Betrag</b>: geschätzte KI-Kosten.</li>
+          </ul>
+        </details>
+
+      </div>
+    </div>
+  </div>
+
   <!-- Liste wählen/anlegen (Angebot in eine Liste verschieben) -->
   <div class="modal-bg" id="fl-bg">
     <div class="modal" style="max-width:480px">
@@ -1704,11 +1863,12 @@
         <svg class="i"><use href="#i-close"/></svg>
       </button>
       <h2><svg class="i"><use href="#i-bell"/></svg> Meldungen &amp; Fehler</h2>
-      <div style="display:flex;gap:6px;margin:8px 0;flex-wrap:wrap">
-        <button class="btn sec" id="syslog-tab-notify" onclick="openSyslog('notify')"><svg class="i"><use href="#i-bell"/></svg> Benachrichtigungen</button>
-        <button class="btn sec" id="syslog-tab-errors" onclick="openSyslog('errors')"><svg class="i"><use href="#i-warn"/></svg> Warnungen/Fehler</button>
+      <div class="syslog-tabs">
+        <button class="btn sec" id="syslog-tab-notify" onclick="openSyslog('notify')" title="Gesendete Benachrichtigungen (HA & Telegram)"><svg class="i"><use href="#i-bell"/></svg> Gesendet</button>
+        <button class="btn sec" id="syslog-tab-errors" onclick="openSyslog('errors')" title="Warnungen und Fehler seit dem Add-on-Start"><svg class="i"><use href="#i-warn"/></svg> Fehler</button>
         <button class="btn sec" id="syslog-tab-console" onclick="openSyslog('console')"><svg class="i"><use href="#i-terminal"/></svg> Konsole</button>
         <button class="btn sec" id="syslog-tab-memory" onclick="openSyslog('memory')"><svg class="i"><use href="#i-chart"/></svg> Speicher</button>
+        <button class="btn sec" id="syslog-tab-mcp" onclick="openSyslog('mcp')" title="Aufrufe über den MCP-Server (KI-Clients)"><svg class="i"><use href="#i-ai"/></svg> MCP</button>
       </div>
       <div class="sub" id="syslog-sub"></div>
       <div id="syslog-filter" style="display:none;gap:6px;margin-bottom:8px;flex-wrap:wrap">
@@ -2258,7 +2418,7 @@
        Flughafen. Bei ≥2 aktiven Flughäfen zusätzlich die Kachel „Alle
        durchsuchen" (openAllFlights, siehe all_flights_routes.py). -->
   <div class="modal-bg" id="fpick-bg">
-    <div class="modal" style="max-width:680px">
+    <div class="modal" style="max-width:760px">
       <button class="icon-btn modal-close" onclick="closeFlightPick()">
         <svg class="i"><use href="#i-close"/></svg>
       </button>
@@ -2269,13 +2429,16 @@
           <b>Stuttgart (STR)</b>
         </button>
         <button class="fpick-opt" id="fpick-fkb" onclick="closeFlightPick(); openFkbFlights()">
-          <b>Karlsruhe/<wbr><span style="white-space:nowrap">Baden-Baden (FKB)</span></b>
+          <b>Karlsruhe/<wbr>Baden-Baden <wbr>(FKB)</b>
         </button>
         <button class="fpick-opt" id="fpick-fra" onclick="closeFlightPick(); openFraFlights()">
           <b>Frankfurt (FRA)</b>
         </button>
         <button class="fpick-opt" id="fpick-muc" onclick="closeFlightPick(); openMucFlights()">
           <b>München (MUC)</b>
+        </button>
+        <button class="fpick-opt" id="fpick-vie" onclick="closeFlightPick(); openVieFlights()">
+          <b>Wien (VIE)</b>
         </button>
         <button class="fpick-opt" id="fpick-all" style="flex:1 1 100%" onclick="closeFlightPick(); openAllFlights()">
           <b><svg class="i"><use href="#i-search"/></svg> Alle durchsuchen</b>
@@ -2379,6 +2542,29 @@
       </div>
       <div id="fkbf-body"><div class="hint">Suchbegriff eingeben, z. B. „Palma", „PMI" oder „Ryanair".</div></div>
       <div class="hc-foot" style="margin-top:8px" onclick="fkbFlightsRefresh()" title="Saisonflugplan sofort neu laden (passiert sonst automatisch alle sechs Stunden)"><svg class="i"><use href="#i-refresh"/></svg> Flugplan neu laden</div>
+    </div>
+  </div>
+
+  <!-- VIE-Flugplan-Modal — Wien hat keinen Saisonflugplan; vie_flights_client.py
+       sammelt die Abflug-/Ankunftstafel der Website über zwei Wochen,
+       siehe SCRAPING_VIE.md. -->
+  <div class="modal-bg" id="vief-bg">
+    <div class="modal" style="max-width:980px">
+      <button class="icon-btn modal-close" onclick="closeVieFlights()">
+        <svg class="i"><use href="#i-close"/></svg>
+      </button>
+      <h2><svg class="i"><use href="#i-plane"/></svg> Flugplan ab Wien-Schwechat (VIE)</h2>
+      <div class="sub">Aus der Abflug- und Ankunftstafel des Flughafens gesammelt (letzte zwei Wochen) — kein amtlicher Saisonflugplan, keine Pauschalreise-Angebote.</div>
+      <div class="shr-row" style="margin:10px 0">
+        <input type="text" id="vief-q" placeholder="Ziel suchen… (Code, Ort, Land, Airline)" autocomplete="off" style="flex:1 1 180px;min-width:140px">
+        <select id="vief-type" onchange="vieFlightsSearch()">
+          <option value="">Abflug &amp; Ankunft</option>
+          <option value="departure">Nur Abflug ab VIE</option>
+          <option value="arrival">Nur Ankunft in VIE</option>
+        </select>
+      </div>
+      <div id="vief-body"><div class="hint">Suchbegriff eingeben, z. B. „Palma", „PMI" oder „Spanien".</div></div>
+      <div class="hc-foot" style="margin-top:8px" onclick="vieFlightsRefresh()" title="Tafel sofort neu abrufen (passiert sonst automatisch alle sechs Stunden)"><svg class="i"><use href="#i-refresh"/></svg> Tafel neu abrufen</div>
     </div>
   </div>
 
@@ -2530,10 +2716,11 @@
                 strFlights: {{ str_flights_enabled|tojson }}, share: {{ share_enabled|tojson }},
                 fraFlights: {{ fra_flights_enabled|tojson }}, notes: {{ notes_enabled|tojson }},
                 mucFlights: {{ muc_flights_enabled|tojson }},
-                fkbFlights: {{ fkb_flights_enabled|tojson }} };
+                fkbFlights: {{ fkb_flights_enabled|tojson }},
+                vieFlights: {{ vie_flights_enabled|tojson }} };
     document.body.classList.toggle('ai-disabled', !G.ai);
     document.body.classList.toggle('check24-disabled', !G.check24);
-    document.body.classList.toggle('flights-disabled', !G.strFlights && !G.fraFlights && !G.mucFlights && !G.fkbFlights);
+    document.body.classList.toggle('flights-disabled', !G.strFlights && !G.fraFlights && !G.mucFlights && !G.fkbFlights && !G.vieFlights);
     document.body.classList.toggle('share-disabled', !G.share);
     document.body.classList.toggle('notes-disabled', !G.notes);
     window.G = G;  // auch für den Konsolen-Script-Block (Ingress-Pfad) erreichbar

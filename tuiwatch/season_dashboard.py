@@ -85,6 +85,11 @@ def _overall(hotels: list) -> dict:
             'priciest': max(ok, key=lambda p: p['pct']) if usable else None}
 
 
+def _region(region: str) -> str:
+    """Wie `seaRegion` im Frontend: „Malediven: Nord Male Atoll“ zählt zu „Malediven“."""
+    return (region or '').split(':')[0].strip() or 'Ohne Region'
+
+
 def dashboard_payload() -> dict:
     this_month = date.today().isoformat()[:7]
     with A.db() as con:
@@ -113,7 +118,12 @@ def dashboard_payload() -> dict:
             'cheapest': cheap['month'] if cheap else None,
             'priciest': dear['month'] if dear else None})
     hotels.sort(key=lambda h: (h['archived'], h['name'].lower()))
-    return {'hotels': hotels, 'overall': _overall(hotels), 'series': series,
+    regions = defaultdict(list)
+    for h in hotels:
+        regions[_region(h['region'])].append(h)
+    return {'hotels': hotels, 'overall': _overall(hotels),
+            'overall_by_region': {r: _overall(hs) for r, hs in regions.items()},
+            'series': series,
             'min_dates': MIN_DATES, 'min_months': MIN_MONTHS}
 
 

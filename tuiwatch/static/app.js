@@ -564,8 +564,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       // Nur Tags der aktuell sichtbaren Ansicht: Preisverlauf und Archiv sind
       // exklusive Filter, sonst stehen hier Pills für Angebote, die gar nicht in
       // der Liste sind — und Tags der sichtbaren Liste fehlen.
-      const vis = (offers||[]).filter(o => showHistOnly ? (o.history_only && !o.archived)
-        : showArchived ? o.archived
+      const vis = (offers||[]).filter(o => showHistOnly ? o.history_only
+        : showArchived ? (o.archived && !o.history_only)
         : (!o.archived && !o.history_only));
       const all = new Set();
       vis.forEach(o => (o.tags||[]).forEach(t => all.add(t)));
@@ -605,7 +605,10 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         if(activeTags.size) parts.push('Tag „'+Array.from(activeTags).map(esc).join('/')+'"');
         box.innerHTML = '<div class="empty">Keine Treffer für '+parts.join(' + ')+'.</div>'; return;
       }
-      const hist = sortOffers(list2.filter(o=>!o.archived && o.history_only));
+      // Abgelaufene Preisverlauf-Angebote archiviert _auto_archive_expired (keine
+      // Live-Abfrage mehr möglich); sie bleiben aber in der Preisverlauf-Ansicht —
+      // das Archiv ist für gebuchte Reisen da.
+      const hist = sortOffers(list2.filter(o=>o.history_only));
       let html;
       if(showHistOnly){
         // Preisverlauf-Filter ist exklusiv: nur diese Angebote, sonst nichts.
@@ -613,7 +616,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           : '<div class="empty">Keine Angebote im Preisverlauf-Tracking.</div>';
       } else if(showArchived){
         // Archiv-Filter ebenso exklusiv: nur archivierte Angebote, sonst nichts.
-        const arch = sortOffers(list2.filter(o=>o.archived));
+        const arch = sortOffers(list2.filter(o=>o.archived && !o.history_only));
         html = arch.length
           ? `<div class="arch-head"><svg class="i"><use href="#i-archive"/></svg> Archiv (${arch.length}) — abgelaufene oder manuell archivierte Reisen (keine Live-Abfragen)</div>`
             + arch.map(offerCard).join('')
@@ -625,7 +628,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         const activeAll = list2.filter(o=>!o.archived && !o.history_only);
         const active = sortOffers(activeAll.filter(o=>!o.is_foreign));
         const foreign = activeAll.filter(o=>o.is_foreign);
-        const arch = sortOffers(list2.filter(o=>o.archived));
+        const arch = sortOffers(list2.filter(o=>o.archived && !o.history_only));
         html = active.map(offerCard).join('');
         const groups = new Map();
         foreign.forEach(o=>{ const n = foreignListOf(o);
@@ -690,8 +693,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
 
     // Schlanke Karte für history_only-Angebote (nur Preisverlauf/Preiskalender, keine
     // Benachrichtigungen/Buchungs-UI) — separat von offerCard(), damit die normale
-    // Karte unverändert bleibt. Archivierte history_only-Angebote laufen weiterhin
-    // über den bestehenden Archiv-Zweig in offerCard().
+    // Karte unverändert bleibt. Archivierte history_only-Angebote (Reise vorbei) laufen
+    // über den Archiv-Zweig in offerCard(), stehen aber in der Preisverlauf-Ansicht.
     function historyOfferCard(o){
         const hotel = o.hotel || '';
         const title = o.label || hotel || 'TUI-Angebot #'+o.id;
@@ -708,7 +711,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
             <div class="offer-main">
               <div class="offer-label">${esc(title)} <button class="rename-btn" onclick="renameOffer(${o.id})" title="Umbenennen"><svg class="i"><use href="#i-pencil"/></svg></button><span class="tag-row card-tags inline">${(o.tags||[]).map(t =>
                 `<span class="tag-pill" onclick="removeTag(${o.id}, '${jsArg(t)}')" title="Entfernen">${esc(t)} ×</span>`
-              ).join('')}<span class="tag-pill add" onclick="addTag(${o.id})" title="Tag hinzufügen">＋</span></span></div>
+              ).join('')}<span class="tag-pill add" onclick="addTag(${o.id}, event)" title="Tag hinzufügen">＋</span></span></div>
               ${o.location?`<a class="offer-loc" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(((o.hotel||o.label||'')+' '+o.location).trim())}" target="_blank" rel="noopener" title="In Google Maps öffnen"><svg class="i"><use href="#i-pin"/></svg> ${esc(o.location)} ↗</a>`:''}
               ${stars?`<div class="meta">${stars}</div>`:''}
               <a class="offer-url" href="${esc(o.url)}" target="_blank" rel="noopener">Angebot auf tui.com öffnen ↗</a>
@@ -727,6 +730,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
             <div class="offer-actions">
               <button class="btn sec" onclick="openHistory(${o.id})">Verlauf</button>
               <button class="btn sec${o.calendar_alert?' cal-alert':''}" onclick="openCalendar(${o.id})" title="Preis je Abreisetag (Preiskalender)">Kalender</button>
+              <button class="btn sec" onclick="setHistoryOnly(${o.id}, false)" title="Zurück in die normalen Angebote — mit Benachrichtigungen und normalem Prüftakt">Zu den Angeboten</button>
+              <button class="icon-btn notify-bell" onclick="toggleCardCalMuted(${o.id}, ${!!o.notify_calendar_muted})" title="${o.notify_calendar_muted?'Kalender-Benachrichtigungen (HA/Telegram) stummgeschaltet – klicken zum Aktivieren':'Kalender-Benachrichtigungen (HA/Telegram) aktiv – klicken zum Stummschalten'}"><svg class="i"><use href="#i-bell${o.notify_calendar_muted?'-off':''}"/></svg></button>
               <button class="icon-btn" style="color:var(--red)" onclick="delOffer(${o.id})" title="Löschen">
                 <svg class="i"><use href="#i-trash"/></svg>
               </button>
@@ -841,7 +846,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         const labelRow = `<div class="offer-label"><input type="checkbox" class="bulk-check" ${selected.has(o.id)?'checked':''} onclick="bulkToggle(${o.id}, this.checked)" title="Für Sammelaktion auswählen"> ${esc(title)} <button class="rename-btn" onclick="renameOffer(${o.id})" title="Umbenennen"><svg class="i"><use href="#i-pencil"/></svg></button>${
           o.is_foreign?`<button class="rename-btn foreign-toggle" onclick="toggleForeignOpen(${o.id})" title="${foreignOpen(o)?'Einklappen':'Aufklappen'}">${foreignOpen(o)?'▴':'▾'}</button>`:''}<span class="tag-row card-tags inline">${(o.tags||[]).map(t =>
             `<span class="tag-pill" onclick="removeTag(${o.id}, '${jsArg(t)}')" title="Entfernen">${esc(t)} ×</span>`
-          ).join('')}<span class="tag-pill add" onclick="addTag(${o.id})" title="Tag hinzufügen">＋</span></span></div>`;
+          ).join('')}<span class="tag-pill add" onclick="addTag(${o.id}, event)" title="Tag hinzufügen">＋</span></span></div>`;
         const locRow = o.location?`<a class="offer-loc" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(((o.hotel||o.label||'')+' '+o.location).trim())}" target="_blank" rel="noopener" title="In Google Maps öffnen"><svg class="i"><use href="#i-pin"/></svg> ${esc(o.location)} ↗</a>`:'';
         const bellBtn = o.archived?'':`<button class="icon-btn notify-bell" onclick="toggleNotifyMuted(${o.id}, ${!!o.notify_muted})" title="${o.notify_muted?'Benachrichtigungen (HA/Telegram) stummgeschaltet – klicken zum Aktivieren':'Benachrichtigungen (HA/Telegram) aktiv – klicken zum Stummschalten'}">${o.notify_muted?'<svg class="i"><use href="#i-bell-off"/></svg>':'<svg class="i"><use href="#i-bell"/></svg>'}</button>`;
         if(o.is_foreign && !foreignOpen(o)){
@@ -917,6 +922,9 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
                  <details class="row-more">
                    <summary class="icon-btn" title="Weitere Aktionen"><svg class="i"><use href="#i-dots"/></svg></summary>
                    <div class="row-menu">
+                     ${o.history_only
+                       ? `<button class="mm-item" onclick="setHistoryOnly(${o.id}, false)" title="Aus dem Preisverlauf ins Archiv (für gebuchte Reisen)"><svg class="i"><use href="#i-archive"/></svg> Ins Archiv verschieben</button>`
+                       : `<button class="mm-item" onclick="setHistoryOnly(${o.id}, true, true)" title="Aus dem Archiv in den Preisverlauf; ist die Reise noch nicht vorbei, läuft die Messreihe weiter (1× am Tag, ohne Benachrichtigungen)"><svg class="i"><use href="#i-chart"/></svg> In den Preisverlauf verschieben</button>`}
                      <button class="mm-item" onclick="resetOffer(${o.id})" title="Verlauf löschen und neu bei null beginnen"><svg class="i"><use href="#i-reset"/></svg> Zurücksetzen</button>
                      <button class="mm-item danger" onclick="delOffer(${o.id})"><svg class="i"><use href="#i-trash"/></svg> Löschen</button>
                    </div>
@@ -949,6 +957,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
                      </div>
                      <div class="mm-group">
                      <button class="mm-item" onclick="archiveOffer(${o.id})" title="Ins Archiv legen — keine Live-Abfragen mehr"><svg class="i"><use href="#i-archive"/></svg> Archivieren</button>
+                     <button class="mm-item" onclick="setHistoryOnly(${o.id}, true)" title="Messreihe läuft weiter (1× am Tag), ohne Benachrichtigungen — Schalter „Preisverlauf“ oben"><svg class="i"><use href="#i-chart"/></svg> In den Preisverlauf verschieben</button>
                      <button class="mm-item${o.is_foreign?' foreign-on':''}" onclick="openForeignPicker([${o.id}])" title="${o.is_foreign
                         ? esc('In Liste „'+foreignListOf(o)+'“ — klicken zum Wechseln oder Entfernen')
                         : 'Rutscht eingeklappt ans Listenende, Benachrichtigungen und Kalender-Meldungen werden stummgeschaltet'}"><svg class="i"><use href="#i-list"/></svg> ${o.is_foreign?esc('Liste: '+foreignListOf(o)):'In Liste verschieben'}</button>
@@ -1638,7 +1647,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       $('#srch-favsel').value=''; favBtnState();
     }
 
-    // ── Tracking-Statistik (<svg class="i"><use href="#i-chart"/></svg> im Footer) ───────────────────────────────────────
+    // ── Tracking-Statistik (Mehr → Reise-Wissen → Statistik) ────────────────────
     async function openStats(){
       $('#stats-bg').classList.add('show');
       $('#stats-body').innerHTML = '<div class="cmp-load">Lade…</div>';
@@ -1650,33 +1659,25 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         ['Angebote (aktiv)', `${d.offers_active} / ${d.offers_total}`],
         ['Messpunkte', (d.points||0).toLocaleString('de-DE')],
         ['Aufzeichnung seit', since],
-        ['Ersparnis ggü. Höchstpreis', eur(d.saved_total)],
       ].map(([l,v])=>`<div class="tstat"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
       const savedTbl = (d.saved_rows||[]).length ? `<h3><svg class="i"><use href="#i-euro"/></svg> Aktuell unter dem Höchstpreis</h3>
-        <table class="hist"><tr><th>Angebot</th><th>Hoch → jetzt</th><th>gespart</th></tr>${
+        <table class="hist"><tr><th>Angebot</th><th>Hoch → jetzt</th><th>darunter</th></tr>${
         d.saved_rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${eur(r.peak)} → ${eur(r.price)}</td><td class="hist-diff down">−${eur(r.saved)}</td></tr>`).join('')}</table>` : '';
-      const mv = (rows, title, cls, sign) => rows && rows.length ? `<h3>${title}</h3>
+      const pct = v => (v>0?'+':v<0?'−':'') + Math.abs(v).toLocaleString('de-DE') + ' %';
+      const mv = (rows, title, cls) => rows && rows.length ? `<h3>${title}</h3>
         <table class="hist"><tr><th>Angebot</th><th>Bewegung</th><th>Datum</th></tr>${
-        rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="hist-diff ${cls}">${sign}${eur(Math.abs(r.delta))} → ${eur(r.price)}</td><td>${new Date(r.ts*1000).toLocaleDateString('de-DE')}</td></tr>`).join('')}</table>` : '';
-      // Wochentags-Muster: Balkenbreite ∝ Anzahl Bewegungen, Farbe nach Ø-Richtung
-      const maxN = Math.max(1, ...(d.weekday||[]).map(w=>w.n));
-      const wk = `<h3><svg class="i"><use href="#i-calendar"/></svg> Preisänderungen nach Wochentag</h3>
-        <div class="stats-wk">${(d.weekday||[]).map(w=>{
-          const pct = w.avg_pct!=null ? (w.avg_pct>0?'+':'')+w.avg_pct.toLocaleString('de-DE')+' %' : '–';
-          const dir = w.avg_pct==null ? '' : (w.avg_pct<0?'down':'up');
-          return `<div class="stats-wk-row"><span class="wkd">${w.name}</span>
-            <span class="wkbar"><i class="${dir}" style="width:${Math.round(w.n/maxN*100)}%"></i></span>
-            <span class="wkn">${w.n}× · Ø <b class="hist-diff ${dir}">${pct}</b> · ↓${w.drops} ↑${w.rises}</span></div>`;
-        }).join('')}</div>
-        <div class="hint">Basis: alle echten Preisänderungen zwischen zwei Prüfungen (Markttrend-Datenbasis).</div>`;
+        rows.map(r=>`<tr><td>${esc(r.name)}</td><td><b class="hist-diff ${cls}">${pct(r.pct)}</b> <span class="hint">(${r.delta>0?'+':'−'}${eur(Math.abs(r.delta))} → ${eur(r.price)})</span></td><td>${new Date(r.ts*1000).toLocaleDateString('de-DE')}</td></tr>`).join('')}</table>` : '';
       const booked = (d.booked||[]).length ? `<h3><svg class="i"><use href="#i-bookmark"/></svg> Gebuchte Angebote vs. heute</h3>
         <table class="hist">${d.booked.map(b=>`<tr><td>${esc(b.name)}</td><td class="hist-diff ${b.diff<0?'down':'up'}">${b.diff>0?'+':''}${eur(b.diff)} seit Buchung</td></tr>`).join('')}</table>` : '';
-      const low = d.low_days_median!=null
-        ? `<h3>⏱ Tiefstpreis-Rückschau</h3><p>Bei ${d.low_days_n} abgeschlossenen Angeboten lag der Tiefstpreis im Median <b>${d.low_days_median} Tage vor Abreise</b>.</p>`
-        : `<h3>⏱ Tiefstpreis-Rückschau</h3><p class="hint">Braucht abgeschlossene (archivierte) Angebote mit Preisverlauf — noch keine Daten.</p>`;
+      // Typischer Tiefpunkt aus der Buchungszeitpunkt-Analyse (market_basket.trough_stats)
+      const t = d.troughs || {};
+      const low = `<h3><svg class="i"><use href="#i-calendar"/></svg> Wann war es am günstigsten?</h3>` + (t.ready
+        ? `<p>Über ${t.n} abgeschlossene Messreihen lag der Tiefpunkt im Median <b>${t.median_dte} Tage vor Abreise</b>, bei der Hälfte zwischen ${t.p25_dte} und ${t.p75_dte} Tagen${t.median_gain!=null?`. Danach stieg der Preis im Median um <b class="hist-diff up">${pct(t.median_gain)}</b>`:''}.</p>`
+        : `<p class="hint">Braucht mindestens ${t.need||5} abgeschlossene Messreihen aus dem Markttrend, bisher ${t.n||0}.</p>`);
       $('#stats-body').innerHTML = `<div class="trips-stats">${tiles}</div>
-        ${savedTbl}${mv(d.top_drops,'<svg class="i"><use href="#i-trend-down"/></svg> Größte Preisstürze (eine Prüfung → nächste)','down','−')}
-        ${mv(d.top_rises,'<svg class="i"><use href="#i-trend"/></svg> Größte Anstiege','up','+')}${wk}${booked}${low}`;
+        ${savedTbl}${mv(d.top_drops,'<svg class="i"><use href="#i-trend-down"/></svg> Größte Preisstürze (eine Prüfung → nächste)','down')}
+        ${mv(d.top_rises,'<svg class="i"><use href="#i-trend"/></svg> Größte Anstiege','up')}
+        ${(d.top_drops||[]).length||(d.top_rises||[]).length?`<div class="hint">Sprünge über ${d.max_move_pct} % sind ausgeblendet, das sind fast immer Datenfehler.</div>`:''}${booked}${low}`;
     }
     function closeStats(){ $('#stats-bg').classList.remove('show'); }
     $('#stats-bg').addEventListener('click', e=>{ if(e.target.id==='stats-bg') closeStats(); });
@@ -2080,6 +2081,21 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       return false;  // unterdrückt das Browser-Kontextmenü
     }
     function closePriceSplit(){ $('#split-bg').classList.remove('show'); }
+    function openHelp(){ $('#help-bg').classList.add('show'); $('#help-q').focus(); }
+    function closeHelp(){ $('#help-bg').classList.remove('show'); }
+    $('#help-bg').addEventListener('click', e=>{ if(e.target.id==='help-bg') closeHelp(); });
+    // Volltextsuche über Titel + Text; Treffer aufklappen, leere Suche klappt alles zu.
+    function filterHelp(){
+      const words = $('#help-q').value.toLowerCase().split(/\s+/).filter(Boolean);
+      let n = 0;
+      document.querySelectorAll('#help-list .help-item').forEach(el=>{
+        const hit = words.every(w=>el.textContent.toLowerCase().includes(w));
+        el.style.display = hit ? '' : 'none';
+        el.open = hit && words.length>0;
+        if(hit) n++;
+      });
+      $('#help-none').style.display = n ? 'none' : '';
+    }
     $('#split-bg').addEventListener('click', e=>{ if(e.target.id==='split-bg') closePriceSplit(); });
 
     // ── Flugplan-Einstieg (<svg class="i"><use href="#i-plane"/></svg>) ────────────────────────────────────────────────
@@ -2089,13 +2105,15 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     // ohne Zwischenschritt direkt dorthin.
     function openFlightPlan(){
       const on = [G.strFlights && openStrFlights, G.fraFlights && openFraFlights,
-                  G.mucFlights && openMucFlights, G.fkbFlights && openFkbFlights].filter(Boolean);
+                  G.mucFlights && openMucFlights, G.fkbFlights && openFkbFlights,
+                  G.vieFlights && openVieFlights].filter(Boolean);
       if(on.length > 1){
         // Nur die freigeschalteten Flughäfen zur Wahl stellen
         $('#fpick-str').style.display = G.strFlights ? '' : 'none';
         $('#fpick-fra').style.display = G.fraFlights ? '' : 'none';
         $('#fpick-muc').style.display = G.mucFlights ? '' : 'none';
         $('#fpick-fkb').style.display = G.fkbFlights ? '' : 'none';
+        $('#fpick-vie').style.display = G.vieFlights ? '' : 'none';
         $('#fpick-bg').classList.add('show');
         return;
       }
@@ -2132,9 +2150,9 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       }
       renderAllFlights(data);
     }
-    const ALLF_LABEL = {str:'Stuttgart (STR)', fra:'Frankfurt (FRA)', muc:'München (MUC)', fkb:'Karlsruhe/Baden-Baden (FKB)'};
+    const ALLF_LABEL = {str:'Stuttgart (STR)', fra:'Frankfurt (FRA)', muc:'München (MUC)', fkb:'Karlsruhe/Baden-Baden (FKB)', vie:'Wien (VIE)'};
     function renderAllFlights(data){
-      const present = ['str','fra','muc','fkb'].filter(k => data[k]);
+      const present = ['str','fra','muc','fkb','vie'].filter(k => data[k]);
       if(!present.length){ $('#allf-body').innerHTML = '<div class="hint">Kein Flughafen freigeschaltet.</div>'; return; }
       $('#allf-body').innerHTML = present.map(k =>
         `<div style="margin-top:14px"><h3 style="margin:0 0 4px">${ALLF_LABEL[k]}</h3>
@@ -2145,6 +2163,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         if(k==='str') renderStrFlights(res.rows||[], sel);
         else if(k==='fra') renderFraFlights(res, sel, true);
         else if(k==='fkb') renderFkbFlights(res, sel);
+        else if(k==='vie') renderVieFlights(res, sel);
         else renderMucFlights(res, sel);
       });
     }
@@ -2163,7 +2182,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       }
       renderAllfDestinations(data.destinations || []);
     }
-    const ALLF_AP_SHORT = {str:'STR', muc:'MUC', fkb:'FKB'};
+    const ALLF_AP_SHORT = {str:'STR', muc:'MUC', fkb:'FKB', vie:'VIE'};
     const ALLF_FRA_TITLE = 'Näherung: Frankfurt hat keine amtliche Gesamtliste (Drehkreuz), dieses Ziel stammt aus einem rollierend gesammelten Tagesbord einer Drittseite — kann bei sehr seltenen Verbindungen fehlen oder veraltet sein.';
     function renderAllfDestinations(dest){
       if(!dest.length){ $('#allf-dest-body').innerHTML = '<div class="hint">Keine Ziele gefunden.</div>'; return; }
@@ -2173,8 +2192,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         <td class="hint">${esc(d.country)}</td>
         <td class="hint">${(d.airports||[]).map(a=>a==='fra'?`<span title="${ALLF_FRA_TITLE}">FRA*</span>`:(ALLF_AP_SHORT[a]||a)).join(', ')}</td>
       </tr>`).join('');
-      $('#allf-dest-body').innerHTML = `<div class="hint" style="margin-bottom:6px">${dest.length} Ziele — Stuttgart, München und Karlsruhe/Baden-Baden vollständig erfasst. Frankfurt (FRA*) nur genähert aus einem Drittseiten-Tagesbord, siehe Spalten-Tooltip. Zeile anklicken für Verbindungen.</div>
-        <div style="overflow-x:auto;max-height:340px;overflow-y:auto"><table class="hist"><tr><th>Ziel</th><th>Code</th><th>Land</th><th title="STR/MUC/FKB: vollständiger Saison-Fahrplan. FRA*: Näherung aus einem Drittseiten-Tagesbord, kein amtlicher Fahrplan — kann einzelne selten fliegende Ziele verpassen.">Ab ⓘ</th></tr>${rowsHtml}</table></div>`;
+      $('#allf-dest-body').innerHTML = `<div class="hint" style="margin-bottom:6px">${dest.length} Ziele — Stuttgart, München und Karlsruhe/Baden-Baden vollständig erfasst. Frankfurt (FRA*) nur genähert aus einem Drittseiten-Tagesbord, Wien (VIE) aus der Tafel der letzten zwei Wochen gesammelt, siehe Spalten-Tooltip. Zeile anklicken für Verbindungen.</div>
+        <div style="overflow-x:auto;max-height:340px;overflow-y:auto"><table class="hist"><tr><th>Ziel</th><th>Code</th><th>Land</th><th title="STR/MUC/FKB: vollständiger Saison-Fahrplan. FRA*: Näherung aus einem Drittseiten-Tagesbord, kein amtlicher Fahrplan — kann einzelne selten fliegende Ziele verpassen. VIE: in den letzten zwei Wochen beobachtete Flüge, keine künftigen Saisons.">Ab ⓘ</th></tr>${rowsHtml}</table></div>`;
     }
     function allfPickDestination(code){
       $('#allf-q').value = code;
@@ -2258,7 +2277,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           ${row('Flugdauer', frafDur(r.duration_min))}
           ${row('Terminal', [r.terminal?'Terminal '+r.terminal:'', r.hall?'Halle '+r.hall:'', r.gate?'Gate '+r.gate:''].filter(Boolean).join(' · '))}
           ${row('Check-in', r.checkin)}
-          ${row('Flugzeug', [r.aircraft, r.registration].filter(Boolean).join(' · '))}
+          ${r.aircraft ? `<tr><td>Flugzeug</td><td>${seatLink(r.airline_code, r.aircraft, r.aircraft)}${r.registration?' · '+esc(r.registration):''}</td></tr>` : ''}
           ${row('Zwischenstopps', r.stops===0?'Direktflug':(r.stops?String(r.stops):''))}
           ${row('Codeshare', (r.codeshares||[]).join(', '))}
         </table>
@@ -2307,7 +2326,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           <td>${esc(r.weekdays_short)}</td>
           <td>${esc(r.departure)}–${esc(r.arrival)}</td>
           <td class="hint">${esc(deDate(r.date_from))}–${esc(deDate(r.date_till))}</td>
-          <td class="hint" title="${esc(r.season)}${r.seats?' · '+esc(r.seats):''}">${esc(r.plane)}</td>
+          <td class="hint" title="${esc(r.season)}${r.seats?' · '+esc(r.seats):''}">${seatLink(r.airline_code, '', r.plane, r.flight_no)}</td>
         </tr>`).join('');
       const more = data.total > rows.length ? ` (von ${data.total}, Zeitraum oder Suchbegriff eingrenzen)` : '';
       $(bodySel).innerHTML = `<div class="hint" style="margin-bottom:6px">${rows.length} Verbindung${rows.length===1?'':'en'}${more}</div>
@@ -2320,6 +2339,118 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         toast(r.error ? 'Flugplan nicht abrufbar' : 'Saisonflugplan neu geladen');
       } catch(e){ toast('Flugplan nicht abrufbar'); }
       fkbFlightsSearch();
+    }
+
+    // ── Sitzplan bei aeroLOPA (Server sucht die passende Seite, siehe all_flights_routes.py) ──
+    // Ohne Typ (STR/MUC/FKB kennen keinen Typ-Code) führt der Link zur Airline-Seite.
+    // Flugnummer wie "DE 1508" oder "2168" → "DE1508"; '' wenn ungültig (geht ins onclick).
+    function fnNorm(al, fn){
+      fn = String(fn||'').replace(/\s/g, '').toUpperCase();
+      if(/^\d/.test(fn)) fn = (al||'') + fn;
+      return /^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(fn) ? fn : '';
+    }
+    // Platzhalter für den Flugzeugtyp, den fillAircraft() nachlädt (STR, MUC: Quelle kennt keinen Typ).
+    function acCell(al, fn){
+      fn = fnNorm(al, fn);
+      return fn && /^[A-Z0-9]{2}$/.test(al||'') ? `<span data-acfn="${fn}" data-al="${al}">…</span>` : '';
+    }
+    // Typ je Flugnummer über /api/aircraft (airportinfo.live). Jede Nummer einmal, höchstens
+    // 40 je Tabelle, in Häppchen zu 8, damit sich die Spalte nach und nach füllt; der Rest
+    // behält das Sitz-Symbol, das den Typ erst beim Klick sucht.
+    async function fillAircraft(sel){
+      const els = [...document.querySelectorAll(sel + ' [data-acfn]')];
+      const fns = [...new Set(els.map(e => e.dataset.acfn))];
+      const put = (fn, a) => els.filter(e => e.dataset.acfn === fn && e.isConnected).forEach(e => {
+        e.outerHTML = a && a.aircraft
+          ? `<span title="${esc(a.aircraft)} (laut airportinfo.live, aktueller Flug)">${seatLink(e.dataset.al, a.aircraft_icao, a.aircraft_icao, fn)}</span>`
+          : seatLink(e.dataset.al, '', '', fn);
+      });
+      for(let i = 0; i < fns.length; i += 8){
+        const part = fns.slice(i, i + 8);
+        let res = {};
+        if(i < 40){ try { res = await fetch(api('/api/aircraft?fn=' + part.join(','))).then(r => r.json()); } catch(e){} }
+        part.forEach(fn => put(fn, res[fn]));
+      }
+    }
+    // `fn` (Flugnummer wie "DE 1508" oder "2168"): ohne Typ ermittelt der Server ihn darüber.
+    function seatLink(al, type, label, fn){
+      label = esc(label || type || '');
+      // nur geprüfte Codes ins onclick (A-Z/0-9), sonst bleibt es Text
+      if(!/^[A-Z0-9]{2}$/.test(al||'')) return label;
+      type = /^[A-Z0-9]{3,4}$/.test(type||'') ? type : '';
+      fn = fnNorm(al, fn);
+      return `<a href="#" onclick="event.stopPropagation();openSeatmap('${al}','${type}','${fn}');return false" title="${type?'Sitzplan':'Sitzpläne der Airline'} öffnen (aeroLOPA, sonst seatmaps.com)"><svg class="i"><use href="#i-seat"/></svg>${label?' '+label:''}</a>`;
+    }
+    async function openSeatmap(al, type, fn){
+      // Fenster sofort öffnen, sonst blockt der Pop-up-Blocker nach dem await.
+      // Die HA-App kann das nicht und bekommt danach einen Link-Klick wie in openTuiFlight().
+      const haApp = /Home Assistant\//.test(navigator.userAgent);
+      const w = haApp ? null : window.open('', '_blank');
+      if(w) w.opener = null;
+      let res = null;
+      try { res = await fetch(api('/api/seatmap?al='+encodeURIComponent(al)+'&type='+encodeURIComponent(type)+'&fn='+encodeURIComponent(fn||''))).then(r=>r.json()); }
+      catch(e){}
+      const url = (res && res.url) || '';
+      if(!url){
+        if(w) w.close();
+        toast(res && 'url' in res ? 'Für diese Airline gibt es keinen Sitzplan bei aeroLOPA oder seatmaps.com' : 'Sitzplan nicht abrufbar');
+        return;
+      }
+      if(w){ w.location = url; return; }
+      const a = document.createElement('a');
+      a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+
+    // ── VIE-Flugplan (gesammelte Abflug-/Ankunftstafel, siehe vie_flights_client.py) ──
+    let viefTimer = null;
+    function openVieFlights(){ $('#vief-bg').classList.add('show'); $('#vief-q').focus(); }
+    function closeVieFlights(){ $('#vief-bg').classList.remove('show'); }
+    $('#vief-bg').addEventListener('click', e=>{ if(e.target.id==='vief-bg') closeVieFlights(); });
+    $('#vief-q').addEventListener('input', ()=>{ clearTimeout(viefTimer); viefTimer = setTimeout(vieFlightsSearch, 350); });
+    async function vieFlightsSearch(){
+      const q = $('#vief-q').value.trim();
+      if(q.length < 2){
+        $('#vief-body').innerHTML = '<div class="hint">Suchbegriff eingeben, z. B. „Palma", „PMI" oder „Spanien".</div>';
+        return;
+      }
+      $('#vief-body').innerHTML = progBar('Suche…');
+      let data;
+      try {
+        data = await fetch(api('/api/vieflights?q='+encodeURIComponent(q)+'&type='+encodeURIComponent($('#vief-type').value))).then(r=>r.json());
+      } catch(e){ data = {error:'fetch_failed'}; }
+      if(data.error){
+        $('#vief-body').innerHTML = '<div class="cmp-load" style="color:var(--amber)"><svg class="i"><use href="#i-warn"/></svg> Flugtafel nicht erreichbar. Bitte später erneut versuchen.</div>';
+        return;
+      }
+      renderVieFlights(data);
+    }
+    function renderVieFlights(data, bodySel){
+      bodySel = bodySel || '#vief-body';
+      const rows = data.rows || [];
+      const foot = `<div class="hint" style="margin-top:8px">${(data.count||0).toLocaleString('de-DE')} Verbindungen gesammelt${data.since?' seit '+esc(deDate(data.since)):''} (Fenster ${data.window_days||14} Tage). Wochentage sind beobachtet, nicht amtlich — in der ersten Woche noch lückenhaft.</div>`;
+      if(!rows.length){ $(bodySel).innerHTML = '<div class="hint">Keine Verbindung gefunden.</div>'+foot; return; }
+      const rowsHtml = rows.map(r => `<tr>
+          <td title="${r.direction==='departure'?'Abflug ab VIE':'Ankunft in VIE'}">${r.direction==='departure'?'<svg class="i"><use href="#i-takeoff"/></svg>':'<svg class="i"><use href="#i-landing"/></svg>'}</td>
+          <td>${esc(r.airport_name)} <span class="hint">(${esc(r.airport_code)})</span></td>
+          <td class="hint">${esc(r.country)}</td>
+          <td>${esc(r.airline_name||r.airline_code)} ${esc(r.flight_no)}</td>
+          <td>${esc(r.weekdays_short)}</td>
+          <td>${esc(r.departure||r.arrival)}</td>
+          <td class="hint">${esc(deDate(r.date_from))}–${esc(deDate(r.date_till))}</td>
+          <td class="hint">${seatLink(r.airline_code, r.plane_code, r.plane)}</td>
+        </tr>`).join('');
+      const more = data.total > rows.length ? ` (von ${data.total}, Suchbegriff eingrenzen)` : '';
+      $(bodySel).innerHTML = `<div class="hint" style="margin-bottom:6px">${rows.length} Verbindung${rows.length===1?'':'en'}${more}</div>
+        <div style="overflow-x:auto"><table class="hist"><tr><th></th><th>Ziel</th><th>Land</th><th>Flug</th><th>Tage</th><th title="Ortszeit Wien (Abflug bzw. Ankunft)">Zeit ⓘ</th><th title="Zeitraum, in dem der Flug auf der Tafel stand">Gesehen ⓘ</th><th title="Klick öffnet den Sitzplan (aeroLOPA, sonst seatmaps.com)">Flugzeug ⓘ</th></tr>${rowsHtml}</table></div>${foot}`;
+    }
+    async function vieFlightsRefresh(){
+      $('#vief-body').innerHTML = progBar('Tafel wird neu abgerufen…');
+      try {
+        const r = await fetch(api('/api/vieflights/refresh'), {method:'POST'}).then(x=>x.json());
+        toast(r.error ? 'Flugtafel nicht abrufbar' : 'Flugtafel neu abgerufen');
+      } catch(e){ toast('Flugtafel nicht abrufbar'); }
+      vieFlightsSearch();
     }
 
     // ── MUC-Flugplan (Saisonstrecken aus dem Flugplan-PDF des Flughafens) ──────
@@ -2370,11 +2501,13 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           <td>${t}${r.stop?' <span class="hint">via '+esc(r.stop)+'</span>':''}</td>
           <td class="hint">${esc(deDate(r.date_from))}–${esc(deDate(r.date_till))}</td>
           <td class="hint">T${esc(r.terminal)}</td>
+          <td class="hint">${acCell(r.airline_code, r.flight_no)}</td>
         </tr>`;
       }).join('');
       const more = data.total > rows.length ? ` (von ${data.total}, Zeitraum oder Suchbegriff eingrenzen)` : '';
       $(bodySel).innerHTML = `<div class="hint" style="margin-bottom:6px">${rows.length} Verbindung${rows.length===1?'':'en'}${more}</div>
-        <div style="overflow-x:auto"><table class="hist"><tr><th></th><th>Ziel</th><th>Land</th><th>Flug</th><th>Tage</th><th>Zeiten</th><th>Zeitraum</th><th>Term.</th></tr>${rowsHtml}</table></div>${foot}`;
+        <div style="overflow-x:auto"><table class="hist"><tr><th></th><th>Ziel</th><th>Land</th><th>Flug</th><th>Tage</th><th>Zeiten</th><th>Zeitraum</th><th>Term.</th><th title="Typ des aktuellen Flugs mit dieser Nummer (airportinfo.live), Klick öffnet den Sitzplan">Flugzeug ⓘ</th></tr>${rowsHtml}</table></div>${foot}`;
+      fillAircraft(bodySel);
     }
     async function mucFlightsRefresh(){
       $('#mucf-body').innerHTML = progBar('Flugplan-PDF wird neu eingelesen…');
@@ -2437,10 +2570,12 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         <td>${esc(r.weekdays_short)}</td>
         <td>${esc(r.departure)}–${esc(r.arrival)}${r.via?' <span class="hint">via '+esc(r.via)+'</span>':''}</td>
         <td class="hint">${strfMonYear(r.date_from)}–${strfMonYear(r.date_till)}</td>
+        <td class="hint">${acCell(r.airline_code, r.flight_no)}</td>
       </tr>`).join('');
       $(bodySel).innerHTML = `<div class="hint" style="margin-bottom:6px">${rows.length} Verbindung${rows.length===1?'':'en'} gefunden — Zeile anklicken für Flugdetails</div>
-        <div style="overflow-x:auto"><table class="hist"><tr><th></th><th>Ziel</th><th>Land</th><th>Flug</th><th>Tage</th><th>Zeiten</th><th>Zeitraum</th></tr>${rowsHtml}</table></div>`;
+        <div style="overflow-x:auto"><table class="hist"><tr><th></th><th>Ziel</th><th>Land</th><th>Flug</th><th>Tage</th><th>Zeiten</th><th>Zeitraum</th><th title="Typ des aktuellen Flugs mit dieser Nummer (airportinfo.live), Klick öffnet den Sitzplan">Flugzeug ⓘ</th></tr>${rowsHtml}</table></div>`;
       strfLastRows = rows;
+      fillAircraft(bodySel);
     }
     let strfLastRows = [];
     function closeStrFlightDetail(){ $('#strf-detail-bg').classList.remove('show'); $('#strf-detail-bg').style.zIndex = ''; }
@@ -2459,6 +2594,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       $('#strf-detail-live').innerHTML = pfCode
         ? `<a href="https://planefinder.net/data/flight/${encodeURIComponent(pfCode)}" target="_blank" rel="noopener"><svg class="i"><use href="#i-signal"/></svg> Live-Position auf planefinder.net</a>`
         : '';
+      if(/^[A-Z0-9]{2}$/.test(r.airline_code||'')) $('#strf-detail-live').innerHTML += ' · ' + seatLink(r.airline_code, '', 'Sitzpläne', r.flight_no);
       $('#strf-detail-body').innerHTML = progBar('Lade Flugdetails…');
       $('#strf-detail-bg').style.zIndex = 60;
       $('#strf-detail-bg').classList.add('show');
@@ -2471,11 +2607,14 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         $('#strf-detail-body').innerHTML = '<div class="cmp-load" style="color:var(--amber)"><svg class="i"><use href="#i-warn"/></svg> Details nicht abrufbar. Bitte später erneut versuchen.</div>';
         return;
       }
+      const acHtml = data.aircraft
+        ? `<div style="margin-bottom:10px"><svg class="i"><use href="#i-plane"/></svg> Flugzeug: ${seatLink(r.airline_code, data.aircraft_icao, data.aircraft + ' (' + data.aircraft_icao + ')')}<div class="hint">laut airportinfo.live, aktueller bzw. nächster Flug mit dieser Nummer</div></div>`
+        : '';
       if(!data.found){
-        $('#strf-detail-body').innerHTML = '<div class="hint">Keine zusätzlichen Daten zu diesem Flug gefunden (externe Quelle kennt diesen Callsign nicht).</div>';
+        $('#strf-detail-body').innerHTML = acHtml + '<div class="hint">Keine Streckendaten zu diesem Flug gefunden (externe Quelle kennt diesen Callsign nicht).</div>';
         return;
       }
-      $('#strf-detail-body').innerHTML = `
+      $('#strf-detail-body').innerHTML = acHtml + `
         <div class="hint" style="margin-bottom:10px">${esc(data.airline_name)} · Callsign ${esc(data.callsign_icao)} (${esc(data.callsign_iata)})</div>
         <table class="hist">
           <tr><th></th><th>Flughafen</th><th>Ort</th></tr>
@@ -2797,7 +2936,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         const when = r.closed
           ? `<div class="hint"><svg class="i"><use href="#i-archive"/></svg> abgeschlossen${r.last_day?` · zuletzt ${fmtD(r.last_day)}`:''}</div>`
           : `<div class="hint">${esc(r.period||'')}</div>`;
-        return `<tr${r.closed?' style="opacity:.7"':''}><td>${esc(r.region)}${when}</td>`
+        return `<tr${r.closed?' style="opacity:.7"':''}><td title="${esc(r.region)}">${esc(r.label||r.region)}${when}</td>`
         + `<td>${marketTrendBadge(r.trend)}${marketIndexLine(r.index)}</td>`
         + (bk.enabled && !r.closed ? `<td>${ampelBadge(r.signal)}</td>` : '')
         + `<td>${troughCell(r.trough)}</td>`
@@ -2816,7 +2955,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       // diese Liste sähe es so aus, als würden sie gar nicht erfasst.
       const waiting = (b.baskets||[]).filter(x => !(b.by_region||[]).some(r=>r.region===x.key));
       const waitRows = waiting.map(x=>
-        `<li>${esc(x.key)}${x.period ? ` <span class="hint">(${esc(x.period)})</span>` : ''}</li>`).join('');
+        `<li title="${esc(x.key)}">${esc(x.label||x.key)}${x.period ? ` <span class="hint">(${esc(x.period)})</span>` : ''}</li>`).join('');
       $('#basket-body').innerHTML =
         `<div class="trend-global"><b>Gesamt:</b> ${marketTrendBadge(b.global.trend)}${marketIndexLine(b.global.index)}</div>`
         + (active.length ? table(active, bk.enabled)
@@ -2873,8 +3012,9 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         drawSeasonSeries();
         return;
       }
-      if(!d.hotels.some(h=>h.id===_seasonHotel)) _seasonHotel = d.hotels[0].id;
-      const o = d.overall, c = o.cheapest, p = o.priciest;
+      // Reihenfolge: Region zuerst (setzt sie ggf. zurück), dann Diagramm, Hotel, Tabelle
+      const regionSel = seasonRegionSelect(d.hotels), hotelOpts = seasonHotelOpts();
+      const o = (_seasonRegion && (d.overall_by_region||{})[_seasonRegion]) || d.overall, c = o.cheapest, p = o.priciest;
       const tile = (v,l) => `<div class="tstat"><div class="v">${v}</div><div class="l">${l}</div></div>`;
       const tiles = c ? `<div class="trips-stats">`
         + tile(MONTHS_DE[c.cal-1], `Günstigster Monat · ${pctStr(c.pct)} zum Jahresmittel`)
@@ -2882,14 +3022,15 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         + tile(o.hotels, o.hotels===1 ? 'Hotel ausgewertet' : 'Hotels ausgewertet') + `</div>`
         : `<div class="hint">Für den Vergleich über alle Hotels braucht es mindestens ein Hotel mit Preisen aus ${d.min_months} verschiedenen Monaten.</div>`;
       box.innerHTML = tiles
-        + (c ? seaFig(seasonProfileChart(o.profile), 'Abstand zum Jahresmittel, gemittelt über alle Hotels') : '')
+        + (c ? seaFig(seasonProfileChart(o.profile), 'Abstand zum Jahresmittel, gemittelt über '
+            + (_seasonRegion ? `die Hotels in ${_seasonRegion}` : 'alle Hotels')) : '')
         + `<div class="sea-sec"><h3>Hotels im Vergleich</h3>`
         + `<div class="hint">Abstand jedes Monats zum Jahresmittel des Hotels in Prozent. Blau ist günstiger, orange teurer. Ein Klick auf den Namen zeigt das Hotel unten im Detail.</div>`
-        + seasonRegionSelect(d.hotels)
+        + regionSel
         + `<div class="sea-scroll" id="season-heat">${seasonHeat(d.hotels)}</div></div>`
         + `<div class="sea-sec"><h3>Ein Hotel im Detail</h3>`
         + `<select id="season-hotel" aria-label="Hotel" onchange="pickSeasonHotel(+this.value)">`
-        + d.hotels.map(h=>`<option value="${h.id}">${esc(seasonName(h))}</option>`).join('')
+        + hotelOpts
         + `</select><div id="season-detail"></div></div>`
         + seasonSeriesHtml();
       drawSeasonHotel();
@@ -2938,12 +3079,22 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
             `<option value="${esc(r)}"${r===_seasonRegion?' selected':''}>${esc(r)} (${c})</option>`).join('')
         + '</select>';
     }
+    const seaInRegion = h => !_seasonRegion || seaRegion(h)===_seasonRegion;
+    // Detail-Auswahl folgt der Region aus „Hotels im Vergleich"; liegt das gewählte
+    // Hotel nicht darin, rückt das erste der Region nach. Muss nach
+    // seasonRegionSelect() laufen, das eine verschwundene Region zurücksetzt.
+    function seasonHotelOpts(){
+      const hs = _season.hotels.filter(seaInRegion);
+      if(!hs.some(h=>h.id===_seasonHotel)) _seasonHotel = hs[0].id;
+      return hs.map(h=>`<option value="${h.id}"${h.id===_seasonHotel?' selected':''}>${esc(seasonName(h))}</option>`).join('');
+    }
+    // Kacheln und Diagramm oben hängen an der Region: deshalb alles neu zeichnen.
     function pickSeasonRegion(region){
       _seasonRegion = region;
-      $('#season-heat').innerHTML = seasonHeat(_season.hotels);
+      renderSeason();
     }
     function seasonHeat(all){
-      const hotels = all.filter(h=>!_seasonRegion || seaRegion(h)===_seasonRegion);
+      const hotels = all.filter(seaInRegion);
       const head = '<tr><th>Hotel</th>' + MONTHS_DE.map(m=>`<th>${m.slice(0,3)}</th>`).join('') + '</tr>';
       return `<table class="sea-heat">${head}` + hotels.map(h=>{
         const by = new Map(h.profile.map(x=>[x.cal,x]));
@@ -3217,6 +3368,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       // deshalb VOR diesen geprüft werden, sonst schlösse ESC das darunterliegende
       // Fenster und ließe das sichtbare offen.
       ['ai-bg', closeAiSummary],
+      ['help-bg', closeHelp],
       ['climate-bg', closeClimate],   // wird aus der Suchmaske geöffnet, liegt darüber
       ['guide-bg', closeGuide],       // dito
       ['cal-bg', closeCalendar],
@@ -3253,6 +3405,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       ['fraf-bg', closeFraFlights],
       ['mucf-bg', closeMucFlights],
       ['fkbf-bg', closeFkbFlights],
+      ['vief-bg', closeVieFlights],
       ['allf-bg', closeAllFlights],
       ['fpick-bg', closeFlightPick],
     ];
@@ -3471,6 +3624,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         row('Zimmer', d.zimmertyp),
         row('Verpflegung', d.verpflegung),
         row('Gesamtpreis', d.gesamtpreis?d.gesamtpreis+' €':''),
+        row('Gesamtkosten (inkl. direkt gebuchter Extras)', d.gesamtkosten?d.gesamtkosten+' €':''),
         row('Paketpreis (brutto)', d.paketpreis?d.paketpreis+' €':''),
         row('Reisepreis (o. Extras, n. Rabatt)', d.paketpreis_netto?d.paketpreis_netto+' €':''),
         row('€/Nacht (Reisepreis)', d.preis_pro_nacht_paket?d.preis_pro_nacht_paket+' €':''),
@@ -3513,10 +3667,50 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       box.innerHTML = `<h3>${esc(t.title||('Reise #'+id))}</h3>
         <div style="margin-bottom:6px">${pdf} ${dbg} ${rescan} <button class="btn sec" onclick="shareTripBanner(${id})" title="Reise als Bild teilen"><svg class="i"><use href="#i-share"/></svg> Teilen</button> <a class="btn sec" href="${api('/api/trips/'+id+'/ics')}" title="Diese Reise als Kalender-Termin (.ics) herunterladen"><svg class="i"><use href="#i-calendar"/></svg> Kalender</a> <button class="btn sec" onclick="$('#trip-detail').style.display='none'">schließen</button></div>
         ${attRow}
-        ${warnBox}<div class="dgrid">${grid}</div>${reisende}${fluege}${extras}${rabatte}${wuensche}
+        ${warnBox}<div class="dgrid">${grid}</div>${reisende}${fluege}${extras}<div id="trip-dx">${tripDirektView(id, d)}</div>${rabatte}${wuensche}
         ${packHtml}`;
       box.style.display='block';
       box.scrollIntoView({behavior:'smooth', block:'nearest'});
+    }
+    // Direkt gebuchte Extras (z. B. Gepäck/Sitzplatz bei der Airline) — stehen nicht
+    // im TUI-PDF, werden manuell erfasst und zum Gesamtpreis addiert.
+    function tripDirektView(id, d){
+      const list = d.extras_direkt||[];
+      const head = `<div class="dsec">Direkt gebuchte Extras <span class="hint">(nicht im PDF, z. B. bei der Airline)</span> <button class="btn sec" style="font-size:.75rem;padding:2px 8px" onclick="editTripDirekt(${id})" title="Positionen erfassen, die du außerhalb von TUI gebucht hast"><svg class="i"><use href="#i-pencil"/></svg> ${list.length?'Bearbeiten':'Erfassen'}</button></div>`;
+      if(!list.length) return head;
+      return head + `<table class="tdt"><tr><th>Typ</th><th>Details</th><th>Preis</th></tr>${
+        list.map(e=>`<tr><td>${esc(e.typ||'')}</td><td>${esc([e.details,(e.anzahl?('x'+e.anzahl):'')].filter(Boolean).join(' '))}</td><td>${esc(e.preis==='inkl.'?'inkl.':(e.preis?e.preis+' €':''))}</td></tr>`).join('')
+      }<tr><td colspan="2"><b>Summe</b></td><td><b>${esc(d.extras_direkt_summe||'0,00')} €</b></td></tr></table>`;
+    }
+    function editTripDirekt(id){
+      const list = ((_lastTripDetail||{}).data||{}).extras_direkt||[];
+      $('#trip-dx').innerHTML = `<div class="dsec">Direkt gebuchte Extras bearbeiten</div>
+        <table class="tdt dbg-ex-tbl"><tr><th>Typ</th><th>Details</th><th>Anz.</th><th>Preis € (gesamt)</th><th></th></tr>
+          <tbody id="trip-dx-rows">${(list.length?list:[{}]).map(dbgExtraRow).join('')}</tbody></table>
+        <div style="margin-top:4px;display:flex;gap:6px">
+          <button class="btn sec" onclick="$('#trip-dx-rows').insertAdjacentHTML('beforeend', dbgExtraRow())">＋ Zeile</button>
+          <button class="btn" onclick="saveTripDirekt(${id})"><svg class="i"><use href="#i-save"/></svg> Speichern</button>
+          <button class="btn sec" onclick="showTripDetail(${id})">Abbrechen</button>
+        </div>`;
+    }
+    async function saveTripDirekt(id){
+      const rows = [...document.querySelectorAll('#trip-dx-rows tr')].map(tr=>({
+        typ: tr.querySelector('.dbg-ex-typ').value.trim(),
+        details: tr.querySelector('.dbg-ex-det').value.trim(),
+        anzahl: tr.querySelector('.dbg-ex-anz').value.trim(),
+        preis: tr.querySelector('.dbg-ex-preis').value.trim(),
+      })).filter(r=>r.typ);
+      try {
+        const r = await fetch(api('/api/trips/'+id+'/fields'), {method:'PATCH',
+          headers:{'Content-Type':'application/json'}, body:JSON.stringify({fields:{extras_direkt: rows}})});
+        const d = await r.json().catch(()=>({})); if(!r.ok) throw d;
+      } catch(e){
+        toast(e&&e.error==='invalid_value'?'Ungültige Eingabe (Typ max. 60 Zeichen, Preis z. B. 45,00)':'Speichern fehlgeschlagen');
+        return;
+      }
+      toast('Gespeichert ✓');
+      await loadTrips();
+      showTripDetail(id);
     }
     function flightCheckCell(c){
       if(!c) return '';
@@ -5797,7 +5991,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     // das Wiedersehen kostet nichts.
     function aiUsageLine(usage, cached, totals, note){
       let html = '';
-      if(usage){
+      if(usage && Object.keys(usage).length){
         const parts = [(usage.input_tokens||0)+' Input-', (usage.output_tokens||0)+' Output-Tokens'];
         if(usage.cache_read_input_tokens) parts.push(usage.cache_read_input_tokens+' aus Prompt-Cache');
         if(usage.web_search_requests) parts.push('<svg class="i"><use href="#i-search"/></svg> '+usage.web_search_requests+' Websuchen');
@@ -6434,6 +6628,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       $('#syslog-tab-errors').classList.toggle('sec', tab!=='errors');
       $('#syslog-tab-console').classList.toggle('sec', tab!=='console');
       $('#syslog-tab-memory').classList.toggle('sec', tab!=='memory');
+      $('#syslog-tab-mcp').classList.toggle('sec', tab!=='mcp');
       // Filterzeile gehört nur zur Konsole — die anderen Tabs liefern zu wenig Zeilen,
       // als dass Filtern lohnte.
       $('#syslog-filter').style.display = tab==='console' ? 'flex' : 'none';
@@ -6446,6 +6641,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
         url = '/api/logs?q=' + encodeURIComponent(q) + '&level=' + encodeURIComponent(lv);
       }
       if(tab==='memory') url = '/api/memory';
+      if(tab==='mcp') url = '/api/mcp/log';
       let d;
       try {
         const r = await fetch(api(url));
@@ -6462,6 +6658,20 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
           return `<div style="padding:2px 0;font-size:.78rem;font-family:ui-monospace,monospace;`
             + `word-break:break-word;color:${col}">${esc(it.msg)}</div>`;
         }).join('') : '<div class="empty">Keine passenden Zeilen.</div>';
+      } else if(tab==='mcp'){
+        $('#syslog-sub').textContent = 'Aufrufe von KI-Clients über den MCP-Server, neueste zuerst — dauerhaft, letzte 500. „ändert" = Werkzeug mit Schreibrecht.';
+        body.innerHTML = items.length ? items.map(it=>{
+          const t = new Date(it.ts*1000).toLocaleString('de-DE');
+          const args = it.args && it.args!=='{}' ? it.args : '';
+          return `<div style="padding:6px 0;border-bottom:1px solid var(--border);font-size:.8rem">
+            <b style="font-family:ui-monospace,monospace">${esc(it.tool)}</b>`
+            + (it.write?' <span class="paused-badge">ändert</span>':'')
+            + (it.ok?'':' <span style="color:var(--red);font-weight:600">✗ Fehler</span>')
+            + `<span class="hint"> · ${esc(t)}</span>`
+            + (args?`<div class="hint" style="font-family:ui-monospace,monospace;word-break:break-word">${esc(args)}</div>`:'')
+            + (it.note?`<div style="color:var(--red);word-break:break-word">${esc(it.note)}</div>`:'')
+            + '</div>';
+        }).join('') : '<div class="empty">Noch keine MCP-Aufrufe.</div>';
       } else if(tab==='errors'){
         $('#syslog-sub').textContent = 'Letzte Warnungen/Fehler seit Add-on-Start (max. 500) — Diagnose ohne HA-Log.';
         body.innerHTML = items.length ? items.map(it=>{
@@ -7021,7 +7231,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       Object.assign(G, ui);
       document.body.classList.toggle('ai-disabled', !G.ai);
       document.body.classList.toggle('check24-disabled', !G.check24);
-      document.body.classList.toggle('flights-disabled', !G.strFlights && !G.fraFlights && !G.mucFlights && !G.fkbFlights);
+      document.body.classList.toggle('flights-disabled', !G.strFlights && !G.fraFlights && !G.mucFlights && !G.fkbFlights && !G.vieFlights);
       document.body.classList.toggle('share-disabled', !G.share);
       document.body.classList.toggle('notes-disabled', !G.notes);
       if(G.ai){
@@ -8534,7 +8744,7 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       const name = (offer.hotel || offer.label || 'TUI-Angebot') + ' · ' + fmtD(iso);
       if(!confirm('Diesen Termin als neues Angebot tracken?\n\n'+name)) return false;
       const r = await fetch(api('/api/offers'), {method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({url: dayUrl(offer, iso, nights), label: name})});
+        body:JSON.stringify({url: dayUrl(offer, iso, nights), label: name, tags: offer.tags||[]})});
       if(r.status===409){ toast('Dieser Termin wird bereits verfolgt'); return false; }
       if(r.status===400){ toast('Keine gültige tui.com-URL'); return false; }
       if(!r.ok){ toast('Fehler beim Hinzufügen'); return false; }
@@ -8916,10 +9126,35 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
       await fetch(api('/api/offers/'+id), {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({label: v.trim()})});
       toast('Name gespeichert'); loadOffers();
     }
-    async function addTag(id){
+    // Tag-Auswahl statt prompt(): vorhandene Tags aller Angebote anklicken, neue unten
+    // eintippen. Tag-Texte nur per data-i + Delegation, nie ins onclick (freier Text).
+    function closeTagPick(){ const b=$('#tag-pick'); if(b) b.remove(); }
+    document.addEventListener('mousedown', e=>{ const b=$('#tag-pick'); if(b && !b.contains(e.target)) closeTagPick(); });
+    document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeTagPick(); });
+    function addTag(id, ev){
+      closeTagPick();
       const o = (curOffers||[]).find(x=>x.id===id) || {};
-      const v = (prompt('Tag hinzufügen (z. B. Strand, Familie):') || '').trim();
-      if(!v) return;
+      const have = new Set(o.tags||[]);
+      const all = [...new Set((curOffers||[]).flatMap(x=>x.tags||[]))]
+        .filter(t=>!have.has(t)).sort((a,b)=>a.localeCompare(b,'de'));
+      const box = document.createElement('div');
+      box.id = 'tag-pick'; box.className = 'tag-pick';
+      box.innerHTML = `<div class="tag-row">${all.map((t,i)=>`<span class="tag-pill" data-i="${i}">${esc(t)}</span>`).join('')
+          || '<span class="hint">Noch keine weiteren Tags vorhanden</span>'}</div>
+        <input type="text" placeholder="Neuer Tag (z. B. Strand), Enter" maxlength="40">`;
+      box.addEventListener('click', e=>{ const p=e.target.closest('[data-i]'); if(p) saveTag(id, all[+p.dataset.i]); });
+      const inp = box.querySelector('input');
+      inp.addEventListener('keydown', e=>{ if(e.key==='Enter' && inp.value.trim()) saveTag(id, inp.value.trim()); });
+      document.body.appendChild(box);
+      const r = ev.target.getBoundingClientRect();
+      box.style.left = Math.max(8, Math.min(r.left, innerWidth - box.offsetWidth - 8)) + 'px';
+      box.style.top = (r.bottom + 6 + box.offsetHeight > innerHeight ? Math.max(8, r.top - 6 - box.offsetHeight) : r.bottom + 6) + 'px';
+      // Auf dem Handy nicht fokussieren: die Tastatur würde die Auswahl verdecken
+      if(matchMedia('(pointer:fine)').matches) inp.focus();
+    }
+    async function saveTag(id, v){
+      closeTagPick();
+      const o = (curOffers||[]).find(x=>x.id===id) || {};
       const tags = Array.from(new Set([...(o.tags||[]), v]));
       await fetch(api('/api/offers/'+id), {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({tags})});
       toast('Tag hinzugefügt'); loadOffers();
@@ -8937,6 +9172,11 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     async function toggleNotifyMuted(id, muted){
       await fetch(api('/api/offers/'+id), {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({notify_muted: !muted})});
       toast(muted ? 'Benachrichtigungen aktiviert' : 'Benachrichtigungen stummgeschaltet'); loadOffers();
+    }
+    // Preisverlauf-Karte: dort kommen nur noch Kalender-Meldungen, also schaltet ihre Glocke diese
+    async function toggleCardCalMuted(id, muted){
+      await fetch(api('/api/offers/'+id), {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({notify_calendar_muted: !muted})});
+      toast(muted ? 'Kalender-Benachrichtigungen aktiviert' : 'Kalender-Benachrichtigungen stummgeschaltet'); loadOffers();
     }
     async function toggleCalendarMuted(){
       if(calId==null) return;
@@ -8959,6 +9199,13 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     async function archiveOffer(id){
       await fetch(api('/api/offers/'+id), {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({archived: true})});
       toast('Ins Archiv gelegt'); loadOffers();
+    }
+    async function setHistoryOnly(id, on, fromArchive){
+      await fetch(api('/api/offers/'+id), {method:'PATCH', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(fromArchive ? {history_only: on, archived: false} : {history_only: on})});
+      const o = (curOffers||[]).find(x=>x.id===id) || {};
+      toast(on ? (fromArchive ? 'In den Preisverlauf verschoben' : 'In den Preisverlauf verschoben – Messreihe läuft weiter')
+               : (o.archived ? 'Ins Archiv verschoben' : 'Zurück in den Angeboten')); loadOffers();
     }
     async function unarchiveOffer(id){
       await fetch(api('/api/offers/'+id), {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({archived: false})});
@@ -9285,8 +9532,8 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
     function renderOverview(offers){
       const el = $('#overview'); if(!el) return;
       offers = offers || [];
-      const archived = offers.filter(o=>o.archived);
-      const histOnly = offers.filter(o=>!o.archived && o.history_only);
+      const archived = offers.filter(o=>o.archived && !o.history_only);
+      const histOnly = offers.filter(o=>o.history_only);
       const active = offers.filter(o=>!o.archived && !o.history_only);
       // Archiv-/Preisverlauf-Zähler an den Umschaltern
       const ac = $('#arch-count'); if(ac) ac.textContent = archived.length ? '('+archived.length+')' : '';

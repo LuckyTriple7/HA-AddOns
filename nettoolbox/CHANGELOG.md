@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.10.6.2] - 2026-12-14
+
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
 ## [0.10.6.1] - 2026-12-08
 
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)

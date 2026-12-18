@@ -1,5 +1,136 @@
 # Changelog
 
+## [0.148.0] - 2026-12-17
+
+- Neu: **Hilfe-Knopf (?)** oben rechts. Erklärt die Funktionen in Alltagssprache, mit Suchfeld; darunter eine Gegenüberstellung von Messreihe und getracktem Hotel
+
+## [0.147.0] - 2026-12-17
+
+- Neu: In **Meine Reisen** lassen sich in den Details **direkt gebuchte Extras** erfassen (z. B. Gepäck oder Sitzplatz, direkt bei der Fluggesellschaft gebucht und daher nicht im TUI-PDF). Sie werden zum Gesamtpreis addiert und zählen in der Statistik mit; der Reisepreis bleibt unverändert
+
+## [0.146.0] - 2026-12-16
+
+- Neu: Im **Saison-Dashboard** folgen die Kacheln (günstigster und teuerster Monat) und das Monatsdiagramm jetzt der Regionsauswahl. Mit „Gran Canaria“ gelten sie nur für die Gran-Canaria-Hotels, mit „Alle Regionen“ wie bisher für alle
+
+## [0.145.1] - 2026-12-16
+
+- Geändert: Im Preisbarometer und unter „Sammelt noch“ steht bei laufenden Messreihen jetzt nur das Reiseziel (z. B. „Gran Canaria“) statt des Suchnamens mit Jahr; Monate und Jahr stehen im Zeitraum darunter, der volle Name im Tooltip. Abgeschlossene Reihen behalten ihren Namen
+
+## [0.145.0] - 2026-12-16
+
+- Neu: Einstellung **Messreihen aus Angeboten** (Standard an). Ausgeschaltet misst das Preisbarometer nur noch die gespeicherten Suchen statt zusätzlich je verfolgtem Angebot eine Reihe für Region und Abreisemonat. Die bisherigen Angebots-Reihen gelten dann als abgeschlossen; ihre Daten und das Saison-Dashboard bleiben, die Preisprüfung der Angebote läuft weiter
+
+## [0.144.0] - 2026-12-16
+
+- Neu: MCP-Werkzeuge für gespeicherte Suchen und Messreihen. `list_searches` zeigt die Suchen, `save_search` legt eine an (sie misst dann täglich als Messreihe und läuft im Folgejahr weiter), `rename_search` benennt um und nimmt die Messdaten samt Folgesaisons mit, `delete_search` löscht eine Suche (auf Wunsch samt Messdaten), `delete_series` löscht eine einzelne Messreihe. Die schreibenden Werkzeuge gibt es nur mit „Aktionen erlauben“, die Löschwerkzeuge verlangen den Namen zur Bestätigung
+- Geändert: Einstellung **Maximale Messreihen** erlaubt jetzt bis zu 100 statt 50
+
+## [0.143.1] - 2026-12-16
+
+- Sicherheit: Der Flugzeugtyp von airportinfo.live wird ohne reguläre Ausdrücke über die ganze Seite gelesen (CodeQL-Fund: langsame Regex auf fremdem HTML)
+
+## [0.143.0] - 2026-12-16
+
+- Geändert: **Statistik** überarbeitet. Die Kachel „Ersparnis ggü. Höchstpreis“ ist weg, weil die Summe über alle Angebote kein echtes gespartes Geld war; die Tabelle heißt jetzt „Aktuell unter dem Höchstpreis“. Preisstürze und Anstiege zählen in Prozent statt Euro, Sprünge über 40 % (Datenfehler) sind ausgeblendet und zählen auch nicht als Höchstpreis. Der Wochentags-Block entfällt. „Wann war es am günstigsten?“ kommt jetzt aus der Buchungszeitpunkt-Analyse des Markttrends statt aus einer eigenen, verzerrten Rückschau
+
+## [0.142.1] - 2026-12-16
+
+- Geändert: **Statistik** steht jetzt im Menü **Mehr** unter **Reise-Wissen** neben dem Saison-Dashboard statt im Footer, wo sie leicht übersehen wurde
+
+## [0.142.0] - 2026-12-16
+
+- Neu: Spalte **Flugzeug** in den Flugplänen von Stuttgart und München. Der Typ (z. B. B738) wird nach dem Anzeigen über die Flugnummer nachgeladen und ist ein Link zum Sitzplan; der volle Name steht im Tooltip. Jede Flugnummer wird nur einmal abgefragt, höchstens 40 je Tabelle; bei den übrigen sucht das Sitz-Symbol den Typ erst beim Klick
+
+## [0.141.0] - 2026-12-16
+
+- Neu: Flugzeugtyp und Sitzplan für Stuttgart, München und Karlsruhe/Baden-Baden. Diese Flughäfen nennen keinen Typ; das Sitz-Symbol schlägt ihn jetzt beim Klick über die Flugnummer bei airportinfo.live nach und öffnet den Sitzplan des Typs statt nur der Airline-Seite. Im Stuttgarter Flugdetail steht der Typ zusätzlich im Klartext. Klappt für Flüge, die gerade im Umlauf sind
+
+## [0.140.1] - 2026-12-16
+
+- Behoben: Die Reiter in **Meldungen & Fehler** brachen seit dem neuen Reiter **MCP** in eine zweite Zeile um. Die Beschriftungen sind kürzer (**Gesendet**, **Fehler**), und auf schmalen Bildschirmen lässt sich die Reiterzeile seitlich wischen
+
+## [0.140.0] - 2026-12-16
+
+- Neu: Reiter **MCP** in **Meldungen & Fehler**. Er zeigt jeden Aufruf eines KI-Clients über den MCP-Server mit Zeit, Werkzeug und Argumenten. Ändernde Aufrufe sind markiert, Fehlschläge rot mit Grund. Gespeichert werden die letzten 500
+
+## [0.139.0] - 2026-12-16
+
+- MCP-Server: Hotels suchen und verfolgen. `search_hotels` bietet alle Filter der Suchmaske, `track_offer` legt einen Treffer als Angebot an (auch direkt im Preisverlauf und mit Tags), `get_rooms` und `set_room` wählen das Zimmer. `track_offer` und `set_room` brauchen **Aktionen erlauben**; in LiteLLM müssen die vier Werkzeuge freigeschaltet werden
+
+## [0.138.0] - 2026-12-16
+
+- MCP-Server: Das neue Werkzeug `delete_offer` löscht ein Angebot samt Preisverlauf und Kalender. Zur Absicherung muss der Name des Angebots mitgeschickt werden. Braucht **Aktionen erlauben**; in LiteLLM muss das Werkzeug freigeschaltet werden
+
+## [0.137.0] - 2026-12-16
+
+- MCP-Server: Die neuen Werkzeuge `move_offer` und `set_tags` verschieben Angebote zwischen Angeboten, Preisverlauf, Archiv und „Für andere“-Listen und setzen ihre Tags. `list_offers` zeigt jetzt, in welcher Liste ein Angebot steht. Beide Werkzeuge brauchen **Aktionen erlauben**; in LiteLLM müssen sie freigeschaltet werden
+
+## [0.136.3] - 2026-12-16
+
+- Saison-Dashboard: Ist bei **Hotels im Vergleich** eine Region gewählt, listet **Ein Hotel im Detail** nur noch deren Hotels
+
+## [0.136.2] - 2026-12-16
+
+- Behoben: Ein archiviertes Angebot, dessen Reise schon vorbei ist, blieb nach **In den Preisverlauf verschieben** im Archiv stehen. Es erscheint jetzt im Preisverlauf und wird weiterhin nicht mehr abgefragt. **Ins Archiv verschieben** im ⋯-Menü legt es zurück. Abgelaufene Angebote, die schon im Preisverlauf waren, stehen jetzt auch dort statt im Archiv
+
+## [0.136.1] - 2026-12-16
+
+- Neu: Preisverlauf-Karten haben eine Glocke für ihre Kalender-Benachrichtigungen („Kalenderpreise geändert“). Bisher ging das nur im Kalenderfenster
+
+## [0.136.0] - 2026-12-16
+
+- Neu: Archivierte Angebote lassen sich über das ⋯-Menü direkt **in den Preisverlauf verschieben**
+- Neu: Das ＋ an den Tags öffnet eine Auswahl aller schon vergebenen Tags zum Anklicken, darunter ein Feld für einen neuen Tag. Bisher musste jeder Tag neu eingetippt werden
+
+## [0.135.0] - 2026-12-16
+
+- Neu: Bestehende Angebote lassen sich über das ⋯-Menü **in den Preisverlauf verschieben**: keine Benachrichtigungen mehr, Prüfung einmal am Tag, die Messreihe läuft weiter. **Zu den Angeboten** auf der Preisverlauf-Karte holt sie zurück
+
+## [0.134.3] - 2026-12-16
+
+- Behoben: Fehlt eine Airline bei aeroLOPA (z. B. TUIfly Deutschland), öffnet der Sitzplan-Link jetzt ihre Seite bei seatmaps.com statt der leeren Airline-Liste von aeroLOPA. Kennt keine der beiden Seiten die Airline, erscheint ein Hinweis
+- Behoben: In der Flughafen-Auswahl war „Karlsruhe/Baden-Baden (FKB)“ seit dem fünften Flughafen abgeschnitten
+
+## [0.134.2] - 2026-12-16
+
+- Geändert: Links ohne eigene Gestaltung (z. B. planefinder und Sitzpläne im Flugdetail) erscheinen in der Akzentfarbe statt blau unterstrichen; unterstrichen nur noch beim Darüberfahren. Kein weißer Rahmen mehr nach dem Anklicken
+
+## [0.134.1] - 2026-12-16
+
+- Neu: Auch die Flugpläne von Stuttgart, München und Karlsruhe/Baden-Baden verlinken auf die Sitzpläne bei aeroLOPA. Diese Flughäfen nennen keinen Flugzeugtyp, deshalb öffnet sich die Seite der Airline mit allen ihren Sitzplänen. Bei Stuttgart steht der Link im Flugdetail (Zeile anklicken)
+
+## [0.134.0] - 2026-12-16
+
+- Neu: Im Flugplan von Wien und im Flugdetail von Frankfurt öffnet ein Klick auf den Flugzeugtyp den Sitzplan bei aeroLOPA. Fliegt die Airline den Typ in mehreren Kabinenversionen oder kennt aeroLOPA den Typ nicht, öffnet sich die Seite der Airline mit allen ihren Sitzplänen
+
+## [0.133.0] - 2026-12-16
+
+- Neu: Flugplan ab Wien-Schwechat (VIE), einzuschalten unter Einstellungen → Zusatzmodule. Wien bietet keinen Saisonflugplan; TUIWatch sammelt deshalb die Abflug- und Ankunftstafel des Flughafens über zwei Wochen und zeigt daraus Wochentage, Uhrzeit, Airline, Land und Flugzeugtyp. Wien erscheint auch in „Alle durchsuchen", in der Liste aller Flugziele und im MCP-Werkzeug `search_flights`. In der ersten Woche nach dem Einschalten ist die Liste noch lückenhaft
+
+## [0.132.3] - 2026-12-15
+
+- Behoben: PDF-Import erkennt Umsteigeflüge (mehrere Abschnitte je Hin-/Rückflug, z. B. über Wien) und Flüge anderer Airlines wie Austrian Airlines
+
+## [0.132.2] - 2026-12-15
+
+- Behoben: Wird im Preiskalender ein Termin per Rechtsklick als neues Angebot übernommen, bekommt es jetzt die Tags des Ursprungsangebots
+
+## [0.132.1] - 2026-12-14
+
+- Behoben: Der Check24-Preisvergleich rechnete bei Zielen mit Nachtflug (z. B. Mauritius) eine Nacht zu wenig, weil er ab dem Anreisetag im Hotel statt ab dem Abflugtag suchte. Bereits gespeicherte Vergleiche mit **Neu abfragen** aktualisieren
+
+## [0.132.0.1] - 2026-12-14
+
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
+## [0.132.0] - 2026-12-13
+
+- MCP-Server: Das neue Werkzeug `edit_travel_guide` ändert eine einzelne Textstelle in einem gespeicherten Reiseführer, ohne ihn ganz neu zu senden. Datum und Modell des Reiseführers bleiben dabei stehen. Braucht **Aktionen erlauben**; in LiteLLM muss das Werkzeug freigeschaltet werden
+
+## [0.131.0] - 2026-12-13
+
+- MCP-Server: KI-Clients wie Claude können selbst geschriebene Reiseführer, Klimatabellen und Regionenvergleiche speichern (`save_travel_guide`, `save_climate_table`, `save_region_comparison`), ohne KI-Aufruf in TUIWatch. `find_destination` liefert die ID neuer Ziele. Speichern braucht **Aktionen erlauben**, Vorhandenes wird nur ausdrücklich überschrieben. In LiteLLM müssen die vier neuen Werkzeuge freigeschaltet werden
+
 ## [0.130.0] - 2026-12-13
 
 - MCP-Server: Gespeicherte Reiseführer und Klimatabellen lassen sich abrufen (`list_travel_guides`, `get_travel_guide`, `get_climate_table`), z. B. um sie in die MyPage-Bibliothek zu übernehmen. In LiteLLM müssen die drei neuen Werkzeuge am Server freigeschaltet werden

@@ -385,15 +385,18 @@
       </div>
       <div class="seclabel">🧠 {{ t.g66_level }}</div>
       <div class="levels">
-        <button class="level-btn" onclick="startGame('easy')">{{ t.g66_level_easy }}</button>
-        <button class="level-btn" onclick="startGame('medium')">{{ t.g66_level_medium }}</button>
-        <button class="level-btn" onclick="startGame('hard')">{{ t.g66_level_hard }}</button>
-        <button class="level-btn" onclick="startGame('adaptive')">{{ t.g66_level_adaptive }}</button>
+        <button class="level-btn start-level" data-level="easy" onclick="pickStartLevel('easy')">{{ t.g66_level_easy }}</button>
+        <button class="level-btn start-level active" data-level="medium" onclick="pickStartLevel('medium')">{{ t.g66_level_medium }}</button>
+        <button class="level-btn start-level" data-level="hard" onclick="pickStartLevel('hard')">{{ t.g66_level_hard }}</button>
+        <button class="level-btn start-level" data-level="adaptive" onclick="pickStartLevel('adaptive')">{{ t.g66_level_adaptive }}</button>
       </div>
       <div class="seclabel">⚖ {{ t.g66_rules }}</div>
       <div class="levels">
         <button class="level-btn active" id="start-rules-standard" onclick="pickStartRules('standard')">{{ t.g66_rules_std }}</button>
         <button class="level-btn" id="start-rules-oma" onclick="pickStartRules('oma')">{{ t.g66_rules_oma }}</button>
+      </div>
+      <div style="margin-top:22px">
+        <button class="level-btn" style="border-color:var(--gold);color:var(--gold)" onclick="startGame()">▶ {{ t.g66_new }}</button>
       </div>
       <div id="g66-stats-box"></div>
       <div style="margin-top:30px">
@@ -907,9 +910,16 @@
     const has = v && v.status && v.status !== 'no_game' && v.status !== 'match_over';
     $('g66-resume-box').style.display = has ? '' : 'none';
   }
-  async function startGame(level){
+  let startLevel = 'medium';
+  function pickStartLevel(key){
+    startLevel = key;
+    document.querySelectorAll('.start-level').forEach(b => b.classList.toggle('active', b.dataset.level === key));
+  }
+  async function startGame(){
+    // Laufendes Match nicht stillschweigend verwerfen
+    if ($('g66-resume-box').style.display !== 'none' && !confirm(G.new_confirm)) return;
     hideStart();
-    await newMatch(startRules, level);
+    await newMatch(startRules, startLevel);
   }
   async function resumeGame(){
     hideStart();

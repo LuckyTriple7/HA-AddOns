@@ -13,12 +13,16 @@ Absicherung, bewusst getrennt vom Login der Oberfläche:
   dieselbe Sperre wie der Login.
 - Browser-Anfragen von fremden Seiten (Origin ≠ eigener Host) werden abgelehnt.
 - Standardmäßig nur lesende Werkzeuge; Aktionen (prüfen, Wunschpreis,
-  pausieren, Packliste abhaken) nur mit `mcp_allow_actions`.
+  pausieren, Packliste abhaken, Reiseführer/Klimatabelle/Regionenvergleich
+  speichern, gespeicherte Suchen und Messreihen anlegen, umbenennen, löschen)
+  nur mit `mcp_allow_actions`.
 """
 from __future__ import annotations
 
 import json
+import math
 import secrets
+import time
 from datetime import date, datetime
 from urllib.parse import urlparse
 
@@ -39,7 +43,13 @@ INSTRUCTIONS = (
     "Gebuchte Reisen („Meine Reisen“) mit list_trips und get_trip. "
     "Packliste der nächsten Reise mit get_packing_list, abhaken mit check_packing_items. "
     "Gespeicherte Reiseführer und Klimatabellen: erst list_travel_guides, dann "
-    "get_travel_guide bzw. get_climate_table. "
+    "get_travel_guide bzw. get_climate_table. Selbst geschriebene speichern "
+    "save_travel_guide und save_climate_table (ID neuer Ziele über find_destination), "
+    "Regionenvergleiche save_region_comparison — sofern Aktionen erlaubt sind. "
+    "Neue Hotels: find_destination, dann search_hotels; verfolgen mit track_offer, "
+    "ein bestimmtes Zimmer über get_rooms und set_room. "
+    "Messreihen (Preisbarometer): gespeicherte Suchen mit list_searches, anlegen mit "
+    "save_search, umbenennen rename_search, löschen delete_search bzw. delete_series. "
     "Bei Fragen zu fehlenden Preisen zuerst get_problems und get_api_status.")
 
 
@@ -71,9 +81,20 @@ def _offer_summary(o: dict) -> dict:
         'trend': o.get('trend'),
         'paused': o.get('paused'), 'archived': o.get('archived'),
         'history_only': o.get('history_only'),
+        'list': _offer_list(o), 'foreign_list': o.get('foreign_list') or '',
         'last_checked': _iso(o.get('last_ts')), 'last_check_ok': o.get('ok'),
         'tags': o.get('tags') or [], 'url': o.get('url'),
     }
+
+
+def _offer_list(o: dict) -> str:
+    """In welcher Liste der Oberfläche das Angebot steht (Ziele von move_offer).
+    Abgelaufene Preisverlauf-Angebote sind intern archiviert, stehen aber im Preisverlauf."""
+    if o.get('history_only'):
+        return 'preisverlauf'
+    if o.get('archived'):
+        return 'archiv'
+    return 'fuer_andere' if o.get('foreign_list') else 'angebote'
 
 
 def _find_offer(offer_id) -> dict | None:
@@ -140,7 +161,8 @@ _TRIP_DETAIL_KEYS = ('buchungsdatum', 'reisezeitraum', 'naechte', 'reiseziel', '
                      'verpflegung', 'gesamtpreis', 'paketpreis', 'paketpreis_netto',
                      'extras_summe', 'rabatte_summe', 'preis_pro_nacht', 'preis_pro_person_nacht',
                      'preis_pro_nacht_paket', 'preis_pro_person_nacht_paket', 'rabatte',
-                     'zahlungsart', 'anzahlung', 'restzahlung')
+                     'zahlungsart', 'anzahlung', 'restzahlung', 'extras_direkt_summe',
+                     'gesamtkosten')
 _FLIGHT_KEYS = ('datum', 'typ', 'abflug_zeit', 'ankunft_zeit', 'dauer', 'von', 'nach',
                 'flugnummer')
 _EXTRA_KEYS = ('typ', 'code', 'teilnehmer', 'anzahl', 'gewicht', 'plaetze', 'preis')
@@ -160,6 +182,9 @@ def _trip_details(data: dict) -> dict:
                      if isinstance(f, dict)]
     out['extras'] = [_pick(e, _EXTRA_KEYS) for e in (data.get('extras') or [])
                      if isinstance(e, dict)]
+    # ohne Freitext `details` (könnte Namen enthalten)
+    out['extras_direkt'] = [_pick(e, _EXTRA_KEYS) for e in (data.get('extras_direkt') or [])
+                            if isinstance(e, dict)]
     # Reisende nur als Anzahl und Preis je Person — ohne Namen und Geburtsdatum
     reisende = [x for x in (data.get('reisende') or []) if isinstance(x, dict)]
     out['reisende_anzahl'] = len(reisende) or None
@@ -379,7 +404,7 @@ def t_search_flights(args: dict):
                                         str(args.get('date_till') or '').strip())
     if out is None:
         raise ToolError('Kein Flugplan eingeschaltet (Einstellungen → Zusatzmodule)')
-    names = {'str': 'Stuttgart', 'fra': 'Frankfurt', 'muc': 'München', 'fkb': 'Karlsruhe/Baden-Baden'}
+    names = {'str': 'Stuttgart', 'fra': 'Frankfurt', 'muc': 'München', 'fkb': 'Karlsruhe/Baden-Baden', 'vie': 'Wien'}
     result = {}
     for k, v in out.items():
         rows = (v or {}).get('rows') or []
@@ -498,6 +523,192 @@ def t_get_climate_table(args: dict):
                                'Für dieses Ziel ist keine Klimatabelle gespeichert')
 
 
+# ── Selbst geschriebene Inhalte speichern (0.131.0) ───────────────────────────
+# Der KI-Client liefert den fertigen Inhalt, TUIWatch prüft nur die Form und ruft
+# selbst keine KI auf. Geprüft wird streng: was hier durchrutscht, zeigen später
+# Oberfläche, E-Mail und Share-Links ungeprüft an.
+
+def _text(v, what: str, limit: int, *, required: bool = True) -> str:
+    if v is None and not required:
+        return ''
+    if not isinstance(v, str):
+        raise ToolError(f'{what}: Text erwartet')
+    v = v.strip()
+    if required and not v:
+        raise ToolError(f'{what} ist leer')
+    if len(v) > limit:
+        raise ToolError(f'{what} ist zu lang (höchstens {limit} Zeichen)')
+    return v
+
+
+def _items(v, what: str, low: int, high: int) -> list:
+    if not isinstance(v, list) or not low <= len(v) <= high:
+        raise ToolError(f'{what}: Liste mit {low} bis {high} Einträgen erwartet')
+    return v
+
+
+def _object(v, what: str) -> dict:
+    if not isinstance(v, dict):
+        raise ToolError(f'{what}: Objekt erwartet')
+    return v
+
+
+def _number(v, what: str, low: float, high: float, *, whole: bool = False):
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) \
+            or not low <= v <= high or (whole and v != int(v)):
+        raise ToolError(f'{what}: {"ganze " if whole else ""}Zahl von {low} bis {high} erwartet')
+    return int(v) if whole else v
+
+
+def _model_name(args: dict) -> str:
+    name = _text(args.get('model'), 'model', 60, required=False)
+    return f'{name} (MCP)' if name else 'MCP'
+
+
+def t_find_destination(args: dict):
+    import offers_routes
+    q = _text(args.get('query'), 'query', 100)
+    if len(q) < 2:
+        raise ToolError('query braucht mindestens zwei Zeichen')
+    if not offers_routes._dest_index:
+        if not offers_routes._dest_index_building:
+            A._spawn(offers_routes._build_dest_index)
+        raise ToolError('Der Reiseziel-Index wird gerade aufgebaut, bitte in einigen Minuten erneut versuchen')
+    items = [{'destination_id': int(i['giata']), 'destination': i.get('label') or '',
+              'path': i.get('path') or ''}
+             for i in offers_routes._search_dest_index(q)]
+    return {'count': len(items), 'destinations': items}
+
+
+def _save_destination(table: str, args: dict, data: dict) -> dict:
+    """`table` kommt nur aus den beiden Aufrufern unten. Der Name des Ziels stammt
+    immer aus TUIWatch, nie vom Client — eine vertippte ID fiele sonst nicht auf."""
+    import ai_routes
+    import offers_routes
+    load, other, sql = {
+        'guide': (ai_routes._guide_load, ai_routes._climate_load,
+                  'INSERT OR REPLACE INTO guide (giata, label, ts, model, data) VALUES (?,?,?,?,?)'),
+        'climate': (ai_routes._climate_load, ai_routes._guide_load,
+                    'INSERT OR REPLACE INTO climate (giata, label, ts, model, data) VALUES (?,?,?,?,?)'),
+    }[table]
+    giata = _number(args.get('destination_id'), 'destination_id', 1, 2**53, whole=True)
+    model = _model_name(args)
+    old = load(giata)
+    if old and args.get('replace') is not True:
+        raise ToolError(f"Für {old['label']} ist schon etwas gespeichert. Zum Überschreiben "
+                        'replace=true setzen; die alte Fassung geht dabei verloren')
+    label = (old or other(giata) or {}).get('label') or next(
+        (i.get('label') for i in offers_routes._dest_index if str(i.get('giata')) == str(giata)), '')
+    if not label:
+        raise ToolError('Unbekannte destination_id, bitte mit find_destination nachschlagen')
+    with A.db() as con:
+        con.execute(sql, (giata, label, int(time.time()), model,
+                          json.dumps(data, ensure_ascii=False)))
+    A.log.info("MCP: %s für Ziel %d %s", 'Reiseführer' if table == 'guide' else 'Klimatabelle',
+               giata, 'überschrieben' if old else 'gespeichert')
+    return {'destination_id': giata, 'destination': label, 'replaced': bool(old)}
+
+
+def t_save_travel_guide(args: dict):
+    sections = []
+    for n, raw in enumerate(_items(args.get('sections'), 'sections', 5, 30), 1):
+        sec, where = _object(raw, f'Abschnitt {n}'), f'Abschnitt {n}'
+        points = []
+        for k, raw_p in enumerate(_items(sec.get('punkte'), f'{where}, punkte', 1, 60), 1):
+            p, at = _object(raw_p, f'{where}, Punkt {k}'), f'{where}, Punkt {k}'
+            if not isinstance(p.get('volatil', False), bool):
+                raise ToolError(f'{at}, volatil: true oder false erwartet')
+            points.append({'label': _text(p.get('label'), f'{at}, label', 200, required=False),
+                           'text': _text(p.get('text'), f'{at}, text', 3000),
+                           'volatil': p.get('volatil', False)})
+        sections.append({'titel': _text(sec.get('titel'), f'{where}, titel', 200),
+                         'einleitung': _text(sec.get('einleitung'), f'{where}, einleitung', 3000,
+                                             required=False),
+                         'punkte': points})
+    summary = [_text(t, f'zusammenfassung {n}', 1000) for n, t in
+               enumerate(_items(args.get('zusammenfassung'), 'zusammenfassung', 1, 15), 1)]
+    return _save_destination('guide', args, {'sections': sections, 'zusammenfassung': summary})
+
+
+def t_edit_travel_guide(args: dict):
+    """Eine Textstelle ersetzen. Datum und Modell bleiben: Eine korrigierte Zeile
+    macht den übrigen Reiseführer nicht neuer."""
+    giata = _number(args.get('destination_id'), 'destination_id', 1, 2**53, whole=True)
+    old, new = args.get('old_text'), args.get('new_text')
+    if not isinstance(old, str) or not isinstance(new, str) or not old or old == new:
+        raise ToolError('old_text und new_text: zwei verschiedene Texte erwartet, old_text nicht leer')
+    with A.db() as con:
+        row = con.execute('SELECT label, data FROM guide WHERE giata=?', (giata,)).fetchone()
+    if not row:
+        raise ToolError('Für dieses Ziel ist kein Reiseführer gespeichert')
+    found = 0
+
+    def swap(v):
+        nonlocal found
+        if isinstance(v, dict):
+            return {k: swap(x) for k, x in v.items()}
+        if isinstance(v, list):
+            return [swap(x) for x in v]
+        if isinstance(v, str) and old in v:
+            found += v.count(old)
+            return _text(v.replace(old, new), 'Der geänderte Text', 3000)
+        return v
+
+    data = swap(json.loads(row['data']))
+    if found != 1:
+        raise ToolError(f'old_text kommt {found}-mal vor, muss aber genau einmal vorkommen: '
+                        + ('mehr vom umgebenden Text mitnehmen' if found else 'wörtlich aus get_travel_guide übernehmen'))
+    with A.db() as con:
+        # `data` in der Bedingung: Eine gleichzeitige Änderung ginge sonst verloren.
+        done = con.execute('UPDATE guide SET data=? WHERE giata=? AND data=?',
+                           (json.dumps(data, ensure_ascii=False), giata, row['data'])).rowcount
+    if not done:
+        raise ToolError('Der Reiseführer wurde gleichzeitig geändert, bitte erneut versuchen')
+    A.log.info("MCP: Textstelle im Reiseführer für Ziel %d geändert", giata)
+    return {'destination_id': giata, 'destination': row['label'], 'changed': True}
+
+
+def t_save_climate_table(args: dict):
+    months = []
+    for n, raw in enumerate(_items(args.get('months'), 'months', 12, 12), 1):
+        m, at = _object(raw, f'Monat {n}'), f'Monat {n}'
+        months.append({
+            'monat': _number(m.get('monat'), f'{at}, monat', 1, 12, whole=True),
+            'temp_tag': _number(m.get('temp_tag'), f'{at}, temp_tag', -60, 60),
+            'temp_nacht': _number(m.get('temp_nacht'), f'{at}, temp_nacht', -60, 60),
+            'wasser': _number(m.get('wasser'), f'{at}, wasser', -2, 40),
+            'sonnenstunden': _number(m.get('sonnenstunden'), f'{at}, sonnenstunden', 0, 24),
+            'regentage': _number(m.get('regentage'), f'{at}, regentage', 0, 31, whole=True),
+            'hinweis': _text(m.get('hinweis'), f'{at}, hinweis', 200, required=False)})
+    if len({m['monat'] for m in months}) != 12:
+        raise ToolError('months: jeder Monat von 1 bis 12 muss genau einmal vorkommen')
+    months.sort(key=lambda m: m['monat'])
+    best = sorted({_number(b, 'beste_monate', 1, 12, whole=True)
+                   for b in _items(args.get('beste_monate'), 'beste_monate', 1, 12)})
+    return _save_destination('climate', args, {
+        'months': months, 'beste_monate': best,
+        'zusammenfassung': _text(args.get('zusammenfassung'), 'zusammenfassung', 3000)})
+
+
+def t_save_region_comparison(args: dict):
+    import ai_routes
+    names = [_text(d, 'destinations', 100) for d in
+             _items(args.get('destinations'), 'destinations', 2, 5)]
+    if len({n.casefold() for n in names}) != len(names):
+        raise ToolError('destinations: jedes Ziel nur einmal nennen')
+    month = ai_routes._MONTHS_DE[_number(args.get('month'), 'month', 1, 12, whole=True) - 1]
+    text = _text(args.get('text'), 'text', 60000)
+    # Den Standard-Prompt mitspeichern: ohne ihn gehen im KI-Verlauf weder
+    # „Wiederholen“ noch Folgefragen.
+    prompt = ai_routes._region_compare_prompt(
+        [{'label': n} for n in names], month,
+        A._prompt_instructions('region_compare', ai_routes._DEFAULT_REGION_COMPARE_INSTRUCTIONS))
+    title = ' · '.join(names + [month])
+    aid = ai_routes._save_ai_analysis('region_compare', title, _model_name(args), text, {}, prompt)
+    A.log.info("MCP: Regionenvergleich #%d gespeichert", aid)
+    return {'id': aid, 'title': title, 'hint': 'In TUIWatch im KI-Verlauf zu finden'}
+
+
 def t_check_offer(args: dict):
     o = _find_offer(args.get('offer_id'))
     if not o:
@@ -542,8 +753,320 @@ def t_pause_offer(args: dict):
     return {'offer_id': o['id'], 'paused': paused}
 
 
+# Ziel → Felder für offers_routes.update_offer, so wie die Oberfläche sie schickt.
+_MOVE = {
+    'angebote':     {'archived': False, 'history_only': False, 'foreign_list': ''},
+    'preisverlauf': {'archived': False, 'history_only': True},
+    'archiv':       {'archived': True, 'history_only': False},
+    'fuer_andere':  {'archived': False, 'history_only': False},
+}
+
+
+def t_move_offer(args: dict):
+    import offers_routes
+    o = _find_offer(args.get('offer_id'))
+    if not o:
+        raise ToolError('Angebot nicht gefunden')
+    target = str(args.get('target') or '')
+    if target not in _MOVE:
+        raise ToolError('target muss angebote, preisverlauf, archiv oder fuer_andere sein')
+    data = dict(_MOVE[target])
+    if target == 'fuer_andere':
+        name = A.normalize_foreign_list(args.get('list_name')) or o.get('foreign_list') \
+            or A.FOREIGN_LIST_DEFAULT
+        data['foreign_list'] = name
+    # Abgelaufene Reisen archiviert _auto_archive_expired sofort wieder; nur
+    # Preisverlauf (bleibt intern archiviert, wird so angezeigt) und Archiv halten.
+    if (o.get('return_date') or '9999') < date.today().isoformat() \
+            and target in ('angebote', 'fuer_andere'):
+        raise ToolError('Die Reise ist schon vorbei; abgelaufene Angebote gehen nur nach '
+                        'preisverlauf oder archiv')
+    if data['archived'] is False and not o.get('archived'):
+        data.pop('archived')        # nicht archiviert: kein „Reaktivieren" (hebt Pause auf)
+    payload, status = offers_routes.update_offer(o['id'], data)
+    if status != 200:
+        raise ToolError(f"Verschieben fehlgeschlagen: {payload.get('error')}")
+    A.log.info("MCP: Angebot #%d → %s", o['id'], target)
+    return _offer_summary(_find_offer(o['id']))
+
+
+def t_set_tags(args: dict):
+    import offers_routes
+    o = _find_offer(args.get('offer_id'))
+    if not o:
+        raise ToolError('Angebot nicht gefunden')
+    tags = args.get('tags')
+    if not isinstance(tags, list) or any(not isinstance(t, str) or len(t) > 40 for t in tags):
+        raise ToolError('tags muss eine Liste von Texten (je höchstens 40 Zeichen) sein')
+    offers_routes.update_offer(o['id'], {'tags': tags})
+    A.log.info("MCP: Tags für Angebot #%d gesetzt", o['id'])
+    return {'offer_id': o['id'], 'tags': _find_offer(o['id'])['tags']}
+
+
+def t_delete_offer(args: dict):
+    import offers_routes
+    o = _find_offer(args.get('offer_id'))
+    if not o:
+        raise ToolError('Angebot nicht gefunden')
+    # Löschen ist endgültig: der Name muss mitkommen, damit eine verwechselte ID
+    # nicht still das falsche Angebot samt Verlauf entfernt.
+    norm = lambda v: ' '.join(str(v or '').split()).casefold()
+    name = _offer_summary(o)['name']
+    if norm(args.get('confirm_name')) not in {norm(name), norm(o.get('hotel'))} - {''}:
+        raise ToolError(f'confirm_name passt nicht; Angebot #{o["id"]} heißt „{name}“')
+    offers_routes.delete_offer(o['id'])
+    A.log.info("MCP: Angebot #%d gelöscht (%s)", o['id'], name)
+    return {'deleted': o['id'], 'name': name}
+
+
+# ── Suche, Tracken, Zimmer ──────────────────────────────────────────────────
+# Lage-Filter der Suchmaske (TUI-locationAttributes), als lesbare Namen.
+_LOCATIONS = {'direkt_am_strand': 9, 'sandstrand': 11, 'strand_unter_500m': 10,
+              'meerseite': 37, 'ruhig': 14, 'ausserhalb': 12}
+_BOARDS = ['AI', 'FB', 'HB', 'BB', 'AO']
+_BRANDS = ['RIU', 'ROBINSON', 'TUI MAGIC LIFE', 'TUI BLUE', 'TUI KIDS CLUB', 'TIME TO SMILE',
+           'TUI SUNEO', 'Grupotel', 'Atlantica']
+_HIT_KEYS = ('giata', 'name', 'stars', 'recommendation', 'reviews', 'location', 'region',
+             'price', 'old_price', 'board', 'nights', 'date', 'coupon', 'tracked', 'offer_url')
+
+
+def _status_error(payload: dict, status: int, what: str):
+    if status == 200:
+        return
+    err, note = payload.get('error') or '', payload.get('note') or ''
+    if err == 'cooldown':
+        raise ToolError(f"Zu schnell hintereinander; in {payload.get('retry_after')} s erneut versuchen")
+    raise ToolError(f"{what} fehlgeschlagen: {err or 'Fehler'}" + (f" ({note})" if note else ''))
+
+
+def t_search_hotels(args: dict):
+    import offers_routes
+    sources = [k for k in ('destination_id', 'url', 'similar_to_offer_id') if args.get(k)]
+    if len(sources) != 1:
+        raise ToolError('Genau eins angeben: destination_id, url oder similar_to_offer_id')
+    loc = args.get('location') or []
+    if any(x not in _LOCATIONS for x in loc):
+        raise ToolError('location erlaubt nur: ' + ', '.join(_LOCATIONS))
+    data = {k: args[k] for k in ('boards', 'airlines', 'brands', 'min_stars', 'min_recommend',
+                                 'max_price', 'direct', 'adults_only', 'transfer_included',
+                                 'operator_tui', 'offset') if k in args}
+    data['location'] = [_LOCATIONS[x] for x in loc]
+    if args.get('destination_id'):
+        if not (args.get('start') and args.get('end')):
+            raise ToolError('Mit destination_id sind start und end (JJJJ-MM-TT) Pflicht')
+        data.update(region=args['destination_id'], start=args['start'], end=args['end'],
+                    duration='exact' if args.get('exact_nights') else (args.get('nights') or 7),
+                    travellers=args.get('travellers') or 2, airports=args.get('airports') or [])
+    elif args.get('url'):
+        data['url'] = args['url']
+    else:
+        data['offer_id'] = args['similar_to_offer_id']
+    payload, status = offers_routes.run_search(data, 'search:mcp')
+    _status_error(payload, status, 'Suche')
+    offset = int(args.get('offset') or 0)
+    nxt = offset + payload['fetched']
+    return {'total': payload['total'], 'matched': payload['matched'],
+            'criteria': payload['criteria'],
+            'next_offset': nxt if payload['fetched'] and nxt < (payload['total'] or 0) else None,
+            'hotels': [{k: r.get(k) for k in _HIT_KEYS} for r in payload['results']]}
+
+
+def t_track_offer(args: dict):
+    import offers_routes
+    tags = args.get('tags') or []
+    if not isinstance(tags, list) or any(not isinstance(t, str) or len(t) > 40 for t in tags):
+        raise ToolError('tags muss eine Liste von Texten (je höchstens 40 Zeichen) sein')
+    payload, status = offers_routes.add_offer({
+        'url': _text(args.get('offer_url'), 'offer_url', 2000),
+        'label': _text(args.get('name'), 'name', 200, required=False),
+        'history_only': bool(args.get('history_only')), 'tags': tags,
+        'start': bool(args.get('start_check', True))})
+    if status == 409:
+        raise ToolError('Dieses Angebot wird bereits verfolgt')
+    _status_error(payload, status, 'Anlegen')
+    A.log.info("MCP: Angebot #%d angelegt", payload['id'])
+    return {'offer_id': payload['id'], 'check_started': payload['started'],
+            'hint': 'Zimmer wählen: get_rooms, dann set_room (startet die Prüfung).'
+                    if not payload['started'] else
+                    'Erste Prüfung läuft; Ergebnis in ~1 Minute mit get_offer abfragen.'}
+
+
+def t_get_rooms(args: dict):
+    import offers_routes
+    o = _find_offer(args.get('offer_id'))
+    if not o:
+        raise ToolError('Angebot nicht gefunden')
+    payload, status = offers_routes.get_rooms(o['id'])
+    _status_error(payload, status, 'Zimmerabfrage')
+    if not payload.get('ok'):
+        raise ToolError(payload.get('note') or 'Keine Zimmer gefunden')
+    return {'offer_id': o['id'], 'current_room': payload.get('current') or None,
+            'rooms': [{k: r.get(k) for k in ('code', 'name', 'board', 'price')}
+                      for r in payload.get('rooms') or []]}
+
+
+def t_set_room(args: dict):
+    import offers_routes
+    o = _find_offer(args.get('offer_id'))
+    if not o:
+        raise ToolError('Angebot nicht gefunden')
+    code = str(args.get('code') or '').strip()
+    payload, status = offers_routes.set_room(o['id'], code, _text(args.get('name'), 'name', 200, required=False))
+    if status == 409:
+        raise ToolError('Dieses Zimmer wird bereits als eigenes Angebot verfolgt')
+    _status_error(payload, status, 'Zimmerwahl')
+    return {'offer_id': o['id'], 'room': code or 'günstigstes (automatisch)', 'check_started': True}
+
+
+# ── Gespeicherte Suchen und Messreihen ──────────────────────────────────────
+# Jede gespeicherte Suche mit Ziel ist zugleich eine Messreihe des Preisbarometers
+# (Schlüssel = ihr Name, abgelaufene Zeiträume laufen als „Name · Saison JJJJ“ weiter).
+
+def _searches() -> list:
+    with A.db() as con:
+        rows = con.execute('SELECT id, name, payload, watch FROM saved_searches '
+                           'ORDER BY name COLLATE NOCASE').fetchall()
+    out = []
+    for r in rows:
+        try:
+            p = json.loads(r['payload']) or {}
+        except (TypeError, ValueError):
+            p = {}
+        out.append((r, p))
+    return out
+
+
+def _find_search(sid):
+    try:
+        sid = int(sid)
+    except (TypeError, ValueError):
+        sid = None
+    hit = next(((r, p) for r, p in _searches() if r['id'] == sid), None)
+    if not hit:
+        raise ToolError('Gespeicherte Suche nicht gefunden (IDs aus list_searches)')
+    return hit
+
+
+def t_list_searches(args: dict):
+    import market_basket
+    out = []
+    for r, p in _searches():
+        dest = p.get('dest') or {}
+        try:
+            series = market_basket._season(r['name'], p)[0] if dest.get('giata') else None
+        except (TypeError, ValueError, AttributeError):
+            series = None
+        out.append({'id': r['id'], 'name': r['name'], 'destination': dest.get('label') or '',
+                    'destination_id': dest.get('giata'), 'start': p.get('vom') or '',
+                    'end': p.get('bis') or '', 'nights': p.get('dur'),
+                    'exact_nights': bool(p.get('exact')), 'travellers': p.get('trav'),
+                    'airport': p.get('airport') or '', 'boards': p.get('boards') or [],
+                    'price_alert': bool(r['watch']), 'series': series})
+    return {'count': len(out), 'searches': out}
+
+
+def _iso_date(v, what: str) -> date:
+    try:
+        return date.fromisoformat(_text(v, what, 10))
+    except ValueError:
+        raise ToolError(f'{what}: Datum JJJJ-MM-TT erwartet') from None
+
+
+def t_save_search(args: dict):
+    import offers_routes
+    import watch
+    name = _text(args.get('name'), 'name', 80)
+    giata = _number(args.get('destination_id'), 'destination_id', 1, 2**53, whole=True)
+    if not offers_routes._dest_index:
+        raise ToolError('Der Reiseziel-Index wird gerade aufgebaut; erst find_destination aufrufen')
+    label = next((i.get('label') for i in offers_routes._dest_index
+                  if str(i.get('giata')) == str(giata)), '')
+    if not label:
+        raise ToolError('Unbekannte destination_id, bitte mit find_destination nachschlagen')
+    start, end = _iso_date(args.get('start'), 'start'), _iso_date(args.get('end'), 'end')
+    if end <= start:
+        raise ToolError('end muss nach start liegen')
+    nights = _number(args.get('nights', 7), 'nights', 1, 30, whole=True)
+    trav = _number(args.get('travellers', 2), 'travellers', 1, 9, whole=True)
+    airport = _text(args.get('airport'), 'airport', 4, required=False).upper()
+    for key, allowed in (('boards', _BOARDS), ('location', _LOCATIONS), ('brands', _BRANDS)):
+        if any(x not in allowed for x in args.get(key) or []):
+            raise ToolError(f'{key} erlaubt nur: ' + ', '.join(allowed))
+    if any(r['name'] == name for r, _ in _searches()) and args.get('replace') is not True:
+        raise ToolError(f'Eine Suche „{name}“ gibt es schon. Zum Überschreiben replace=true '
+                        'setzen (ihre Messreihe läuft dann mit den neuen Filtern weiter)')
+    payload = {
+        'dest': {'giata': giata, 'label': label}, 'airport': airport,
+        'vom': start.isoformat(), 'bis': end.isoformat(), 'dur': nights,
+        'exact': bool(args.get('exact_nights')), 'trav': trav,
+        'tui': args.get('operator_tui', True) is not False, 'direct': bool(args.get('direct')),
+        'adults_only': bool(args.get('adults_only')),
+        'transfer_included': bool(args.get('transfer_included')),
+        'boards': list(args.get('boards') or []),
+        'location': [_LOCATIONS[x] for x in args.get('location') or []],
+        'brands': list(args.get('brands') or []), 'airlines': [],
+        'stars': _number(args['min_stars'], 'min_stars', 0, 5) if 'min_stars' in args else '',
+        'rec': _number(args['min_recommend'], 'min_recommend', 0, 100) if 'min_recommend' in args else '',
+        'max_price': '', 'qual_off': False}
+    sid = watch.save_search(name, payload)
+    A.log.info("MCP: Suche „%s“ (#%d) gespeichert", name, sid)
+    return {'search_id': sid, 'name': name, 'destination': label,
+            'hint': 'Die Messreihe beginnt mit dem nächsten Barometer-Lauf (einmal täglich).'}
+
+
+def t_rename_search(args: dict):
+    import watch
+    r, _ = _find_search(args.get('search_id'))
+    new = _text(args.get('new_name'), 'new_name', 80)
+    try:
+        old, moved = watch.rename_search(r['id'], new)
+    except ValueError as e:
+        raise ToolError(str(e)) from None
+    A.log.info("MCP: Suche #%d umbenannt: „%s“ → „%s“", r['id'], old, new)
+    return {'search_id': r['id'], 'old_name': old, 'name': new, 'series_moved': moved}
+
+
+def t_delete_search(args: dict):
+    import market_basket
+    import watch
+    r, _ = _find_search(args.get('search_id'))
+    norm = lambda v: ' '.join(str(v or '').split()).casefold()
+    if norm(args.get('confirm_name')) != norm(r['name']):
+        raise ToolError(f'confirm_name passt nicht; Suche #{r["id"]} heißt „{r["name"]}“')
+    watch.delete_search(r['id'])
+    deleted = []
+    if args.get('delete_series'):
+        with A.db() as con:
+            keys = market_basket.series_keys(con, r['name'])
+        deleted = [market_basket.delete_series(k)['region'] for k in keys]
+    A.log.info("MCP: Suche #%d „%s“ gelöscht, %d Messreihen", r['id'], r['name'], len(deleted))
+    return {'deleted': r['id'], 'name': r['name'], 'series_deleted': deleted}
+
+
+def t_delete_series(args: dict):
+    import market_basket
+    key = _text(args.get('series'), 'series', 200)
+    with A.db() as con:
+        known = con.execute('SELECT 1 FROM basket_snapshots WHERE basket=? UNION '
+                            'SELECT 1 FROM basket_moves WHERE basket=? UNION '
+                            'SELECT 1 FROM basket_levels WHERE basket=?', (key,) * 3).fetchone()
+    if not known:
+        raise ToolError('Keine Messdaten unter diesem Namen; die genauen Namen stehen in '
+                        'get_market_trend unter basket.by_region[].region')
+    res = market_basket.delete_series(key, bool(args.get('purge_troughs')))
+    A.log.info("MCP: Messreihe „%s“ gelöscht", key)
+    return res
+
+
 _ID = {'type': 'integer', 'description': 'ID des Angebots (aus list_offers)'}
 _DEST_ID = {'type': 'integer', 'description': 'ID des Reiseziels (aus list_travel_guides)'}
+_WRITE_DEST_ID = {'type': 'integer',
+                  'description': 'ID des Reiseziels (aus list_travel_guides oder find_destination)'}
+_REPLACE = {'type': 'boolean', 'default': False,
+            'description': 'Vorhandenes überschreiben; die alte Fassung geht verloren'}
+_MODEL = {'type': 'string', 'description': 'Name deines Modells, z. B. „Claude“; wird als Urheber angezeigt'}
+_STR = {'type': 'string'}
+_NUM = {'type': 'number'}
 TOOLS = [
     {'name': 'list_offers', 'handler': t_list_offers, 'write': False,
      'description': 'Alle verfolgten TUI-Angebote mit aktuellem Preis, Wunschpreis, '
@@ -557,6 +1080,39 @@ TOOLS = [
          'offer_id': _ID,
          'history_points': {'type': 'integer', 'description': 'Max. Punkte im Preisverlauf (5-500)', 'default': 60}},
          'required': ['offer_id'], 'additionalProperties': False}},
+    {'name': 'search_hotels', 'handler': t_search_hotels, 'write': False,
+     'description': 'Live-Hotelsuche bei TUI mit den Filtern der Suchmaske. Genau eine Quelle: '
+                    'destination_id (aus find_destination, dann start/end Pflicht), eine TUI-Such-URL '
+                    'oder similar_to_offer_id (gleiche Region und Reisedaten wie ein verfolgtes '
+                    'Angebot). Bis zu 50 Hotels je Seite; weitere mit offset=next_offset. '
+                    'tracked=true heißt: wird schon verfolgt. Preise pro Person.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'destination_id': {'type': 'integer', 'description': 'Region/Ziel aus find_destination'},
+         'url': {'type': 'string', 'description': 'TUI-Such- oder Regions-URL'},
+         'similar_to_offer_id': {'type': 'integer'},
+         'start': {'type': 'string', 'description': 'Frühester Abflug, JJJJ-MM-TT'},
+         'end': {'type': 'string', 'description': 'Späteste Rückkehr, JJJJ-MM-TT'},
+         'nights': {'type': 'integer', 'default': 7},
+         'exact_nights': {'type': 'boolean', 'description': 'Reisedauer = genau der Zeitraum start–end'},
+         'travellers': {'type': 'integer', 'default': 2, 'description': 'Erwachsene'},
+         'airports': {'type': 'array', 'items': {'type': 'string'}, 'description': 'z. B. ["STR"]'},
+         'boards': {'type': 'array', 'items': {'type': 'string', 'enum': _BOARDS},
+                    'description': 'AI=Alles inkl., FB=Vollpension, HB=Halbpension, BB=Frühstück, AO=ohne'},
+         'min_stars': {'type': 'number'}, 'min_recommend': {'type': 'number', 'description': 'HolidayCheck-Weiterempfehlung in %'},
+         'max_price': {'type': 'number', 'description': 'Höchstpreis pro Person'},
+         'location': {'type': 'array', 'items': {'type': 'string', 'enum': list(_LOCATIONS)}},
+         'brands': {'type': 'array', 'items': {'type': 'string', 'enum': _BRANDS}},
+         'airlines': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Airline-Codes'},
+         'direct': {'type': 'boolean', 'description': 'Nur Direktflüge'},
+         'adults_only': {'type': 'boolean'}, 'transfer_included': {'type': 'boolean'},
+         'operator_tui': {'type': 'boolean', 'default': True, 'description': 'Nur Veranstalter TUI'},
+         'offset': {'type': 'integer', 'default': 0}},
+         'additionalProperties': False}},
+    {'name': 'get_rooms', 'handler': t_get_rooms, 'write': False,
+     'description': 'Wählbare Zimmer eines verfolgten Angebots mit Preis pro Person, live bei TUI '
+                    'abgefragt (kann warten, wenn gerade eine Preisprüfung läuft).',
+     'inputSchema': {'type': 'object', 'properties': {'offer_id': _ID},
+                     'required': ['offer_id'], 'additionalProperties': False}},
     {'name': 'list_trips', 'handler': t_list_trips, 'write': False,
      'description': 'Gebuchte Reisen aus „Meine Reisen“ (Ziel, Hotel, Zeitraum, Preis, Reisende, '
                     'Tage bis Abreise) mit Summen. Standard: nur laufende und kommende Reisen.',
@@ -641,6 +1197,72 @@ TOOLS = [
                     'Mittelwerte, KI-generiert.',
      'inputSchema': {'type': 'object', 'properties': {'destination_id': _DEST_ID},
                      'required': ['destination_id'], 'additionalProperties': False}},
+    {'name': 'find_destination', 'handler': t_find_destination, 'write': False,
+     'description': 'Reiseziele (Länder, Regionen, Inseln) nach Namen suchen und ihre destination_id '
+                    'erhalten. path = übergeordnete Regionen.',
+     'inputSchema': {'type': 'object', 'properties': {'query': _STR},
+                     'required': ['query'], 'additionalProperties': False}},
+    {'name': 'save_travel_guide', 'handler': t_save_travel_guide, 'write': True,
+     'description': 'Einen von dir geschriebenen Reiseführer (deutsch) vollständig speichern, sofort '
+                    'gültig. Aktuelle Angaben vorher recherchieren. Aufbau wie get_travel_guide; '
+                    'übliche Abschnitte: Allgemeine Informationen, Einreise, Klima, Gesundheit, Geld, '
+                    'Mobilität, Internet & Kommunikation, Informationsfreiheit & digitaler Alltag, '
+                    'Sicherheit, LGBTQ-Reisende, Kultur & Etikette, Don\'t Dos, Insider-Tipps, '
+                    'Praktische Informationen, Nützliche Wörter (20, label = Landessprache). Zum '
+                    'Überarbeiten erst get_travel_guide lesen, dann alles mit replace=true senden; '
+                    'einzelne Korrekturen mit edit_travel_guide.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'destination_id': _WRITE_DEST_ID,
+         'sections': {'type': 'array', 'minItems': 5, 'maxItems': 30, 'items': {
+             'type': 'object', 'properties': {
+                 'titel': _STR, 'einleitung': _STR,
+                 'punkte': {'type': 'array', 'minItems': 1, 'maxItems': 60, 'items': {
+                     'type': 'object', 'properties': {
+                         'label': {'type': 'string', 'description': 'Bezeichnung, darf leer sein'},
+                         'text': _STR,
+                         'volatil': {'type': 'boolean', 'default': False,
+                                     'description': 'Kann sich kurzfristig ändern (Einreise, Kurs, Preise)'}},
+                     'required': ['text']}}},
+             'required': ['titel', 'punkte']}},
+         'zusammenfassung': {'type': 'array', 'minItems': 1, 'maxItems': 15, 'items': _STR},
+         'replace': _REPLACE, 'model': _MODEL},
+         'required': ['destination_id', 'sections', 'zusammenfassung'], 'additionalProperties': False}},
+    {'name': 'edit_travel_guide', 'handler': t_edit_travel_guide, 'write': True,
+     'description': 'Eine Textstelle in einem gespeicherten Reiseführer ersetzen, sofort gültig; alles '
+                    'andere bleibt. Für Korrekturen statt save_travel_guide. old_text wörtlich aus '
+                    'get_travel_guide übernehmen, innerhalb eines einzelnen Textes und so lang, dass es '
+                    'im ganzen Reiseführer nur einmal vorkommt.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'destination_id': _DEST_ID, 'old_text': _STR, 'new_text': _STR},
+         'required': ['destination_id', 'old_text', 'new_text'], 'additionalProperties': False}},
+    {'name': 'save_climate_table', 'handler': t_save_climate_table, 'write': True,
+     'description': 'Eine von dir zusammengestellte Klimatabelle speichern, sofort gültig: alle zwölf '
+                    'Monate, langjährige Mittelwerte aus recherchierten Quellen, keine Vorhersage. '
+                    'Temperaturen in °C, wasser 0 = kein Badeziel, sonnenstunden pro Tag, regentage '
+                    'im Monat, hinweis höchstens acht Wörter oder leer.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'destination_id': _WRITE_DEST_ID,
+         'months': {'type': 'array', 'minItems': 12, 'maxItems': 12, 'items': {
+             'type': 'object', 'properties': {
+                 'monat': {'type': 'integer', 'minimum': 1, 'maximum': 12},
+                 'temp_tag': _NUM, 'temp_nacht': _NUM, 'wasser': _NUM, 'sonnenstunden': _NUM,
+                 'regentage': {'type': 'integer'}, 'hinweis': _STR},
+             'required': ['monat', 'temp_tag', 'temp_nacht', 'wasser', 'sonnenstunden', 'regentage']}},
+         'beste_monate': {'type': 'array', 'minItems': 1, 'maxItems': 12, 'items': {'type': 'integer'}},
+         'zusammenfassung': {'type': 'string', 'description': 'Zwei bis drei Sätze'},
+         'replace': _REPLACE, 'model': _MODEL},
+         'required': ['destination_id', 'months', 'beste_monate', 'zusammenfassung'],
+         'additionalProperties': False}},
+    {'name': 'save_region_comparison', 'handler': t_save_region_comparison, 'write': True,
+     'description': 'Einen von dir geschriebenen Vergleich von 2 bis 5 Reisezielen für einen Reisemonat '
+                    'im KI-Verlauf speichern (immer als neuer Eintrag). text ist Markdown auf Deutsch '
+                    'mit Vergleichstabelle und Fazit; übliche Kriterien: Wetter im Monat, Sicherheit, '
+                    'Preisniveau, beste Reisezeit, Strand/Natur, Eignung für Familien und Nachtleben.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'destinations': {'type': 'array', 'minItems': 2, 'maxItems': 5, 'items': _STR},
+         'month': {'type': 'integer', 'minimum': 1, 'maximum': 12},
+         'text': _STR, 'model': _MODEL},
+         'required': ['destinations', 'month', 'text'], 'additionalProperties': False}},
     {'name': 'check_offer', 'handler': t_check_offer, 'write': True,
      'description': 'Preis eines Angebots jetzt neu abfragen (läuft im Hintergrund).',
      'inputSchema': {'type': 'object', 'properties': {'offer_id': _ID},
@@ -667,6 +1289,107 @@ TOOLS = [
      'inputSchema': {'type': 'object', 'properties': {
          'offer_id': _ID, 'paused': {'type': 'boolean', 'default': True}},
          'required': ['offer_id'], 'additionalProperties': False}},
+    {'name': 'move_offer', 'handler': t_move_offer, 'write': True,
+     'description': 'Angebot in eine Liste der Oberfläche verschieben: angebote (normal verfolgt, '
+                    'mit Benachrichtigungen), preisverlauf (nur Messreihe, 1× am Tag, keine '
+                    'Benachrichtigungen), archiv (gebuchte/erledigte Reisen, keine Preisprüfung) '
+                    'oder fuer_andere (Liste für andere Personen, Benachrichtigungen aus; '
+                    'list_name wählt oder legt die Liste an). Die aktuelle Liste steht in '
+                    'list_offers unter list/foreign_list. Abgelaufene Reisen nur nach '
+                    'preisverlauf oder archiv.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'offer_id': _ID,
+         'target': {'type': 'string', 'enum': list(_MOVE)},
+         'list_name': {'type': 'string', 'description': 'Nur bei fuer_andere: Name der Liste, '
+                       'z. B. „Eltern“; ohne Angabe die bisherige bzw. „Für andere“'}},
+         'required': ['offer_id', 'target'], 'additionalProperties': False}},
+    {'name': 'set_tags', 'handler': t_set_tags, 'write': True,
+     'description': 'Tags eines Angebots setzen. Ersetzt die bisherigen Tags komplett: zum '
+                    'Ergänzen die vorhandenen (aus list_offers) mitschicken, [] entfernt alle.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'offer_id': _ID,
+         'tags': {'type': 'array', 'items': {'type': 'string'}, 'description': 'z. B. ["Strand", "Familie"]'}},
+         'required': ['offer_id', 'tags'], 'additionalProperties': False}},
+    {'name': 'track_offer', 'handler': t_track_offer, 'write': True,
+     'description': 'Treffer aus search_hotels als Angebot verfolgen (offer_url des Treffers). '
+                    'history_only=true legt es direkt in den Preisverlauf. Soll ein bestimmtes '
+                    'Zimmer verfolgt werden: start_check=false, dann get_rooms und set_room.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'offer_url': {'type': 'string', 'description': 'offer_url aus search_hotels'},
+         'name': {'type': 'string', 'description': 'Eigener Name; leer = Hotelname'},
+         'history_only': {'type': 'boolean', 'default': False},
+         'tags': {'type': 'array', 'items': {'type': 'string'},
+                  'description': 'Üblich: die region des Treffers, z. B. ["Gran Canaria"]'},
+         'start_check': {'type': 'boolean', 'default': True}},
+         'required': ['offer_url'], 'additionalProperties': False}},
+    {'name': 'set_room', 'handler': t_set_room, 'write': True,
+     'description': 'Zimmer eines Angebots festlegen (code aus get_rooms); leerer code = '
+                    'immer das günstigste Zimmer. Startet die Preisprüfung.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'offer_id': _ID, 'code': {'type': 'string'},
+         'name': {'type': 'string', 'description': 'Zimmername aus get_rooms (für den Verlauf)'}},
+         'required': ['offer_id', 'code'], 'additionalProperties': False}},
+    {'name': 'delete_offer', 'handler': t_delete_offer, 'write': True,
+     'description': 'Angebot endgültig löschen, samt Preisverlauf und Preiskalender (nicht '
+                    'rückgängig zu machen). Nur auf ausdrücklichen Wunsch des Nutzers. '
+                    'confirm_name muss der Name (oder Hotelname) aus list_offers sein.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'offer_id': _ID, 'confirm_name': {'type': 'string'}},
+         'required': ['offer_id', 'confirm_name'], 'additionalProperties': False}},
+    {'name': 'list_searches', 'handler': t_list_searches, 'write': False,
+     'description': 'Gespeicherte Suchen mit Ziel, Zeitraum und Filtern. Jede ist zugleich eine '
+                    'Messreihe des Preisbarometers; series ist ihr aktueller Name dort (nach Ablauf '
+                    'des Zeitraums automatisch „Name · Saison JJJJ“ im Folgejahr).',
+     'inputSchema': {'type': 'object', 'properties': {}, 'additionalProperties': False}},
+    {'name': 'save_search', 'handler': t_save_search, 'write': True,
+     'description': 'Suche speichern und damit eine Messreihe anlegen (läuft täglich, jedes Jahr '
+                    'weiter). Für eine Messreihe einen Zeitraum von etwa einem Monat wählen, kein '
+                    'festes Datum. destination_id aus find_destination.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'name': {'type': 'string', 'description': 'Name, z. B. „Mallorca Mai“'},
+         'destination_id': {'type': 'integer', 'description': 'Region/Ziel aus find_destination'},
+         'start': {'type': 'string', 'description': 'Frühester Abflug, JJJJ-MM-TT'},
+         'end': {'type': 'string', 'description': 'Späteste Rückkehr, JJJJ-MM-TT'},
+         'nights': {'type': 'integer', 'default': 7},
+         'exact_nights': {'type': 'boolean', 'description': 'Reisedauer = genau der Zeitraum start–end'},
+         'travellers': {'type': 'integer', 'default': 2, 'description': 'Erwachsene'},
+         'airport': {'type': 'string', 'description': 'Ein Abflughafen, z. B. STR; leer = alle'},
+         'boards': {'type': 'array', 'items': {'type': 'string', 'enum': _BOARDS}},
+         'min_stars': {'type': 'number'}, 'min_recommend': {'type': 'number'},
+         'location': {'type': 'array', 'items': {'type': 'string', 'enum': list(_LOCATIONS)}},
+         'brands': {'type': 'array', 'items': {'type': 'string', 'enum': _BRANDS}},
+         'direct': {'type': 'boolean'}, 'adults_only': {'type': 'boolean'},
+         'transfer_included': {'type': 'boolean'},
+         'operator_tui': {'type': 'boolean', 'default': True},
+         'replace': _REPLACE},
+         'required': ['name', 'destination_id', 'start', 'end'], 'additionalProperties': False}},
+    {'name': 'rename_search', 'handler': t_rename_search, 'write': True,
+     'description': 'Gespeicherte Suche umbenennen; ihre Messreihe samt Folgesaisons zieht mit.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'search_id': {'type': 'integer', 'description': 'ID aus list_searches'},
+         'new_name': {'type': 'string'}},
+         'required': ['search_id', 'new_name'], 'additionalProperties': False}},
+    {'name': 'delete_search', 'handler': t_delete_search, 'write': True,
+     'description': 'Gespeicherte Suche löschen; die Messreihe misst danach nicht mehr. Ihre Daten '
+                    'bleiben als abgeschlossener Verlauf stehen, außer delete_series=true. Nur auf '
+                    'ausdrücklichen Wunsch; confirm_name = Name aus list_searches.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'search_id': {'type': 'integer', 'description': 'ID aus list_searches'},
+         'confirm_name': {'type': 'string'},
+         'delete_series': {'type': 'boolean', 'default': False,
+                           'description': 'Messdaten aller Saisons mitlöschen'}},
+         'required': ['search_id', 'confirm_name'], 'additionalProperties': False}},
+    {'name': 'delete_series', 'handler': t_delete_series, 'write': True,
+     'description': 'Messdaten einer Messreihe löschen (Name aus get_market_trend, '
+                    'basket.by_region[].region). Reihen aus Angeboten laufen im Folgejahr nur '
+                    'weiter, solange es Daten zum Monat gibt: alle Jahre dieses Monats löschen '
+                    'beendet die Fortsetzung. Ein noch verfolgtes Angebot oder eine gespeicherte '
+                    'Suche misst weiter, dafür delete_offer bzw. delete_search. Der Tiefpunkt '
+                    'bleibt im Archiv, außer purge_troughs=true. Nur auf ausdrücklichen Wunsch.',
+     'inputSchema': {'type': 'object', 'properties': {
+         'series': {'type': 'string'},
+         'purge_troughs': {'type': 'boolean', 'default': False}},
+         'required': ['series'], 'additionalProperties': False}},
 ]
 
 
@@ -687,6 +1410,31 @@ def _err(mid, code: int, message: str) -> dict:
 
 def _ok(mid, result: dict) -> dict:
     return {'jsonrpc': '2.0', 'id': mid, 'result': result}
+
+
+def _short(v, n: int = 80):
+    """Argument fürs MCP-Protokoll kürzen: lange Texte (Reiseführer, URLs) abschneiden."""
+    if isinstance(v, str):
+        return v if len(v) <= n else v[:n] + '…'
+    if isinstance(v, list):
+        return [_short(x, n) for x in v[:10]] + (['…'] if len(v) > 10 else [])
+    if isinstance(v, dict):
+        return {str(k)[:40]: _short(x, n) for k, x in list(v.items())[:20]}
+    return v
+
+
+def _log_call(tool: dict, args: dict, ok: bool, note: str = '') -> None:
+    """Werkzeugaufruf in mcp_log festhalten (Reiter „MCP"); Fehler hier stören den Aufruf nie."""
+    try:
+        with A.db() as con:
+            con.execute('INSERT INTO mcp_log (ts, tool, write, args, ok, note) VALUES (?,?,?,?,?,?)',
+                        (int(time.time()), tool['name'], 1 if tool['write'] else 0,
+                         json.dumps(_short(args), ensure_ascii=False, default=str)[:1000],
+                         1 if ok else 0, note[:300]))
+            con.execute('DELETE FROM mcp_log WHERE id NOT IN '
+                        '(SELECT id FROM mcp_log ORDER BY id DESC LIMIT 500)')
+    except Exception as e:                       # noqa: BLE001
+        A.log.warning("mcp_log nicht beschreibbar: %s", type(e).__name__)
 
 
 def _handle(msg) -> dict | None:
@@ -733,11 +1481,14 @@ def _handle(msg) -> dict | None:
             data = tool['handler'](args)
         except ToolError as e:
             # Feste Texte aus diesem Modul, keine fremden Ausnahmen
+            _log_call(tool, args, False, e.args[0])
             return _ok(mid, {'content': [{'type': 'text', 'text': e.args[0]}], 'isError': True})
         except Exception as e:                   # noqa: BLE001
             A.log.warning("MCP-Werkzeug %s fehlgeschlagen: %s", name, type(e).__name__)
+            _log_call(tool, args, False, 'Interner Fehler')
             return _ok(mid, {'content': [{'type': 'text', 'text': 'Interner Fehler'}],
                              'isError': True})
+        _log_call(tool, args, True)
         return _ok(mid, {'content': [{'type': 'text',
                                       'text': json.dumps(data, ensure_ascii=False, default=str)}],
                          'structuredContent': data})
@@ -792,6 +1543,17 @@ def api_mcp_status():
     return jsonify({'enabled': bool(cfg.get('enable_mcp', False)),
                     'token_set': len(str(cfg.get('mcp_token') or '')) >= MIN_TOKEN_LEN,
                     'actions': bool(cfg.get('mcp_allow_actions', False))})
+
+
+@bp.route('/api/mcp/log', methods=['GET'])
+def api_mcp_log():
+    """Reiter „MCP" in Meldungen & Fehler: letzte Werkzeugaufrufe, neueste zuerst."""
+    if (err := A._require_api()):
+        return err
+    with A.db() as con:
+        rows = con.execute('SELECT ts, tool, write, args, ok, note FROM mcp_log '
+                           'ORDER BY id DESC LIMIT 200').fetchall()
+    return jsonify({'items': [dict(r) for r in rows]})
 
 
 @bp.route('/api/mcp/token', methods=['POST'])

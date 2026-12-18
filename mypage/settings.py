@@ -67,6 +67,10 @@ FIELDS: dict = {
     'visit_file_log':     ('bool',   False, None),
     'visit_file_keep':    ('int',    1,     (0, 120)),
     'visit_bot_nets':     ('list',   [],    (100, r'^[0-9a-fA-F:.]{2,45}(/\d{1,3})?$')),
+    # Bot-Abwehr der oeffentlichen Website, ab Werk aus
+    'block_scanners':     ('bool',   False, None),
+    'block_ai_bots':      ('bool',   False, None),
+    'block_ru_cn_search': ('bool',   False, None),
     'user_journal_max':   ('int',    100,   (20, 1000)),
     'geoip_offline':      ('bool',   True,  None),
     # Sicherheits-Kopfzeilen fuer den Browser (CSP & Co.)

@@ -98,6 +98,7 @@
   </style>
 </head>
 <body>
+{% include '_skip.html' %}
 {% include '_banner.html' %}
   <header>
     <div class="wrap header-inner">
@@ -119,7 +120,7 @@
     </nav>
     {% endif %}
   </header>
-  <main class="wrap">
+  <main class="wrap" id="inhalt" tabindex="-1">
     <h1>{{ heading }}</h1>
     <p class="trav-intro">{{ t.trav_public_intro }}</p>
 

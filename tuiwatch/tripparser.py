@@ -12,7 +12,7 @@ Erkenntnisse aus 11 echten TUI-PDFs (2024–2027), 3 Layout-Generationen, gemisc
 Airlines (TUIfly + Eurowings), 1–7 Reisende, diverse Extras/Zahlungsarten.
 """
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 
 
 def _parse_eur(s) -> float:
@@ -227,26 +227,38 @@ def parse_tui_text(full_text: str) -> dict:
     def _strip_footnote(s):
         return re.sub(r"(\))\s+\d+\s*$", r"\1", s.strip()).strip()
 
-    for fm in re.finditer(
-        r"(\d{2}\.\d{2}\.\d{4})\s+(Hin|Rück)flug[^\n]*\n"
-        r"(?:[^\n]*\n){0,3}?"                       # evtl. Statuszeile ("enthalten") dazwischen
-        r"\s*(?:Voraussichtliche Flugzeit:\s*)?"
+    # Kopfzeile "DD.MM.YYYY Hinflug" bzw. bei Umsteigeverbindungen
+    # "DD.MM.YYYY – Hinflug" (Enddatum steht dann vor der ersten Zeitzeile).
+    # Je Kopf ein Block bis zum nächsten Kopf; darin jedes Segment
+    # Zeit > Strecke > Airline-Zeile (beliebige Airline, Nummer wie OS266/X32168).
+    heads = list(re.finditer(
+        r"(\d{2}\.\d{2}\.\d{4})\s*(?:[–-]\s*)?(Hin|Rück)flug[^\n]*\n", full_text))
+    seg_re = re.compile(
         r"(\d{2}:\d{2})\s*[–-]\s*(\d{2}:\d{2})\s*Uhr\s*\(([^)]+)\)[^\n]*\n"
         r"(?:[^\n>]*\n){0,2}?"                      # kleiner Puffer (Möbel raus via _clean_text)
         r"\s*([^>\n]+?)\s*>\s*([^>\n]+?)\n"
-        r"\s*((?:TUIfly|Eurowings)\s+\S+)",
-        full_text,
-    ):
-        data["fluege"].append({
-            "datum": fm.group(1),
-            "typ": fm.group(2) + "flug",
-            "abflug_zeit": fm.group(3),
-            "ankunft_zeit": fm.group(4),
-            "dauer": fm.group(5).strip(),
-            "von": _strip_footnote(fm.group(6)),
-            "nach": _strip_footnote(fm.group(7)),
-            "flugnummer": fm.group(8).strip(),
-        })
+        r"\s*([^\n]*?\b[A-Z][A-Z0-9]\d{1,4})\b")
+    for i, hm in enumerate(heads):
+        end = heads[i + 1].start() if i + 1 < len(heads) else len(full_text)
+        day = datetime.strptime(hm.group(1), "%d.%m.%Y")
+        prev_arr = None
+        for fm in seg_re.finditer(full_text, hm.end(), end):
+            dep, arr = fm.group(1), fm.group(2)
+            if prev_arr and dep < prev_arr:      # Anschluss erst am Folgetag
+                day += timedelta(days=1)
+            data["fluege"].append({
+                "datum": day.strftime("%d.%m.%Y"),
+                "typ": hm.group(2) + "flug",
+                "abflug_zeit": dep,
+                "ankunft_zeit": arr,
+                "dauer": fm.group(3).strip(),
+                "von": _strip_footnote(fm.group(4)),
+                "nach": _strip_footnote(fm.group(5)),
+                "flugnummer": fm.group(6).strip(),
+            })
+            if arr < dep:                        # Nachtflug: Ankunft am Folgetag
+                day += timedelta(days=1)
+            prev_arr = arr
 
     # Rabatte / Aktionscodes + Coupons (negative Beträge). Dedup nach Code, da
     # Posten in Übersicht und Detail doppelt vorkommen können.
@@ -359,6 +371,17 @@ def apply_derived_fields(data: dict) -> dict:
         if p and p != "inkl.":
             extras_total += _parse_eur(p)
     data["extras_summe"] = _fmt_eur(extras_total)
+
+    # Direkt gebuchte Extras (z. B. bei der Airline, stehen nicht im TUI-PDF):
+    # kommen zum TUI-Gesamtpreis HINZU, statt wie `extras` herausgerechnet zu werden.
+    data.pop("extras_direkt_summe", None)
+    data.pop("gesamtkosten", None)
+    if data.get("extras_direkt"):
+        direkt = sum(_parse_eur(e.get("preis")) for e in data["extras_direkt"]
+                     if e.get("preis") and e.get("preis") != "inkl.")
+        data["extras_direkt_summe"] = _fmt_eur(direkt)
+        if data.get("gesamtpreis"):
+            data["gesamtkosten"] = _fmt_eur(_parse_eur(data["gesamtpreis"]) + direkt)
 
     # Rabatte-Summe (negativ)
     rabatte_total = 0.0
