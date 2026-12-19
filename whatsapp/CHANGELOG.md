@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.8.80.1] - 2026-12-19
+- Abhängigkeit aktualisiert: semver 7.8.5 → 7.8.6
+
 ## [1.8.80] - 2026-12-11
 - Sicherheit: `unzipper` per Override auf 0.12.5 angehoben (GHSA-2756-j7rr-9464, Zip Slip). whatsapp-web.js 1.34.8 pinnt noch 0.12.3, deshalb konnte Dependabot kein Update anlegen. Das Add-on nutzt den betroffenen Pfad (RemoteAuth) nicht, die Warnung verschwindet damit trotzdem
 - Build: Alpine-Paket `font-noto` auf 2026.12.01-r0 angehoben (die gepinnte Version 2026.11.01 ist aus dem Paketindex verschwunden, der Build brach ab)
