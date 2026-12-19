@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.50] - 2026-12-19
+
+- NPMplus auf Upstream-Version 2026-12-19-r1 aktualisiert
+
 ## [0.1.49] - 2026-12-11
 
 ### Geändert
