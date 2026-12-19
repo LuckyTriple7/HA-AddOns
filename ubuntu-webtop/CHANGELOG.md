@@ -1,3 +1,10 @@
+## [2.0.21] - 2026-12-19
+
+### Aktualisiert
+
+- Claude Desktop: 3.3.26+claude19.39161.1 → 3.3.26+claude19.39161.4
+- OpenCode: 2.6.3 → 2.6.4
+
 ## [2.0.20] - 2026-12-18
 
 ### Aktualisiert
