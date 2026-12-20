@@ -115,11 +115,12 @@
       "groupName": "Alpine-Pakete"
     },
     {
-      "description": "Base-Images aller Add-ons in einem PR, erst 7 Tage nach Erscheinen (ghcr.io liefert kein Datum, solche Tags kommen ohne Wartezeit)",
+      "description": "Base-Images aller Add-ons in einem PR, erst 7 Tage nach Erscheinen (ghcr.io liefert kein Datum, solche Tags kommen ohne Wartezeit). pinDigests: Tag@sha256 im Dockerfile, damit ein neu gebautes Image unter gleichem Tag (z. B. Node-Sicherheitsfix in node:26-alpine3.24) einen PR auslöst",
       "matchDatasources": [
         "docker"
       ],
       "groupName": "Base-Images",
+      "pinDigests": true,
       "minimumReleaseAge": "7 days",
       "minimumReleaseAgeBehaviour": "timestamp-optional"
     },
