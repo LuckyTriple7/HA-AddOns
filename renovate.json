@@ -115,6 +115,33 @@
       "groupName": "Alpine-Pakete"
     },
     {
+      "description": "phpmyadmin-mariadb2 läuft auf hassio-addons/base 22 = Alpine 3.25, die übrigen Add-ons auf 3.24: seine Pins gegen das 3.25-Repo prüfen (beim allgemeinen Alpine-Sprung entfernen)",
+      "matchDatasources": [
+        "custom.alpine"
+      ],
+      "matchFileNames": [
+        "phpmyadmin-mariadb2/Dockerfile"
+      ],
+      "registryUrls": [
+        "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86_64/"
+      ]
+    },
+    {
+      "description": "dito, PHP-Pakete aus dem community-Repo von Alpine 3.25",
+      "matchDatasources": [
+        "custom.alpine"
+      ],
+      "matchFileNames": [
+        "phpmyadmin-mariadb2/Dockerfile"
+      ],
+      "matchDepNames": [
+        "/^alpine_3_24/php84/"
+      ],
+      "registryUrls": [
+        "https://dl-cdn.alpinelinux.org/alpine/v3.25/community/x86_64/"
+      ]
+    },
+    {
       "description": "Base-Images aller Add-ons in einem PR, erst 7 Tage nach Erscheinen (ghcr.io liefert kein Datum, solche Tags kommen ohne Wartezeit). pinDigests: Tag@sha256 im Dockerfile, damit ein neu gebautes Image unter gleichem Tag (z. B. Node-Sicherheitsfix in node:26-alpine3.24) einen PR auslöst",
       "matchDatasources": [
         "docker"
