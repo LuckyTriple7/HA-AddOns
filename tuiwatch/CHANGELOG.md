@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.148.1] - 2026-12-20
+- Sicherheit: Pakete des Basis-Images beim Bauen aktualisiert (Funde aus dem Trivy-Scan)
+
 ## [0.148.0] - 2026-12-17
 
 - Neu: **Hilfe-Knopf (?)** oben rechts. Erklärt die Funktionen in Alltagssprache, mit Suchfeld; darunter eine Gegenüberstellung von Messreihe und getracktem Hotel

@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.8.2] - 2026-12-20
+- Sicherheit: Pakete des Basis-Images beim Bauen aktualisiert (Funde aus dem Trivy-Scan)
+
 ## [0.8.1] - 2026-12-04
 
 - Metriken: Balken der Datenquellen, Bouncer und AppSec stehen in einer Reihe auf gleicher Höhe, auch wenn ein langer Quellname umbricht. Bei den Laufzeiten steht die Zahl immer oben, darunter Pfad und Messgröße

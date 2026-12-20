@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.4.17] - 2026-12-20
+- Sicherheit: Pakete des Basis-Images beim Bauen aktualisiert (Funde aus dem Trivy-Scan)
+
 ## [1.4.16.3] - 2026-12-14
 
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)

@@ -1,5 +1,8 @@
 FROM alpine:3.24
 
+# Sicherheits-Updates fürs Basis-Image (Trivy-Scan); gepinnte Pakete bleiben gepinnt
+RUN apk upgrade --no-cache
+
 RUN apk add --no-cache \
     bash=5.3.9-r1 \
     jq=1.8.2-r0 \

@@ -1,5 +1,8 @@
 FROM python:3.15-alpine3.24
 
+# Sicherheits-Updates fürs Basis-Image (Trivy-Scan); gepinnte Pakete bleiben gepinnt
+RUN apk upgrade --no-cache
+
 # Labels
 LABEL maintainer="LuckyTriple7"
 LABEL org.opencontainers.image.title="Claude Code for Home Assistant"

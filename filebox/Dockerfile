@@ -1,5 +1,8 @@
 FROM debian:bookworm-slim
 
+# Sicherheits-Updates fürs Basis-Image (Trivy-Scan)
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+
 # FileBrowser Quantum (gtsteffaniak/filebrowser), Stable-Kanal
 ARG FILEBROWSER_VERSION=2.0.2-stable
 RUN apt-get update && apt-get install -y --no-install-recommends \

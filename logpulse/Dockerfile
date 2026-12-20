@@ -1,5 +1,8 @@
 FROM debian:bookworm-slim
 
+# Sicherheits-Updates fürs Basis-Image (Trivy-Scan)
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+
 LABEL org.opencontainers.image.title="LogPulse"
 LABEL org.opencontainers.image.description="Centralized journald log collector for Home Assistant"
 LABEL org.opencontainers.image.source="https://github.com/LuckyTriple7/HA-AddOns"

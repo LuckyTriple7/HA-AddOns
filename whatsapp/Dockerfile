@@ -1,5 +1,8 @@
 FROM node:26-alpine3.24
 
+# Sicherheits-Updates fürs Basis-Image (Trivy-Scan); gepinnte Pakete bleiben gepinnt
+RUN apk upgrade --no-cache
+
 LABEL org.opencontainers.image.title="WhatsApp for Home Assistant"
 LABEL org.opencontainers.image.description="WhatsApp Web with REST API and webhook support"
 LABEL org.opencontainers.image.source="https://github.com/LuckyTriple7/HA-AddOns"
@@ -24,7 +27,8 @@ ENV CHROMIUM_PATH=/usr/bin/chromium-browser
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev --no-fund --no-audit
+RUN npm ci --omit=dev --no-fund --no-audit \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 COPY patches/ ./patches/
 RUN for f in patches/*.js; do node "$f" || exit 1; done

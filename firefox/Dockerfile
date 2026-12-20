@@ -21,6 +21,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Stage 2: Hauptimage auf jlesage-Basis (v4.12.1 behebt noVNC isAndroid-Bug)
 FROM jlesage/baseimage-gui:debian-13-v4.15.3
 
+# Sicherheits-Updates fürs Basis-Image (Trivy-Scan)
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+
 ENV APP_NAME="Firefox DE" \
     LANG=C.UTF-8 \
     KEEP_APP_RUNNING=1 \

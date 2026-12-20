@@ -1,6 +1,9 @@
 # Changelog — MediaGrab
 
 
+## [1.1.18] - 2026-12-20
+- Sicherheit: Pakete des Basis-Images beim Bauen aktualisiert (Funde aus dem Trivy-Scan)
+
 ## [1.1.17] — 2026-12-13
 
 ### Geändert

@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.6.6] - 2026-12-20
+- Sicherheit: Pakete des Basis-Images beim Bauen aktualisiert (Funde aus dem Trivy-Scan)
+
 ## [0.6.5] - 2026-12-20
 
 - Fix: Laufende Workflows blieben grau statt gelb, bis sie fertig waren. Der Webhook „in_progress" setzt den Status jetzt sofort, ein nachhinkender Abruf überschreibt ihn nicht mehr

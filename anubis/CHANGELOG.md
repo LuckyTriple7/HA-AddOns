@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.1.7] - 2026-12-20
+- Sicherheit: Pakete des Basis-Images beim Bauen aktualisiert (Funde aus dem Trivy-Scan)
+
 ## [0.1.6] - 2026-12-14
 
 ### Behoben

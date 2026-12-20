@@ -14,6 +14,9 @@ FROM ghcr.io/techarohq/anubis:${ANUBIS_VERSION} AS anubis-bin
 
 FROM alpine:3.24
 
+# Sicherheits-Updates fürs Basis-Image (Trivy-Scan); gepinnte Pakete bleiben gepinnt
+RUN apk upgrade --no-cache
+
 LABEL org.opencontainers.image.title="Anubis for Home Assistant"
 LABEL org.opencontainers.image.description="Anubis proof-of-work bot challenge (techarohq/anubis) as an auth-request backend for NPMplus"
 LABEL org.opencontainers.image.source="https://github.com/LuckyTriple7/HA-AddOns"

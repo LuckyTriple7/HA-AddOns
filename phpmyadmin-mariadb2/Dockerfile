@@ -2,6 +2,9 @@ ARG BUILD_FROM=ghcr.io/hassio-addons/base:21.1.1
 # hadolint ignore=DL3006
 FROM ${BUILD_FROM}
 
+# Sicherheits-Updates fürs Basis-Image (Trivy-Scan); gepinnte Pakete bleiben gepinnt
+RUN apk upgrade --no-cache
+
 # Set shell
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
