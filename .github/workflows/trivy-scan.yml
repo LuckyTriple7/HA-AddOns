@@ -3,9 +3,10 @@ name: Trivy Image-Scan
 # Prüft die veröffentlichten Images wöchentlich auf bekannte Lücken (Node, Python,
 # Alpine-/Debian-Pakete usw.). Renovate und Dependabot sehen nur Tags, nicht die
 # Versionen im Image. Kritische Lücken mit verfügbarem Fix lassen den Lauf
-# scheitern, GitHub meldet das per Mail, und landen unter Security → Code scanning
-# (nur öffentliche Repos). HIGH bewusst nicht: Hunderte Alerts aus Basis-Images, kaum
-# einer selbst behebbar, die wichtigen gingen darin unter.
+# scheitern, GitHub meldet das per Mail. Unter Security → Code scanning landen bei
+# eigenen Images HIGH + CRITICAL, bei fremden App-Images nur CRITICAL.
+# Nur gemeldet wird, was wir selbst beheben können: fremde Programme in eigenen
+# Images (SKIP_FILES/SKIP_DIRS) bleiben außen vor.
 
 on:
   schedule:
@@ -14,6 +15,13 @@ on:
 
 permissions:
   contents: read
+
+env:
+  # Add-ons, deren Image ein fremdes App-Image ist: Fix nur per Upstream-Update
+  FREMD: "nextcloud npmplus signal"
+  # Fremde Programme in eigenen Images (HA-CLI, hab, tempio aus dem hassio-Base, Anubis, phpMyAdmin-Bibliotheken)
+  SKIP_FILES: "usr/local/bin/ha,usr/local/bin/hab,usr/bin/tempio,usr/local/bin/anubis"
+  SKIP_DIRS: "var/www/phpmyadmin/vendor"
 
 jobs:
   list:
@@ -56,21 +64,29 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Kategorie (Image ohne Tag)
+      - name: Kategorie und Schwelle
         id: cat
         env:
           IMAGE: ${{ matrix.image }}
-        run: echo "name=trivy-$(echo "${IMAGE%:*}" | tr -c 'a-zA-Z0-9.\n-' '_')" >> "$GITHUB_OUTPUT"
+        run: |
+          repo="${IMAGE%:*}"
+          echo "name=trivy-$(echo "$repo" | tr -c 'a-zA-Z0-9.\n-' '_')" >> "$GITHUB_OUTPUT"
+          case " $FREMD " in
+            *" ${repo##*/} "*) echo "severity=CRITICAL" >> "$GITHUB_OUTPUT" ;;
+            *) echo "severity=HIGH,CRITICAL" >> "$GITHUB_OUTPUT" ;;
+          esac
 
-      - name: Scan CRITICAL (SARIF)
+      - name: Scan (SARIF)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ matrix.image }}
           format: sarif
           output: trivy.sarif
-          severity: CRITICAL
+          severity: ${{ steps.cat.outputs.severity }}
           limit-severities-for-sarif: true
           ignore-unfixed: true
+          skip-files: ${{ env.SKIP_FILES }}
+          skip-dirs: ${{ env.SKIP_DIRS }}
           cache: false # parallele Jobs schreiben sonst alle denselben Cache-Schlüssel
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -96,6 +112,8 @@ jobs:
           image-ref: ${{ matrix.image }}
           severity: CRITICAL
           ignore-unfixed: true
+          skip-files: ${{ env.SKIP_FILES }}
+          skip-dirs: ${{ env.SKIP_DIRS }}
           cache: false # parallele Jobs schreiben sonst alle denselben Cache-Schlüssel
           exit-code: "1"
           skip-setup-trivy: true
