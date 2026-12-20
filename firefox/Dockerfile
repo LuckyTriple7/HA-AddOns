@@ -21,7 +21,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Stage 2: Hauptimage auf jlesage-Basis (v4.12.1 behebt noVNC isAndroid-Bug)
 FROM jlesage/baseimage-gui:debian-13-v4.15.3
 
-
 ENV APP_NAME="Firefox DE" \
     LANG=C.UTF-8 \
     KEEP_APP_RUNNING=1 \
@@ -54,12 +53,14 @@ RUN ldconfig
 # und DejaVu Serif enthalten sie nicht und bleiben (monospace = DejaVu Sans Mono).
 RUN find /usr/share/fonts \( -name DejaVuSans.ttf -o -name DejaVuSans-Bold.ttf \) -delete
 
-# Kleine Utilities aus jlesage's konfigurierten Repos
+# Kleine Utilities aus jlesage's konfigurierten Repos. libc gezielt aktualisieren
+# (Trivy-Scan); ein volles apt-get upgrade scheitert im jlesage-Image am postinst von passwd.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     curl \
     jq \
     xz-utils \
+    && apt-get install -y --only-upgrade libc6 libc-bin \
     && rm -rf /var/lib/apt/lists/*
 
 ARG FIREFOX_VERSION=140.10.2esr

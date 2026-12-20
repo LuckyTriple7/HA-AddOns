@@ -1,5 +1,8 @@
 # Changelog
 
+## [2.0.4] - 2026-12-20
+- Sicherheit: libc6/libc-bin beim Bauen gezielt aktualisiert (CVE-2026-136270); passwd bleibt bis zum nächsten jlesage-Basis-Image
+
 ## [2.0.3] - 2026-12-20
 - Paket-Update im Basis-Image wieder entfernt: `apt-get upgrade` scheitert im jlesage-Image am Paket passwd, 2.0.2 wurde deshalb nie gebaut
 
