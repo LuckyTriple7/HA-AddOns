@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       images: ${{ steps.list.outputs.images }}
+      sha: ${{ steps.list.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,6 +33,7 @@ jobs:
             [ -n "$img" ] && echo "$img:$ver"
           done | sort -u -t: -k1,1 | jq -Rnc '[inputs]')
           echo "images=$images" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "$images" | jq -r '.[]'
 
   scan:
@@ -72,6 +74,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: ${{ !github.event.repository.private }}
         with:
+          ref: ${{ needs.list.outputs.sha }}
           path: repo
           sparse-checkout: .github
 
@@ -81,6 +84,9 @@ jobs:
           sarif_file: trivy.sarif
           category: ${{ steps.cat.outputs.name }}
           checkout_path: repo
+          # Zeitpläne laufen bei GitHub immer auf main; die Funde gehören aber zu dev
+          ref: refs/heads/dev
+          sha: ${{ needs.list.outputs.sha }}
 
       - name: Kritische Lücken mit Fix → Lauf scheitert
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
