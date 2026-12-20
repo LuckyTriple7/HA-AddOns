@@ -1,6 +1,20 @@
 # Changelog — MediaGrab
 
 
+## [1.1.19] — 2026-12-20
+
+### Geändert
+- Oberfläche überarbeitet: ruhige Graphit-Töne, Bernstein als einziger Akzent, Abstände auf 4-px-Raster
+- Linien-Icons statt Emojis; Formate und Dateiendungen als kleine Mono-Kennzeichen
+- Kartentitel ohne Großschrift, Zahlen in Monospace, Datum ohne Sekunden, sichtbarer Tastatur-Fokus
+- Fortschrittsbalken animieren über transform statt Breite; Offline-Hinweis blinkt nicht mehr
+- Login-Seite in derselben Gestaltung
+
+### Behoben
+- Restliche fest verdrahtete deutsche Texte (Format wählen, Plattform/Tag zuweisen, Cookies hochgeladen) übersetzt
+- Plattform- und Tag-Namen in Filtern und Dateizeilen werden escaped
+- Weiße Schrift auf Gelb bei Tags war schlecht lesbar
+
 ## [1.1.18] - 2026-12-20
 - Sicherheit: Pakete des Basis-Images beim Bauen aktualisiert (Funde aus dem Trivy-Scan)
 
