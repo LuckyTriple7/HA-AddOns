@@ -1,0 +1,4 @@
+configuration:
+  default_folder:
+    name: Start folder
+    description: Folder VS Code opens when no other one is chosen, e.g. /homeassistant, /share or /addon_configs.
