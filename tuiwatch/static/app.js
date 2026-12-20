@@ -871,7 +871,10 @@ function whenVisible(fn){ return function(...a){ if(!document.hidden) return fn.
             <input type="number" id="book-${o.id}" placeholder="z. B. 1750" value="${bk}" onkeydown="if(event.key==='Enter')setBooked(${o.id})">
             <button class="btn sec" onclick="setBooked(${o.id})">setzen</button></div>`;
         let bookedSince = '';
-        if(o.booked_price!=null && o.price!=null){
+        if(o.booked_price!=null && o.price!=null && o.booked_room_differs){
+          // Anderes Zimmer als gebucht: die Differenz wäre ein Zimmer- statt Preisvergleich
+          bookedSince = `<span class="booked-since flat" title="Gebucht: ${esc(o.booked_room)}"><svg class="i"><use href="#i-bookmark"/></svg> anderes Zimmer als gebucht</span>`;
+        } else if(o.booked_price!=null && o.price!=null){
           const d = Math.round(o.price - o.booked_price);
           if(d<0) bookedSince = `<span class="booked-since down" title="seit deiner Buchung"><svg class="i"><use href="#i-bookmark"/></svg> ${eur(d)} seit Buchung</span>`;
           else if(d>0) bookedSince = `<span class="booked-since up" title="seit deiner Buchung"><svg class="i"><use href="#i-bookmark"/></svg> +${eur(d)} seit Buchung</span>`;

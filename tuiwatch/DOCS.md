@@ -264,6 +264,11 @@ jetzt eine Hinweiszeile („Zimmer gewechselt: … → …") direkt unter dem be
 Preis, im Diagramm steht ein Fähnchen und die Preis-Benachrichtigung nennt den Wechsel
 mit. Dieser Preisschritt fließt außerdem **nicht** in den Markttrend ein (siehe dort).
 
+**Zimmer von Hand wechseln:** Wählst du selbst ein anderes Zimmer (z. B. weil das
+bisherige nicht mehr verfügbar ist), bleibt der erste Check danach **still**: kein
+„Preis gefallen/gestiegen", kein „Wieder verfügbar", kein „Günstigerer Termin". Ab dem
+nächsten Check wird wieder normal gemeldet.
+
 > Der Preis wird seit v0.3.0 direkt aus der TUI-JSON-API gelesen (schnell und
 > robust); bei Störungen schaltet TUIWatch automatisch auf das langsamere
 > Browser-Auslesen um. Details: [SCRAPING.md](SCRAPING.md).
@@ -807,7 +812,8 @@ Preis-Tracking, als dauerhaftes Archiv (Vergangenheit und Zukunft).
 - **„Günstiger als gebucht"-Alarm** (`notify_booked_drop`): hast du bei einem Angebot
   deinen **gebuchten Preis** hinterlegt, meldet TUIWatch, wenn der Preis später deutlich
   darunter fällt (Schwelle `booked_drop_min_diff`, Standard 50 €) — Umbuchen könnte sich
-  lohnen. Meldet nur bei neuen Tiefstwerten (kein Spam), neustart-fest.
+  lohnen. Meldet nur bei neuen Tiefstwerten (kein Spam), neustart-fest. Nur solange
+  dasselbe Zimmer verfolgt wird, das du gebucht hast.
 - **Kalender-Preisänderung** (`notify_calendar_trend`): meldet, wenn sich im Preiskalender
   eines Angebots ein Preis für ein bereits bekanntes Reisedatum ändert — bewusst grob
   (Hotelname + betroffener Monat/Monate, kein Datum, kein Preis; siehe Abschnitt
@@ -1134,7 +1140,7 @@ Bei aktiver Option `ha_sensors` legt TUIWatch je Angebot einen Sensor
   `flight_outbound`, `flight_return`, `available` (true/false), `cancellation`,
   `stars`, `rating`, `rating_count`, `recommendation`, `old_price`,
   `discount`, `total_price`, `travellers`, `min_price`, `max_price`, `avg_price`,
-  `target_price`, `booked_price`, `booked_diff` (Preis − gebucht), `image`,
+  `target_price`, `booked_price`, `booked_diff` (Preis − gebucht; fehlt, wenn ein anderes Zimmer als das gebuchte verfolgt wird), `image`,
   `booking_code`, `room_booking_code`, `hotel_pdf`, `last_checked`, `url`
 
 Zusätzlich `binary_sensor.tuiwatch_aktionscodes`: **an**, solange aktuell
@@ -1587,7 +1593,11 @@ zusammen. Bis 1 % Abweichung gilt als „gleich".
 - **Gebuchter Preis** — pro Angebot den **tatsächlich gezahlten Preis** hinterlegen
   (Feld „📌 Gebuchter Preis"). Das Tracking läuft weiter; angezeigt wird „seit Buchung
   ±X €" und im Diagramm eine eigene Linie. Fällt der Preis deutlich darunter, kommt
-  (falls `notify_booked_drop` an) eine Benachrichtigung.
+  (falls `notify_booked_drop` an) eine Benachrichtigung. TUIWatch merkt sich dazu das
+  Zimmer, das beim Setzen verfolgt wird. Wechselst du später auf ein anderes Zimmer,
+  steht statt der Differenz „anderes Zimmer als gebucht" (Tooltip: gebuchtes Zimmer),
+  denn ein anderes Zimmer ist kein Preisvergleich. Hast du tatsächlich umgebucht, den
+  neuen Preis eintragen: dann gilt das aktuelle Zimmer als gebucht.
 - **Übersicht** über der Liste: Anzahl, günstigstes Angebot, Anzahl unter Wunschpreis.
 - **Suchfeld** — filtert die geladenen Angebote sofort nach Hotel, Name, Ort, Ziel/Abflughafen und Details.
 - **Sortierung** — Liste nach Hinzugefügt, **Reisebeginn**, Preis, größter Preisänderung, Bewertung oder Name ordnen.

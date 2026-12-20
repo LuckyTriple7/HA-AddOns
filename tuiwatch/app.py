@@ -102,7 +102,7 @@ class _BufferHandler(logging.Handler):
 
 logging.getLogger().addHandler(_BufferHandler())
 
-APP_VERSION = "0.148.1"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
+APP_VERSION = "0.149.0"  # muss mit config.yaml/version bei jedem Bump mitgezogen werden
 
 # ── Pfade / Flask ──────────────────────────────────────────────────────────────
 _BASE = os.environ.get('TUIWATCH_BASE', '/app')
@@ -1110,6 +1110,11 @@ def init_db(path: str | None = None) -> None:
                     'flight_options', 'flight_pin'):
             if col not in ocols:
                 con.execute(f"ALTER TABLE offers ADD COLUMN {col} TEXT DEFAULT ''")
+        # Zimmer, für das der gebuchte Preis gilt (v0.149.0) — die Differenz zum
+        # gebuchten Preis ist nur bei gleichem Zimmer aussagekräftig.
+        if 'booked_room' not in ocols:
+            con.execute("ALTER TABLE offers ADD COLUMN booked_room TEXT DEFAULT ''")
+            _backfill_booked_room(con)
         if 'deposit_pct' not in ocols:
             con.execute("ALTER TABLE offers ADD COLUMN deposit_pct REAL")
         hcols = {r['name'] for r in con.execute('PRAGMA table_info(price_history)').fetchall()}
@@ -1333,6 +1338,38 @@ def _months_out(return_date: str, nights: int | None, ts: int) -> int | None:
     if days < 0:
         return None
     return round(days / 30.44)
+
+
+def _room_key(room: str) -> str:
+    """Vergleichsschlüssel eines Zimmers: der TUI-Code in Klammern am Ende
+    („Twin Room … (DZM1)“ → „DZM1“), sonst der Name — TUI ändert Namen gelegentlich."""
+    room = (room or '').strip()
+    m = re.search(r'\(([A-Za-z0-9-]+)\)$', room)
+    return m.group(1) if m else room
+
+
+def booked_room_differs(offer) -> bool:
+    """True, wenn gerade ein anderes Zimmer verfolgt wird als gebucht wurde — dann ist
+    „aktueller Preis − gebuchter Preis“ ein Vergleich zweier Zimmer, keine Ersparnis.
+    Ohne gespeichertes Buchungszimmer (Altbestand) gilt der Vergleich weiter."""
+    o = dict(offer)  # dict oder sqlite3.Row
+    booked, room = _room_key(o.get('booked_room') or ''), _room_key(o.get('room') or '')
+    return bool(booked and room and booked != room)
+
+
+def _backfill_booked_room(con) -> None:
+    """Einmalig beim Nachrüsten von `booked_room`: das Zimmer, das zur Buchung verfolgt
+    wurde. Gab es danach einen Zimmerwechsel, steht das alte Zimmer im ersten
+    'room_auto'-Ereignis („Zimmer gewechselt: ALT → NEU“), sonst ist es das aktuelle."""
+    for o in con.execute("SELECT id, room FROM offers WHERE booked_price IS NOT NULL "
+                         "AND booked_price != 0").fetchall():
+        bts = con.execute("SELECT MAX(ts) AS t FROM offer_events WHERE offer_id=? "
+                          "AND type='booked'", (o['id'],)).fetchone()['t'] or 0
+        ev = con.execute("SELECT text FROM offer_events WHERE offer_id=? AND type='room_auto' "
+                         "AND ts>=? ORDER BY ts LIMIT 1", (o['id'], bts)).fetchone()
+        m = re.match(r'Zimmer gewechselt: (.+) → ', ev['text']) if ev else None
+        con.execute("UPDATE offers SET booked_room=? WHERE id=?",
+                    (m.group(1) if m else (o['room'] or ''), o['id']))
 
 
 def _backfill_price_moves(con) -> None:
@@ -1615,7 +1652,7 @@ def push_ha_sensors(only: int | None = None) -> None:
                     attrs['target_price'] = int(round(o['target_price']))
                 if o['booked_price']:
                     attrs['booked_price'] = int(round(o['booked_price']))
-                    if ok and last['price'] is not None:
+                    if ok and last['price'] is not None and not booked_room_differs(o):
                         attrs['booked_diff'] = int(round(last['price'] - o['booked_price']))
                 if o['image_url']:
                     attrs['image'] = o['image_url']
@@ -2026,7 +2063,8 @@ def _check_cheaper_date(offer: dict, current_price: float,
     `force_refresh=True` ignoriert die TTL und holt den Kalender immer frisch (für
     history_only-Angebote, die ohnehin nur 1×/Tag geprüft werden — siehe check_offer).
     `notify=False` speichert Kalender-Cache/-History weiterhin, überspringt aber den
-    Kalender-Trend-Alarm und den 'günstigerer Termin'-Alarm am Ende dieser Funktion."""
+    Kalender-Trend-Alarm und den 'günstigerer Termin'-Alarm am Ende dieser Funktion;
+    der günstigste Termin wird dabei still als Dedup-Stand in `cheaper_state` gemerkt."""
     cfg = load_config()
     oid = offer['id']
     with db() as con:
@@ -2049,12 +2087,17 @@ def _check_cheaper_date(offer: dict, current_price: float,
                 _check_calendar_trend_alert(oid, changed)
         except Exception as e:
             log.warning("Kalender-Cache #%d nicht aktualisiert: %s", oid, e)
-    if not notify:
-        return
     if not cal.get('ok'):
         return
     cd, cp = cal.get('cheapest_date'), cal.get('cheapest_price')
     if not cd or cp is None:
+        return
+    if not notify:
+        # Stiller Stand als Dedup-Basis: nach einem Zimmerwechsel meldet der nächste
+        # Check nur einen NEUEN Tiefstwert, nicht den schon bekannten Kalender.
+        with db() as con:
+            con.execute('INSERT OR REPLACE INTO cheaper_state (offer_id, cdate, cprice, ts) '
+                        'VALUES (?,?,?,?)', (oid, cd, cp, int(time.time())))
         return
     min_diff = max(1, int(cfg.get('cheaper_date_min_diff', 50) or 0))
     diff = current_price - cp
@@ -2093,7 +2136,7 @@ def _check_booked_drop(offer: dict, current_price: float) -> None:
     if not cfg.get('notify_booked_drop', True):
         return
     booked = offer.get('booked_price')
-    if not booked:
+    if not booked or booked_room_differs(offer):
         return
     min_diff = max(1, int(cfg.get('booked_drop_min_diff', 50) or 0))
     diff = booked - current_price          # >0 = günstiger als gebucht
@@ -2240,7 +2283,7 @@ def _flight_seg_lines(segs) -> list[str]:
     return out
 
 
-def _check_booking_changes(offer: dict, res: dict) -> None:
+def _check_booking_changes(offer: dict, res: dict, notify: bool = True) -> None:
     """Speichert die vom Buchungssystem bestätigten Details (Flugsegmente,
     Veranstalter-Hinweise/Errata, Kontingent-Quelle) am Angebot und meldet
     Änderungen gegenüber dem letzten Poll (`notify_booking_changes`).
@@ -2292,7 +2335,8 @@ def _check_booking_changes(offer: dict, res: dict) -> None:
     name = offer.get('label') or offer.get('hotel') or f"Angebot #{oid}"
     for m in msgs:
         _log_event(oid, 'booking', m.split('\n')[0])
-    if offer.get('history_only') or not load_config().get('notify_booking_changes', True):
+    if (not notify or offer.get('history_only')
+            or not load_config().get('notify_booking_changes', True)):
         return
     text = "\n".join(msgs)
     log.warning("✈ Buchungsdetails geändert (#%d %s): %s", oid, name,
@@ -2444,9 +2488,10 @@ def check_offer(offer_id: int) -> None:
             # seines eigenen Messpunkts und wird dort direkt über `room_switch`
             # berücksichtigt — mit `>=` würde er sonst auch noch den nächsten,
             # regulären Preisschritt aus dem Markttrend werfen.
-            room_changed = bool(prev_row) and con.execute(
+            manual_room = bool(prev_row) and bool(con.execute(
                 "SELECT 1 FROM offer_events WHERE offer_id=? AND type='room' AND ts>=? LIMIT 1",
-                (offer_id, prev_row['ts'])).fetchone()
+                (offer_id, prev_row['ts'])).fetchone())
+            room_changed = manual_room
         if not offer:
             return
         offer = dict(offer)
@@ -2544,7 +2589,7 @@ def check_offer(offer_id: int) -> None:
             # Bestätigte Buchungsdetails speichern + Änderungen melden (Flugzeiten,
             # Errata, Kontingent, Badges) — Erstbefüllung bleibt still
             try:
-                _check_booking_changes(offer, res)
+                _check_booking_changes(offer, res, notify=not manual_room)
             except Exception as e:
                 log.warning("Buchungsdetail-Vergleich #%d fehlgeschlagen: %s", offer_id, e)
             extra = []
@@ -2561,6 +2606,18 @@ def check_offer(offer_id: int) -> None:
                 # Nur Verlauf/Kalender pflegen, keine Benachrichtigungen — siehe
                 # _check_cheaper_date (force_refresh sorgt für tägliche Kalenderdaten,
                 # da history_only-Angebote ohnehin nur 1×/Tag geprüft werden).
+                if res.get('price'):
+                    _check_cheaper_date(offer, res['price'], force_refresh=True, notify=False)
+            elif manual_room:
+                # Zimmer gerade von Hand gewechselt: der vorige Preis, der Kalender und
+                # der Verfügbarkeitsstatus gehören zu einem anderen Zimmer. Keine
+                # Preis-/Termin-/„wieder verfügbar“-Meldungen, nur den Stand still
+                # nachziehen; ab dem nächsten Check wird normal gemeldet.
+                log.info("Angebot #%d (%s): Zimmer von Hand gewechselt — keine "
+                         "Benachrichtigung für diesen Check", offer_id, name)
+                _fail_notified.discard(offer_id)
+                _vac_notified.discard(offer_id)
+                _clear_error_alarm(offer)
                 if res.get('price'):
                     _check_cheaper_date(offer, res['price'], force_refresh=True, notify=False)
             else:
@@ -4616,6 +4673,8 @@ def _collect_offers() -> list[dict]:
                 'recommendation': o['recommendation'],
                 'target_price': o['target_price'],
                 'booked_price': o['booked_price'],
+                'booked_room': o['booked_room'] or '',
+                'booked_room_differs': booked_room_differs(o),
                 'price': last['price'] if last else None,
                 'last_ok_price': last_ok_price,
                 'old_price': last['old_price'] if last else None,

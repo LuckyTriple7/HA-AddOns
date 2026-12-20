@@ -61,7 +61,7 @@ def _collect_stats() -> dict:
                     {'name': name, 'delta': round(d), 'pct': round(pct, 1),
                      'ts': b['ts'], 'price': round(b['price'])})
             # gebucht vs. aktueller Preis (nur aktiv + Buchungspreis hinterlegt)
-            if o.get('booked_price') and not o.get('archived'):
+            if o.get('booked_price') and not o.get('archived') and not A.booked_room_differs(o):
                 booked_diffs.append({'name': name,
                                      'diff': round(cur - o['booked_price'])})
 

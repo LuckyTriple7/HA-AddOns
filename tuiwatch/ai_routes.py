@@ -1473,6 +1473,7 @@ def _offer_booking_facts(con, offer_id: int) -> dict | None:
         'recommendation': o['recommendation'], 'return_date': o['return_date'] or '',
         'departure_date': departure_date, 'departure_days': departure_days,
         'target_price': o['target_price'], 'booked_price': o['booked_price'],
+        'booked_other_room': (o['booked_room'] or '') if A.booked_room_differs(o) else '',
         'price': last['price'], 'min_price': stats['mn'], 'max_price': stats['mx'],
         'samples': stats['c'],
         'own_trend': A._trend_for(con, offer_id),
@@ -1647,7 +1648,10 @@ def _booking_score_prompt(facts: dict) -> str:
     if facts['target_price']:
         lines.append(f"Wunschpreis des Nutzers: {facts['target_price']:.0f} €")
     if facts['booked_price']:
-        lines.append(f"Bereits gebuchter Vergleichspreis: {facts['booked_price']:.0f} €")
+        other = facts.get('booked_other_room')
+        lines.append(f"Bereits gebuchter Vergleichspreis: {facts['booked_price']:.0f} €"
+                     + (f" (gilt für das Zimmer {other}; verfolgt wird gerade ein anderes "
+                        f"Zimmer, die Preise sind nicht direkt vergleichbar)" if other else ''))
     t = facts['own_trend']
     if t:
         lines.append(f"Eigener Preistrend (letzte Messpunkte dieses Angebots): "
