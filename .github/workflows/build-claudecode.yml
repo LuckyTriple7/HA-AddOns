@@ -1,5 +1,10 @@
 name: Build Claude Code Image
 
+# arm64 baut auf einem echten ARM-Runner statt unter QEMU: Claude Code ab 2.1.352
+# stürzt in der arm64-Emulation mit "Illegal instruction" ab (Bun braucht neuere
+# CPU-Features, vgl. anthropics/claude-code#109241). Je Plattform ein Image per
+# Digest, der merge-Job fügt beide zu einem Multi-Arch-Tag zusammen.
+
 on:
   push:
     branches: [dev]
@@ -15,9 +20,20 @@ concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: true
 
+env:
+  IMAGE: ghcr.io/luckytriple7/claudecode
+
 jobs:
   build:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-latest
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
@@ -28,10 +44,7 @@ jobs:
         run: |
           VERSION=$(grep '^version:' claudecode/config.yaml | sed 's/version: *"\(.*\)"/\1/')
           echo "version=${VERSION}" >> $GITHUB_OUTPUT
-          echo "Baue Image für Add-on v${VERSION}"
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v4
+          echo "Baue Image für Add-on v${VERSION} (${{ matrix.platform }})"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
@@ -46,18 +59,67 @@ jobs:
       - name: Alpine-Pins für den Build lösen
         run: bash .github/scripts/unpin-apk.sh claudecode
 
-      - name: Build and push image
+      - name: Build and push by digest
+        id: build
         uses: docker/build-push-action@v7
         with:
           context: claudecode
-          platforms: linux/amd64,linux/arm64
-          push: true
+          platforms: ${{ matrix.platform }}
           no-cache: true
           build-args: |
             BUILD_VERSION=${{ steps.ver.outputs.version }}
-          tags: |
-            ghcr.io/luckytriple7/claudecode:${{ steps.ver.outputs.version }}
-            ghcr.io/luckytriple7/claudecode:latest
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+
+      - name: Digest merken
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p digests
+          touch "digests/${DIGEST#sha256:}"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: digests-${{ strategy.job-index }}
+          path: digests/*
+          retention-days: 1
+
+  merge:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: claudecode/config.yaml
+
+      - name: Get add-on version
+        id: ver
+        run: |
+          echo "version=$(grep '^version:' claudecode/config.yaml | sed 's/version: *"\(.*\)"/\1/')" >> $GITHUB_OUTPUT
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: digests-*
+          path: digests
+          merge-multiple: true
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Login to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Multi-Arch-Tags setzen
+        working-directory: digests
+        run: |
+          docker buildx imagetools create \
+            -t "$IMAGE:${{ steps.ver.outputs.version }}" \
+            -t "$IMAGE:latest" \
+            $(printf "$IMAGE@sha256:%s " *)
+          docker buildx imagetools inspect "$IMAGE:${{ steps.ver.outputs.version }}"
 
       - name: Alte Image-Versionen aufräumen
         uses: actions/delete-package-versions@v5
