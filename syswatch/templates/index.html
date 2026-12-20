@@ -5,488 +5,391 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>{{ t.title }}</title>
   <link rel="manifest" href="/manifest.json" crossorigin="use-credentials">
-  <meta name="theme-color" content="#0d1117">
+  <meta name="theme-color" content="#141415">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <style>
+    @font-face { font-family: 'IBM Plex Sans'; font-weight: 400; font-display: swap; src: url('/static/fonts/ibm-plex-sans-400.woff2') format('woff2'); }
+    @font-face { font-family: 'IBM Plex Sans'; font-weight: 500; font-display: swap; src: url('/static/fonts/ibm-plex-sans-500.woff2') format('woff2'); }
+    @font-face { font-family: 'IBM Plex Mono'; font-weight: 400; font-display: swap; src: url('/static/fonts/ibm-plex-mono-400.woff2') format('woff2'); }
+    @font-face { font-family: 'IBM Plex Mono'; font-weight: 500; font-display: swap; src: url('/static/fonts/ibm-plex-mono-500.woff2') format('woff2'); }
+
     :root {
-      --bg:      #0d1117;
-      --surf:    #161b22;
-      --surf2:   #1c2128;
-      --border:  #30363d;
-      --text:    #c9d1d9;
-      --muted:   #8b949e;
-      --accent:  #58a6ff;
-      --green:   #3fb950;
-      --yellow:  #d29922;
-      --red:     #f85149;
-      --r:       6px;
+      --bg:      #141415;
+      --surf:    #19191b;
+      --raised:  #232325;
+      --line:    rgba(237,237,237,.08);
+      --line-2:  rgba(237,237,237,.16);
+      --hover:   rgba(237,237,237,.03);
+      --text:    #ededed;
+      --text-2:  #a1a1a6;
+      --muted:   #85858b;
+      --accent:  #63a4f4;
+      --ok:      #4cc38a;
+      --warn:    #d6a243;
+      --hot:     #e5853b;
+      --crit:    #e5484d;
+      --sans:    'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --mono:    'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+      --r-sm:    6px;
+      --r:       8px;
+      --r-card:  12px;
+      --r-panel: 16px;
+      --ease:    cubic-bezier(.22,1,.36,1);
+      color-scheme: dark;
     }
     [data-theme="light"] {
-      --bg:      #f0f2f5;
+      --bg:      #fafafa;
       --surf:    #ffffff;
-      --surf2:   #f6f8fa;
-      --border:  #d0d7de;
-      --text:    #1f2328;
-      --muted:   #636c76;
-      --accent:  #0969da;
-      --green:   #1a7f37;
-      --yellow:  #9a6700;
-      --red:     #cf222e;
+      --raised:  #f4f4f5;
+      --line:    rgba(23,23,23,.08);
+      --line-2:  rgba(23,23,23,.16);
+      --hover:   rgba(23,23,23,.025);
+      --text:    #171717;
+      --text-2:  #525252;
+      --muted:   #737373;
+      --accent:  #1d64c2;
+      --ok:      #16a34a;
+      --warn:    #a16207;
+      --hot:     #c2410c;
+      --crit:    #dc2626;
+      color-scheme: light;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    *, *::before, *::after { transition: background-color .2s, border-color .2s, color .2s; }
-    html, body {
-      height: 100%;
-      overflow: hidden;
-    }
+    html, body { height: 100%; overflow: hidden; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: var(--sans);
       background: var(--bg);
       color: var(--text);
       font-size: 14px;
+      line-height: 20px;
       display: flex;
       flex-direction: column;
+      -webkit-font-smoothing: antialiased;
     }
+    button, input { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .i {
+      width: 16px; height: 16px; flex-shrink: 0;
+      fill: none; stroke: currentColor; stroke-width: 1.5;
+      stroke-linecap: round; stroke-linejoin: round;
+    }
+    .i-lg { width: 18px; height: 18px; }
 
-    /* ── Header ── (no sticky needed — body doesn't scroll) */
+    /* ── Header ── */
     header {
-      background: var(--surf);
-      border-bottom: 1px solid var(--border);
-      padding: 9px 14px;
+      height: 56px;
+      padding: 0 24px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
       display: flex;
       align-items: center;
       gap: 8px;
       flex-shrink: 0;
       z-index: 200;
     }
-
-    /* ── Main scroll container ── */
-    #main-scroll {
-      flex: 1;
-      overflow-y: auto;
-      overflow-x: hidden;
-      -webkit-overflow-scrolling: touch;
-    }
-    .logo { font-size: 1.05rem; font-weight: 700; color: var(--accent); white-space: nowrap; }
-    .logo span { color: var(--text); font-weight: 400; }
+    .logo { font-size: 16px; font-weight: 500; white-space: nowrap; cursor: default; user-select: none; margin-right: 8px; }
+    .logo span { color: var(--muted); font-weight: 400; }
     .hdr-spacer { flex: 1; }
-    .sim-btn {
-      font-size: 0.65rem; padding: 2px 7px; border-radius: 4px; cursor: pointer;
-      border: 1px solid var(--muted); color: var(--muted); background: transparent;
-      margin-left: 8px; vertical-align: middle; opacity: 0.6;
-      transition: opacity .15s, color .15s, border-color .15s;
-    }
-    .sim-btn:hover { opacity: 1; color: var(--accent); border-color: var(--accent); }
-    @media (max-width: 620px) { .sim-btn { display: none !important; } }
-    #countdown { font-size: 0.72rem; color: var(--muted); min-width: 28px; text-align: right; }
 
-    /* ── SYS-Balken in Kacheln ── */
-    .sys-bar-bg {
-      width: 100%; height: 10px; background: var(--surf2);
-      border-radius: 6px; overflow: hidden; margin-bottom: 4px;
-    }
-    .sys-bar-fill {
-      height: 100%; border-radius: 6px; width: 0%;
-      transition: width .5s ease, background-color .5s ease;
-    }
-    .sys-bar-pct { font-size: 0.78rem; font-weight: 600; }
-    .card.clickable { cursor: pointer; }
-    .card.clickable:hover { border-color: var(--accent); }
-
-    /* ── History-Chart-Modal ── */
-    #sys-hist-overlay {
-      position: fixed; inset: 0; background: rgba(0,0,0,.6);
-      display: none; align-items: center; justify-content: center; z-index: 200;
-    }
-    #sys-hist-overlay.open { display: flex; }
-    #sys-hist-box {
-      background: var(--surf); border: 1px solid var(--border);
-      border-radius: 10px; padding: 18px; width: min(760px, 96vw);
-      display: flex; flex-direction: column; gap: 10px;
-    }
-    #sys-hist-hdr { display: flex; align-items: center; gap: 8px; }
-    #sys-hist-title { font-weight: 700; font-size: 1rem; flex: 1; }
-    #sys-hist-canvas { width: 100%; height: 260px; display: block; border-radius: 6px; }
-    #sys-hist-footer {
-      font-size: 0.78rem; color: var(--muted);
-      display: flex; flex-wrap: wrap; gap: 16px; padding-top: 4px;
-    }
-    .hist-sensor { display: flex; align-items: center; gap: 5px; }
-
-    /* ── Buttons ── */
-    .btn {
-      background: var(--surf2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 5px 10px;
-      border-radius: var(--r);
-      cursor: pointer;
-      font-size: 0.78rem;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      transition: border-color .15s, color .15s;
-      white-space: nowrap;
-      line-height: 1.4;
-    }
-    .btn:hover { border-color: var(--accent); color: var(--accent); }
-    .btn.danger:hover { border-color: var(--red); color: var(--red); }
-    .btn.sm { padding: 3px 7px; font-size: 0.72rem; }
-    .btn.act-icon { padding: 4px 6px; }
-
-    /* ── Collector mode indicator ── */
+    /* Live-Anzeige: der Punkt schlaegt einmal, wenn neue Daten ankommen */
+    .live { display: flex; align-items: center; gap: 8px; margin-right: 8px; font-size: 12px; color: var(--muted); }
     #mode-dot {
-      width: 7px; height: 7px; border-radius: 50%;
-      background: var(--green); flex-shrink: 0;
-      transition: background .4s;
+      position: relative;
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--ok); flex-shrink: 0;
+      transition: background-color .18s var(--ease);
     }
-    #mode-dot.idle   { background: var(--yellow); }
-    #mode-dot.paused { background: var(--red); }
+    #mode-dot::after {
+      content: ''; position: absolute; inset: 0; border-radius: 50%;
+      background: inherit; opacity: 0;
+    }
+    #mode-dot.beat::after { animation: beat .8s var(--ease); }
+    @keyframes beat { from { opacity: .5; transform: scale(1); } to { opacity: 0; transform: scale(2.6); } }
+    #mode-dot.idle   { background: var(--warn); }
+    #mode-dot.paused { background: var(--muted); }
+    #countdown { min-width: 24px; text-align: right; }
+    #cycle-label::before { content: '·'; margin-right: 8px; }
+    #cycle-label:empty::before { content: none; }
 
-    /* ── Performance button states ── */
-    #perf-btn.is-paused { border-color: var(--yellow); color: var(--yellow); }
-    #perf-btn.is-idle   { border-color: var(--muted);  color: var(--muted);  }
-    #perf-btn .perf-icon-pause { display: none; }
-    #perf-btn.is-paused .perf-icon-bolt  { display: none; }
-    #perf-btn.is-paused .perf-icon-pause { display: block; }
-
-    /* ── Icon buttons (header) ── */
     .icon-btn {
-      background: none;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      border-radius: var(--r);
-      padding: 5px 7px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 0.78rem;
-      text-decoration: none;
-      line-height: 1;
+      width: 32px; height: 32px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: none; border: 0; border-radius: var(--r);
+      color: var(--text-2); cursor: pointer; text-decoration: none;
+      transition: background-color .15s var(--ease), color .15s var(--ease);
     }
-    .icon-btn:hover { color: var(--text); border-color: var(--muted); }
-    .icon-btn svg { width: 15px; height: 15px; fill: currentColor; flex-shrink: 0; }
+    .icon-btn:hover { background: var(--raised); color: var(--text); }
     .icon-moon { display: block; }
     .icon-sun  { display: none; }
     [data-theme="light"] .icon-moon { display: none; }
     [data-theme="light"] .icon-sun  { display: block; }
+    #perf-btn .perf-icon-pause { display: none; }
+    #perf-btn.is-paused { color: var(--warn); }
+    #perf-btn.is-paused .perf-icon-bolt  { display: none; }
+    #perf-btn.is-paused .perf-icon-pause { display: block; }
 
-    .lang-btn {
-      background: none;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      padding: 3px 7px;
-      border-radius: 4px;
-      font-size: 0.72rem;
-      cursor: pointer;
-      text-decoration: none;
+    .seg { display: inline-flex; padding: 2px; gap: 2px; background: var(--surf); border: 1px solid var(--line); border-radius: var(--r); }
+    .seg a {
+      height: 26px; padding: 0 8px; display: inline-flex; align-items: center;
+      font-size: 12px; color: var(--muted); text-decoration: none; border-radius: var(--r-sm);
+      transition: background-color .15s var(--ease), color .15s var(--ease);
     }
-    .lang-btn.active { border-color: var(--accent); color: var(--accent); }
-    @media (max-width: 620px) {
-      .lang-btn { display: none; }
-    }
-    select.btn {
-      appearance: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%238b949e'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 7px center;
-      padding-right: 22px;
-      background-color: var(--surf2);
-    }
+    .seg a:hover { color: var(--text); }
+    .seg a.active { background: var(--raised); color: var(--text); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
 
-    /* ── Error bar ── */
+    /* ── Buttons ── */
+    .btn {
+      height: 32px; padding: 0 12px;
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--raised); border: 1px solid var(--line); border-radius: var(--r);
+      color: var(--text); font-size: 13px; white-space: nowrap; text-decoration: none; cursor: pointer;
+      transition: background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease), transform .12s var(--ease);
+    }
+    .btn:hover { border-color: var(--line-2); }
+    .btn:active { transform: scale(.98); }
+    .btn:disabled { opacity: .55; cursor: default; }
+    .btn.sm { height: 28px; padding: 0 10px; font-size: 12px; gap: 6px; }
+    .btn.ghost { background: none; border-color: transparent; color: var(--text-2); }
+    .btn.ghost:hover { background: var(--raised); color: var(--text); }
+    .btn.danger:hover { color: var(--crit); border-color: color-mix(in srgb, var(--crit) 45%, transparent); }
+    .btn.confirm { color: var(--crit); border-color: color-mix(in srgb, var(--crit) 45%, transparent); }
+    .btn.confirm:hover { background: color-mix(in srgb, var(--crit) 12%, var(--raised)); }
+    .btn.act-icon { width: 28px; padding: 0; justify-content: center; color: var(--text-2); }
+    .btn.act-icon:hover { color: var(--text); }
+    .btn.act-icon.danger:hover { color: var(--crit); }
+    .btn.act-icon .i { width: 14px; height: 14px; }
+
+    /* ── Main ── */
+    #main-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+    .page { max-width: 1600px; margin: 0 auto; padding: 24px; }
+
     .error-bar {
-      background: rgba(248,81,73,0.1);
-      border-left: 3px solid var(--red);
-      color: var(--red);
-      padding: 8px 14px;
-      font-size: 0.82rem;
+      margin-bottom: 16px; padding: 12px 16px;
+      background: color-mix(in srgb, var(--crit) 10%, transparent);
+      border: 1px solid color-mix(in srgb, var(--crit) 30%, transparent);
+      border-radius: var(--r);
+      color: var(--crit); font-size: 13px;
     }
     .error-bar.hidden { display: none; }
 
-    /* ── Summary cards ── */
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(94px, 1fr));
-      gap: 7px;
-      padding: 10px 14px 8px;
-    }
+    /* ── Kacheln: Container-Zahlen kompakt, Host-Instrumente breiter ── */
+    .cards { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 12px; }
     .card {
-      background: var(--surf);
-      border: 1px solid var(--border);
-      border-radius: var(--r);
-      padding: 8px 9px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
+      background: var(--surf); border: 1px solid var(--line); border-radius: var(--r-card);
+      padding: 16px; display: flex; flex-direction: column; min-width: 0;
     }
+    .card.stat { grid-column: span 6; }
+    .card.inst { grid-column: span 8; }
+    @media (min-width: 1280px) {
+      .card.stat { grid-column: span 3; }
+      .card.inst { grid-column: span 4; }
+    }
+    .card.clickable { cursor: pointer; transition: background-color .15s var(--ease), border-color .15s var(--ease); }
+    .card.clickable:hover { background: var(--raised); border-color: var(--line-2); }
+    .card-label { font-size: 13px; color: var(--text-2); display: flex; align-items: center; gap: 8px; }
+    .card-label .i { width: 14px; height: 14px; color: var(--muted); margin-left: auto; }
     .card-value {
-      font-size: 1.3rem;
-      font-weight: 700;
-      line-height: 1.1;
-      font-variant-numeric: tabular-nums;
+      margin-top: 8px; font-size: 28px; line-height: 32px; font-weight: 500;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .card-label {
-      font-size: 0.62rem;
-      color: var(--muted);
-      margin-top: 3px;
-      text-transform: uppercase;
-      letter-spacing: .04em;
-    }
-    .card-sub {
-      font-size: 0.66rem;
-      color: var(--muted);
-      margin-top: 2px;
-    }
+    .card-value.word { font-family: var(--sans); display: flex; align-items: center; gap: 8px; font-size: 22px; }
+    .card-value .unit { font-size: 14px; color: var(--muted); margin-left: 4px; font-weight: 400; }
+    .card-sub { margin-top: 4px; font-size: 12px; line-height: 16px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-sub:empty { display: none; }
+    .card-sub .bad { color: var(--crit); }
+    .card-sub .unk { color: var(--warn); }
 
-    /* ── Controls ── */
-    .controls {
-      display: flex;
-      gap: 8px;
-      padding: 6px 14px 10px;
-      flex-wrap: wrap;
-      align-items: center;
+    /* Messbalken mit Schwellenmarken bei 70 / 80 / 90 % */
+    .meter { position: relative; height: 6px; margin-top: 12px; background: var(--raised); border-radius: 3px; overflow: hidden; }
+    .meter::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background:
+        linear-gradient(var(--bg), var(--bg)) 70% 0 / 1px 100% no-repeat,
+        linear-gradient(var(--bg), var(--bg)) 80% 0 / 1px 100% no-repeat,
+        linear-gradient(var(--bg), var(--bg)) 90% 0 / 1px 100% no-repeat;
     }
+    .meter-fill { height: 100%; width: 0; background: var(--text-2); border-radius: 3px; transition: width .5s var(--ease), background-color .5s var(--ease); }
+    .meter-lg { height: 8px; border-radius: 4px; margin-top: 8px; }
+
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+    .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.crit { background: var(--crit); }
+
+    /* ── Steuerleiste ── */
+    .controls { display: flex; gap: 12px; margin: 24px 0 12px; flex-wrap: wrap; align-items: center; }
+    .search-box { position: relative; flex: 1; min-width: 160px; max-width: 320px; }
+    .search-box .i { position: absolute; left: 10px; top: 8px; color: var(--muted); pointer-events: none; }
     .search {
-      flex: 1;
-      min-width: 140px;
-      max-width: 280px;
-      background: var(--surf);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 5px 10px;
-      border-radius: var(--r);
-      font-size: 0.82rem;
+      width: 100%; height: 32px; padding: 0 12px 0 32px;
+      background: var(--surf); border: 1px solid var(--line); border-radius: var(--r);
+      color: var(--text); font-size: 13px;
+      transition: border-color .15s var(--ease);
     }
+    .search::placeholder { color: var(--muted); }
     .search:focus { outline: none; border-color: var(--accent); }
-    .toggle {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 0.78rem;
-      color: var(--muted);
-      cursor: pointer;
-      user-select: none;
-    }
-    .toggle input { cursor: pointer; accent-color: var(--accent); }
+    .toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); cursor: pointer; user-select: none; }
+    .toggle input { width: 14px; height: 14px; cursor: pointer; accent-color: var(--accent); }
+    .controls .btn { margin-left: auto; }
 
-    /* ── Table ── */
-    .table-wrap {
-      padding: 0 14px 28px;
-    }
-    .table-scroll {
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-    .loading-row {
-      text-align: center;
-      padding: 48px;
-      color: var(--muted);
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.8rem;
-    }
+    /* ── Tabelle ── */
+    .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .panel { background: var(--surf); border: 1px solid var(--line); border-radius: var(--r-card); }
+    .loading-row { text-align: center; padding: 48px; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th {
-      background: var(--surf);
-      color: var(--muted);
-      font-weight: 500;
-      padding: 7px 8px;
-      text-align: left;
-      white-space: nowrap;
-      border-bottom: 2px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      user-select: none;
+      height: 36px; padding: 0 8px;
+      background: var(--surf); color: var(--text-2);
+      font-size: 12px; font-weight: 500; text-align: left; white-space: nowrap;
+      border-bottom: 1px solid var(--line);
+      position: sticky; top: 0; z-index: 100; user-select: none;
     }
-    th[data-col] { cursor: pointer; }
-    th[data-col]:hover { color: var(--text); }
-    th.sorted { color: var(--accent); }
-    th.sorted.asc::after  { content: ' \2191'; }
-    th.sorted.desc::after { content: ' \2193'; }
-    td {
-      padding: 6px 8px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: middle;
-      white-space: nowrap;
-    }
-    tr:hover td { background: rgba(88,166,255,0.04); }
+    th.r, td.r { text-align: right; }
+    th[data-col], th[data-pcol] { cursor: pointer; transition: color .15s var(--ease); }
+    th[data-col]:hover, th[data-pcol]:hover { color: var(--text); }
+    th.sorted { color: var(--text); }
+    th.sorted.asc::after  { content: ' \2191'; color: var(--accent); }
+    th.sorted.desc::after { content: ' \2193'; color: var(--accent); }
+    td { height: 44px; padding: 0 8px; border-bottom: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
+    th:first-child, td:first-child { padding-left: 16px; }
+    th:last-child, td:last-child { padding-right: 16px; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr { transition: background-color .12s var(--ease); }
+    tbody tr:hover td { background: var(--hover); }
+    td.dim, .dim { color: var(--muted); }
+    td.meta { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 12px; color: var(--text-2); }
 
-    /* Name cell */
-    .name-cell { max-width: 170px; }
-    .name-cell strong {
-      display: block;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 100%;
-    }
-    .name-cell small {
-      color: var(--muted);
-      font-size: 0.68rem;
-      display: block;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 100%;
-    }
+    .name-cell { max-width: 220px; }
+    .name-cell strong, .name-cell small { display: block; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .name-cell strong { font-weight: 500; }
+    .name-cell small { font-family: var(--mono); font-size: 11px; line-height: 16px; color: var(--muted); }
 
-    /* Status badge */
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 2px 7px;
-      border-radius: 10px;
-      font-size: 0.7rem;
-      font-weight: 600;
-    }
-    .badge::before {
-      content: '';
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: currentColor;
-      flex-shrink: 0;
-    }
-    .badge-running { background: rgba(63,185,80,.12); color: var(--green); }
-    .badge-exited  { background: rgba(248,81,73,.12);  color: var(--red); }
-    .badge-paused  { background: rgba(210,153,34,.12); color: var(--yellow); }
-    .badge-other   { background: rgba(139,148,158,.12); color: var(--muted); }
+    .status { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); }
 
-    /* Progress bar */
-    .bar-wrap { display: flex; align-items: center; gap: 5px; }
-    .bar-bg {
-      width: 68px;
-      height: 5px;
-      background: var(--border);
-      border-radius: 3px;
-      overflow: hidden;
-      flex-shrink: 0;
-    }
-    .bar-fg {
-      height: 100%;
-      border-radius: 3px;
-      transition: width .4s ease;
-    }
-    .bar-fg.low  { background: var(--green); }
-    .bar-fg.mid  { background: var(--yellow); }
-    .bar-fg.high { background: var(--red); }
-    .bar-pct {
-      width: 42px;
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-      font-size: 0.78rem;
-    }
+    .bar-wrap { display: flex; align-items: center; gap: 8px; }
+    .bar-bg { width: 48px; height: 4px; background: var(--raised); border-radius: 2px; overflow: hidden; flex-shrink: 0; }
+    .bar-fg { height: 100%; border-radius: 2px; background: var(--text-2); transition: width .4s var(--ease); }
+    .bar-pct { width: 44px; text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 12px; }
 
-    /* Sparkline */
-    .spark { display: block; overflow: visible; }
-    .spark-click { cursor: pointer; display: inline-block; border-radius: 4px; }
-    .spark-click:hover { background: rgba(255,255,255,0.06); }
+    .spark { display: block; overflow: visible; color: var(--muted); transition: color .15s var(--ease); }
+    .spark-click { cursor: pointer; display: inline-block; padding: 4px; border-radius: var(--r-sm); }
+    .spark-click:hover { background: var(--raised); }
+    .spark-click:hover .spark { color: var(--accent); }
 
-    /* Actions */
     .actions { display: flex; gap: 4px; }
 
-    /* ── Log modal ── */
-    .modal-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,.65);
-      z-index: 500;
-      padding: 12px;
-      align-items: flex-end;
-      justify-content: center;
-    }
-    .modal-overlay.open { display: flex; }
-    @media (min-width: 640px) {
-      .modal-overlay { align-items: center; padding: 20px; }
-    }
-    .modal {
-      background: var(--surf);
-      border: 1px solid var(--border);
-      border-radius: var(--r);
-      width: 100%;
-      max-width: 920px;
-      max-height: 85vh;
-      display: flex;
-      flex-direction: column;
-    }
-    .modal-hdr {
-      display: flex;
-      align-items: center;
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--border);
-      gap: 10px;
-      flex-shrink: 0;
-    }
-    .modal-title { flex: 1; font-weight: 600; font-size: 0.9rem; }
-    .modal-body { flex: 1; overflow: auto; padding: 10px 14px; }
-    pre.log-out {
-      font-family: 'SF Mono', 'Consolas', 'Courier New', monospace;
-      font-size: 0.72rem;
-      white-space: pre;
-      color: var(--text);
-      line-height: 1.6;
-    }
-    .log-spin { color: var(--muted); text-align: center; padding: 20px; }
-
-    /* ── Restart modal ── */
-    .restart-modal .modal { max-width: 360px; }
-    .restart-modal .modal-body { padding: 14px 16px; }
-    .restart-modal p { font-size: 0.83rem; color: var(--muted); margin-bottom: 14px; }
-    .restart-modal .pw-input {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 7px 10px;
-      border-radius: var(--r);
-      font-size: 0.85rem;
-      margin-bottom: 12px;
-    }
-    .restart-modal .pw-input:focus { outline: none; border-color: var(--accent); }
-    .restart-modal .modal-footer {
-      display: flex;
-      gap: 8px;
-      justify-content: flex-end;
-    }
-    .restart-modal .pw-error {
-      color: var(--red);
-      font-size: 0.78rem;
-      margin-top: 8px;
-      min-height: 1em;
-    }
-
-    /* ── Footer ── */
     footer {
-      text-align: center;
-      padding: 12px 14px;
-      font-size: 0.7rem;
-      color: var(--muted);
-      border-top: 1px solid var(--border);
+      margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line);
+      font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px 16px;
     }
+    #ha-versions { font-family: var(--mono); }
 
-    /* ── Mobile ── */
+    /* ── Dialoge ── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; z-index: 500;
+      background: rgba(0,0,0,.6); padding: 12px;
+      align-items: flex-end; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; animation: fade .18s var(--ease); }
+    @media (min-width: 640px) { .modal-overlay { align-items: center; padding: 24px; } }
+    .modal {
+      background: var(--surf); border: 1px solid var(--line); border-radius: var(--r-panel);
+      width: 100%; max-width: 920px; max-height: 85vh;
+      display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 16px 48px rgba(0,0,0,.35);
+    }
+    .modal-overlay.open .modal, #sys-hist-overlay.open #sys-hist-box { animation: rise .3s var(--ease); }
+    @keyframes fade { from { opacity: 0; } }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+    .modal-hdr {
+      min-height: 56px; padding: 12px 16px 12px 20px;
+      display: flex; align-items: center; gap: 8px;
+      border-bottom: 1px solid var(--line); flex-shrink: 0;
+    }
+    .modal-title { flex: 1; font-weight: 500; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .modal-stamp { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .modal-body { flex: 1; overflow: auto; padding: 20px; }
+    .modal-tools { padding: 12px 20px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+    .modal-tools .search-box { max-width: none; }
+    pre.log-out { font-family: var(--mono); font-size: 12px; line-height: 20px; white-space: pre; color: var(--text); }
+    .log-spin { color: var(--muted); }
+
+    .restart-modal .modal { max-width: 400px; }
+    .restart-modal p { font-size: 13px; color: var(--text-2); margin-bottom: 16px; white-space: pre-line; }
+    .restart-modal p.note { font-size: 12px; color: var(--muted); margin-top: -8px; }
+    .field-label { display: block; font-size: 12px; color: var(--text-2); margin-bottom: 4px; }
+    .pw-input {
+      width: 100%; height: 36px; padding: 0 12px; margin-bottom: 16px;
+      background: var(--bg); border: 1px solid var(--line); border-radius: var(--r);
+      color: var(--text); font-size: 14px;
+    }
+    .pw-input:focus { outline: none; border-color: var(--accent); }
+    .modal-footer { display: flex; gap: 8px; justify-content: flex-end; }
+    .pw-error { color: var(--crit); font-size: 12px; margin-top: 8px; min-height: 16px; }
+
+    /* Datentabellen in Dialogen */
+    .dt { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .dt th { height: 32px; }
+    .dt td { height: 36px; }
+    .dt td.trunc { max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
+    .dt tr.unused td { color: var(--warn); }
+    .sec { margin-bottom: 24px; }
+    .sec:last-child { margin-bottom: 0; }
+    .sec-title { font-size: 13px; font-weight: 500; margin-bottom: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .sec-title .warn { color: var(--warn); font-weight: 400; }
+    .sec-meta { font-size: 13px; color: var(--text-2); margin-top: 8px; }
+    .sec-meta b { font-weight: 500; }
+    .note-line { font-size: 13px; padding-top: 12px; }
+    .note-line.ok { color: var(--ok); } .note-line.bad { color: var(--crit); } .note-line.warn { color: var(--warn); }
+    .port-link { color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+    .port-link:hover { text-decoration: underline; }
+    .port-link .i { width: 12px; height: 12px; }
+
+    /* ── Verlauf ── */
+    #sys-hist-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.6);
+      display: none; align-items: center; justify-content: center; z-index: 200; padding: 12px;
+    }
+    #sys-hist-overlay.open { display: flex; animation: fade .18s var(--ease); }
+    #sys-hist-box {
+      background: var(--surf); border: 1px solid var(--line); border-radius: var(--r-panel);
+      width: min(880px, 100%); padding: 16px 20px 20px;
+      display: flex; flex-direction: column; gap: 16px;
+      box-shadow: 0 16px 48px rgba(0,0,0,.35);
+    }
+    #sys-hist-hdr { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+    #sys-hist-title { font-weight: 500; font-size: 15px; flex: 1; }
+    #sys-hist-canvas { width: 100%; height: 280px; display: block; }
+    #sys-hist-footer { font-size: 13px; color: var(--text-2); display: flex; flex-wrap: wrap; gap: 8px 24px; }
+    .hist-sensor { display: inline-flex; align-items: center; gap: 8px; }
+    .hist-sensor .i { width: 14px; height: 14px; color: var(--muted); }
+    .hist-sensor b { font-family: var(--mono); font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text); }
+    .hist-sensor.link { cursor: pointer; border-radius: var(--r-sm); }
+    .hist-sensor.link:hover { color: var(--text); }
+    .hist-stats { flex-basis: 100%; gap: 24px; }
+
+    /* ── Offline ── */
+    #offline-banner {
+      display: none; position: fixed; inset: 0; z-index: 800;
+      background: rgba(0,0,0,.72);
+      flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+      text-align: center; padding: 24px;
+    }
+    #offline-banner .i { width: 32px; height: 32px; color: #a1a1a6; margin-bottom: 8px; }
+    .ob-title { font-size: 15px; font-weight: 500; color: #ededed; }
+    .ob-sub { font-size: 13px; color: #a1a1a6; margin-bottom: 8px; }
+
     @media (max-width: 620px) {
+      header { padding: 0 16px; gap: 4px; }
+      .page { padding: 16px; }
+      .sim-btn, .seg, #cycle-label { display: none !important; }
+      .card.stat { grid-column: span 12; }
+      .card.inst { grid-column: span 24; }
+      .card-value { font-size: 24px; line-height: 28px; }
       .col-hide { display: none; }
-      .cards { grid-template-columns: repeat(2, 1fr); }
-      .card-value { font-size: 1.15rem; }
+      .controls .btn { margin-left: 0; }
     }
-
-    /* ── Offline Banner ── */
-    #offline-banner { display:none; position:fixed; inset:0; z-index:800; background:rgba(0,0,0,0.72); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); flex-direction:column; align-items:center; justify-content:center; gap:14px; }
-    .ob-icon { font-size:44px; animation:ob-pulse 1.8s ease-in-out infinite; }
-    .ob-title { font-size:16px; font-weight:600; color:#e9edef; }
-    .ob-sub { font-size:13px; color:#8696a0; }
-    .ob-reload { background:#2a3942; border:1px solid #3d5259; color:#e9edef; border-radius:8px; padding:8px 22px; font-size:13px; cursor:pointer; margin-top:4px; }
-    .ob-reload:hover { background:#3d5259; border-color:#5a7a87; }
-    @keyframes ob-pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
   </style>
 </head>
 <body>
@@ -494,104 +397,139 @@
 <input type="text"     style="display:none" tabindex="-1" aria-hidden="true" autocomplete="username">
 <input type="password" style="display:none" tabindex="-1" aria-hidden="true" autocomplete="current-password">
 
+<!-- Icons (Lucide, ISC-Lizenz) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L7.5 3.64A1 1 0 0 0 6 4.5z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-thermo" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></symbol>
+  <symbol id="i-fan" viewBox="0 0 24 24"><path d="M10.827 16.379a6.082 6.082 0 0 1-8.618-7.002l5.412 1.45a6.082 6.082 0 0 1 7.002-8.618l-1.45 5.412a6.082 6.082 0 0 1 8.618 7.002l-5.412-1.45a6.082 6.082 0 0 1-7.002 8.618l1.45-5.412Z"/><path d="M12 12v.01"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+</svg>
+
 <!-- Header -->
 <header>
-  <div class="logo" ondblclick="swConsoleToggle()" style="cursor:default;user-select:none;" title="Doppelklick: Console">HA <span>SysWatch</span></div>
-  <button class="sim-btn" id="sim-btn" title="Telegram Test-Nachricht senden">📨 Test</button>
+  <div class="logo" ondblclick="swConsoleToggle()" title="{{ t.console_hint }}"><span>HA</span> SysWatch</div>
+  <button class="btn sm ghost sim-btn" id="sim-btn" title="{{ t.test_title }}">
+    <svg class="i"><use href="#i-send"/></svg><span id="sim-label">{{ t.test_btn }}</span>
+  </button>
   <div class="hdr-spacer"></div>
-  <div id="mode-dot" title="Collector aktiv"></div>
-  <span id="countdown"></span>
-  <span id="cycle-label" style="font-size:0.72rem;color:var(--muted)" title="Abfragezyklus"></span>
-  <button class="icon-btn" onclick="doRefresh()" title="{{ t.btn_refresh }}">
-    <svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+  <div class="live">
+    <span id="mode-dot" title="{{ t.live_active }}"></span>
+    <span id="countdown" class="num"></span>
+    <span id="cycle-label" class="num" title="{{ t.cycle_title }}"></span>
+  </div>
+  <button class="icon-btn" onclick="doRefresh()" title="{{ t.btn_refresh }}" aria-label="{{ t.btn_refresh }}">
+    <svg class="i i-lg"><use href="#i-refresh"/></svg>
   </button>
-  <button class="icon-btn" id="perf-btn" onclick="togglePerf()" title="{{ t.btn_perf_pause }}">
-    <svg class="perf-icon-bolt"  viewBox="0 0 24 24"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>
-    <svg class="perf-icon-pause" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+  <button class="icon-btn" id="perf-btn" onclick="togglePerf()" title="{{ t.btn_perf_pause }}" aria-label="{{ t.btn_perf_pause }}">
+    <svg class="i i-lg perf-icon-bolt"><use href="#i-zap"/></svg>
+    <svg class="i i-lg perf-icon-pause"><use href="#i-pause"/></svg>
   </button>
-  <a href="/set-lang/de" class="lang-btn {% if lang == 'de' %}active{% endif %}">DE</a>
-  <a href="/set-lang/en" class="lang-btn {% if lang == 'en' %}active{% endif %}">EN</a>
-  <button class="icon-btn" onclick="toggleTheme()" title="Light/Dark">
-    <svg class="icon-moon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></svg>
-    <svg class="icon-sun"  viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2v-2H2v2zm18 0h2v-2h-2v2zM11 2v2h2V2h-2zm0 18v2h2v-2h-2zM5.99 4.58 4.58 5.99l1.41 1.41 1.41-1.41L5.99 4.58zm12.03 12.03-1.41 1.41 1.41 1.41 1.41-1.41-1.41-1.41zm1.41-12.44-1.41-1.41-1.41 1.41 1.41 1.41 1.41-1.41zM5.99 19.42l1.41 1.41 1.41-1.41-1.41-1.41-1.41 1.41z"/></svg>
+  <div class="seg">
+    <a href="/set-lang/de" class="{% if lang == 'de' %}active{% endif %}">DE</a>
+    <a href="/set-lang/en" class="{% if lang == 'en' %}active{% endif %}">EN</a>
+  </div>
+  <button class="icon-btn" onclick="toggleTheme()" title="{{ t.theme_toggle }}" aria-label="{{ t.theme_toggle }}">
+    <svg class="i i-lg icon-moon"><use href="#i-moon"/></svg>
+    <svg class="i i-lg icon-sun"><use href="#i-sun"/></svg>
   </button>
-  <a href="/logout" class="icon-btn" title="{{ t.logout }}">
-    <svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+  <a href="/logout" class="icon-btn" title="{{ t.logout }}" aria-label="{{ t.logout }}">
+    <svg class="i i-lg"><use href="#i-logout"/></svg>
   </a>
 </header>
 
 <div id="offline-banner">
-  <div class="ob-icon">📡</div>
+  <svg class="i"><use href="#i-wifi-off"/></svg>
   <div class="ob-title">{{ t.banner_offline_title }}</div>
   <div class="ob-sub">{{ t.banner_offline_sub }}</div>
-  <button class="ob-reload" onclick="window.location.reload()">{{ t.banner_offline_reload }}</button>
+  <button class="btn" onclick="window.location.reload()">{{ t.banner_offline_reload }}</button>
 </div>
 
 <div id="main-scroll">
+<div class="page">
 
 <!-- Error bar -->
 <div class="error-bar hidden" id="error-bar"></div>
 
 <!-- Summary cards -->
 <div class="cards">
-  <div class="card">
-    <div class="card-value" id="ha-status-val">—</div>
+  <div class="card stat">
     <div class="card-label">{{ t.card_ha_status }}</div>
+    <div class="card-value word" id="ha-status-val">–</div>
     <div class="card-sub" id="ha-status-sub"></div>
   </div>
-  <div class="card">
-    <div class="card-value" style="color:var(--green)" id="c-running">-</div>
+  <div class="card stat">
     <div class="card-label">{{ t.card_running }}</div>
-    <div class="card-sub" id="c-total-sub"></div>
+    <div class="card-value num" id="c-running">–</div>
+    <div class="card-sub num" id="c-total-sub"></div>
   </div>
-  <div class="card">
-    <div class="card-value" id="c-cpu">-</div>
+  <div class="card stat">
     <div class="card-label">{{ t.card_cpu }}</div>
+    <div class="card-value num" id="c-cpu">–</div>
   </div>
-  <div class="card">
-    <div class="card-value" id="c-mem">-</div>
+  <div class="card stat">
     <div class="card-label">{{ t.card_mem }}</div>
+    <div class="card-value num" id="c-mem">–</div>
   </div>
-  <div class="card clickable" onclick="openSysHist('cpu')" title="{{ t.hist_open_cpu }}">
-    <div class="sys-bar-bg"><div class="sys-bar-fill" id="s-cpu-bar"></div></div>
-    <span class="sys-bar-pct" id="s-cpu">-</span>
-    <div class="card-label">{{ t.card_sys_cpu }}</div>
-    <div class="card-sub" id="s-cpu-freq"></div>
+  <div class="card inst clickable" role="button" tabindex="0" onclick="openSysHist('cpu')"
+       onkeydown="if(event.key==='Enter')this.click()" title="{{ t.hist_open_cpu }}">
+    <div class="card-label">{{ t.card_sys_cpu }}<svg class="i"><use href="#i-chart"/></svg></div>
+    <div class="card-value num" id="s-cpu">–</div>
+    <div class="meter"><div class="meter-fill" id="s-cpu-bar"></div></div>
+    <div class="card-sub num" id="s-cpu-freq"></div>
   </div>
-  <div class="card clickable" onclick="openSysHist('ram')" title="{{ t.hist_open_ram }}">
-    <div class="sys-bar-bg"><div class="sys-bar-fill" id="s-mem-bar"></div></div>
-    <span class="sys-bar-pct" id="s-mem">-</span>
-    <div class="card-label">{{ t.card_sys_mem }}</div>
-    <div class="card-sub" id="s-mem-detail"></div>
+  <div class="card inst clickable" role="button" tabindex="0" onclick="openSysHist('ram')"
+       onkeydown="if(event.key==='Enter')this.click()" title="{{ t.hist_open_ram }}">
+    <div class="card-label">{{ t.card_sys_mem }}<svg class="i"><use href="#i-chart"/></svg></div>
+    <div class="card-value num" id="s-mem">–</div>
+    <div class="meter"><div class="meter-fill" id="s-mem-bar"></div></div>
+    <div class="card-sub num" id="s-mem-detail"></div>
   </div>
-  <div class="card clickable" id="s-disk-card" onclick="showStorage()"
+  <div class="card inst clickable" id="s-disk-card" role="button" tabindex="0" onclick="showStorage()"
+       onkeydown="if(event.key==='Enter')this.click()"
        oncontextmenu="return storageCtx(event)" title="{{ t.disk_refresh_hint }}">
-    <div class="sys-bar-bg"><div class="sys-bar-fill" id="s-disk-bar"></div></div>
-    <span class="sys-bar-pct" id="s-disk">-</span>
-    <div class="card-label">{{ t.card_disk_free }}</div>
-    <div class="card-sub" id="s-disk-detail"></div>
+    <div class="card-label">{{ t.card_disk_free }}<svg class="i"><use href="#i-chevron"/></svg></div>
+    <div class="card-value num" id="s-disk">–</div>
+    <div class="meter"><div class="meter-fill" id="s-disk-bar"></div></div>
+    <div class="card-sub num" id="s-disk-detail"></div>
   </div>
 </div>
 
 <!-- Controls -->
 <div class="controls">
-  <input type="search" class="search" id="search-input"
-         placeholder="{{ t.search_placeholder }}" oninput="renderTable()"
-         autocomplete="new-password">
+  <div class="search-box">
+    <svg class="i"><use href="#i-search"/></svg>
+    <input type="search" class="search" id="search-input"
+           placeholder="{{ t.search_placeholder }}" oninput="renderTable()"
+           autocomplete="new-password">
+  </div>
   <label class="toggle">
     <input type="checkbox" id="show-stopped">
     {{ t.toggle_stopped }}
   </label>
-  <button class="btn sm" onclick="showPorts()" title="{{ t.ports_title }}">
-    <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" style="flex-shrink:0">
-      <path d="M14 6l-1-2H5v17h2v-7h5l1 2h7V6h-6zm4 8h-4l-1-2H7V6h5l1 2h5v6z"/>
-    </svg>
-    {{ t.btn_ports }}
+  <button class="btn" onclick="showPorts()" title="{{ t.ports_title }}">
+    <svg class="i"><use href="#i-plug"/></svg>{{ t.btn_ports }}
   </button>
 </div>
 
 <!-- Table -->
-<div class="table-wrap">
+<div class="panel">
   <div class="loading-row" id="loading-row">{{ t.loading }}</div>
   <div class="table-scroll">
   <table id="main-table" style="display:none">
@@ -604,8 +542,8 @@
         <th data-col="mem_usage" class="col-hide">{{ t.col_mem }}</th>
         <th data-col="net_rx" class="col-hide">{{ t.col_net }}</th>
         <th data-col="blk_r" class="col-hide">{{ t.col_disk }}</th>
-        <th data-col="pids" class="col-hide">{{ t.col_pids }}</th>
-        <th data-col="size_rw" class="col-hide" id="th-size"
+        <th data-col="pids" class="col-hide r">{{ t.col_pids }}</th>
+        <th data-col="size_rw" class="col-hide r" id="th-size"
             title="{{ t.col_size_hint }}">{{ t.col_size }}</th>
         <th class="col-hide">{{ t.col_history }}</th>
         <th>{{ t.col_actions }}</th>
@@ -616,12 +554,16 @@
   </div><!-- .table-scroll -->
 </div>
 
+<footer><span>HA SysWatch · {{ t.subtitle }}</span><span id="ha-versions"></span></footer>
+
+</div><!-- .page -->
+
 <!-- Log modal -->
 <div class="modal-overlay" id="log-modal">
   <div class="modal">
     <div class="modal-hdr">
       <span class="modal-title" id="modal-title">{{ t.log_title }}</span>
-      <button class="btn sm" onclick="closeModal()">&#10005; {{ t.btn_close }}</button>
+      <button class="icon-btn" onclick="closeModal()" title="{{ t.btn_close }}" aria-label="{{ t.btn_close }}"><svg class="i i-lg"><use href="#i-x"/></svg></button>
     </div>
     <div class="modal-body">
       <pre class="log-out" id="log-out"><span class="log-spin">{{ t.log_loading }}</span></pre>
@@ -629,18 +571,16 @@
   </div>
 </div>
 
-<footer>HA SysWatch &mdash; Docker Container Monitor<span id="ha-versions" style="margin-left:10px;opacity:0.6"></span></footer>
-
 <!-- History Chart Modal -->
 <div id="sys-hist-overlay" role="dialog" aria-modal="true" onclick="if(event.target===this)closeSysHist()">
   <div id="sys-hist-box">
     <div id="sys-hist-hdr">
-      <button class="icon-btn" id="sys-hist-back" onclick="openSysHist('cpu')" title="Zurück zu SYS CPU" style="display:none;margin-right:4px">
-        <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+      <button class="icon-btn" id="sys-hist-back" onclick="openSysHist('cpu')" title="{{ t.hist_back }}" aria-label="{{ t.hist_back }}" style="display:none">
+        <svg class="i i-lg"><use href="#i-back"/></svg>
       </button>
-      <span id="sys-hist-title">Verlauf</span>
-      <button class="icon-btn" onclick="closeSysHist()" title="Schließen" style="margin-left:auto">
-        <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      <span id="sys-hist-title">{{ t.hist_default }}</span>
+      <button class="icon-btn" onclick="closeSysHist()" title="{{ t.btn_close }}" aria-label="{{ t.btn_close }}">
+        <svg class="i i-lg"><use href="#i-x"/></svg>
       </button>
     </div>
     <canvas id="sys-hist-canvas"></canvas>
@@ -655,16 +595,15 @@
   <div class="modal">
     <div class="modal-hdr">
       <span class="modal-title" id="restart-modal-title">{{ t.btn_restart }}</span>
-      <button class="btn sm" onclick="closeRestartModal()">&#10005;</button>
+      <button class="icon-btn" onclick="closeRestartModal()" title="{{ t.btn_close }}" aria-label="{{ t.btn_close }}"><svg class="i i-lg"><use href="#i-x"/></svg></button>
     </div>
     <div class="modal-body">
       <p id="restart-modal-desc"></p>
-      <label style="font-size:0.78rem;color:var(--muted);display:block;margin-bottom:4px">{{ t.password }}</label>
-      <input type="password" class="pw-input" id="restart-pw"
-             placeholder="{{ t.password }}" autocomplete="current-password">
+      <label class="field-label" for="restart-pw">{{ t.password }}</label>
+      <input type="password" class="pw-input" id="restart-pw" autocomplete="current-password">
       <div class="modal-footer">
         <button class="btn" onclick="closeRestartModal()">{{ t.btn_cancel }}</button>
-        <button class="btn danger" onclick="confirmRestart()">{{ t.btn_restart }}</button>
+        <button class="btn confirm" id="restart-confirm" onclick="confirmRestart()">{{ t.btn_restart }}</button>
       </div>
       <div class="pw-error" id="restart-error"></div>
     </div>
@@ -676,23 +615,24 @@
   <div class="modal">
     <div class="modal-hdr">
       <span class="modal-title">{{ t.ports_title }}</span>
-      <button class="btn sm" onclick="closePortsModal()">&#10005; {{ t.btn_close }}</button>
+      <button class="icon-btn" onclick="closePortsModal()" title="{{ t.btn_close }}" aria-label="{{ t.btn_close }}"><svg class="i i-lg"><use href="#i-x"/></svg></button>
     </div>
-    <div style="padding:8px 12px;border-bottom:1px solid var(--border);flex-shrink:0">
-      <input type="search" id="ports-search" class="search"
-             style="width:100%;max-width:none" placeholder="{{ t.search_placeholder }}"
-             oninput="filterPorts()">
+    <div class="modal-tools">
+      <div class="search-box">
+        <svg class="i"><use href="#i-search"/></svg>
+        <input type="search" id="ports-search" class="search" placeholder="{{ t.search_placeholder }}" oninput="filterPorts()">
+      </div>
     </div>
     <div class="modal-body" style="padding:0">
-      <div id="ports-empty" style="display:none;color:var(--muted);text-align:center;padding:24px">{{ t.ports_empty }}</div>
+      <div id="ports-empty" class="loading-row" style="display:none">{{ t.ports_empty }}</div>
       <div class="table-scroll">
-        <table style="width:100%;font-size:0.8rem;border-collapse:collapse">
+        <table class="dt">
           <thead>
             <tr>
-              <th data-pcol="name"      style="position:sticky;top:0;background:var(--surf);padding:7px 12px;text-align:left;border-bottom:2px solid var(--border);white-space:nowrap;font-weight:500;cursor:pointer;user-select:none">{{ t.ports_col_container }}</th>
-              <th data-pcol="host"      style="position:sticky;top:0;background:var(--surf);padding:7px 12px;text-align:left;border-bottom:2px solid var(--border);white-space:nowrap;font-weight:500;cursor:pointer;user-select:none">{{ t.ports_col_host }}</th>
-              <th data-pcol="container" style="position:sticky;top:0;background:var(--surf);padding:7px 12px;text-align:left;border-bottom:2px solid var(--border);white-space:nowrap;font-weight:500;cursor:pointer;user-select:none">{{ t.ports_col_cport }}</th>
-              <th data-pcol="proto"     style="position:sticky;top:0;background:var(--surf);padding:7px 12px;text-align:left;border-bottom:2px solid var(--border);white-space:nowrap;font-weight:500;cursor:pointer;user-select:none">{{ t.ports_col_proto }}</th>
+              <th data-pcol="name">{{ t.ports_col_container }}</th>
+              <th data-pcol="host" class="r">{{ t.ports_col_host }}</th>
+              <th data-pcol="container" class="r">{{ t.ports_col_cport }}</th>
+              <th data-pcol="proto">{{ t.ports_col_proto }}</th>
             </tr>
           </thead>
           <tbody id="ports-tbody"></tbody>
@@ -707,11 +647,11 @@
   <div class="modal">
     <div class="modal-hdr">
       <span class="modal-title">{{ t.storage_title }}</span>
-      <span id="storage-stamp" style="font-size:0.68rem;color:var(--muted);white-space:nowrap"></span>
+      <span id="storage-stamp" class="modal-stamp"></span>
       <button class="btn sm danger" id="storage-prune" onclick="askPrune()"
               style="display:none">{{ t.prune_btn }}</button>
       <button class="btn sm" id="storage-refresh" onclick="refreshSizes(true)">{{ t.storage_refresh }}</button>
-      <button class="btn sm" onclick="closeStorage()">&#10005; {{ t.btn_close }}</button>
+      <button class="icon-btn" onclick="closeStorage()" title="{{ t.btn_close }}" aria-label="{{ t.btn_close }}"><svg class="i i-lg"><use href="#i-x"/></svg></button>
     </div>
     <div class="modal-body" id="storage-body"></div>
   </div>
@@ -722,19 +662,18 @@
   <div class="modal">
     <div class="modal-hdr">
       <span class="modal-title">{{ t.prune_title }}</span>
-      <button class="btn sm" onclick="closePruneModal()">&#10005;</button>
+      <button class="icon-btn" onclick="closePruneModal()" title="{{ t.btn_close }}" aria-label="{{ t.btn_close }}"><svg class="i i-lg"><use href="#i-x"/></svg></button>
     </div>
     <div class="modal-body">
       <p id="prune-desc"></p>
-      <p style="font-size:0.76rem;color:var(--muted)">{{ t.prune_safe }}</p>
-      <label style="font-size:0.78rem;color:var(--muted);display:block;margin-bottom:4px">{{ t.prune_keep }}</label>
-      <input type="number" class="pw-input" id="prune-keep" value="0" min="0" max="500" step="1">
-      <label style="font-size:0.78rem;color:var(--muted);display:block;margin:8px 0 4px">{{ t.password }}</label>
-      <input type="password" class="pw-input" id="prune-pw"
-             placeholder="{{ t.password }}" autocomplete="current-password">
+      <p class="note">{{ t.prune_safe }}</p>
+      <label class="field-label" for="prune-keep">{{ t.prune_keep }}</label>
+      <input type="number" class="pw-input num" id="prune-keep" value="0" min="0" max="500" step="1">
+      <label class="field-label" for="prune-pw">{{ t.password }}</label>
+      <input type="password" class="pw-input" id="prune-pw" autocomplete="current-password">
       <div class="modal-footer">
         <button class="btn" onclick="closePruneModal()">{{ t.btn_cancel }}</button>
-        <button class="btn danger" onclick="confirmPrune()">{{ t.prune_confirm }}</button>
+        <button class="btn confirm" onclick="confirmPrune()">{{ t.prune_confirm }}</button>
       </div>
       <div class="pw-error" id="prune-error"></div>
     </div>
@@ -780,16 +719,25 @@ function updatePerfBtn(backendMode) {
     btn.classList.add('is-paused');
     dot?.classList.add('paused');
     btn.title = T.btn_perf_resume || 'Resume';
-    if (dot) dot.title = 'Pausiert';
+    if (dot) dot.title = T.live_paused || 'Paused';
   } else if (backendMode === 'idle') {
     btn.classList.add('is-idle');
     dot?.classList.add('idle');
     btn.title = T.btn_perf_pause || 'Pause';
-    if (dot) dot.title = 'Idle (kein Browser)';
+    if (dot) dot.title = T.live_idle || 'Idle';
   } else {
     btn.title = T.btn_perf_pause || 'Pause';
-    if (dot) dot.title = 'Collector aktiv';
+    if (dot) dot.title = T.live_active || 'Active';
   }
+}
+
+// Einmaliger Schlag des Live-Punkts, wenn neue Daten angekommen sind
+function beat() {
+  const dot = document.getElementById('mode-dot');
+  if (!dot) return;
+  dot.classList.remove('beat');
+  void dot.offsetWidth;
+  dot.classList.add('beat');
 }
 
 function sendHeartbeat() {
@@ -862,14 +810,15 @@ let _pollActive = false;
   // Telegram-Simulations-Button
   const simBtn = document.getElementById('sim-btn');
   if (simBtn) {
+    const simLbl = document.getElementById('sim-label');
     simBtn.addEventListener('click', async () => {
       simBtn.disabled = true;
-      simBtn.textContent = '⏳ …';
+      simLbl.textContent = T.test_sending || '…';
       try {
         const r = await fetch('/api/test/telegram', { method: 'POST', credentials: 'include' });
-        simBtn.textContent = r.ok ? '✅ Gesendet' : '❌ Fehler';
-      } catch (_) { simBtn.textContent = '❌ Fehler'; }
-      setTimeout(() => { simBtn.disabled = false; simBtn.textContent = '📨 Test'; }, 2500);
+        simLbl.textContent = r.ok ? (T.test_sent || 'Sent') : (T.test_failed || 'Failed');
+      } catch (_) { simLbl.textContent = T.test_failed || 'Failed'; }
+      setTimeout(() => { simBtn.disabled = false; simLbl.textContent = T.test_btn || 'Test'; }, 2500);
     });
   }
 
@@ -904,7 +853,7 @@ function scheduleNext() {
 }
 
 function tick() {
-  document.getElementById('countdown').textContent = countdownN + 's';
+  document.getElementById('countdown').textContent = countdownN + ' s';
 }
 
 // ── Long-polling (server holds request until new data is ready) ───────────────
@@ -961,8 +910,9 @@ async function fetchAndUpdate() {
     if (data.cycle_s) {
       refreshMs = Math.max(1500, Math.round(data.cycle_s * 1000));
       const lbl = document.getElementById('cycle-label');
-      if (lbl) lbl.textContent = '~' + data.cycle_s.toFixed(1) + 's';
+      if (lbl) lbl.textContent = '~' + data.cycle_s.toFixed(1) + ' s';
     }
+    beat();
     updateCards(data.sysinfo || {}, data.ha_status || null, data.docker_df || null);
     updatePerfBtn(data.collector_mode);
     if (data.ha_status && data.ha_status.host_ip) _hostIp = data.ha_status.host_ip;
@@ -976,7 +926,7 @@ async function fetchAndUpdate() {
       if (s.core_version)       parts.push('HA ' + s.core_version);
       if (s.supervisor_version) parts.push('Supervisor ' + s.supervisor_version);
       if (s.os_version)         parts.push('OS ' + s.os_version);
-      if (parts.length) verEl.textContent = '· ' + parts.join(' · ');
+      if (parts.length) verEl.textContent = parts.join(' · ');
     }
     renderTable();
     document.getElementById('loading-row').style.display = 'none';
@@ -1002,30 +952,35 @@ function updateCards(sys, haStatus, dockerDf) {
   // Merged Running/Total card
   document.getElementById('c-running').textContent = running.length;
   const totalSubEl = document.getElementById('c-total-sub');
-  if (totalSubEl) totalSubEl.textContent = allData.length + ' ' + (T.card_total_sub || 'gesamt');
+  if (totalSubEl) totalSubEl.textContent = allData.length + ' ' + (T.card_total_sub || 'total');
 
-  // HA Status card
+  // HA Status card: Punkt + Wort, darunter nur die Pruefungen, die nicht bestanden sind
   const valEl = document.getElementById('ha-status-val');
   const subEl = document.getElementById('ha-status-sub');
   if (valEl && haStatus) {
     const allGood = haStatus.connected && haStatus.supported !== false && haStatus.healthy !== false;
     const isErr   = !haStatus.connected || haStatus.healthy === false;
-    valEl.style.color = allGood ? 'var(--green)' : (isErr ? 'var(--red)' : 'var(--yellow)');
-    valEl.textContent  = allGood ? 'OK' : (isErr ? 'ERR' : 'WARN');
-    const dot = (ok) => ok === null
-      ? `<span style="color:var(--muted)">? </span>`
-      : `<span style="color:${ok ? 'var(--green)' : 'var(--red)'}">` + (ok ? '✓ ' : '✗ ') + '</span>';
-    if (subEl) subEl.innerHTML =
-      dot(haStatus.connected) + 'Sup &nbsp;' +
-      dot(haStatus.supported) + 'Spt &nbsp;' +
-      dot(haStatus.healthy)   + 'Hlth';
+    const state   = allGood ? 'ok' : (isErr ? 'crit' : 'warn');
+    const word    = allGood ? T.ha_ok : (isErr ? T.ha_err : T.ha_warn);
+    valEl.innerHTML = `<span class="dot ${state}"></span>${esc(word || state)}`;
+    const checks = [
+      [T.ha_check_sup || 'Supervisor', haStatus.connected],
+      [T.ha_check_spt || 'Supported',  haStatus.supported],
+      [T.ha_check_hlth || 'Healthy',   haStatus.healthy],
+    ];
+    const yesNo = v => v === null || v === undefined ? '?' : (v ? (T.yes || 'yes') : (T.no || 'no'));
+    valEl.parentElement.title = checks.map(([n, v]) => n + ': ' + yesNo(v)).join(String.fromCharCode(10));
+    const failed = checks.filter(([, v]) => v !== true);
+    if (subEl) subEl.innerHTML = failed.length
+      ? failed.map(([n, v]) => `<span class="${v === false ? 'bad' : 'unk'}">${esc(n)}${v === false ? '' : ' ?'}</span>`).join(' · ')
+      : esc(T.ha_checks_ok || '');
   }
 
   const cpuEl = document.getElementById('c-cpu');
-  cpuEl.textContent = totalCpu.toFixed(1) + '%';
-  cpuEl.style.color = pctColor(totalCpu / Math.max(running.length, 1));
+  cpuEl.innerHTML = withUnit(totalCpu.toFixed(1) + ' %');
+  cpuEl.style.color = lvlColor(totalCpu / Math.max(running.length, 1));
 
-  document.getElementById('c-mem').textContent = fmtBytes(totalMem);
+  document.getElementById('c-mem').innerHTML = withUnit(fmtBytes(totalMem));
 
   // System-level stats from /proc
   const sFreqEl = document.getElementById('s-cpu-freq');
@@ -1048,14 +1003,14 @@ function updateDiskCard(sys, dockerDf) {
   const valEl = document.getElementById('s-disk');
   if (!valEl) return;
   if (!sys.disk_total) {
-    valEl.textContent = '-';
+    valEl.textContent = '–';
     return;
   }
   const pct   = sys.disk_pct || 0;
-  const color = sysPctColor(pct);
+  const color = lvlColor(pct);
   const bar   = document.getElementById('s-disk-bar');
   if (bar) { bar.style.width = Math.min(100, pct).toFixed(1) + '%'; bar.style.background = color; }
-  valEl.textContent = fmtBytes(sys.disk_free || 0);
+  valEl.innerHTML = withUnit(fmtBytes(sys.disk_free || 0));
   valEl.style.color = color;
   const sub = document.getElementById('s-disk-detail');
   if (sub) sub.textContent = fmtBytes(sys.disk_used || 0) + ' / ' + fmtBytes(sys.disk_total);
@@ -1210,9 +1165,9 @@ function pollPrune() {
 
 function storageRow(label, value, note) {
   return `<tr>
-    <td style="padding:4px 8px;color:var(--muted)">${esc(label)}</td>
-    <td style="padding:4px 8px;text-align:right;font-variant-numeric:tabular-nums">${esc(value)}</td>
-    <td style="padding:4px 8px;color:var(--muted);font-size:0.72rem">${esc(note || '')}</td>
+    <td class="dim">${esc(label)}</td>
+    <td class="meta r">${esc(value)}</td>
+    <td class="dim">${esc(note || '')}</td>
   </tr>`;
 }
 
@@ -1223,7 +1178,7 @@ function renderStorage() {
   const stamp = document.getElementById('storage-stamp');
   if (stamp) {
     stamp.textContent = (d && d.ts)
-      ? (T.updated_at || 'Stand') + ': ' + new Date(d.ts * 1000).toLocaleTimeString()
+      ? (T.updated_at || 'Stand') + ' ' + new Date(d.ts * 1000).toLocaleTimeString()
       : (T.storage_never || '');
   }
   const pruneBtn = document.getElementById('storage-prune');
@@ -1238,30 +1193,27 @@ function renderStorage() {
     }
   }
   if (!d) {
-    el.innerHTML = `<div style="color:var(--muted);padding:16px">${esc(T.loading || '')}</div>`;
+    el.innerHTML = `<div class="dim">${esc(T.loading || '')}</div>`;
     return;
   }
 
-  const t   = d.totals || {};
-  const th  = 'padding:6px 8px;text-align:left;border-bottom:2px solid var(--border);' +
-              'position:sticky;top:0;background:var(--surf);font-weight:500;color:var(--muted)';
-  const td  = 'padding:4px 8px;border-bottom:1px solid var(--border);white-space:nowrap';
-  const num = td + ';text-align:right;font-variant-numeric:tabular-nums';
+  const t = d.totals || {};
   const parts = [];
 
   // ── Datenpartition ──
   if (d.disk_total) {
     const pct = d.disk_pct || 0;
+    const col = lvlColor(pct);
     parts.push(`
-      <div style="margin-bottom:16px">
-        <div style="font-weight:600;font-size:0.82rem;margin-bottom:6px">${esc(T.storage_partition || '')}</div>
-        <div class="sys-bar-bg" style="height:14px">
-          <div class="sys-bar-fill" style="width:${Math.min(100, pct).toFixed(1)}%;background:${sysPctColor(pct)}"></div>
+      <div class="sec">
+        <div class="sec-title">${esc(T.storage_partition || '')}</div>
+        <div class="meter meter-lg">
+          <div class="meter-fill" style="width:${Math.min(100, pct).toFixed(1)}%;${col ? 'background:' + col : ''}"></div>
         </div>
-        <div style="font-size:0.78rem;margin-top:5px">
-          <b style="color:${sysPctColor(pct)}">${fmtBytes(d.disk_free)}</b> ${esc(T.storage_free || 'frei')}
-          &nbsp;·&nbsp; ${fmtBytes(d.disk_used)} / ${fmtBytes(d.disk_total)} (${pct.toFixed(1)}%)
-          ${d.disk_src ? `<span style="color:var(--muted)">&nbsp;·&nbsp;${esc(T.storage_source || '')}: ${esc(d.disk_src)}</span>` : ''}
+        <div class="sec-meta">
+          <b class="num"${col ? ` style="color:${col}"` : ''}>${fmtBytes(d.disk_free)}</b> ${esc(T.storage_free || 'frei')}
+          · <span class="num">${fmtBytes(d.disk_used)} / ${fmtBytes(d.disk_total)} (${pct.toFixed(1)} %)</span>
+          ${d.disk_src ? `<span class="dim"> · ${esc(T.storage_source || '')}: <span class="num">${esc(d.disk_src)}</span></span>` : ''}
         </div>
       </div>`);
   }
@@ -1279,12 +1231,12 @@ function renderStorage() {
       recl(t.build_cache_count || 0, t.build_cache_reclaimable)),
   ].join('');
   parts.push(`
-    <div style="margin-bottom:16px">
-      <div style="font-weight:600;font-size:0.82rem;margin-bottom:4px">
-        ${esc(T.storage_docker || 'Docker')}: ${fmtBytes(t.total || 0)}
-        ${t.total_reclaimable ? `<span style="font-weight:400;color:var(--yellow)">&nbsp;·&nbsp;${esc(T.storage_reclaimable || '')} ${fmtBytes(t.total_reclaimable)}</span>` : ''}
+    <div class="sec">
+      <div class="sec-title">
+        <span>${esc(T.storage_docker || 'Docker')}: <span class="num">${fmtBytes(t.total || 0)}</span></span>
+        ${t.total_reclaimable ? `<span class="warn">${esc(T.storage_reclaimable || '')} <span class="num">${fmtBytes(t.total_reclaimable)}</span></span>` : ''}
       </div>
-      <table style="width:100%;font-size:0.78rem;border-collapse:collapse">${rows}</table>
+      <table class="dt"><tbody>${rows}</tbody></table>
     </div>`);
 
   // ── Groesste Images ──
@@ -1292,26 +1244,26 @@ function renderStorage() {
   if (imgs.length) {
     const body = imgs.map(i => {
       const unused = i.containers === 0;
-      return `<tr${unused ? ' style="color:var(--yellow)"' : ''}>
-        <td style="${td};max-width:340px;overflow:hidden;text-overflow:ellipsis" title="${esc(i.tag)}">${esc(i.tag)}</td>
-        <td style="${num}">${fmtBytes(i.size)}</td>
-        <td style="${num};color:var(--muted)">${i.shared ? fmtBytes(i.shared) : '-'}</td>
-        <td style="${num}">${i.containers < 0 ? '?' : i.containers}${unused ? ' · ' + esc(T.storage_unused || '') : ''}</td>
+      return `<tr${unused ? ' class="unused"' : ''}>
+        <td class="trunc" title="${esc(i.tag)}">${esc(i.tag)}</td>
+        <td class="meta r">${fmtBytes(i.size)}</td>
+        <td class="meta r dim">${i.shared ? fmtBytes(i.shared) : '–'}</td>
+        <td class="meta r">${i.containers < 0 ? '?' : i.containers}${unused ? ' · ' + esc(T.storage_unused || '') : ''}</td>
       </tr>`;
     }).join('');
     const more = (d.images.length > imgs.length)
-      ? `<div style="color:var(--muted);font-size:0.72rem;padding:4px 8px">${esc(T.storage_more || '')} ${d.images.length - imgs.length}</div>`
+      ? `<div class="dim" style="font-size:12px;padding:8px 12px 0">${esc(T.storage_more || '')} ${d.images.length - imgs.length}</div>`
       : '';
     parts.push(`
-      <div style="margin-bottom:16px">
-        <div style="font-weight:600;font-size:0.82rem;margin-bottom:4px">${esc(T.storage_top_images || '')}</div>
+      <div class="sec">
+        <div class="sec-title">${esc(T.storage_top_images || '')}</div>
         <div class="table-scroll">
-          <table style="width:100%;font-size:0.78rem;border-collapse:collapse">
+          <table class="dt">
             <thead><tr>
-              <th style="${th}">${esc(T.storage_col_image || '')}</th>
-              <th style="${th};text-align:right">${esc(T.storage_col_size || '')}</th>
-              <th style="${th};text-align:right">${esc(T.storage_col_shared || '')}</th>
-              <th style="${th};text-align:right">${esc(T.storage_col_used || '')}</th>
+              <th>${esc(T.storage_col_image || '')}</th>
+              <th class="r">${esc(T.storage_col_size || '')}</th>
+              <th class="r">${esc(T.storage_col_shared || '')}</th>
+              <th class="r">${esc(T.storage_col_used || '')}</th>
             </tr></thead>
             <tbody>${body}</tbody>
           </table>
@@ -1323,15 +1275,15 @@ function renderStorage() {
   const ctrs = allData.filter(c => c.size_rw).sort((a, b) => b.size_rw - a.size_rw).slice(0, 10);
   if (ctrs.length) {
     parts.push(`
-      <div style="margin-bottom:16px">
-        <div style="font-weight:600;font-size:0.82rem;margin-bottom:4px">${esc(T.storage_top_containers || '')}</div>
-        <table style="width:100%;font-size:0.78rem;border-collapse:collapse">
+      <div class="sec">
+        <div class="sec-title">${esc(T.storage_top_containers || '')}</div>
+        <table class="dt"><tbody>
           ${ctrs.map(c => `<tr>
-            <td style="${td};max-width:340px;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</td>
-            <td style="${num}">${fmtBytes(c.size_rw)}</td>
-            <td style="${num};color:var(--muted)" title="${esc(T.size_total || '')}">${c.size_root ? fmtBytes(c.size_root) : '-'}</td>
+            <td class="trunc">${esc(c.name)}</td>
+            <td class="meta r">${fmtBytes(c.size_rw)}</td>
+            <td class="meta r dim" title="${esc(T.size_total || '')}">${c.size_root ? fmtBytes(c.size_root) : '–'}</td>
           </tr>`).join('')}
-        </table>
+        </tbody></table>
       </div>`);
   }
 
@@ -1339,32 +1291,32 @@ function renderStorage() {
   const vols = (d.volumes || []).filter(v => v.size > 0).slice(0, 15);
   if (vols.length) {
     parts.push(`
-      <div>
-        <div style="font-weight:600;font-size:0.82rem;margin-bottom:4px">${esc(T.storage_top_volumes || '')}</div>
-        <table style="width:100%;font-size:0.78rem;border-collapse:collapse">
-          ${vols.map(v => `<tr${v.refs === 0 ? ' style="color:var(--yellow)"' : ''}>
-            <td style="${td};max-width:420px;overflow:hidden;text-overflow:ellipsis" title="${esc(v.name)}">${esc(v.name)}</td>
-            <td style="${num}">${fmtBytes(v.size)}</td>
-            <td style="${num};color:var(--muted)">${v.refs === 0 ? esc(T.storage_unused || '') : (v.refs < 0 ? '?' : v.refs)}</td>
+      <div class="sec">
+        <div class="sec-title">${esc(T.storage_top_volumes || '')}</div>
+        <table class="dt"><tbody>
+          ${vols.map(v => `<tr${v.refs === 0 ? ' class="unused"' : ''}>
+            <td class="trunc" title="${esc(v.name)}">${esc(v.name)}</td>
+            <td class="meta r">${fmtBytes(v.size)}</td>
+            <td class="meta r dim">${v.refs === 0 ? esc(T.storage_unused || '') : (v.refs < 0 ? '?' : v.refs)}</td>
           </tr>`).join('')}
-        </table>
+        </tbody></table>
       </div>`);
   }
 
   const pr = d.prune_result || {};
   if (d.prune_running) {
-    parts.push(`<div style="color:var(--yellow);font-size:0.78rem;padding:10px 0">${esc(T.prune_running_note || '')}</div>`);
+    parts.push(`<div class="note-line warn">${esc(T.prune_running_note || '')}</div>`);
   } else if (pr.ts) {
     const txt = pr.error
       ? (T.prune_failed || 'Fehler')
       : (T.prune_done || '').replace('{size}', fmtBytes(pr.reclaimed || 0))
                             .replace('{count}', pr.deleted || 0);
-    parts.push(`<div style="color:${pr.error ? 'var(--red)' : 'var(--green)'};font-size:0.78rem;padding:10px 0">
-      ${esc(txt)} <span style="color:var(--muted)">(${new Date(pr.ts * 1000).toLocaleTimeString()})</span>
+    parts.push(`<div class="note-line ${pr.error ? 'bad' : 'ok'}">
+      ${esc(txt)} <span class="dim num">${new Date(pr.ts * 1000).toLocaleTimeString()}</span>
     </div>`);
   }
   if (!d.ts) {
-    parts.push(`<div style="color:var(--muted);font-size:0.78rem;padding:10px 0">${esc(T.storage_no_data || '')}</div>`);
+    parts.push(`<div class="note-line dim">${esc(T.storage_no_data || '')}</div>`);
   }
   el.innerHTML = parts.join('');
 }
@@ -1418,19 +1370,23 @@ function renderTable() {
 
 function rowHtml(c) {
   const run = c.status === 'running';
+  const none = '<span class="dim">–</span>';
+  const act = (action, icon, title, cls) =>
+    `<button class="btn sm act-icon${cls ? ' ' + cls : ''}" data-action="${action}" data-name="${esc(c.name)}"
+             title="${esc(title)}" aria-label="${esc(title)}"><svg class="i"><use href="#i-${icon}"/></svg></button>`;
   return `<tr>
     <td class="name-cell">
       <strong title="${esc(c.name)}">${esc(c.name)}</strong>
       <small title="${esc(c.image || '')}">${esc(c.image || '')}</small>
     </td>
     <td>${badge(c.status)}</td>
-    <td>${run ? progBar(c.cpu_pct) : '<span style="color:var(--muted)">-</span>'}</td>
-    <td>${run ? progBar(c.mem_pct) : '<span style="color:var(--muted)">-</span>'}</td>
-    <td class="col-hide">${run ? fmtBytes(c.mem_usage) + ' / ' + fmtBytes(c.mem_limit) : '-'}</td>
-    <td class="col-hide">${fmtNet(c, run)}</td>
-    <td class="col-hide">${run ? fmtBytes(c.blk_r) + ' / ' + fmtBytes(c.blk_w) : '-'}</td>
-    <td class="col-hide">${run ? (c.pids || 0) : '-'}</td>
-    <td class="col-hide">${fmtSize(c)}</td>
+    <td>${run ? progBar(c.cpu_pct) : none}</td>
+    <td>${run ? progBar(c.mem_pct) : none}</td>
+    <td class="col-hide meta">${run ? fmtBytes(c.mem_usage) + ' / ' + fmtBytes(c.mem_limit) : none}</td>
+    <td class="col-hide meta">${fmtNet(c, run)}</td>
+    <td class="col-hide meta">${run ? fmtBytes(c.blk_r) + ' / ' + fmtBytes(c.blk_w) : none}</td>
+    <td class="col-hide meta r">${run ? (c.pids || 0) : none}</td>
+    <td class="col-hide meta r">${fmtSize(c)}</td>
     <td class="col-hide">${run
       ? `<span class="spark-click" onclick="openContainerHist(${safeJsArg(c.name)})" title="${esc(T.hist_open_container||'')}">${sparkline(c.history || [])}</span>`
       : ''}</td>
@@ -1438,18 +1394,10 @@ function rowHtml(c) {
       <div class="actions">
         <button class="btn sm" data-action="logs" data-name="${esc(c.name)}"
                 title="${esc(T.btn_logs)}">${esc(T.btn_logs)}</button>
-        ${!run ? `<button class="btn sm act-icon" data-action="start" data-name="${esc(c.name)}"
-                   title="${esc(T.btn_start || 'Start')}" style="color:var(--green);border-color:var(--green)">
-                   <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>` : ''}
-        ${run ? `<button class="btn sm danger act-icon" data-action="stop" data-name="${esc(c.name)}"
-                   title="${esc(T.btn_stop || 'Stop')}">
-                   <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="1"/></svg></button>` : ''}
-        ${run ? `<button class="btn sm danger act-icon" data-action="restart" data-name="${esc(c.name)}"
-                   title="${esc(T.btn_restart)}">
-                   <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-8 3.58-8 8s3.58 8 8 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>` : ''}
-        ${run ? `<button class="btn sm danger act-icon" data-action="kill" data-name="${esc(c.name)}"
-                   title="${esc(T.btn_kill)}">
-                   <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M13 3h-2v10h2V3zm4.83 2.17-1.42 1.42C17.99 7.86 19 9.81 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17C4.23 6.82 3 9.26 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.18-3.17-6.83z"/></svg></button>` : ''}
+        ${!run ? act('start', 'play', T.btn_start || 'Start') : ''}
+        ${run ? act('stop', 'stop', T.btn_stop || 'Stop', 'danger') : ''}
+        ${run ? act('restart', 'restart', T.btn_restart, 'danger') : ''}
+        ${run ? act('kill', 'power', T.btn_kill, 'danger') : ''}
       </div>
     </td>
   </tr>`;
@@ -1466,13 +1414,23 @@ function esc(s) {
 }
 function safeJsArg(v) { return JSON.stringify(String(v)).replace(/"/g, '&quot;'); }
 
+// "12.3 GiB" -> Zahl gross, Einheit klein und gedaempft
+function withUnit(s) {
+  const i = s.lastIndexOf(' ');
+  return i < 0 ? esc(s) : esc(s.slice(0, i)) + '<span class="unit">' + esc(s.slice(i + 1)) + '</span>';
+}
+
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
 function fmtNet(c, run) {
-  if (!run) return '-';
+  if (!run) return '<span class="dim">–</span>';
   if (c.net_rx === null || c.net_rx === undefined) {
     const hint = (c.net_mode === 'host')
       ? (T.net_host_hint || '')
       : (T.net_na_hint || '');
-    return `<span style="color:var(--muted)" title="${esc(hint)}">-</span>`;
+    return `<span class="dim" title="${esc(hint)}">–</span>`;
   }
   return fmtBytes(c.net_rx) + ' / ' + fmtBytes(c.net_tx);
 }
@@ -1480,7 +1438,7 @@ function fmtNet(c, run) {
 // Groesse: beschreibbare Schicht (SizeRw), Tooltip zeigt inkl. Image-Layer
 function fmtSize(c) {
   if (c.size_rw === null || c.size_rw === undefined) {
-    return `<span style="color:var(--muted)" title="${esc(T.size_pending || '')}">…</span>`;
+    return `<span class="dim" title="${esc(T.size_pending || '')}">…</span>`;
   }
   const tip = (T.col_size_hint || '') +
     (c.size_root ? ' — ' + (T.size_total || 'inkl. Image') + ': ' + fmtBytes(c.size_root) : '');
@@ -1488,66 +1446,66 @@ function fmtSize(c) {
 }
 
 function fmtBytes(n) {
-  if (!n) return '0 B';
+  if (!n) return '0 B';
   const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
   let i = 0;
   while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
-  return (i > 0 ? n.toFixed(1) : Math.round(n)) + ' ' + units[i];
+  return (i > 0 ? n.toFixed(1) : Math.round(n)) + ' ' + units[i];
 }
 
-function pctColor(pct) {
-  if (pct >= 80) return 'var(--red)';
-  if (pct >= 60) return 'var(--yellow)';
-  return 'var(--text)';
+// Auslastungsstufen (README/DOCS): ab 70 % warn, ab 80 % hot, ab 90 % crit; darunter neutral
+function lvl(pct) {
+  if (pct > 90) return 'crit';
+  if (pct > 80) return 'hot';
+  if (pct > 70) return 'warn';
+  return '';
 }
-function sysPctColor(pct) {
-  if (pct > 90) return '#ef4444';
-  if (pct > 80) return '#f97316';
-  if (pct > 70) return '#eab308';
-  return '#22c55e';
+function tempLvl(t) {
+  if (t >= 90) return 'crit';
+  if (t >= 75) return 'hot';
+  if (t >= 60) return 'warn';
+  return '';
 }
+// Fuer DOM-Styles: leer = erbt die normale Textfarbe
+function lvlColor(pct) { const l = lvl(pct); return l ? `var(--${l})` : ''; }
+
 function setSysBar(barId, pctId, pct) {
-  const color = sysPctColor(pct);
+  const color = lvlColor(pct);
   const bar   = document.getElementById(barId);
   const label = document.getElementById(pctId);
   if (bar)   { bar.style.width = Math.min(100, pct).toFixed(1) + '%'; bar.style.background = color; }
-  if (label) { label.textContent = pct.toFixed(1) + '%'; label.style.color = color; }
-}
-
-function barClass(pct) {
-  if (pct >= 80) return 'high';
-  if (pct >= 60) return 'mid';
-  return 'low';
+  if (label) { label.innerHTML = withUnit(pct.toFixed(1) + ' %'); label.style.color = color; }
 }
 
 function progBar(pct) {
-  const p = Math.min(100, Math.max(0, pct || 0));
+  const p   = Math.min(100, Math.max(0, pct || 0));
+  const col = lvlColor(p);
   return `<div class="bar-wrap">
-    <div class="bar-bg"><div class="bar-fg ${barClass(p)}" style="width:${p}%"></div></div>
-    <span class="bar-pct" style="color:${pctColor(p)}">${p.toFixed(1)}%</span>
+    <div class="bar-bg"><div class="bar-fg" style="width:${p}%;${col ? 'background:' + col : ''}"></div></div>
+    <span class="bar-pct"${col ? ` style="color:${col}"` : ''}>${p.toFixed(1)}%</span>
   </div>`;
 }
 
 function badge(status) {
-  const cls = status === 'running' ? 'badge-running'
-            : status === 'exited'  ? 'badge-exited'
-            : status === 'paused'  ? 'badge-paused'
-            : 'badge-other';
-  return `<span class="badge ${cls}">${esc(status)}</span>`;
+  const cls = status === 'running' ? 'ok'
+            : status === 'exited'  ? 'crit'
+            : status === 'paused'  ? 'warn'
+            : '';
+  return `<span class="status"><span class="dot ${cls}"></span>${esc(status)}</span>`;
 }
 
 function sparkline(history) {
   if (!history || history.length < 2) return '';
   const vals = history.map(h => h.cpu || 0);
   const maxV  = Math.max(...vals, 0.1);
-  const W = 64, H = 22, pad = 2;
+  const W = 64, H = 20, pad = 2;
   const pts = vals.map((v, i) => {
     const x = ((i / (vals.length - 1)) * (W - pad * 2) + pad).toFixed(1);
     const y = (H - pad - (v / maxV) * (H - pad * 2 - 1)).toFixed(1);
     return `${x},${y}`;
   }).join(' ');
   return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-    <polyline points="${pts}" fill="none" stroke="var(--accent)"
+    <polyline points="${pts}" fill="none" stroke="currentColor"
               stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
   </svg>`;
 }
@@ -1578,11 +1536,8 @@ function _openActionModal(name, type) {
   document.getElementById('restart-modal-desc').textContent  = desc;
   document.getElementById('restart-pw').value = '';
   document.getElementById('restart-error').textContent = '';
-  const confirmBtn = document.querySelector('#restart-modal .btn.danger');
-  if (confirmBtn) {
-    confirmBtn.textContent = title;
-    confirmBtn.style.background = type === 'kill' ? 'rgba(248,81,73,0.15)' : '';
-  }
+  const confirmBtn = document.getElementById('restart-confirm');
+  if (confirmBtn) confirmBtn.textContent = title;
   document.getElementById('restart-modal').classList.add('open');
   setTimeout(() => document.getElementById('restart-pw').focus(), 50);
 }
@@ -1726,16 +1681,16 @@ function _renderPortsTable(rows) {
   empty.style.display = sorted.length === 0 ? '' : 'none';
   const base = _hostIp ? `http://${_hostIp}` : '';
   tbody.innerHTML = sorted.map(r => {
+    const url = esc(base + ':' + r.host);
     const portLink = base
-      ? `<a href="${base}:${esc(r.host)}" target="_blank" rel="noopener noreferrer"
-            style="color:var(--accent);text-decoration:none;font-variant-numeric:tabular-nums"
-            title="${base}:${esc(r.host)}">${esc(r.host)} ↗</a>`
-      : `<span style="color:var(--accent);font-variant-numeric:tabular-nums">${esc(r.host)}</span>`;
+      ? `<a class="port-link num" href="${url}" target="_blank" rel="noopener noreferrer"
+            title="${url}">${esc(r.host)}<svg class="i"><use href="#i-out"/></svg></a>`
+      : `<span class="num">${esc(r.host)}</span>`;
     return `<tr>
-      <td style="padding:6px 12px;border-bottom:1px solid var(--border)">${esc(r.name)}</td>
-      <td style="padding:6px 12px;border-bottom:1px solid var(--border)">${portLink}</td>
-      <td style="padding:6px 12px;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums">${esc(r.container)}</td>
-      <td style="padding:6px 12px;border-bottom:1px solid var(--border);color:var(--muted)">${esc(r.proto)}</td>
+      <td>${esc(r.name)}</td>
+      <td class="r">${portLink}</td>
+      <td class="meta r">${esc(r.container)}</td>
+      <td class="dim">${esc(r.proto)}</td>
     </tr>`;
   }).join('');
 }
@@ -1787,8 +1742,8 @@ function openSysHist(metric, label) {
   if (!overlay) return;
   const titles = { cpu: T.hist_title_cpu, ram: T.hist_title_ram };
   const title = metric === 'temp'
-    ? (T.hist_title_temp || 'CPU Temperatur') + (label ? ' (' + label + ')' : '') + ' ' + (T.hist_title_suffix || '— Verlauf 24h')
-    : (titles[metric] || 'Verlauf');
+    ? (T.hist_title_temp || 'CPU temperature') + (label ? ' (' + label + ')' : '') + (T.hist_title_suffix || ', last 24 hours')
+    : (titles[metric] || T.hist_default || '');
   document.getElementById('sys-hist-title').textContent = title;
   document.getElementById('sys-hist-back').style.display = metric === 'temp' ? '' : 'none';
   overlay.classList.add('open');
@@ -1796,22 +1751,19 @@ function openSysHist(metric, label) {
   const footer = document.getElementById('sys-hist-footer');
   footer.innerHTML = '';
 
-  // Ladeindikator
   const canvas = document.getElementById('sys-hist-canvas');
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
 
   fetch('/api/sysinfo/history', { credentials: 'include' })
     .then(r => r.json())
     .then(json => {
-      const data    = json.data || [];
+      const data  = json.data || [];
       drawSysChart(canvas, data, metric);
-      const src     = metric === 'temp' ? data.filter(d => d.t != null) : data;
-      const mVals   = src.map(d => metric === 'cpu' ? d.c : metric === 'ram' ? d.r : d.t);
-      const yUnit   = metric === 'temp' ? '°C' : '%';
-      const colorFn = metric === 'temp' ? tempColor : sysPctColor;
-      renderSysHistStats(footer, mVals, yUnit, colorFn);
-      if (metric === 'cpu' || metric === 'temp') renderSysHistFooter(footer);
+      const src   = metric === 'temp' ? data.filter(d => d.t != null) : data;
+      const mVals = src.map(d => metric === 'cpu' ? d.c : metric === 'ram' ? d.r : d.t);
+      const isTemp = metric === 'temp';
+      renderSysHistStats(footer, mVals, isTemp ? ' °C' : ' %', isTemp ? tempLvl : lvl);
+      if (metric === 'cpu' || isTemp) renderSysHistFooter(footer);
     })
     .catch(() => {
       drawSysChartError(canvas, T.hist_load_error || 'Error loading data');
@@ -1826,7 +1778,7 @@ function openContainerHist(name) {
   const overlay = document.getElementById('sys-hist-overlay');
   if (!overlay) return;
   document.getElementById('sys-hist-title').textContent =
-    name + ' — ' + (T.hist_title_container_cpu || 'CPU Verlauf 24h');
+    name + ' · ' + (T.hist_title_container_cpu || 'CPU, last 24 hours');
   document.getElementById('sys-hist-back').style.display = 'none';
   overlay.classList.add('open');
 
@@ -1841,197 +1793,181 @@ function openContainerHist(name) {
     .then(json => {
       const data = json.data || [];
       drawSysChart(canvas, data, 'cpu');
-      renderSysHistStats(footer, data.map(d => d.c), '%', sysPctColor);
+      renderSysHistStats(footer, data.map(d => d.c), ' %', lvl);
     })
-    .catch(() => drawSysChartError(canvas, T.hist_load_error || 'Fehler beim Laden'));
+    .catch(() => drawSysChartError(canvas, T.hist_load_error || 'Error loading data'));
 }
 
-function tempColor(t) {
-  if (t >= 90) return '#ef4444';
-  if (t >= 75) return '#f97316';
-  if (t >= 60) return '#eab308';
-  return '#22c55e';
-}
-
-function renderSysHistStats(el, vals, yUnit, colorFn) {
+function renderSysHistStats(el, vals, unit, lvlFn) {
   if (!vals || !vals.length) return;
   const mn  = Math.min(...vals);
   const mx  = Math.max(...vals);
   const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-  const cf  = colorFn || (() => 'inherit');
+  const fmt = v => {
+    const l = lvlFn(v);
+    return `<b${l ? ` style="color:var(--${l})"` : ''}>${v.toFixed(1)}${unit}</b>`;
+  };
   el.innerHTML =
-    `<span class="hist-sensor" style="flex-basis:100%">` +
-    `Min: <b style="color:${cf(mn)}">${mn.toFixed(1)}${yUnit}</b>` +
-    `&ensp;·&ensp;Avg: <b style="color:${cf(avg)}">${avg.toFixed(1)}${yUnit}</b>` +
-    `&ensp;·&ensp;Max: <b style="color:${cf(mx)}">${mx.toFixed(1)}${yUnit}</b>` +
+    `<span class="hist-sensor hist-stats">` +
+    `<span>${esc(T.hist_min || 'Min')} ${fmt(mn)}</span>` +
+    `<span>${esc(T.hist_avg || 'Avg')} ${fmt(avg)}</span>` +
+    `<span>${esc(T.hist_max || 'Max')} ${fmt(mx)}</span>` +
     `</span>`;
 }
 
 function renderSysHistFooter(el) {
   const parts = [];
-  // Kern-Temperaturen (Package + Cores)
+  const temp = (label, t, link) => {
+    const l = tempLvl(t);
+    const attrs = link
+      ? ` class="hist-sensor link" role="button" tabindex="0" onclick="openSysHist('temp',${safeJsArg(label)})" title="${esc(T.hist_temp_tooltip || '')}"`
+      : ' class="hist-sensor"';
+    return `<span${attrs}><svg class="i"><use href="#i-thermo"/></svg>${esc(label)} ` +
+           `<b${l ? ` style="color:var(--${l})"` : ''}>${t.toFixed(1)} °C</b></span>`;
+  };
   // Nur "Package"-Sensoren haben History in der DB → nur diese sind klickbar
   (_lastCoreTemps || []).forEach(c => {
-    const col       = tempColor(c.temp);
-    const hasHist   = c.label.toLowerCase().includes('package');
-    if (hasHist) {
-      parts.push(`<span class="hist-sensor" onclick="openSysHist('temp',${safeJsArg(c.label)})" style="cursor:pointer" title="${T.hist_temp_tooltip||''}">🌡️ ${esc(c.label)}: <b style="color:${col}">${c.temp.toFixed(1)}°C</b></span>`);
-    } else {
-      parts.push(`<span class="hist-sensor">🌡️ ${esc(c.label)}: <b style="color:${col}">${c.temp.toFixed(1)}°C</b></span>`);
-    }
+    parts.push(temp(c.label, c.temp, c.label.toLowerCase().includes('package')));
   });
-  if (!parts.length && _lastCpuTemp !== null) {
-    const col = tempColor(_lastCpuTemp);
-    parts.push(`<span class="hist-sensor" onclick="openSysHist('temp','CPU')" style="cursor:pointer" title="${T.hist_temp_tooltip||''}">🌡️ CPU: <b style="color:${col}">${_lastCpuTemp.toFixed(1)}°C</b></span>`);
-  }
-  // Lüfter (nur anzeigen wenn vorhanden)
+  if (!parts.length && _lastCpuTemp !== null) parts.push(temp('CPU', _lastCpuTemp, true));
   (_lastFans || []).forEach(f => {
-    parts.push(`<span class="hist-sensor">💨 ${f.label}: <b>${f.rpm.toLocaleString()} RPM</b></span>`);
+    parts.push(`<span class="hist-sensor"><svg class="i"><use href="#i-fan"/></svg>${esc(f.label)} ` +
+               `<b>${f.rpm.toLocaleString()} ${esc(T.unit_rpm || 'RPM')}</b></span>`);
   });
   if (!parts.length)
-    parts.push(`<span style="opacity:.5">${T.hist_no_sensors || 'No sensor data available'}</span>`);
+    parts.push(`<span class="dim">${esc(T.hist_no_sensors || 'No sensor data available')}</span>`);
   el.innerHTML += parts.join('');
 }
 
-function drawSysChartError(canvas, msg) {
+const CHART_H = 280;
+const CHART_FONT = '11px "IBM Plex Mono", ui-monospace, monospace';
+
+function prepCanvas(canvas) {
+  const dpr = window.devicePixelRatio || 1;
+  const W   = canvas.clientWidth;
+  canvas.width  = W * dpr;
+  canvas.height = CHART_H * dpr;
   const ctx = canvas.getContext('2d');
-  const W = canvas.clientWidth, H = 260;
-  canvas.width = W; canvas.height = H;
-  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--surf').trim() || '#1a1a2e';
-  ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#888'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+  ctx.scale(dpr, dpr);
+  return { ctx, W, H: CHART_H };
+}
+
+function drawSysChartError(canvas, msg) {
+  const { ctx, W, H } = prepCanvas(canvas);
+  ctx.fillStyle = cssVar('--muted'); ctx.font = '13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(msg, W / 2, H / 2);
 }
 
 function drawSysChart(canvas, history, metric) {
-  const dpr   = window.devicePixelRatio || 1;
-  const W     = canvas.clientWidth;
-  const H     = 260;
-  canvas.width  = W * dpr;
-  canvas.height = H * dpr;
-  const ctx   = canvas.getContext('2d');
-  ctx.scale(dpr, dpr);
+  const { ctx, W, H } = prepCanvas(canvas);
+  const line   = cssVar('--line');
+  const muted  = cssVar('--muted');
+  const accent = cssVar('--accent');
+  const surf   = cssVar('--surf');
 
-  const cs   = getComputedStyle(document.documentElement);
-  const surf = cs.getPropertyValue('--surf').trim()    || '#111827';
-  const bdr  = cs.getPropertyValue('--border').trim()  || '#374151';
-  const muted = cs.getPropertyValue('--muted').trim()  || '#6b7280';
-
-  ctx.fillStyle = surf;
-  ctx.fillRect(0, 0, W, H);
-
-  if (!history || history.length < 2) {
-    ctx.fillStyle = muted; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+  const isTemp = metric === 'temp';
+  // Fuer Temp nur Eintraege mit vorhandenen Werten behalten
+  const src  = isTemp ? (history || []).filter(d => d.t != null) : (history || []);
+  if (src.length < 2) {
+    ctx.fillStyle = muted; ctx.font = '13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(T.hist_no_data || 'No history data yet', W / 2, H / 2);
     return;
   }
 
-  const PAD  = { top: 18, right: 18, bottom: 38, left: 46 };
+  const PAD  = { top: 24, right: 12, bottom: 28, left: 44 };
   const cW   = W - PAD.left - PAD.right;
   const cH   = H - PAD.top  - PAD.bottom;
-  // Für Temp nur Einträge mit vorhandenen Werten behalten
-  const src   = metric === 'temp' ? history.filter(d => d.t != null) : history;
-  const vals  = src.map(d => metric === 'cpu' ? d.c : metric === 'ram' ? d.r : d.t);
-  const tsMs  = src.map(d => d.ts * 1000);
-  const minT  = tsMs[0], maxT = tsMs[tsMs.length - 1];
+  const vals = src.map(d => metric === 'cpu' ? d.c : metric === 'ram' ? d.r : d.t);
+  const tsMs = src.map(d => d.ts * 1000);
+  const minT = tsMs[0], maxT = tsMs[tsMs.length - 1];
   const tRange = Math.max(maxT - minT, 1);
 
-  const isTemp = metric === 'temp';
-  const yMax   = isTemp ? Math.max(100, ...vals) : 100;
-  const yUnit  = isTemp ? '°C' : '%';
-  const valColor = isTemp ? tempColor : sysPctColor;
+  const yMax  = isTemp ? Math.max(100, ...vals) : 100;
+  const yUnit = isTemp ? '°' : '%';
+  const level = isTemp ? tempLvl : lvl;
 
   const px = t => PAD.left + ((t - minT) / tRange) * cW;
   const py = v => PAD.top  + cH - Math.min(1, v / yMax) * cH;
 
-  // Horizontale Grid-Linien + Y-Achse
-  ctx.font = '11px system-ui,sans-serif';
+  // Raster + Y-Achse
+  ctx.font = CHART_FONT;
   ctx.textAlign = 'right';
-  const gridVals = isTemp ? [0, 20, 40, 60, 75, 90, 100] : [0, 20, 40, 60, 80, 100];
-  gridVals.forEach(g => {
+  ctx.lineWidth = 1;
+  [0, 25, 50, 75, 100].forEach(g => {
     if (g > yMax) return;
-    const y = py(g);
-    // Schwellenwert-Linien farbig hervorheben
-    const isThreshold = isTemp && (g === 60 || g === 75 || g === 90);
-    ctx.strokeStyle = isThreshold ? (tempColor(g + 1) + '55') : (bdr + '88');
-    ctx.lineWidth   = isThreshold ? 1.5 : 1;
-    ctx.setLineDash(isThreshold ? [4, 4] : []);
+    const y = Math.round(py(g)) + .5;
+    ctx.strokeStyle = line;
     ctx.beginPath(); ctx.moveTo(PAD.left, y); ctx.lineTo(PAD.left + cW, y); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = isThreshold ? tempColor(g + 1) : '#9ca3af';
-    ctx.fillText(g + yUnit, PAD.left - 6, y + 4);
+    ctx.fillStyle = muted;
+    ctx.fillText(g + yUnit, PAD.left - 8, y + 4);
   });
 
-  // Zeitachse — Stunden-Markierungen aus Datenbereich
+  // Schwellen gestrichelt: Auslastung ab 90 %, Temperatur ab 75 / 90 °C
+  const thresholds = isTemp ? [[75, '--hot'], [90, '--crit']] : [[90, '--crit']];
+  thresholds.forEach(([v, c]) => {
+    if (v > yMax) return;
+    const y = Math.round(py(v)) + .5;
+    ctx.strokeStyle = cssVar(c);
+    ctx.globalAlpha = .45;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(PAD.left, y); ctx.lineTo(PAD.left + cW, y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+  });
+
+  // Zeitachse: volle Stunden + aktuelle Uhrzeit rechts
   ctx.textAlign = 'center';
-  ctx.font = '11px system-ui,sans-serif';
+  ctx.fillStyle = muted;
   const spanH = Math.max(1, (maxT - minT) / 3600000);
   const stepH = spanH <= 3 ? 1 : spanH <= 6 ? 2 : spanH <= 12 ? 3 : spanH <= 18 ? 4 : 6;
-  const startH = Math.ceil(minT / 3600000);
-  const endH   = Math.floor(maxT / 3600000);
-  for (let h = startH; h <= endH; h += stepH) {
-    const t = h * 3600000;
-    const x = px(t);
-    if (x < PAD.left + 12 || x > PAD.left + cW - 12) continue;
-    ctx.strokeStyle = bdr + '88'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(x, PAD.top); ctx.lineTo(x, PAD.top + cH); ctx.stroke();
-    const d = new Date(t);
-    ctx.fillStyle = '#9ca3af';
-    ctx.fillText(`${String(d.getHours()).padStart(2,'0')}:00`, x, PAD.top + cH + 16);
+  const hh = d => String(d.getHours()).padStart(2, '0');
+  for (let h = Math.ceil(minT / 3600000); h <= Math.floor(maxT / 3600000); h += stepH) {
+    const x = px(h * 3600000);
+    if (x < PAD.left + 16 || x > PAD.left + cW - 48) continue;
+    ctx.fillText(hh(new Date(h * 3600000)) + ':00', x, PAD.top + cH + 20);
   }
-  // Aktuelle Uhrzeit am rechten Rand
   const nowD = new Date(maxT);
-  const nowLbl = `${String(nowD.getHours()).padStart(2,'0')}:${String(nowD.getMinutes()).padStart(2,'0')}`;
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#9ca3af';
-  ctx.fillText(nowLbl, PAD.left + cW, PAD.top + cH + 16);
+  ctx.fillText(hh(nowD) + ':' + String(nowD.getMinutes()).padStart(2, '0'), PAD.left + cW, PAD.top + cH + 20);
 
-  // Dominante Farbe basierend auf Durchschnitt → für Fill
-  const avgVal  = vals.reduce((a, b) => a + b, 0) / vals.length;
-  const fillCol = valColor(avgVal);
-
-  // Area-Fill (farbig, gut sichtbar)
+  // Flaeche: Akzent, flach und leise
   ctx.beginPath();
-  history.forEach((d, i) => {
+  src.forEach((d, i) => {
     const x = px(tsMs[i]), y = py(vals[i]);
     i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
   });
-  ctx.lineTo(px(tsMs[tsMs.length - 1]), PAD.top + cH);
-  ctx.lineTo(px(tsMs[0]), PAD.top + cH);
+  ctx.lineTo(px(maxT), PAD.top + cH);
+  ctx.lineTo(px(minT), PAD.top + cH);
   ctx.closePath();
-  const grad = ctx.createLinearGradient(0, PAD.top, 0, PAD.top + cH);
-  grad.addColorStop(0, fillCol + '55');   // ~33% Deckkraft oben
-  grad.addColorStop(1, fillCol + '08');   // fast transparent unten
-  ctx.fillStyle = grad; ctx.fill();
+  ctx.fillStyle = accent;
+  ctx.globalAlpha = .1;
+  ctx.fill();
+  ctx.globalAlpha = 1;
 
-  // Farbige Linie — pro Segment nach Schwellenwert
-  ctx.lineWidth = 1;
-  ctx.lineJoin  = 'round';
-  ctx.lineCap   = 'round';
-  for (let i = 1; i < history.length; i++) {
-    const avg = (vals[i - 1] + vals[i]) / 2;
-    ctx.strokeStyle = valColor(avg);
-    ctx.beginPath();
-    ctx.moveTo(px(tsMs[i - 1]), py(vals[i - 1]));
-    ctx.lineTo(px(tsMs[i]),     py(vals[i]));
-    ctx.stroke();
-  }
-
-  // Aktueller Wert: Dot am Datenpunkt + Label oben rechts außerhalb des Datenbereichs
-  const lastV = vals[vals.length - 1];
-  const lastX = px(tsMs[tsMs.length - 1]);
-  const lastY = py(lastV);
+  // Linie: eine Farbe
   ctx.beginPath();
-  ctx.arc(lastX, lastY, 5, 0, Math.PI * 2);
-  ctx.fillStyle = valColor(lastV); ctx.fill();
-  ctx.fillStyle = valColor(lastV);
-  ctx.font = 'bold 12px system-ui,sans-serif';
-  ctx.textAlign = 'right';
-  ctx.fillText(lastV.toFixed(1) + yUnit, PAD.left + cW, PAD.top - 4);
+  src.forEach((d, i) => {
+    const x = px(tsMs[i]), y = py(vals[i]);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 1.5;
+  ctx.lineJoin = 'round';
+  ctx.lineCap  = 'round';
+  ctx.stroke();
 
-  // Rahmen
-  ctx.strokeStyle = bdr + '66'; ctx.lineWidth = 1;
-  ctx.strokeRect(PAD.left, PAD.top, cW, cH);
+  // Aktueller Wert: Punkt am Linienende, Zahl oben rechts; Farbe nur bei Ueberschreitung
+  const lastV = vals[vals.length - 1];
+  const l     = level(lastV);
+  const col   = l ? cssVar('--' + l) : accent;
+  ctx.beginPath();
+  ctx.arc(px(maxT), py(lastV), 4, 0, Math.PI * 2);
+  ctx.fillStyle = col; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = surf; ctx.stroke();
+  ctx.fillStyle = l ? col : cssVar('--text');
+  ctx.font = '500 12px "IBM Plex Mono", ui-monospace, monospace';
+  ctx.textAlign = 'right';
+  ctx.fillText(lastV.toFixed(1) + (isTemp ? ' °C' : ' %'), PAD.left + cW, PAD.top - 10);
 }
 
 // ESC schließt Modal
@@ -2040,21 +1976,21 @@ document.addEventListener('keydown', e => {
 });
 </script>
 <style>
-  #sw-console{display:none;position:fixed;bottom:80px;right:20px;width:560px;height:340px;background:#0d1117;border:1px solid #30363d;border-radius:8px;z-index:9999;flex-direction:column;font-family:monospace;font-size:12px;box-shadow:0 8px 32px rgba(0,0,0,0.6);resize:both;overflow:hidden;min-width:320px;min-height:180px;}
+  #sw-console{display:none;position:fixed;bottom:80px;right:24px;width:560px;height:340px;background:var(--bg);border:1px solid var(--line-2);border-radius:var(--r-card);z-index:9999;flex-direction:column;font-family:var(--mono);font-size:12px;box-shadow:0 16px 48px rgba(0,0,0,.4);resize:both;overflow:hidden;min-width:320px;min-height:180px;}
   #sw-console.open{display:flex;}
-  #sw-console-header{display:flex;align-items:center;justify-content:space-between;padding:5px 10px;background:#161b22;border-bottom:1px solid #30363d;flex-shrink:0;cursor:move;user-select:none;border-radius:7px 7px 0 0;}
-  #sw-console-title{color:#8b949e;font-size:11px;font-weight:600;letter-spacing:.05em;}
-  #sw-console-close{background:none;border:none;color:#8b949e;cursor:pointer;font-size:14px;padding:2px 6px;line-height:1;}
-  #sw-console-close:hover{color:#f85149;}
-  #sw-console-body{flex:1;overflow-y:auto;padding:6px 10px;line-height:1.6;}
-  #sw-console-body::-webkit-scrollbar{width:5px;}#sw-console-body::-webkit-scrollbar-thumb{background:#30363d;border-radius:3px;}
-  .swc-info{color:#3fb950;}.swc-warn{color:#d29922;}.swc-error{color:#f85149;}.swc-debug{color:#6e7681;}
+  #sw-console-header{display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 4px 0 12px;background:var(--surf);border-bottom:1px solid var(--line);flex-shrink:0;cursor:move;user-select:none;}
+  #sw-console-title{color:var(--text-2);font-family:var(--sans);font-size:12px;font-weight:500;}
+  #sw-console-close{width:28px;height:28px;}
+  #sw-console-close:hover{color:var(--crit);}
+  #sw-console-body{flex:1;overflow-y:auto;padding:8px 12px;line-height:20px;}
+  #sw-console-body::-webkit-scrollbar{width:6px;}#sw-console-body::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:3px;}
+  .swc-info{color:var(--text-2);}.swc-warn{color:var(--warn);}.swc-error{color:var(--crit);}.swc-debug{color:var(--muted);}
   @media(max-width:767px){ #sw-console{ display:none!important; } }
 </style>
 <div id="sw-console">
   <div id="sw-console-header">
-    <span id="sw-console-title">⬛ CONSOLE — SysWatch · Docker/Supervisor</span>
-    <button id="sw-console-close" onclick="swConsoleToggle()">✕</button>
+    <span id="sw-console-title">{{ t.console_title }}</span>
+    <button id="sw-console-close" class="icon-btn" onclick="swConsoleToggle()" aria-label="{{ t.btn_close }}"><svg class="i"><use href="#i-x"/></svg></button>
   </div>
   <div id="sw-console-body"></div>
 </div>

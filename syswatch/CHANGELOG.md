@@ -1,5 +1,12 @@
 # Changelog — HA SysWatch
 
+## [1.5.5] - 2026-12-20
+- Oberfläche neu gestaltet: Graphit-Farben für Hell und Dunkel, Schrift IBM Plex Sans, alle Messwerte in IBM Plex Mono, Linien-Icons statt Emoji
+- Kacheln: Container-Werte kompakt, Host-CPU, Host-RAM und Datenträger breiter mit Marken bei 70/80/90 %; Farbe erst ab 70 %
+- 24h-Verlauf mit einer Linie in der Akzentfarbe, gestrichelter Schwelle und Min/Mittel/Max; Live-Punkt schlägt bei jeder neuen Messung einmal
+- Home-Assistant-Kachel zeigt Bereit/Warnung/Gestört und nur die nicht bestandenen Prüfungen
+- Bisher fest deutsche Texte (Statuspunkt, Test-Knopf, Verlauf, Konsole) jetzt in DE und EN
+
 ## [1.5.4] - 2026-12-20
 - Sicherheit: pip nach dem Bauen entfernt, es brachte eine veraltete setuptools-Kopie mit (CVE-2025-47273)
 
