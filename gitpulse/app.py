@@ -260,6 +260,9 @@ _repo_stats: dict[str, dict] = {}  # repo → {stars, forks, watchers} für Änd
 # in die Liste schreiben, nachdem Webhook bzw. Merge-Button ihn schon entfernt haben.
 _closed_pr_hold: dict[tuple, float] = {}
 _CLOSED_PR_HOLD_SEC = 180
+# Umgekehrt fehlt ein frisch geöffneter PR in /pulls noch einige Sekunden:
+# (repo, nummer) → (Ablaufzeit, PR-Objekt aus dem Webhook), wird bis dahin ergänzt.
+_opened_pr_hold: dict[tuple, tuple] = {}
 
 # Doppel-Benachrichtigungen bei Security-Alerts unterdrücken.
 # GitHub feuert für einen neuen Code-Scanning-Alert zwei Webhooks ("created" und
@@ -988,6 +991,24 @@ def _pr_recently_closed(repo: str, number) -> bool:
     return (repo, number) in _closed_pr_hold
 
 
+def _hold_opened_pr(repo: str, pr: dict) -> None:
+    if pr.get('number'):
+        _opened_pr_hold[(repo, pr['number'])] = (time.time() + _CLOSED_PR_HOLD_SEC, pr)
+
+
+def _held_opened_prs(repo: str, known: set) -> list:
+    now = time.time()
+    for key in [k for k, v in list(_opened_pr_hold.items()) if v[0] < now]:
+        _opened_pr_hold.pop(key, None)
+    return [pr for (r, n), (_, pr) in list(_opened_pr_hold.items())
+            if r == repo and n not in known and not _pr_recently_closed(r, n)]
+
+
+def _fresher_run(new: dict, old: dict) -> dict:
+    """/actions/runs hinkt dem Webhook hinterher: nie einen Run mit älterem Stand zurückschreiben."""
+    return old if (old.get('updated') or '') > (new.get('updated') or '') else new
+
+
 def _fetch_repo_data(repo: str, token: str, run_limit: int = 25) -> dict:
     """Fetch PRs, Issues and latest workflow runs for one repo."""
     owner, name = repo.split('/', 1)
@@ -999,6 +1020,7 @@ def _fetch_repo_data(repo: str, token: str, run_limit: int = 25) -> dict:
 
     pulls_raw = _gh_get_paginated(f'/repos/{repo}/pulls', token) or []
     pulls_raw = [pr for pr in pulls_raw if not _pr_recently_closed(repo, pr.get('number'))]
+    pulls_raw += _held_opened_prs(repo, {pr.get('number') for pr in pulls_raw})
     pulls = []
     for pr in pulls_raw:
         reviews_raw = _gh_get(f'/repos/{repo}/pulls/{pr["number"]}/reviews', token) or []
@@ -1730,7 +1752,7 @@ def _trigger_repo_poll(repo_name: str) -> None:
                     existing_runs = rd.get('runs', [])
                     existing_ids  = {r['id'] for r in existing_runs}
                     merged = [
-                        next((r for r in new_runs if r['id'] == er['id']), er)
+                        _fresher_run(next((r for r in new_runs if r['id'] == er['id']), er), er)
                         for er in existing_runs
                     ]
                     brand_new = [r for r in new_runs if r['id'] not in existing_ids]
@@ -2063,7 +2085,7 @@ def _do_poll_once(cfg: dict, token: str) -> None:
                 old_runs = existing.get('runs', [])
                 old_ids  = {er['id'] for er in old_runs}
                 # Bestehende Runs mit frischen Status-Daten aktualisieren, neue vorne einfügen
-                updated   = [new_runs.get(er['id'], er) for er in old_runs]
+                updated   = [_fresher_run(new_runs.get(er['id'], er), er) for er in old_runs]
                 brand_new = [r for rid, r in new_runs.items() if rid not in old_ids]
                 data['runs'] = brand_new + updated
         if _verbose():
@@ -2311,6 +2333,14 @@ def _do_poll_once(cfg: dict, token: str) -> None:
             else rd
             for rd in repo_data
         ]
+        # Ein Merge/Close während des Polls kam nach dem Abruf: PR nicht wiederbeleben
+        for rd in repo_data:
+            rd['pulls'] = [p for p in rd.get('pulls', [])
+                           if not _pr_recently_closed(rd['repo'], p.get('number'))]
+            rd['open_prs'] = len(rd['pulls'])
+        for key in ('prs', 'review_prs'):
+            activity[key] = [p for p in activity.get(key, [])
+                             if not _pr_recently_closed(p.get('repo', ''), p.get('number'))]
         _gh_cache['my_repos']      = repo_data
         _gh_cache['releases']      = releases
         _gh_cache['my_activity']          = {
@@ -3740,6 +3770,7 @@ def github_webhook():
         if action == 'opened':
             if pr_num:
                 _seen_prs[repo_full].add(pr_num)  # Duplikat-Schutz für nächsten Poll
+                _hold_opened_pr(repo_full, pr)
             if _first_poll_done:
                 user_login = (pr.get('user') or {}).get('login','?')
                 _tg_em(cfg, tg_token, tg_chat, tg_notif, em_notif, 'new_pr',
@@ -3750,6 +3781,7 @@ def github_webhook():
             _closed_pr_hold.pop((repo_full, pr_num), None)
         elif action == 'closed':
             _mark_pr_closed(repo_full, pr_num)
+            _opened_pr_hold.pop((repo_full, pr_num), None)
             merged = pr.get('merged', False)
             if _first_poll_done:
                 icon = '⎇' if merged else '✕'
@@ -3895,7 +3927,8 @@ def github_webhook():
                     f"{icon} <b>Workflow beendet:</b> {repo_full}\n" + run_info_tg + f"Status: {label}\n<a href=\"{run.get('html_url','')}\">Details</a>",
                     f"Workflow beendet: {repo_full} — {label}",
                     run_info_em + [f"Status: {label}", f"<a href=\"{run.get('html_url','')}\">Details</a>"])
-            # Run-Status sofort im Cache patchen — kein Warten auf den vollen Poll
+        if action != 'requested':
+            # Run-Status (in_progress, completed) sofort im Cache patchen — kein Warten auf den Poll
             with _gh_lock:
                 for rd in _gh_cache.get('my_repos', []):
                     if rd['repo'] == repo_full:
