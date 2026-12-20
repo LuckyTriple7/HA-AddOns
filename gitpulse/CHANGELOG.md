@@ -1,6 +1,10 @@
 # Changelog
 
 ## [0.6.6] - 2026-12-20
+
+- PR dev → main: Solange der Dialog lädt, heißt der Knopf „Abbrechen“ statt „OK“
+
+## [0.6.6] - 2026-12-20
 - Sicherheit: Pakete des Basis-Images beim Bauen aktualisiert (Funde aus dem Trivy-Scan)
 
 ## [0.6.5] - 2026-12-20
