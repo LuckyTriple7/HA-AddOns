@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.6.9] - 2026-12-20
+
+- Security: Repos mit Scan-Workflow erscheinen auch ohne offene Funde, damit sich der Scan jederzeit starten lässt
+
 ## [0.6.8] - 2026-12-20
 
 - Fix: Workflows mit Matrix und `max-parallel` blieben grau, solange ein Job wartete. GitHub meldet den ganzen Lauf dann als „queued“; GitPulse prüft jetzt die Jobs und zeigt ihn als laufend
