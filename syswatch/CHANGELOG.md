@@ -1,5 +1,8 @@
 # Changelog — HA SysWatch
 
+## [1.5.4] - 2026-12-20
+- Sicherheit: pip nach dem Bauen entfernt, es brachte eine veraltete setuptools-Kopie mit (CVE-2025-47273)
+
 ## [1.5.3] - 2026-12-20
 - Sicherheit: Pakete des Basis-Images beim Bauen aktualisiert (Funde aus dem Trivy-Scan)
 

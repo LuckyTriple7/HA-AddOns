@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.6.7] - 2026-12-20
+- Sicherheit: pip nach dem Bauen entfernt, es brachte eine veraltete setuptools-Kopie mit (CVE-2025-47273)
+
 ## [0.6.6] - 2026-12-20
 
 - PR dev → main: Solange der Dialog lädt, heißt der Knopf „Abbrechen“ statt „OK“
