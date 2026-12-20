@@ -1156,6 +1156,14 @@ def _fetch_repo_data(repo: str, token: str, run_limit: int = 25) -> dict:
             'head_message': head_msg.split('\n')[0][:80] if head_msg else '',
         })
     runs = _filter_deleted_runs(repo, runs)
+    # GitHub meldet den ganzen Run als "queued", solange ein Matrix-Job wartet
+    # (max-parallel) — auch wenn andere längst laufen. Dann zählen die Jobs.
+    for r in runs:
+        if r['status'] == 'queued':
+            jobs = (_gh_get(f'/repos/{repo}/actions/runs/{r["id"]}/jobs', token,
+                            {'per_page': 100}) or {}).get('jobs') or []
+            if any(j.get('status') != 'queued' for j in jobs):
+                r['status'] = 'in_progress'
 
     # Alle Workflows außer gelöschten für Verwaltung + Dispatch
     wf_raw = _gh_get(f'/repos/{repo}/actions/workflows', token, {'per_page': 100}) or {}
@@ -1356,7 +1364,16 @@ def _fetch_security_alerts(repo: str, token: str) -> dict:
         if isinstance(cs_dev, list):
             cs.extend(_fmt_cs(a, dev_b) for a in cs_dev if a.get('number') not in cs_ids)
     ss  = _safe(f'/repos/{repo}/secret-scanning/alerts')
+    # Welche Workflows Code-Scanning-Ergebnisse hochladen (analysis_key "<pfad>:<job>");
+    # CodeQL-Default-Setup ("dynamic/…") lässt sich nicht per Dispatch starten.
+    _st, analyses = _gh_get_ex(f'/repos/{repo}/code-scanning/analyses', token,
+                               {'per_page': 100}, quiet=(403, 404))
+    scan_wfs = sorted({a['analysis_key'].rsplit(':', 1)[0]
+                       for a in (analyses if isinstance(analyses, list) else [])
+                       if ':' in (a.get('analysis_key') or '')
+                       and not a['analysis_key'].startswith('dynamic/')})
     return {
+        'scan_workflows':    scan_wfs,
         'dependabot':        [_fmt_dep(a) for a in dep],
         'dependabot_access': dep_access,
         'code_scanning':     cs,
@@ -3934,7 +3951,9 @@ def github_webhook():
                     if rd['repo'] == repo_full:
                         for cr in rd.get('runs', []):
                             if cr.get('id') == run_id:
-                                cr['status']     = run.get('status', cr['status'])
+                                # "queued" bei laufender Matrix nicht zurückstufen (s. _fetch_repo_data)
+                                if not (run.get('status') == 'queued' and cr['status'] == 'in_progress'):
+                                    cr['status'] = run.get('status', cr['status'])
                                 cr['conclusion'] = run.get('conclusion', cr.get('conclusion'))
                                 cr['updated']    = run.get('updated_at', cr.get('updated', ''))
                                 break

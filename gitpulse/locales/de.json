@@ -224,6 +224,7 @@
   "dm_pr_title": "Titel",
   "dm_body": "Beschreibung",
   "dm_create": "PR anlegen",
+  "sec_scan_start": "Scan neu starten",
   "tg_token_expiry": "Token-Ablauf (7 Tage und 1 Tag vorher)",
   "ci_checks": "Checks ok",
   "ci_failed": "Fehlgeschlagen",
