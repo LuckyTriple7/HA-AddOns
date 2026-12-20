@@ -1,5 +1,8 @@
 FROM python:3.15-alpine3.24
 
+# Sicherheits-Updates fürs Basis-Image (Trivy-Scan); gepinnte Pakete bleiben gepinnt
+RUN apk upgrade --no-cache
+
 RUN apk add --no-cache \
     jq=1.8.2-r0 \
     curl=8.23.0-r0

@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.1.16] - 2026-12-20
+- Sicherheit: Pakete des Basis-Images beim Bauen aktualisiert (Funde aus dem Trivy-Scan)
+
 ## [1.1.15] - 2026-12-18
 - Collabora auf Upstream-Version 26.04.7.1.1 aktualisiert
 

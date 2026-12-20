@@ -1,5 +1,8 @@
 FROM python:3.15-alpine3.24
 
+# Sicherheits-Updates fürs Basis-Image (Trivy-Scan); gepinnte Pakete bleiben gepinnt
+RUN apk upgrade --no-cache
+
 # Labels
 LABEL maintainer="LuckyTriple7"
 LABEL org.opencontainers.image.title="Claude Code for Home Assistant"
@@ -47,7 +50,9 @@ RUN apk add --no-cache \
 # The binary is pinned by SHA256 — it lands in a temp path, gets verified, and only
 # then becomes an executable in /usr/bin. Checksums are the upstream release's own
 # SHA256SUMS values for 1.7.7; bumping TTYD_VERSION means updating them too.
-ARG TARGETARCH=amd64
+# Ohne Default: BuildKit setzt den Wert je Plattform. Ein Default (früher amd64)
+# überschrieb ihn, das arm64-Image bekam dadurch x86-Programme (ttyd, ha, hab).
+ARG TARGETARCH
 ARG TTYD_VERSION=1.7.7
 RUN case "${TARGETARCH}" in \
         amd64) TTYD_ARCH="x86_64"; TTYD_SHA256="8a217c968aba172e0dbf3f34447218dc015bc4d5e59bf51db2f2cd12b7be4f55" ;; \

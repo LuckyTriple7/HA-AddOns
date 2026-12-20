@@ -19,6 +19,9 @@ FROM collabora/code:latest-amd64 AS collabora
 ###############################################################################
 FROM debian:13-slim
 
+# Sicherheits-Updates fürs Basis-Image (Trivy-Scan)
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+
 LABEL org.opencontainers.image.title="Collabora Online for Home Assistant"
 LABEL org.opencontainers.image.description="Collabora Online office server for Nextcloud"
 LABEL org.opencontainers.image.source="https://github.com/LuckyTriple7/HA-AddOns"

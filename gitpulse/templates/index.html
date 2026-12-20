@@ -4717,9 +4717,10 @@
     el('dm-form').style.display  = 'none';
     el('dm-err').style.display   = 'none';
     el('dm-create-btn').style.display = 'none';
-    // Solange nichts anzulegen ist, gibt es auch nichts abzubrechen
+    // Während des Ladens „Abbrechen“; erst wenn nichts anzulegen ist, „OK“
     const closeBtn = el('dm-close-btn');
-    closeBtn.textContent = closeBtn.dataset.ok;
+    closeBtn.textContent = closeBtn.dataset.cancel;
+    const done = () => { closeBtn.textContent = closeBtn.dataset.ok; };
     el('devmain-modal').classList.add('show');
     try {
       const r = await fetch(u('/api/dev-to-main/prepare?repo=' + encodeURIComponent(repo)));
@@ -4727,10 +4728,11 @@
       if (_dmRepo !== repo) return;
       if (!r.ok || d.error) throw new Error(d.error || T.error_unknown);
       if (d.existing) {
+        done();
         el('dm-status').innerHTML = `${escHtml(T.dm_existing)} <a href="${escHtml(d.existing.url)}" target="_blank" rel="noopener noreferrer">#${d.existing.number} ${escHtml(d.existing.title)}</a>`;
         return;
       }
-      if (!d.ahead_by) { el('dm-status').textContent = T.dm_nothing; return; }
+      if (!d.ahead_by) { done(); el('dm-status').textContent = T.dm_nothing; return; }
       el('dm-status').textContent = `${d.dev} → ${d.main}: ↑${d.ahead_by} ↓${d.behind_by}`;
       const w = d.warnings || [];
       el('dm-warn').innerHTML =
@@ -4743,9 +4745,9 @@
       el('dm-body').value  = d.body || '';
       el('dm-form').style.display = '';
       el('dm-create-btn').style.display = '';
-      closeBtn.textContent = closeBtn.dataset.cancel;
     } catch (e) {
       if (_dmRepo !== repo) return;
+      done();
       el('dm-status').textContent = '';
       el('dm-err').textContent = String(e.message || e);
       el('dm-err').style.display = 'block';

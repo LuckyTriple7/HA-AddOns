@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.8.81] - 2026-12-20
+- Sicherheit: Pakete des Basis-Images beim Bauen aktualisiert (Funde aus dem Trivy-Scan); mitgeliefertes npm aus dem Image entfernt (wird nur beim Bauen gebraucht)
+
 ## [1.8.80.1] - 2026-12-19
 - Abhängigkeit aktualisiert: semver 7.8.5 → 7.8.6
 

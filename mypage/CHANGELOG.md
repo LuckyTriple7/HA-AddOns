@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.60.4] - 2026-12-20
+- Sicherheit: Pakete des Basis-Images beim Bauen aktualisiert (Funde aus dem Trivy-Scan)
+
 ## [0.60.3] - 2026-12-17
 - Fix: 66 startete beim Antippen einer Schwierigkeit sofort, bevor man die Regeln wählen konnte. Schwierigkeit und Regeln sind jetzt beide eine Auswahl, los geht es mit *Neues Match*. Läuft noch ein Match, fragt das Spiel vorher nach
 

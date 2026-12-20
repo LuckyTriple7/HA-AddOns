@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.3] - 2026-12-20
+- Paket-Update im Basis-Image wieder entfernt: `apt-get upgrade` scheitert im jlesage-Image am Paket passwd, 2.0.2 wurde deshalb nie gebaut
+
+## [2.0.2] - 2026-12-20 (nicht veröffentlicht)
+- Sicherheit: Pakete des Basis-Images beim Bauen aktualisiert (Funde aus dem Trivy-Scan)
+
 ## [2.0.1.1] - 2026-12-14
 
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)

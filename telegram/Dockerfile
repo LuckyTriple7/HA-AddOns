@@ -1,5 +1,8 @@
 FROM node:lts-alpine3.24
 
+# Sicherheits-Updates fürs Basis-Image (Trivy-Scan); gepinnte Pakete bleiben gepinnt
+RUN apk upgrade --no-cache
+
 LABEL org.opencontainers.image.title="Telegram for Home Assistant"
 LABEL org.opencontainers.image.description="Telegram client with chat UI, REST API and webhook support"
 LABEL org.opencontainers.image.source="https://github.com/LuckyTriple7/HA-AddOns"
@@ -17,6 +20,7 @@ WORKDIR /ui
 
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-fund --no-audit \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
     && apk del python3 make g++
 
 COPY server.js mystatus.js status_templates.js ./

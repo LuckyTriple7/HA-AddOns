@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.6] - 2026-12-20
+
+- PR dev → main: Solange der Dialog lädt, heißt der Knopf „Abbrechen“ statt „OK“
+
+## [0.6.6] - 2026-12-20
+- Sicherheit: Pakete des Basis-Images beim Bauen aktualisiert (Funde aus dem Trivy-Scan)
+
+## [0.6.5] - 2026-12-20
+
+- Fix: Laufende Workflows blieben grau statt gelb, bis sie fertig waren. Der Webhook „in_progress" setzt den Status jetzt sofort, ein nachhinkender Abruf überschreibt ihn nicht mehr
+- Fix: Ein neuer PR erscheint direkt nach der Telegram-Meldung in der Liste, auch wenn GitHub ihn in /pulls noch nicht führt
+- Fix: Ein gemergter oder geschlossener PR taucht nicht mehr kurz wieder auf, wenn ein laufender Poll ältere Daten zurückschreibt
+
 ## [0.6.4] - 2026-12-04
 
 - Fix: Der Inhalt nutzt wieder die volle Bildschirmbreite. Seit 0.6.0 endete er bei 1600 px, Kopf und Tabs liefen weiter

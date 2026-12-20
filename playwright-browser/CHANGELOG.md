@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.0.20] - 2026-12-20
+- Sicherheit: Pakete des Basis-Images beim Bauen aktualisiert (Funde aus dem Trivy-Scan)
+
 ## [1.0.19] - 2026-12-20
 - Sicherheit: Neubau mit aktuellem Node.js 24 (Sicherheits-Release vom 9.12.2026, u. a. HTTP/2 und TLS)
 
