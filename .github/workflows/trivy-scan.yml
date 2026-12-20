@@ -1,0 +1,92 @@
+name: Trivy Image-Scan
+
+# Prüft die veröffentlichten Images wöchentlich auf bekannte Lücken (Node, Python,
+# Alpine-/Debian-Pakete usw.). Renovate und Dependabot sehen nur Tags, nicht die
+# Versionen im Image. Kritische Lücken mit verfügbarem Fix lassen den Lauf
+# scheitern, GitHub meldet das per Mail. HIGH und CRITICAL landen zusätzlich unter
+# Security → Code scanning (nur öffentliche Repos).
+
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      images: ${{ steps.list.outputs.images }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev # installiert wird aus dev
+      - id: list
+        run: |
+          # image:version aus jeder config.yaml; gleiche Images (crowdpanel_lite) nur einmal
+          images=$(for f in */config.yaml; do
+            img=$(sed -nE 's/^image: *"?([^" ]+)"?.*/\1/p' "$f")
+            ver=$(sed -nE 's/^version: *"?([^" ]+)"?.*/\1/p' "$f")
+            [ -n "$img" ] && echo "$img:$ver"
+          done | sort -u -t: -k1,1 | jq -Rnc '[inputs]')
+          echo "images=$images" >> "$GITHUB_OUTPUT"
+          echo "$images" | jq -r '.[]'
+
+  scan:
+    needs: list
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        image: ${{ fromJSON(needs.list.outputs.images) }}
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Kategorie (Image ohne Tag)
+        id: cat
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: echo "name=trivy-$(echo "${IMAGE%:*}" | tr -c 'a-zA-Z0-9.\n-' '_')" >> "$GITHUB_OUTPUT"
+
+      - name: Scan HIGH/CRITICAL (SARIF)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ matrix.image }}
+          format: sarif
+          output: trivy.sarif
+          severity: HIGH,CRITICAL
+          limit-severities-for-sarif: true
+          ignore-unfixed: true
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ !github.event.repository.private }}
+        with:
+          path: repo
+          sparse-checkout: .github
+
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        if: ${{ !github.event.repository.private }}
+        with:
+          sarif_file: trivy.sarif
+          category: ${{ steps.cat.outputs.name }}
+          checkout_path: repo
+
+      - name: Kritische Lücken mit Fix → Lauf scheitert
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ matrix.image }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          skip-setup-trivy: true
