@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.8.21] - 2026-12-20
+- Sicherheit: Neubau mit Node.js 26.15.1 (kritische Lücke CVE-2026-143945 im JSON-Parser von Node 26.x)
+
 ## [1.8.20.2] - 2026-12-14
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
 

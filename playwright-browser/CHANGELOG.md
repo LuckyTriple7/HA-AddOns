@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.0.19] - 2026-12-20
+- Sicherheit: Neubau mit aktuellem Node.js 24 (Sicherheits-Release vom 9.12.2026, u. a. HTTP/2 und TLS)
+
 ## [1.0.18.3] - 2026-11-30
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
 
