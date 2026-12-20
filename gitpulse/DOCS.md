@@ -181,6 +181,7 @@ Schweregrad-Icons: 🔴 CRITICAL · 🟠 HIGH · 🟡 MEDIUM · 🟢 LOW
 Die Zahl in der Stat-Leiste ist **rot** bei HIGH/CRITICAL oder Secret Scanning, **gelb** bei MEDIUM/LOW und neutral bei 0 Alerts. Neue Alerts markiert ein Punkt an der Kachel.
 
 > Repos ohne Dependabot oder ohne Security-Features zeigen keinen Warn-Banner — GitPulse unterscheidet automatisch zwischen „Token fehlt Berechtigung" (🔒-Hinweis) und „Dependabot auf diesem Repo nicht aktiviert" (kein Hinweis).
+> Schlägt der Abruf selbst fehl (z. B. abgelaufenes Token, HTTP 5xx, Netzwerk), zeigt die Kachel ein rotes ⚠ und der Security-Tab einen Hinweis mit dem HTTP-Code; die Zahl der Alarme ist dann unbekannt, nicht 0.
 
 **Voraussetzung**: PAT benötigt Dependabot-, Secret-Scanning- und Security-Events-Berechtigungen (siehe [GitHub Token](#github-token)).
 

@@ -1293,8 +1293,11 @@ def _fetch_security_alerts(repo: str, token: str) -> dict:
             'url':    a.get('html_url', ''),
         }
 
-    def _safe_dep(path: str) -> tuple[list, bool]:
-        """Fetch Dependabot alerts. Returns (data, access_ok).
+    def _safe_dep(path: str) -> tuple[list, bool | None, str]:
+        """Fetch Dependabot alerts. Returns (data, access_ok, error).
+        access_ok: True = ok, False = Token ohne Berechtigung, None = Dependabot aus.
+        error: Text bei fehlgeschlagenem Abruf, sonst ''. Ein Fehler darf nie als
+        „0 Alarme“ durchgehen — so blieben extract-zip/zod 2026 monatelang unbemerkt.
         Uses its own paginator (no explicit &page=N) because the Dependabot
         API returns HTTP 400 when per_page=100 + page=1 are combined."""
         url = f'{GITHUB_API}{path}' if path.startswith('/') else path
@@ -1303,6 +1306,11 @@ def _fetch_security_alerts(repo: str, token: str) -> dict:
         dep_cache = _etag_get(dep_key)
         if dep_cache:
             dep_hdrs['If-None-Match'] = dep_cache[0]
+
+        def _fail(msg: str) -> tuple[list, bool, str]:
+            log.warning("Dependabot-Alarme für %s nicht abrufbar: %s", repo, msg)
+            return [], True, msg
+
         try:
             r = http.get(url, headers=dep_hdrs,
                          params={'state': 'open', 'per_page': 30}, timeout=10)
@@ -1310,19 +1318,19 @@ def _fetch_security_alerts(repo: str, token: str) -> dict:
             # Nur einseitige Ergebnisse werden gemerkt — bei mehreren Seiten könnte
             # sich eine hintere ändern, ohne dass die erste ein neues ETag bekommt.
             if r.status_code == 304 and dep_cache:
-                return list(dep_cache[1]), True
+                return list(dep_cache[1]), True, ''
             if r.status_code == 403:
                 try:
                     msg = (r.json().get('message') or '').lower()
                 except Exception:
                     msg = ''
-                if 'not enabled' in msg or 'disabled' in msg:
-                    return [], None  # Dependabot nicht aktiviert (public repo)
-                return [], False   # echter Scope-Fehler (fehlender security_events Scope)
-            if r.status_code in (404, 451):
-                return [], None    # Dependabot nicht aktiviert oder nicht verfügbar
+                if 'not enabled' in msg or 'disabled' in msg or 'not available' in msg:
+                    return [], None, ''  # Dependabot aus oder Repo archiviert
+                return [], False, ''   # echter Scope-Fehler (fehlender security_events Scope)
+            if r.status_code == 451:
+                return [], None, ''    # aus rechtlichen Gründen nicht verfügbar
             if r.status_code != 200:
-                return [], True
+                return _fail(f'HTTP {r.status_code}')
             results = list(r.json()) if isinstance(r.json(), list) else []
             if r.headers.get('ETag') and 'rel="next"' not in r.headers.get('Link', ''):
                 _etag_put(dep_key, (r.headers['ETag'], list(results)))
@@ -1340,16 +1348,16 @@ def _fetch_security_alerts(repo: str, token: str) -> dict:
                     break
                 r = http.get(next_url, headers=_gh_headers(token), timeout=15)
                 if r.status_code != 200:
-                    break
+                    return _fail(f'HTTP {r.status_code} (Folgeseite)')
                 page_data = r.json() if isinstance(r.json(), list) else []
                 if not page_data:
                     break
                 results.extend(page_data)
-            return results, True
-        except Exception:
-            return [], True
+            return results, True, ''
+        except Exception as e:
+            return _fail(type(e).__name__)
 
-    dep, dep_access = _safe_dep(f'/repos/{repo}/dependabot/alerts')
+    dep, dep_access, dep_error = _safe_dep(f'/repos/{repo}/dependabot/alerts')
     # Code Scanning liefert ohne ref-Filter nur Alerts vom Default-Branch (main) —
     # zusätzlich den konfigurierten Dev-Branch abfragen und mergen (dedupe per Alert-Nummer).
     gps   = load_gitpulse_settings()
@@ -1376,6 +1384,7 @@ def _fetch_security_alerts(repo: str, token: str) -> dict:
         'scan_workflows':    scan_wfs,
         'dependabot':        [_fmt_dep(a) for a in dep],
         'dependabot_access': dep_access,
+        'dependabot_error':  dep_error,
         'code_scanning':     cs,
         'secret_scanning':   [_fmt_ss(a)  for a in ss],
     }

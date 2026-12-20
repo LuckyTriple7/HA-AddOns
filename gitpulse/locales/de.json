@@ -35,6 +35,8 @@
   "security_codescanning": "Code Scanning",
   "security_secretscanning": "Secret Scanning",
   "security_dep_no_access": "Dependabot: Token benötigt Scope »security_events« — GitHub → Settings → Developer settings → Token bearbeiten",
+  "security_dep_fetch_failed": "Dependabot: Abruf fehlgeschlagen, Anzahl der Alarme unbekannt — Details im Add-on-Log",
+  "security_fetch_failed": "Abruf fehlgeschlagen",
 
   "no_prs": "Keine offenen Pull Requests",
   "no_closed_prs": "Keine geschlossenen Pull Requests",

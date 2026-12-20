@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.10] - 2026-12-20
+
+- Security: Schlägt der Abruf der Dependabot-Alarme fehl (z. B. HTTP 401, 404, 5xx, Netzwerkfehler), zeigt GitPulse das jetzt an (⚠ an der Kachel, „!“ am Tab, Hinweis mit HTTP-Code im Security-Tab, Warnung im Log), statt stillschweigend 0 Alarme zu melden
+- Archivierte Repos gelten bei Dependabot als „nicht aktiviert“ statt als fehlende Token-Berechtigung
+
 ## [0.6.9] - 2026-12-20
 
 - Security: Repos mit Scan-Workflow erscheinen auch ohne offene Funde, damit sich der Scan jederzeit starten lässt
