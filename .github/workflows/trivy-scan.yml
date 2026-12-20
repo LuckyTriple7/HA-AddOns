@@ -3,8 +3,9 @@ name: Trivy Image-Scan
 # Prüft die veröffentlichten Images wöchentlich auf bekannte Lücken (Node, Python,
 # Alpine-/Debian-Pakete usw.). Renovate und Dependabot sehen nur Tags, nicht die
 # Versionen im Image. Kritische Lücken mit verfügbarem Fix lassen den Lauf
-# scheitern, GitHub meldet das per Mail. HIGH und CRITICAL landen zusätzlich unter
-# Security → Code scanning (nur öffentliche Repos).
+# scheitern, GitHub meldet das per Mail, und landen unter Security → Code scanning
+# (nur öffentliche Repos). HIGH bewusst nicht: Hunderte Alerts aus Basis-Images, kaum
+# einer selbst behebbar, die wichtigen gingen darin unter.
 
 on:
   schedule:
@@ -61,15 +62,16 @@ jobs:
           IMAGE: ${{ matrix.image }}
         run: echo "name=trivy-$(echo "${IMAGE%:*}" | tr -c 'a-zA-Z0-9.\n-' '_')" >> "$GITHUB_OUTPUT"
 
-      - name: Scan HIGH/CRITICAL (SARIF)
+      - name: Scan CRITICAL (SARIF)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ matrix.image }}
           format: sarif
           output: trivy.sarif
-          severity: HIGH,CRITICAL
+          severity: CRITICAL
           limit-severities-for-sarif: true
           ignore-unfixed: true
+          cache: false # parallele Jobs schreiben sonst alle denselben Cache-Schlüssel
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: ${{ !github.event.repository.private }}
@@ -94,5 +96,6 @@ jobs:
           image-ref: ${{ matrix.image }}
           severity: CRITICAL
           ignore-unfixed: true
+          cache: false # parallele Jobs schreiben sonst alle denselben Cache-Schlüssel
           exit-code: "1"
           skip-setup-trivy: true
