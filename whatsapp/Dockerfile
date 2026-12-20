@@ -20,7 +20,7 @@ RUN apk add --no-cache \
     && update-ca-certificates
 
 # Prevent Puppeteer from downloading its own Chromium
-ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+ENV PUPPETEER_SKIP_DOWNLOAD=true
 ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
 ENV CHROMIUM_PATH=/usr/bin/chromium-browser
 
