@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.8.82] - 2026-12-20
+- Sicherheit: `puppeteer` per Override auf 26.3.0 und `zod` auf 4.6.6 angehoben (7 Funde HIGH: GHSA-jmr9-qjv8-65gv und GHSA-7pqw-9j4j-h8q3 in `extract-zip`, GHSA-mrhx-c7xc-m3w5 in `zod`). whatsapp-web.js 1.34.8 pinnt noch puppeteer 24.38.0
+- Patch `puppeteer-exposefn-target-closed` entfernt: Puppeteer 26 ignoriert „Target closed“ bei Neben-Frames jetzt selbst
+- Neuer Patch `wwebjs-browser-connected`: Puppeteer 26 kennt `browser.isConnected()` nicht mehr; ohne Patch würde Chromium beim Beenden nicht geschlossen und die Abmeldung bräche ab
+- Build: Umgebungsvariable `PUPPETEER_SKIP_CHROMIUM_DOWNLOAD` durch den aktuellen Namen `PUPPETEER_SKIP_DOWNLOAD` ersetzt
+
 ## [1.8.81] - 2026-12-20
 - Sicherheit: Pakete des Basis-Images beim Bauen aktualisiert (Funde aus dem Trivy-Scan); mitgeliefertes npm aus dem Image entfernt (wird nur beim Bauen gebraucht)
 
