@@ -178,6 +178,18 @@ server {
         types { }
         default_type "text/javascript; charset=utf-8";
     }
+    # VS-Code-Fehler: Das gespeicherte keyboard.layout wird gesetzt, bevor die Layout-Liste geladen ist,
+    # und verpufft; im Ingress-iframe sperrt der Browser die Erkennung, also bleibt es immer US.
+    # Fix: nach dem Laden der Liste das gespeicherte Layout erneut setzen. Passt der Text nach einem
+    # VS-Code-Update nicht mehr, ändert sich nichts.
+    location ~ /out/vs/code/browser/workbench/workbench\.js\$ {
+        proxy_pass http://127.0.0.1:17801${ENTRY}\$request_uri;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header Accept-Encoding "";
+        sub_filter_types text/javascript application/javascript;
+        sub_filter 'this._mru=this._keymapInfos,this._initialized=!0,this.setLayoutFromBrowserAPI()})' 'this._mru=this._keymapInfos,this._initialized=!0,this.setLayoutFromBrowserAPI();{let l=this._configurationService.getValue("keyboard")?.layout;l&&l!=="autodetect"&&this.setKeyboardLayout(l)}})';
+    }
     location / {
         proxy_pass http://127.0.0.1:17801${ENTRY}\$request_uri;
         proxy_http_version 1.1;

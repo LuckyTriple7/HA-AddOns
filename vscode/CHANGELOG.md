@@ -1,5 +1,8 @@
 # Changelog — VS Code
 
+## [0.2.7] - 2026-12-21
+- Fix: Das Tastaturlayout sprang nach jedem Neuladen auf US zurück, auch wenn ein anderes gewählt war. VS Code setzt die gespeicherte Einstellung `keyboard.layout` zu früh, bevor die Layout-Liste geladen ist, und erkennt das Layout im Home-Assistant-Fenster nicht selbst. nginx ergänzt beim Ausliefern von `workbench.js` eine Zeile, die das gespeicherte Layout nach dem Laden der Liste setzt
+
 ## [0.2.6] - 2026-12-21
 - Fix: Mit deutscher Oberfläche standen Texte an falschen Stellen (z. B. „A layout name can't contain icon syntax such as German.“ statt der Tastaturlayout-Anzeige). Die Sprachdatei vom CDN gehört zu einem anderen Build als der Web-Client von serve-web. Das Add-on erzeugt sie jetzt selbst aus der Textliste des geladenen VS Code und dem offiziellen Sprachpaket `MS-CEINTL.vscode-language-pack-de` und liefert sie über nginx aus. Fehlt sie (z. B. kurz nach einem VS-Code-Update), bleibt die Oberfläche englisch statt vertauscht; das Add-on prüft alle 2 Minuten nach
 

@@ -167,6 +167,20 @@ Ein Cookie hat Vorrang: Wurde in VS Code schon einmal eine Anzeigesprache gewäh
 Zurücksetzen über den Befehl „Anzeigesprache konfigurieren“ (englisch „Configure Display Language“)
 oder durch Löschen des Cookies `vscode.nls.locale` für die HA-Adresse.
 
+## Tastaturlayout
+
+VS Code zeigt das Tastaturlayout unten rechts in der Statusleiste („Layout: US“). In Home Assistant
+läuft VS Code in einem eingebetteten Fenster, dort erkennt es das Layout nicht selbst und nimmt US.
+Das Layout bestimmt die Tastenkürzel, nicht die getippten Zeichen.
+
+Deutsches Layout einstellen: auf „Layout: US“ klicken und in der Liste „Select Keyboard Layout“ das
+deutsche Layout wählen (unter Windows „German“, unter Linux „de“). Die Wahl wird als
+`keyboard.layout` in den Einstellungen des Browsers gespeichert und bleibt nach Neuladen und Neustart.
+
+VS Code selbst übergeht die gespeicherte Wahl beim Laden der Seite. Das Add-on korrigiert das, indem
+nginx beim Ausliefern eine Zeile in `workbench.js` ergänzt. Ändert ein VS-Code-Update diese Stelle,
+greift die Korrektur nicht mehr; dann steht nach dem Neuladen wieder US da.
+
 ## Updates
 
 | Was | Wie |
