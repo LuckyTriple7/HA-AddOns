@@ -47,7 +47,7 @@ Port ist nicht offen.
 | `install_opencode` | an | OpenCode 2 (Kommandozeile und Erweiterung) installieren, falls es fehlt |
 | `enable_mcp` | an | MCP-Server `homeassistant` für Claude und OpenCode, siehe unten |
 | `protect_internal_config` | an | Claude darf `.storage/`, `.cloud/`, `deps/`, `tts/` und die Recorder-Datenbank nur lesen |
-| `enable_playwright_mcp` | aus | Browser-Steuerung über das Add-on Playwright Browser |
+| `enable_playwright_mcp` | aus | Browser-Steuerung über das Add-on Playwright Browser (muss laufen, wenn Claude den Browser nutzt) |
 | `playwright_cdp_host` | leer | Hostname des Playwright-Browser-Add-ons, leer = automatisch |
 | `enable_context7_mcp` | aus | Aktuelle Bibliotheks- und API-Doku über [Context7](https://context7.com) |
 | `context7_api_key` | leer | Optionaler Key für ein höheres Abfragelimit |

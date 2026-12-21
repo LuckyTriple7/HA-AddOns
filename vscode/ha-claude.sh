@@ -41,13 +41,13 @@ if [ "$ENABLE_PW" = true ]; then
             | jq -r '[.data.addons[] | select(.slug | endswith("playwright-browser")) | .hostname][0] // empty' || true)
         PW_HOST=${PW_HOST:-playwright-browser}
     fi
-    # Wie im Claude-Code-Add-on: Playwright-MCP spricht CDP auf localhost:80, socat reicht an Port 9222 des Browser-Add-ons weiter
-    if getent hosts "$PW_HOST" >/dev/null 2>&1; then
-        socat TCP-LISTEN:80,fork,reuseaddr TCP:"$PW_HOST":9222 &
-        echo "[vscode] Playwright-MCP: localhost:80 → $PW_HOST:9222"
-    else
-        echo "[vscode] Playwright-MCP: Browser-Add-on $PW_HOST nicht erreichbar, läuft es?" >&2
-    fi
+    # Wie im Claude-Code-Add-on: Playwright-MCP spricht CDP auf localhost:80, socat reicht an Port 9222 des
+    # Browser-Add-ons weiter. Immer starten: socat löst den Host erst bei jeder Verbindung auf, so klappt es
+    # auch, wenn das Browser-Add-on (boot: manual) erst nach VS Code startet.
+    socat TCP-LISTEN:80,fork,reuseaddr TCP:"$PW_HOST":9222 2>/dev/null &
+    echo "[vscode] Playwright-MCP: localhost:80 → $PW_HOST:9222"
+    getent hosts "$PW_HOST" >/dev/null 2>&1 \
+        || echo "[vscode] Playwright-MCP: $PW_HOST noch nicht erreichbar, Browser-Add-on starten" >&2
 fi
 
 C7_SERVER=null

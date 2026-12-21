@@ -1,5 +1,8 @@
 # Changelog — VS Code
 
+## [0.2.4] - 2026-12-21
+- Fix: Playwright-MCP meldete `ECONNREFUSED localhost:80`, wenn das Playwright-Browser-Add-on beim Start von VS Code noch nicht lief. Die Weiterleitung startet jetzt immer und findet das Browser-Add-on, sobald es da ist
+
 ## [0.2.3] - 2026-12-21
 - Fix: Deutsche Oberfläche blieb englisch. Das CDN `www.vscode-unpkg.net` gibt die Sprachdateien per CORS nur für localhost und vscode.dev frei, unter der HA-Adresse verwarf der Browser sie. nginx holt sie jetzt selbst und liefert sie unter der Add-on-Adresse aus
 
