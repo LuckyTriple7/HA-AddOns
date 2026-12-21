@@ -1,5 +1,8 @@
 # Changelog — VS Code
 
+## [0.2.5] - 2026-12-21
+- Fix: `playwright_cdp_host` als URL (`http://host:9222`) ergab eine kaputte Weiterleitung. Schema und Pfad werden jetzt entfernt, ein Port wird übernommen, ungültige Werte fallen auf die automatische Erkennung zurück
+
 ## [0.2.4] - 2026-12-21
 - Fix: Playwright-MCP meldete `ECONNREFUSED localhost:80`, wenn das Playwright-Browser-Add-on beim Start von VS Code noch nicht lief. Die Weiterleitung startet jetzt immer und findet das Browser-Add-on, sobald es da ist
 

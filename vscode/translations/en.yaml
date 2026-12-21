@@ -16,7 +16,7 @@ configuration:
     description: "Browser control for Claude through the Playwright Browser add-on (must be installed and running)."
   playwright_cdp_host:
     name: Playwright host
-    description: "Hostname of the Playwright Browser add-on. Leave empty to detect it automatically."
+    description: "Hostname of the Playwright Browser add-on, e.g. 3d588fb4-playwright-browser. A URL with port (http://host:9222) works too. Leave empty to detect it automatically."
   context7_api_key:
     name: Context7 API key
     description: "Optional, raises the rate limit (context7.com/dashboard). Works without a key too."

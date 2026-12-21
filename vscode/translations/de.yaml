@@ -16,7 +16,7 @@ configuration:
     description: "Browser-Steuerung für Claude über das Add-on Playwright Browser (muss installiert sein und laufen)."
   playwright_cdp_host:
     name: Playwright-Host
-    description: "Hostname des Playwright-Browser-Add-ons. Leer lassen für automatische Erkennung."
+    description: "Hostname des Playwright-Browser-Add-ons, z. B. 3d588fb4-playwright-browser. Auch als URL mit Port möglich (http://host:9222). Leer lassen für automatische Erkennung."
   enable_context7_mcp:
     name: Context7-MCP aktivieren
     description: "Aktuelle Doku zu Bibliotheken und APIs für Claude (mcp.context7.com)."

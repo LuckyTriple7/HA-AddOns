@@ -36,16 +36,26 @@ jq_edit() {
 
 # --- MCP-Server ---------------------------------------------------------------------------
 if [ "$ENABLE_PW" = true ]; then
+    # Option darf auch als URL kommen (http://host:9222/): Schema und Pfad weg, Port übernehmen.
+    # Nur ein gültiger Hostname geht an socat, sonst könnte der Wert socat-Optionen einschleusen.
+    PW_PORT=9222
+    PW_HOST=${PW_HOST#*://}
+    PW_HOST=${PW_HOST%%/*}
+    case "$PW_HOST" in *:*) PW_PORT=${PW_HOST##*:}; PW_HOST=${PW_HOST%:*} ;; esac
+    if [ -n "$PW_HOST" ] && ! [[ "$PW_HOST" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ && "$PW_PORT" =~ ^[0-9]{1,5}$ ]]; then
+        echo "[vscode] playwright_cdp_host ungültig, nutze automatische Erkennung" >&2
+        PW_HOST="" PW_PORT=9222
+    fi
     if [ -z "$PW_HOST" ]; then
         PW_HOST=$(curl -fsS -H "Authorization: Bearer $SUPERVISOR_TOKEN" http://supervisor/addons 2>/dev/null \
             | jq -r '[.data.addons[] | select(.slug | endswith("playwright-browser")) | .hostname][0] // empty' || true)
         PW_HOST=${PW_HOST:-playwright-browser}
     fi
     # Wie im Claude-Code-Add-on: Playwright-MCP spricht CDP auf localhost:80, socat reicht an Port 9222 des
-    # Browser-Add-ons weiter. Immer starten: socat löst den Host erst bei jeder Verbindung auf, so klappt es
+    # Browser-Add-ons (Standard 9222) weiter. Immer starten: socat löst den Host erst bei jeder Verbindung auf, so klappt es
     # auch, wenn das Browser-Add-on (boot: manual) erst nach VS Code startet.
-    socat TCP-LISTEN:80,fork,reuseaddr TCP:"$PW_HOST":9222 2>/dev/null &
-    echo "[vscode] Playwright-MCP: localhost:80 → $PW_HOST:9222"
+    socat TCP-LISTEN:80,fork,reuseaddr TCP:"$PW_HOST":"$PW_PORT" 2>/dev/null &
+    echo "[vscode] Playwright-MCP: localhost:80 → $PW_HOST:$PW_PORT"
     getent hosts "$PW_HOST" >/dev/null 2>&1 \
         || echo "[vscode] Playwright-MCP: $PW_HOST noch nicht erreichbar, Browser-Add-on starten" >&2
 fi
