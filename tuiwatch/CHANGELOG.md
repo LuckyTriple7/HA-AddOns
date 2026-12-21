@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.149.0.1] - 2026-12-21
+
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
+## [0.149.0] - 2026-12-20
+
+- Behoben: Nach einem **von Hand gewählten Zimmer** (z. B. weil das bisherige nicht mehr verfügbar war) kamen sofort Meldungen wie „Preis gefallen", „Wieder verfügbar" oder „Günstigerer Termin". Der erste Check nach der Zimmerwahl bleibt jetzt still
+- Behoben: Die Differenz zum **gebuchten Preis** verglich nach einem Zimmerwechsel ein anderes Zimmer mit dem gebuchten. TUIWatch merkt sich jetzt das gebuchte Zimmer; bei einem anderen Zimmer steht „anderes Zimmer als gebucht" statt der Differenz, und „Günstiger als gebucht" meldet nur noch für das gebuchte Zimmer. Bestehende Buchungen bekommen das Zimmer einmalig aus dem Zimmerwechsel-Verlauf
+
 ## [0.148.1] - 2026-12-20
 - Sicherheit: Pakete des Basis-Images beim Bauen aktualisiert (Funde aus dem Trivy-Scan)
 

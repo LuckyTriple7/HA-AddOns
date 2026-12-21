@@ -13,14 +13,14 @@ Echtzeit-Überwachung von CPU, RAM, Netzwerk-I/O, Disk-I/O und PID-Anzahl für a
 ### Features
 
 #### Dashboard & Charts
-- **Sortierbare Tabelle**: CPU %, RAM %, NET I/O, DISK I/O, PIDs pro Container — Sortierung bleibt nach Neuladen erhalten
+- **Sortierbare Tabelle**: CPU, RAM, Netz-I/O, Disk-I/O, PIDs pro Container — Sortierung bleibt nach Neuladen erhalten
 - **CPU-Sparkline**: 30-Messpunkte-Verlauf pro Container direkt in der Tabelle
-- **24h-Verlaufscharts**: Klick auf SYS CPU oder SYS RAM öffnet ein Canvas-Diagramm mit den letzten 24 Stunden — in SQLite gespeichert, überlebt Neustarts; Footer zeigt Min / Avg / Max
-- **CPU-Temperatur-Chart**: Klick auf einen Temperaturwert öffnet den 24h-Verlauf mit farbigen Schwellenwert-Referenzlinien (60 / 75 / 90 °C)
-- **HA-Status-Kachel**: Supervisor / Support / Health über Supervisor API — grün / gelb / rot
+- **24h-Verlaufscharts**: Klick auf Host-CPU oder Host-RAM öffnet ein Canvas-Diagramm mit den letzten 24 Stunden — in SQLite gespeichert, überlebt Neustarts; darunter Min / Mittel / Max
+- **CPU-Temperatur-Chart**: Klick auf einen Temperaturwert öffnet den 24h-Verlauf mit gestrichelten Schwellenlinien (75 / 90 °C)
+- **Home-Assistant-Kachel**: Bereit / Warnung / Gestört aus Supervisor, Unterstützt und Zustand (Supervisor API)
 
 #### Systeminfo
-- **SYS CPU / SYS RAM Kacheln**: farbkodierte Fortschrittsbalken (grün ≤70 %, gelb ≤80 %, orange ≤90 %, rot >90 %) — klickbar für den 24h-Chart
+- **Host-CPU / Host-RAM Kacheln**: Balken mit Marken bei 70/80/90 % (neutral ≤70 %, gelb ≤80 %, orange ≤90 %, rot >90 %) — klickbar für den 24h-Chart
 - **CPU-Temperatur**: aus `coretemp` / `k10temp` hwmon — Package + alle Kern-Temps unterhalb des CPU-Charts
 - **Footer-Versionen**: HA Core, Supervisor und OS-Version immer sichtbar
 
@@ -119,6 +119,12 @@ https://github.com/LuckyTriple7/HA-AddOns
 
 ---
 
+### Lizenzen
+
+Die Oberfläche nutzt die Schriften IBM Plex Sans und IBM Plex Mono (SIL Open Font License 1.1, Text in `static/fonts/OFL.txt`) und Icons von Lucide (ISC-Lizenz).
+
+---
+
 ## English
 
 Docker container resource monitor for Home Assistant.
@@ -128,14 +134,14 @@ Real-time CPU, RAM, Network I/O, Disk I/O and PID counts for all Docker containe
 ### Features
 
 ### Dashboard & Charts
-- **Sortable table**: CPU %, RAM %, NET I/O, DISK I/O, PIDs per container — sort persists across reloads
+- **Sortable table**: CPU, RAM, net I/O, disk I/O, PIDs per container — sort persists across reloads
 - **CPU sparkline**: 30-measurement history per container in the table
-- **24h history charts**: click SYS CPU or SYS RAM card to open a canvas chart with the last 24 hours — stored in SQLite, survives restarts
-- **CPU temperature chart**: click any temperature reading to open a 24h temperature history with threshold reference lines (60 / 75 / 90°C)
-- **HA Status card**: Supervisor / Support / Health from Supervisor API — green / yellow / red
+- **24h history charts**: click the Host CPU or Host RAM card to open a canvas chart with the last 24 hours — stored in SQLite, survives restarts
+- **CPU temperature chart**: click any temperature reading to open a 24h temperature history with dashed threshold lines (75 / 90°C)
+- **Home Assistant card**: Ready / Warning / Failing from Supervisor, Supported and Healthy (Supervisor API)
 
 ### System Info
-- **SYS CPU / SYS RAM cards**: color-coded progress bars (green ≤70 %, yellow ≤80 %, orange ≤90 %, red >90%) — clickable for 24h chart
+- **Host CPU / Host RAM cards**: bars with marks at 70/80/90 % (neutral ≤70 %, yellow ≤80 %, orange ≤90 %, red >90 %) — clickable for 24h chart
 - **CPU temperature**: from `coretemp` / `k10temp` hwmon — Package + per-core temps displayed below the CPU chart
 - **Footer versions**: HA Core, Supervisor and OS version always visible
 
@@ -230,3 +236,7 @@ Add this repository to your Home Assistant Add-on Store:
 ```
 https://github.com/LuckyTriple7/HA-AddOns
 ```
+
+### Licenses
+
+The interface uses the IBM Plex Sans and IBM Plex Mono fonts (SIL Open Font License 1.1, text in `static/fonts/OFL.txt`) and Lucide icons (ISC license).

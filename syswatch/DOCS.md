@@ -74,25 +74,25 @@ Der **Pause-Button** (⚡) pausiert die Datenerfassung manuell.
 
 | Kachel | Inhalt | Klickbar |
 |---|---|---|
-| HA Status | Supervisor / Support / Health — grün / gelb / rot | — |
-| Laufend | Laufende Container / Gesamt | — |
-| CPU Gesamt | Summe CPU aller laufenden Container | — |
-| RAM Genutzt | Summe RAM aller laufenden Container | — |
-| SYS CPU | Host-CPU-Auslastung als Balken + % | ✅ → 24h-Chart |
-| SYS RAM | Host-RAM-Auslastung als Balken + % | ✅ → 24h-Chart |
-| Speicher frei | Freier Platz der Datenpartition, Balken = Belegung | ✅ Links → Detail-Dialog, Rechts → Größenabfrage |
+| Home Assistant | Bereit / Warnung / Gestört aus Supervisor, Unterstützt und Zustand; darunter nur die nicht bestandenen Prüfungen | — |
+| Container aktiv | Laufende Container / Gesamt | — |
+| Container-CPU | Summe CPU aller laufenden Container | — |
+| Container-RAM | Summe RAM aller laufenden Container | — |
+| Host-CPU | Host-CPU-Auslastung als Balken + % | ✅ → 24h-Chart |
+| Host-RAM | Host-RAM-Auslastung als Balken + % | ✅ → 24h-Chart |
+| Datenträger frei | Freier Platz der Datenpartition, Balken = Belegung | ✅ Links → Detail-Dialog, Rechts → Größenabfrage |
 
-**Balken-Farbskala (SYS CPU / SYS RAM / Speicher):** grün ≤70 % · gelb ≤80 % · orange ≤90 % · rot >90 %
+**Balken-Farbskala (Host-CPU / Host-RAM / Datenträger):** neutral ≤70 % · gelb ≤80 % · orange ≤90 % · rot >90 %. Die Balken tragen feine Marken bei 70, 80 und 90 %.
 
 Der **Footer** zeigt HA Core-, Supervisor- und OS-Version (60 s Cache).
 
 ### 24h-Verlaufscharts
 
-Klick auf **SYS CPU** oder **SYS RAM** öffnet ein Diagramm mit dem 24-Stunden-Verlauf:
-- Farbkodierte Linie (grün/gelb/orange/rot nach Schwellenwert)
-- Area-Fill in Durchschnittsfarbe
+Klick auf **Host-CPU** oder **Host-RAM** öffnet ein Diagramm mit dem 24-Stunden-Verlauf:
+- Linie in der Akzentfarbe, gestrichelte Schwelle bei 90 %
 - Zeitachse mit Stunden-Markierungen
-- Aktueller Wert als farbiger Punkt
+- Aktueller Wert als Punkt, gelb/orange/rot sobald er über 70/80/90 % liegt
+- Darunter Min / Mittel / Max
 
 Die Daten werden **minütlich** in einer SQLite-Datenbank gespeichert
 (`/config/syswatch_history.db`, max. 1440 Einträge = 24 h) und überleben Neustarts.
@@ -102,11 +102,11 @@ Die Daten werden **minütlich** in einer SQLite-Datenbank gespeichert
 Unterhalb des CPU-Charts werden alle verfügbaren Kern-Temperaturen angezeigt
 (Package + Core 0–N), ausgelesen aus `/sys/class/hwmon/` (`coretemp`/`k10temp`-Treiber).
 
-**Farbskala:** grün < 60°C · gelb < 75°C · orange < 90°C · rot ≥ 90°C
+**Farbskala:** neutral < 60°C · gelb < 75°C · orange < 90°C · rot ≥ 90°C
 
 Klick auf einen Temperaturwert öffnet das **Temperatur-Verlaufsdiagramm (24h)**:
 - Y-Achse in °C
-- Gestrichelte Referenzlinien bei 60 / 75 / 90°C
+- Gestrichelte Referenzlinien bei 75 / 90°C
 - ← Zurück-Button navigiert zurück zum CPU-Chart
 
 Lüfterdrehzahlen werden angezeigt wenn `fan*_input`-Einträge in `hwmon` vorhanden sind
@@ -186,10 +186,10 @@ Alle destruktiven Aktionen erfordern Passwortbestätigung:
 
 | Button | Beschreibung | Wann sichtbar |
 |---|---|---|
-| ▶ Start | Container starten (Docker oder Supervisor API) | Gestoppte Container |
-| ■ Stop | Container stoppen (SIGTERM, 10 s Timeout) | Laufende Container |
-| ↺ Neustart | Container neustarten | Laufende Container |
-| ⏻ Kill | Container sofort beenden (SIGKILL) | Laufende Container |
+| Start (Dreieck) | Container starten (Docker oder Supervisor API) | Gestoppte Container |
+| Stop (Quadrat) | Container stoppen (SIGTERM, 10 s Timeout) | Laufende Container |
+| Neustart (Kreispfeil) | Container neustarten | Laufende Container |
+| Kill (Ein/Aus-Symbol) | Container sofort beenden (SIGKILL) | Laufende Container |
 | Logs | Letzte 200 Zeilen mit Timestamps | Immer |
 
 **Gestoppte HA Add-ons:** HA entfernt gestoppte Add-on-Container aus Docker.
@@ -258,13 +258,13 @@ Top 5 RAM:
 
 | Element | Funktion |
 |---|---|
-| Modus-Dot | grün = aktiv, gelb = idle, rot = pausiert |
+| Modus-Dot | grün = aktiv (schlägt bei jeder neuen Messung einmal), gelb = idle, grau = pausiert |
 | Zyklus-Label | tatsächlicher Browser-Refresh-Zyklus in Sekunden |
 | Countdown | Sekunden bis zur nächsten Aktualisierung |
-| 📨 Test | Test-Telegram-Nachricht senden (nur Desktop) |
-| ⟳ Refresh | sofortige manuelle Aktualisierung |
+| Test | Test-Telegram-Nachricht senden (nur Desktop) |
+| Aktualisieren (Kreispfeile) | sofortige manuelle Aktualisierung |
 | ⚡ Pause | Datenerfassung pausieren / fortsetzen |
-| ☀/🌙 | Hell/Dunkel-Modus wechseln |
+| Mond/Sonne | Hell/Dunkel-Modus wechseln |
 
 ## Sicherheit
 

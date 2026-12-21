@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.10.8] - 2026-12-20
+- Sicherheit: pip nach dem Bauen entfernt, es brachte eine veraltete setuptools-Kopie mit (CVE-2025-47273)
+
 ## [0.10.7] - 2026-12-20
 - Sicherheit: Pakete des Basis-Images beim Bauen aktualisiert (Funde aus dem Trivy-Scan)
 

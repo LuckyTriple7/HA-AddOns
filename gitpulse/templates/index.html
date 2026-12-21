@@ -2028,6 +2028,7 @@
     dm_existing: {{ t.dm_existing|tojson }},
     dm_warnings: {{ t.dm_warnings|tojson }},
     dm_created: {{ t.dm_created|tojson }},
+    sec_scan_start: {{ t.sec_scan_start|tojson }},
     dm_truncated: {{ t.dm_truncated|tojson }},
     dm_nothing: {{ t.dm_nothing|tojson }},
     ci_failed:         {{ t.ci_failed|tojson }},
@@ -2312,6 +2313,7 @@
   function renderSummary(data) {
     let totalPRs = 0, totalIssues = 0, totalRuns = 0, hasActive = false, hasFailed = false;
     let totalSec = 0, hasSecCritical = false, hasSecHigh = false;
+    const secErrors = [];  // fehlgeschlagene Abrufe: nie als „0 Alarme“ zeigen
     const act = data.my_activity || {};
     const totalActivity = (act.prs || []).length + (act.issues || []).length;
     (data.my_repos || []).forEach(r => {
@@ -2323,6 +2325,7 @@
         if (i < 10 && run.conclusion === 'failure') hasFailed = true;
       });
       const sec = r.security || {};
+      if (sec.dependabot_error) secErrors.push(`${r.repo}: ${sec.dependabot_error}`);
       totalSec += (sec.dependabot || []).length + (sec.code_scanning || []).length + (sec.secret_scanning || []).length;
       [...(sec.dependabot || []), ...(sec.code_scanning || [])].forEach(a => {
         if (a.severity === 'critical') hasSecCritical = true;
@@ -2339,7 +2342,7 @@
       <div class="stat-chip" id="chip-prs"      onclick="switchTab('prs')"><div class="num">${totalPRs}</div><div class="lbl">{{ t.stat_prs }}</div></div>
       <div class="stat-chip" id="chip-issues"   onclick="switchTab('issues')"><div class="num">${totalIssues}</div><div class="lbl">{{ t.stat_issues }}</div></div>
       <div class="stat-chip" id="chip-activity" onclick="switchTab('activity')"><div class="num">${totalActivity}</div><div class="lbl">{{ t.stat_activity }}</div></div>
-      <div class="stat-chip" id="chip-security" onclick="switchTab('security')"><div class="num" style="color:${secColor}">${totalSec}</div><div class="lbl">{{ t.stat_security }}</div></div>
+      <div class="stat-chip" id="chip-security" onclick="switchTab('security')"><div class="num" style="color:${secColor}">${totalSec}${secErrors.length ? ` <span style="color:var(--red)" title="${escHtml('{{ t.security_fetch_failed }}: ' + secErrors.join(', '))}">⚠</span>` : ''}</div><div class="lbl">{{ t.stat_security }}</div></div>
       <div class="stat-chip" onclick="switchTab('ci')"><div class="num" style="color:${runsColor}">${totalRuns}${hasActive ? '<span class="live-dot" title="{{ t.ci_status_running }}"></span>' : ''}</div><div class="lbl">{{ t.stat_workflows }}</div></div>
       <div class="stat-chip" id="chip-releases" onclick="switchTab('releases')"><div class="num">${totalReleases}</div><div class="lbl">{{ t.stat_releases }}</div></div>
       <div id="chip-branch-sync" style="display:flex;gap:8px">${_branchSyncHtml}</div>
@@ -2364,7 +2367,7 @@
     if (totalIssues)  { badgeIss.textContent = totalIssues;   badgeIss.style.display = ''; } else badgeIss.style.display = 'none';
     if (newRel)       { badgeRel.textContent = newRel;        badgeRel.style.display = ''; } else badgeRel.style.display = 'none';
     if (totalActivity){ badgeAct.textContent = totalActivity; badgeAct.style.display = ''; } else badgeAct.style.display = 'none';
-    if (totalSec)   { badgeSec.textContent = totalSec;    badgeSec.style.display = ''; } else badgeSec.style.display = 'none';
+    if (totalSec || secErrors.length) { badgeSec.textContent = totalSec || '!'; badgeSec.style.display = ''; } else badgeSec.style.display = 'none';
 
     // Ungelesene Kommentare → Punkt am Tab
     const _unread = (arr, repoFull) => (arr || []).reduce((s, it) => s + cmtUnread(it, repoFull), 0);
@@ -3359,11 +3362,14 @@
     const _sevIcon  = { critical:'<span class="sev-dot sev-critical"></span>', high:'<span class="sev-dot sev-high"></span>', medium:'<span class="sev-dot sev-medium"></span>', low:'<span class="sev-dot sev-low"></span>', unknown:'<span class="sev-dot"></span>' };
     const _sevLabel = { critical:'CRITICAL', high:'HIGH', medium:'MEDIUM', low:'LOW', unknown:'?' };
 
+    // Startbare Scan-Workflows: Karte samt Knopf auch ohne offene Funde zeigen
+    const _scanWfs = r => (r.workflows || []).filter(w =>
+      w.dispatchable && ((r.security || {}).scan_workflows || []).includes(w.path));
     const allRepos = (data.my_repos || []).filter(r => {
       if (!_isAllRepos(data.my_repos) && r.repo !== activeRepo) return false;
       const sec = r.security || {};
       return (sec.dependabot||[]).length || (sec.code_scanning||[]).length || (sec.secret_scanning||[]).length
-          || sec.dependabot_access === false;
+          || sec.dependabot_access === false || sec.dependabot_error || _scanWfs(r).length;
     });
 
     if (!allRepos.length) {
@@ -3414,13 +3420,16 @@
       return {
         ...repo,
         security: {
+          scan_workflows:  sec.scan_workflows || [],
           dependabot_access: sec.dependabot_access,
+          dependabot_error:  sec.dependabot_error,
           dependabot:      matchType('dependabot')      ? (sec.dependabot     ||[]).filter(a => (!_secActiveSev.size || _secActiveSev.has(_secSevOf(a,'dependabot')))      && matchText.dependabot(a))      : [],
           code_scanning:   matchType('code_scanning')   ? (sec.code_scanning  ||[]).filter(a => (!_secActiveSev.size || _secActiveSev.has(_secSevOf(a,'code_scanning')))   && matchText.code_scanning(a))   : [],
           secret_scanning: matchType('secret_scanning') ? (sec.secret_scanning||[]).filter(a => (!_secActiveSev.size || _secActiveSev.has(_secSevOf(a,'secret_scanning'))) && matchText.secret_scanning(a)) : [],
         }
       };
-    }).filter(r => r.security.dependabot.length || r.security.code_scanning.length || r.security.secret_scanning.length || r.security.dependabot_access === false);
+    }).filter(r => r.security.dependabot.length || r.security.code_scanning.length || r.security.secret_scanning.length || r.security.dependabot_access === false || r.security.dependabot_error || _scanWfs(r).length);
+    const _secFiltered = !!(sf || _secActiveSev.size || _secActiveType.size);
 
     const _secCountEl = document.getElementById('sec-filter-count');
     if (_secCountEl) {
@@ -3442,6 +3451,11 @@
 
       const depAccessOk  = sec.dependabot_access !== false;
       const depNoScope   = sec.dependabot_access === false;
+      const depErrHtml   = sec.dependabot_error ? `
+        <div style="margin-bottom:8px;padding:8px 12px;border:1px dashed var(--red);border-radius:var(--r);font-size:13px;color:var(--red);display:flex;align-items:center;gap:8px">
+          <span style="font-size:16px">⚠</span>
+          <span>{{ t.security_dep_fetch_failed }} (${escHtml(sec.dependabot_error)})</span>
+        </div>` : '';
       const depHtml = dep.length ? `
         <div style="margin-bottom:8px">
           <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:8px">
@@ -3501,9 +3515,12 @@
         <div class="card-header" style="padding:12px 16px;font-size:14px;font-weight:500">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="var(--accent)"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.28-.01-1.03-.02-2.03-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5.99.11-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 3-.4c1.02 0 2.04.14 3 .4 2.28-1.55 3.29-1.23 3.29-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22 0 1.6-.01 2.9-.01 3.29 0 .32.21.7.82.58C20.56 21.8 24 17.3 24 12c0-6.63-5.37-12-12-12z"/></svg>
           ${escHtml(repo.repo)}
+          <span style="margin-left:auto;display:flex;gap:6px">${_scanWfs(repo)
+            .map(w => `<button class="act-btn act-btn-dispatch" title="${escHtml(T.sec_scan_start)}"
+                onclick="this.disabled=true;triggerFavorite(${safeJsArg(repo.repo)},${w.id},${safeJsArg(repo.default_branch || 'main')})">▶ ${escHtml(w.name)}</button>`).join('')}</span>
         </div>
         <div style="padding:12px 12px 4px">
-          ${depHtml}${csHtml}${ssHtml}
+          ${(depErrHtml + depHtml + csHtml + ssHtml) || `<div style="padding:0 4px 8px;font-size:13px;color:${_secFiltered ? 'var(--muted)' : 'var(--green)'}">${_secFiltered ? {{ t.security_none_filtered|tojson }} : {{ t.security_none|tojson }}}</div>`}
         </div>
       </div>`;
     }).join('');

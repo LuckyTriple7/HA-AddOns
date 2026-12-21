@@ -76,6 +76,7 @@ def _offer_summary(o: dict) -> dict:
         'price_per_person': o.get('price'), 'total_price': o.get('total_price'),
         'available': o.get('available'),
         'target_price': o.get('target_price'), 'booked_price': o.get('booked_price'),
+        'booked_room_differs': o.get('booked_room_differs'),
         'min_price': o.get('min_price'), 'max_price': o.get('max_price'),
         'avg30_price': o.get('avg30_price'), 'delta_last_check': o.get('delta'),
         'trend': o.get('trend'),

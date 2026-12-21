@@ -198,3 +198,88 @@ def test_history_api_delivers_event_for_the_table(m, monkeypatch):
     # — hier der zweite (gleicher Zeitstempel), also die Zeile mit dem Preissprung.
     hist = data["history"]
     assert hist[0]["ts"] <= rooms[0]["ts"] == hist[1]["ts"]
+
+
+# ── Von Hand gewechseltes Zimmer + gebuchter Preis ─────────────────────────────
+
+def _price(m, monkeypatch, price, room):
+    monkeypatch.setattr(m, "fetch_price", lambda url, **k: {
+        "ok": True, "price": price, "room": room, "vac_status": "OK"})
+
+
+def test_manual_room_switch_sends_no_notification(m, monkeypatch):
+    """Bugreport: Angebot nicht mehr verfügbar → anderes Zimmer gewählt → „Preis
+    gefallen“ und „Wieder verfügbar“ kamen, obwohl nur das Zimmer gewechselt hat."""
+    import offers_routes
+    oid = _add_offer(m)
+    with m.db() as con:
+        con.execute("UPDATE offers SET target_price=2050 WHERE id=?", (oid,))
+    _price(m, monkeypatch, 2108, "Double Sea View Premium (DZM3)")
+    m.check_offer(oid)
+    m._fail_notified.add(oid)          # vorher als „kein Angebot“ gemeldet
+    m._ha.clear(); m._tg.clear()
+
+    monkeypatch.setattr(m, "_spawn", lambda *a, **k: None)
+    offers_routes.set_room(oid, "DZM1", "Twin Room")
+    with m.db() as con:   # Checks liegen in echt Minuten auseinander, nicht in einer Sekunde
+        con.execute("UPDATE price_history SET ts=ts-10 WHERE offer_id=?", (oid,))
+        con.execute("UPDATE offer_events SET ts=ts-5 WHERE offer_id=?", (oid,))
+    _price(m, monkeypatch, 2007, "Twin Room (DZM1)")
+    m.check_offer(oid)
+    assert m._ha == [] and m._tg == []
+    assert oid not in m._fail_notified
+
+    # Ab dem nächsten Check wird wieder normal gemeldet
+    _price(m, monkeypatch, 1990, "Twin Room (DZM1)")
+    m.check_offer(oid)
+    assert len(m._ha) == 1 and "Preis gefallen" in m._ha[0][0]
+
+
+def test_booked_diff_only_for_booked_room(m, monkeypatch):
+    import offers_routes
+    oid = _add_offer(m)
+    _price(m, monkeypatch, 2108, "Double Sea View Premium (DZM3)")
+    m.check_offer(oid)
+    offers_routes.update_offer(oid, {"booked_price": 2108})
+    with m.db() as con:
+        o = dict(con.execute("SELECT * FROM offers WHERE id=?", (oid,)).fetchone())
+    assert o["booked_room"] == "Double Sea View Premium (DZM3)"
+    assert not m.booked_room_differs(o)
+
+    # gleicher Code, leicht anderer Name → weiterhin vergleichbar
+    o["room"] = "Double Sea-View Premium (DZM3)"
+    assert not m.booked_room_differs(o)
+    o["room"] = "Twin Room (DZM1)"
+    assert m.booked_room_differs(o)
+    # Altbestand ohne Buchungszimmer: Vergleich bleibt wie bisher
+    o["booked_room"] = ""
+    assert not m.booked_room_differs(o)
+
+    # Kein „günstiger als gebucht“ für ein billigeres anderes Zimmer
+    o["booked_room"] = "Double Sea View Premium (DZM3)"
+    m._ha.clear()
+    m._check_booked_drop(o, 1500)
+    assert m._ha == []
+    o["booked_room"] = "Twin Room (DZM1)"      # neu gebucht im verfolgten Zimmer
+    m._check_booked_drop(o, 1500)
+    assert len(m._ha) == 1 and "Günstiger als gebucht" in m._ha[0][0]
+
+    # Buchung entfernt → Buchungszimmer weg
+    offers_routes.update_offer(oid, {"booked_price": None})
+    with m.db() as con:
+        assert con.execute("SELECT booked_room FROM offers WHERE id=?", (oid,)).fetchone()[0] == ""
+
+
+def test_backfill_booked_room_from_room_event(m):
+    oid = _add_offer(m)
+    with m.db() as con:
+        con.execute("UPDATE offers SET booked_price=2108, room='Twin Room (DZM1)' "
+                    "WHERE id=?", (oid,))
+        con.execute("INSERT INTO offer_events (offer_id, ts, type, text) VALUES (?,?,?,?)",
+                    (oid, 100, "booked", "Gebucht für 2.108 €"))
+        con.execute("INSERT INTO offer_events (offer_id, ts, type, text) VALUES (?,?,?,?)",
+                    (oid, 200, "room_auto",
+                     "Zimmer gewechselt: Double Sea View Premium (DZM3) → Twin Room (DZM1)"))
+        m._backfill_booked_room(con)
+        br = con.execute("SELECT booked_room FROM offers WHERE id=?", (oid,)).fetchone()[0]
+    assert br == "Double Sea View Premium (DZM3)"

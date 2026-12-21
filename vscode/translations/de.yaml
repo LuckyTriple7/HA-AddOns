@@ -1,0 +1,31 @@
+configuration:
+  ui_language:
+    name: Oberflächensprache
+    description: "auto = Sprache des Browsers. de oder en legt die Sprache der Menüs fest. Eine in VS Code gewählte Anzeigesprache (Cookie vscode.nls.locale) hat Vorrang."
+  default_folder:
+    name: Startordner
+    description: Ordner, den VS Code öffnet, wenn kein anderer gewählt ist. Zum Beispiel /homeassistant, /share oder /addon_configs.
+  enable_mcp:
+    name: Home Assistant MCP aktivieren
+    description: "Trägt für Claude Code den MCP-Server homeassistant (hass-mcp) ein: Entitäten abfragen, Dienste aufrufen. Ausgeschaltet wird der Eintrag beim Start entfernt."
+  protect_internal_config:
+    name: Schreibschutz für HA-Interna
+    description: "Claude darf .storage/, .cloud/, deps/, tts/ und die Recorder-Datenbank nur lesen. Ausschalten nur, wenn du weißt, was du tust."
+  enable_playwright_mcp:
+    name: Playwright-MCP aktivieren
+    description: "Browser-Steuerung für Claude über das Add-on Playwright Browser (muss installiert sein und laufen)."
+  playwright_cdp_host:
+    name: Playwright-Host
+    description: "Hostname des Playwright-Browser-Add-ons, z. B. 3d588fb4-playwright-browser. Auch als URL mit Port möglich (http://host:9222). Leer lassen für automatische Erkennung."
+  enable_context7_mcp:
+    name: Context7-MCP aktivieren
+    description: "Aktuelle Doku zu Bibliotheken und APIs für Claude (mcp.context7.com)."
+  context7_api_key:
+    name: Context7-API-Key
+    description: "Optional, hebt das Abfragelimit an (context7.com/dashboard). Ohne Key geht es auch."
+  install_claude_extension:
+    name: Claude-Code-Erweiterung installieren
+    description: "Installiert die Erweiterung Claude Code beim Start, falls sie fehlt. Danach aktualisiert VS Code sie selbst."
+  install_opencode:
+    name: OpenCode installieren
+    description: "Installiert OpenCode 2 (Kommandozeile und Erweiterung) beim Start, falls es fehlt, und bindet den HA-MCP und die Regeln ein."

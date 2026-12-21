@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.1.7.1] - 2026-12-21
+- Abhängigkeit aktualisiert: ghcr.io/techarohq/anubis docker tag to v1.29.1
+
 ## [0.1.7] - 2026-12-20
 - Sicherheit: Pakete des Basis-Images beim Bauen aktualisiert (Funde aus dem Trivy-Scan)
 

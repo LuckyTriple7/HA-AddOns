@@ -8,7 +8,10 @@ RUN apk add --no-cache \
     curl=8.23.0-r0
 
 COPY rootfs/app/requirements.txt /tmp/requirements.txt
-RUN pip install --no-cache-dir -r /tmp/requirements.txt
+# pip danach wieder entfernen: Es bringt setuptools (pkg_resources) als eigene Kopie
+# unter pip/_vendor mit, die Trivy als verwundbar meldet. Zur Laufzeit wird nichts nachinstalliert.
+RUN pip install --no-cache-dir -r /tmp/requirements.txt && \
+    pip uninstall -y pip
 
 COPY rootfs/ /
 COPY icon.png /app/static/favicon.png

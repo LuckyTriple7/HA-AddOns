@@ -4,82 +4,92 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ t.title }} – {{ t.login }}</title>
-  <meta name="theme-color" content="#0d1117">
+  <meta name="theme-color" content="#141415">
   <style>
-    :root { --bg:#0d1117; --surf:#161b22; --border:#30363d; --text:#c9d1d9; --muted:#8b949e; --accent:#58a6ff; --green:#238636; --green-h:#2ea043; --red:#f85149; }
-    [data-theme="light"] { --bg:#f0f2f5; --surf:#ffffff; --border:#d0d7de; --text:#1f2328; --muted:#636c76; --accent:#0969da; --green:#1a7f37; --green-h:#2da44e; --red:#cf222e; }
+    @font-face { font-family: 'IBM Plex Sans'; font-weight: 400; font-display: swap; src: url('/static/fonts/ibm-plex-sans-400.woff2') format('woff2'); }
+    @font-face { font-family: 'IBM Plex Sans'; font-weight: 500; font-display: swap; src: url('/static/fonts/ibm-plex-sans-500.woff2') format('woff2'); }
+    :root {
+      --bg:#141415; --surf:#19191b; --raised:#232325; --line:rgba(237,237,237,.08); --line-2:rgba(237,237,237,.16);
+      --text:#ededed; --text-2:#a1a1a6; --muted:#85858b; --accent:#63a4f4; --crit:#e5484d;
+      --btn-bg:#ededed; --btn-text:#141415; --ease:cubic-bezier(.22,1,.36,1); color-scheme: dark;
+    }
+    [data-theme="light"] {
+      --bg:#fafafa; --surf:#ffffff; --raised:#f4f4f5; --line:rgba(23,23,23,.08); --line-2:rgba(23,23,23,.16);
+      --text:#171717; --text-2:#525252; --muted:#737373; --accent:#1d64c2; --crit:#dc2626;
+      --btn-bg:#171717; --btn-text:#ffffff; color-scheme: light;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      transition: background .2s, color .2s;
+      font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      font-size: 14px; line-height: 20px;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; padding: 16px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      -webkit-font-smoothing: antialiased;
     }
+    button, input { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .card {
-      background: var(--surf);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 32px 28px;
-      width: 100%;
-      max-width: 360px;
+      width: 100%; max-width: 360px; padding: 24px;
+      background: var(--surf); border: 1px solid var(--line); border-radius: 16px;
     }
-    .logo { font-size: 1.4rem; font-weight: 700; color: var(--accent); margin-bottom: 4px; }
-    .subtitle { font-size: 0.8rem; color: var(--muted); margin-bottom: 28px; }
-    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    .top-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .logo { font-size: 16px; font-weight: 500; flex: 1; }
+    .logo span { color: var(--muted); font-weight: 400; }
+    .subtitle { font-size: 13px; color: var(--text-2); margin-bottom: 24px; }
+    label { display: block; font-size: 12px; color: var(--text-2); margin-bottom: 4px; }
     input[type="text"], input[type="password"] {
-      width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
-      padding: 9px 12px; border-radius: 6px; font-size: 0.9rem; margin-bottom: 16px;
-      transition: border-color .15s;
+      width: 100%; height: 40px; padding: 0 12px; margin-bottom: 16px;
+      background: var(--bg); border: 1px solid var(--line); border-radius: 8px; font-size: 14px;
+      transition: border-color .15s var(--ease);
     }
     input:focus { outline: none; border-color: var(--accent); }
     button[type="submit"] {
-      width: 100%; background: var(--green); border: 1px solid var(--green-h); color: #fff;
-      padding: 9px; border-radius: 6px; font-size: 0.9rem; font-weight: 600; cursor: pointer;
-      transition: background .15s;
+      width: 100%; height: 40px; margin-top: 8px;
+      background: var(--btn-bg); color: var(--btn-text); border: 0; border-radius: 8px;
+      font-weight: 500; cursor: pointer;
+      transition: opacity .15s var(--ease), transform .12s var(--ease);
     }
-    button[type="submit"]:hover { background: var(--green-h); }
+    button[type="submit"]:hover { opacity: .9; }
+    button[type="submit"]:active { transform: scale(.98); }
     .error {
-      background: rgba(207,34,46,0.12); border: 1px solid var(--red); color: var(--red);
-      padding: 9px 12px; border-radius: 6px; font-size: 0.83rem; margin-bottom: 16px;
+      margin-bottom: 16px; padding: 8px 12px; border-radius: 8px; font-size: 13px; color: var(--crit);
+      background: color-mix(in srgb, var(--crit) 10%, transparent);
+      border: 1px solid color-mix(in srgb, var(--crit) 30%, transparent);
     }
-    .top-bar {
-      display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-bottom: 20px;
+    .seg { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid var(--line); border-radius: 8px; }
+    .seg a {
+      height: 24px; padding: 0 8px; display: inline-flex; align-items: center;
+      font-size: 12px; color: var(--muted); text-decoration: none; border-radius: 6px;
     }
-    .lang-btn {
-      background: none; border: 1px solid var(--border); color: var(--muted);
-      padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; cursor: pointer; text-decoration: none;
-    }
-    .lang-btn.active { border-color: var(--accent); color: var(--accent); }
+    .seg a:hover { color: var(--text); }
+    .seg a.active { background: var(--raised); color: var(--text); }
     .theme-btn {
-      background: none; border: 1px solid var(--border); color: var(--muted);
-      padding: 3px 6px; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center;
+      width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
+      background: none; border: 0; border-radius: 8px; color: var(--text-2); cursor: pointer;
+      transition: background-color .15s var(--ease), color .15s var(--ease);
     }
-    .theme-btn svg { width: 13px; height: 13px; fill: currentColor; }
+    .theme-btn:hover { background: var(--raised); color: var(--text); }
+    .theme-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
     .icon-moon { display: block; }
     .icon-sun  { display: none; }
     [data-theme="light"] .icon-moon { display: none; }
     [data-theme="light"] .icon-sun  { display: block; }
-    footer { text-align: center; margin-top: 20px; font-size: 0.72rem; color: var(--muted); }
   </style>
 </head>
 <body>
   <div class="card">
     <div class="top-bar">
-      <a href="/set-lang/de" class="lang-btn {% if lang == 'de' %}active{% endif %}">DE</a>
-      <a href="/set-lang/en" class="lang-btn {% if lang == 'en' %}active{% endif %}">EN</a>
-      <button class="theme-btn" onclick="toggleTheme()" type="button">
-        <svg class="icon-moon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></svg>
-        <svg class="icon-sun"  viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2v-2H2v2zm18 0h2v-2h-2v2zM11 2v2h2V2h-2zm0 18v2h2v-2h-2zM5.99 4.58 4.58 5.99l1.41 1.41 1.41-1.41L5.99 4.58zm12.03 12.03-1.41 1.41 1.41 1.41 1.41-1.41-1.41-1.41zm1.41-12.44-1.41-1.41-1.41 1.41 1.41 1.41 1.41-1.41zM5.99 19.42l1.41 1.41 1.41-1.41-1.41-1.41-1.41 1.41z"/></svg>
+      <div class="logo"><span>HA</span> SysWatch</div>
+      <div class="seg">
+        <a href="/set-lang/de" class="{% if lang == 'de' %}active{% endif %}">DE</a>
+        <a href="/set-lang/en" class="{% if lang == 'en' %}active{% endif %}">EN</a>
+      </div>
+      <button class="theme-btn" onclick="toggleTheme()" type="button" title="{{ t.theme_toggle }}" aria-label="{{ t.theme_toggle }}">
+        <svg class="icon-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
       </button>
     </div>
-
-    <div class="logo">HA SysWatch</div>
     <p class="subtitle">{{ t.subtitle }}</p>
 
     {% if error %}
@@ -97,8 +107,6 @@
 
       <button type="submit">{{ t.login }}</button>
     </form>
-
-    <footer>HA SysWatch &mdash; Docker Monitor</footer>
   </div>
   <script>
     (function(){ const t=localStorage.getItem('sw-theme')||'dark'; document.documentElement.setAttribute('data-theme',t); })();

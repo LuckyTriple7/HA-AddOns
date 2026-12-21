@@ -1,11 +1,25 @@
 # Changelog
 
-## [0.6.6] - 2026-12-20
+## [0.6.10] - 2026-12-20
 
-- PR dev → main: Solange der Dialog lädt, heißt der Knopf „Abbrechen“ statt „OK“
+- Security: Schlägt der Abruf der Dependabot-Alarme fehl (z. B. HTTP 401, 404, 5xx, Netzwerkfehler), zeigt GitPulse das jetzt an (⚠ an der Kachel, „!“ am Tab, Hinweis mit HTTP-Code im Security-Tab, Warnung im Log), statt stillschweigend 0 Alarme zu melden
+- Archivierte Repos gelten bei Dependabot als „nicht aktiviert“ statt als fehlende Token-Berechtigung
+
+## [0.6.9] - 2026-12-20
+
+- Security: Repos mit Scan-Workflow erscheinen auch ohne offene Funde, damit sich der Scan jederzeit starten lässt
+
+## [0.6.8] - 2026-12-20
+
+- Fix: Workflows mit Matrix und `max-parallel` blieben grau, solange ein Job wartete. GitHub meldet den ganzen Lauf dann als „queued“; GitPulse prüft jetzt die Jobs und zeigt ihn als laufend
+- Security: Je Repo ein Knopf pro Scan-Workflow (z. B. „Trivy Image-Scan“), der den Scan neu startet. Erkannt über die Code-Scanning-Analysen; CodeQL im Default-Setup lässt sich nicht per Knopf starten
+
+## [0.6.7] - 2026-12-20
+- Sicherheit: pip nach dem Bauen entfernt, es brachte eine veraltete setuptools-Kopie mit (CVE-2025-47273)
 
 ## [0.6.6] - 2026-12-20
 - Sicherheit: Pakete des Basis-Images beim Bauen aktualisiert (Funde aus dem Trivy-Scan)
+- PR dev → main: Solange der Dialog lädt, heißt der Knopf „Abbrechen“ statt „OK“
 
 ## [0.6.5] - 2026-12-20
 

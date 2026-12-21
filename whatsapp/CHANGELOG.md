@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.8.82.1] - 2026-12-21
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
 ## [1.8.82] - 2026-12-20
 - Sicherheit: `puppeteer` per Override auf 26.3.0 und `zod` auf 4.6.6 angehoben (7 Funde HIGH: GHSA-jmr9-qjv8-65gv und GHSA-7pqw-9j4j-h8q3 in `extract-zip`, GHSA-mrhx-c7xc-m3w5 in `zod`). whatsapp-web.js 1.34.8 pinnt noch puppeteer 24.38.0
 - Patch `puppeteer-exposefn-target-closed` entfernt: Puppeteer 26 ignoriert „Target closed“ bei Neben-Frames jetzt selbst

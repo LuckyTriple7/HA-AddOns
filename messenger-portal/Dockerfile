@@ -21,7 +21,10 @@ RUN rm -f /etc/nginx/http.d/default.conf
 WORKDIR /app
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# pip danach wieder entfernen: Es bringt setuptools (pkg_resources) als eigene Kopie
+# unter pip/_vendor mit, die Trivy als verwundbar meldet. Zur Laufzeit wird nichts nachinstalliert.
+RUN pip install --no-cache-dir -r requirements.txt && \
+    pip uninstall -y pip
 
 COPY app.py .
 COPY gen_nginx.py .

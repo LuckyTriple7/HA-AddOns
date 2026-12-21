@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": [
-    "Renovate pflegt für die Alpine-Add-ons Base-Images (FROM, ARG BUILD_FROM, build.yaml) und die gepinnten Alpine-Pakete.",
+    "Renovate pflegt für die Alpine-Add-ons Base-Images (FROM, ARG BUILD_FROM, build.yaml) und die gepinnten Alpine-Pakete, dazu im Debian-Add-on vscode das Base-Image und die ARG-Versionen mit renovate-Kommentar.",
     "pip, npm, GitHub Actions und die Docker-Images der übrigen Add-ons bleiben bei Dependabot.",
     "Wöchentlich gesammelt: Renovate arbeitet nur montags früh und fasst alle Add-ons in einen PR für Alpine-Pakete und einen für Base-Images zusammen. Base-Images müssen 7 Tage alt sein; Alpine-Pakete nicht, weil das Alpine-Repo nur die neueste Version behält und alte Pins den Build brechen.",
     "Neues Add-on: in includePaths aufnehmen, FROM-Tag mit -alpine3.XX festziehen, apk-Pakete pinnen und seinen docker-Eintrag aus .github/dependabot.yml entfernen.",
@@ -28,6 +28,7 @@
     "phpmyadmin-mariadb2/**",
     "syswatch/**",
     "telegram/**",
+    "vscode/**",
     "whatsapp/**"
   ],
   "enabledManagers": [
@@ -115,11 +116,39 @@
       "groupName": "Alpine-Pakete"
     },
     {
-      "description": "Base-Images aller Add-ons in einem PR, erst 7 Tage nach Erscheinen (ghcr.io liefert kein Datum, solche Tags kommen ohne Wartezeit)",
+      "description": "phpmyadmin-mariadb2 läuft auf hassio-addons/base 22 = Alpine 3.25, die übrigen Add-ons auf 3.24: seine Pins gegen das 3.25-Repo prüfen (beim allgemeinen Alpine-Sprung entfernen)",
+      "matchDatasources": [
+        "custom.alpine"
+      ],
+      "matchFileNames": [
+        "phpmyadmin-mariadb2/Dockerfile"
+      ],
+      "registryUrls": [
+        "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86_64/"
+      ]
+    },
+    {
+      "description": "dito, PHP-Pakete aus dem community-Repo von Alpine 3.25",
+      "matchDatasources": [
+        "custom.alpine"
+      ],
+      "matchFileNames": [
+        "phpmyadmin-mariadb2/Dockerfile"
+      ],
+      "matchDepNames": [
+        "/^alpine_3_24/php84/"
+      ],
+      "registryUrls": [
+        "https://dl-cdn.alpinelinux.org/alpine/v3.25/community/x86_64/"
+      ]
+    },
+    {
+      "description": "Base-Images aller Add-ons in einem PR, erst 7 Tage nach Erscheinen (ghcr.io liefert kein Datum, solche Tags kommen ohne Wartezeit). pinDigests: Tag@sha256 im Dockerfile, damit ein neu gebautes Image unter gleichem Tag (z. B. Node-Sicherheitsfix in node:26-alpine3.24) einen PR auslöst",
       "matchDatasources": [
         "docker"
       ],
       "groupName": "Base-Images",
+      "pinDigests": true,
       "minimumReleaseAge": "7 days",
       "minimumReleaseAgeBehaviour": "timestamp-optional"
     },
@@ -144,6 +173,19 @@
       ],
       "matchDepNames": [
         "ghcr.io/hassio-addons/base"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "vscode: neue Node-Hauptversion (z. B. 24 -> 26) von Hand, nur LTS-Versionen sind gewollt",
+      "matchFileNames": [
+        "vscode/Dockerfile"
+      ],
+      "matchDepNames": [
+        "node"
       ],
       "matchUpdateTypes": [
         "major"

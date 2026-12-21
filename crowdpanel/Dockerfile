@@ -14,7 +14,10 @@ RUN apk add --no-cache \
 WORKDIR /app
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# pip danach wieder entfernen: Es bringt setuptools (pkg_resources) als eigene Kopie
+# unter pip/_vendor mit, die Trivy als verwundbar meldet. Zur Laufzeit wird nichts nachinstalliert.
+RUN pip install --no-cache-dir -r requirements.txt && \
+    pip uninstall -y pip
 
 # Jede Datei einzeln — kein Platzhalter, sonst wandern dev_run.py und dev_data/
 # mit ins Image.

@@ -1,0 +1,58 @@
+name: VS Code
+description: Offizielles VS Code im Browser mit Microsoft-Marktplatz (Claude Code & Co.), Git, Node und Python
+version: "0.2.8"
+slug: vscode
+url: https://github.com/LuckyTriple7/HA-AddOns
+image: "ghcr.io/luckytriple7/vscode"
+
+arch:
+  - amd64
+  - aarch64
+
+startup: application
+boot: auto
+init: true
+
+ingress: true
+ingress_port: 17800
+ingress_stream: true
+panel_icon: mdi:code-braces-box
+panel_title: VS Code
+
+# Supervisor-API: Ingress-Pfad, ha-CLI (ha core check/logs), Suche nach dem Playwright-Browser-Add-on
+hassio_api: true
+hassio_role: manager
+# HA-API für hass-mcp und hab (Claude Code)
+homeassistant_api: true
+
+map:
+  - homeassistant_config:rw
+  - all_addon_configs:rw
+  - share:rw
+  - media:rw
+  - ssl:ro
+  - backup:ro
+
+options:
+  default_folder: /homeassistant
+  ui_language: auto
+  install_claude_extension: true
+  install_opencode: true
+  enable_mcp: true
+  protect_internal_config: true
+  enable_playwright_mcp: false
+  playwright_cdp_host: ""
+  enable_context7_mcp: false
+  context7_api_key: ""
+
+schema:
+  default_folder: str
+  ui_language: list(auto|de|en)
+  install_claude_extension: bool
+  install_opencode: bool
+  enable_mcp: bool
+  protect_internal_config: bool
+  enable_playwright_mcp: bool
+  playwright_cdp_host: str?
+  enable_context7_mcp: bool
+  context7_api_key: password?

@@ -4,6 +4,9 @@ CrowdPanel Lite benutzt das Image von CrowdPanel und trägt dieselbe Versionsnum
 Alle Änderungen am Programm stehen im
 [CHANGELOG von CrowdPanel](https://github.com/LuckyTriple7/HA-AddOns/blob/main/crowdpanel/CHANGELOG.md).
 
+## [0.8.3] - 2026-12-20
+- Neubau mit dem Stand von CrowdPanel
+
 ## [0.8.2] - 2026-12-20
 - Neubau mit Sicherheits-Updates (gleicher Stand wie CrowdPanel)
 

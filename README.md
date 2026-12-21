@@ -29,6 +29,7 @@ Die veröffentlichten Container-Images enthalten darüber hinaus fremde Software
 | Add-on | amd64 | aarch64 | Linux |
 |---|:---:|:---:|:---:|
 | Claude Code | ✅ | ✅ | Alpine |
+| VS Code | ✅ | ✅ | Debian 13 |
 | Playwright Browser | ✅ | ✅ | Debian 12 |
 | FileBox | ✅ | ❌ | Debian 12 |
 | Firefox DE | ✅ | ❌ | Debian 13 |
@@ -348,6 +349,17 @@ CrowdPanel mit minimalen Rechten — dasselbe Image, aber ohne Zugriff auf die H
 
 → [Dokumentation](crowdpanel_lite/README.md)
 
+### [VS Code](vscode/)
+
+Offizielles VS Code im Browser (`code serve-web`) mit Microsoft-Marktplatz — Claude Code, Copilot & Co. laufen wie auf dem PC.
+
+- Git, GitHub CLI, Node.js 24, Python 3, build-essential und Claude Code CLI an Bord
+- Ingress in der Seitenleiste, Zugriff auf /homeassistant, /addon_configs, /share, /media
+- Läuft auch eigenständig: `docker run -p 8000:8000 -v vscode-data:/data ghcr.io/luckytriple7/vscode`
+- Erweiterungen, Einstellungen und Anmeldungen bleiben unter /data erhalten
+
+→ [Dokumentation & Changelog](vscode/README.md)
+
 ### [Anubis](anubis/)
 
 Proof-of-Work-Bot-Challenge — vorgeschaltet vor einen Reverse Proxy, um automatisierte Zugriffe auszubremsen.
@@ -400,6 +412,7 @@ https://github.com/LuckyTriple7/HA-AddOns
 | Add-on | amd64 | aarch64 | Linux |
 |---|:---:|:---:|:---:|
 | Claude Code | ✅ | ✅ | Alpine |
+| VS Code | ✅ | ✅ | Debian 13 |
 | Playwright Browser | ✅ | ✅ | Debian 12 |
 | FileBox | ✅ | ❌ | Debian 12 |
 | Firefox DE | ✅ | ❌ | Debian 13 |
@@ -718,6 +731,17 @@ CrowdPanel with least privilege — the same image, but without access to the Ho
 - Without whitelist files, hub inventory, bouncer list and HA sensors
 
 → [Documentation](crowdpanel_lite/README.en.md)
+
+### [VS Code](vscode/)
+
+Official VS Code in the browser (`code serve-web`) with the Microsoft marketplace — Claude Code, Copilot & co. work as on the desktop.
+
+- Git, GitHub CLI, Node.js 24, Python 3, build-essential and Claude Code CLI included
+- Ingress in the sidebar, access to /homeassistant, /addon_configs, /share, /media
+- Also runs standalone: `docker run -p 8000:8000 -v vscode-data:/data ghcr.io/luckytriple7/vscode`
+- Extensions, settings and logins persist under /data
+
+→ [Documentation & Changelog](vscode/README.md)
 
 ### [Anubis](anubis/)
 

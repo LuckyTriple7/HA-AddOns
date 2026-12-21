@@ -197,9 +197,17 @@ def update_offer(offer_id: int, data: dict) -> tuple[dict, int]:
                 bp = float(bp) if bp not in (None, '', 0) else None
             except (TypeError, ValueError):
                 bp = None
+            cur = con.execute('SELECT booked_price, room FROM offers WHERE id=?',
+                              (offer_id,)).fetchone()
             con.execute('UPDATE offers SET booked_price=? WHERE id=?', (bp, offer_id))
             if bp is None:  # Buchung zurückgenommen → Alarm-Dedup zurücksetzen
                 con.execute('DELETE FROM booked_state WHERE offer_id=?', (offer_id,))
+                con.execute("UPDATE offers SET booked_room='' WHERE id=?", (offer_id,))
+            elif cur and cur['booked_price'] != bp:
+                # Neuer/geänderter Buchungspreis = Buchung des gerade verfolgten Zimmers;
+                # nur dann ist die Differenz zum aktuellen Preis vergleichbar.
+                con.execute('UPDATE offers SET booked_room=? WHERE id=?',
+                            (cur['room'] or '', offer_id))
             A.log.info("Gebuchter Preis #%d %s", offer_id,
                      f"gesetzt: {bp:.0f} €" if bp else "entfernt")
             if bp:
@@ -622,7 +630,8 @@ _OFFER_RESTORE_COLS = (
     'url', 'label', 'hotel', 'details', 'room', 'board', 'dep_airport', 'flight_out', 'flight_ret',
     'location', 'city', 'region', 'country', 'pdf_url', 'cancellation', 'stars', 'rating',
     'rating_count', 'recommendation', 'total_price', 'travellers_count', 'paused',
-    'archived', 'history_only', 'return_date', 'target_price', 'booked_price', 'image_url',
+    'archived', 'history_only', 'return_date', 'target_price', 'booked_price', 'booked_room',
+    'image_url',
     'booking_code', 'room_booking_code', 'tags', 'check24_hotel_id', 'check24_area_id',
     'check24_link', 'notify_muted', 'notify_calendar_muted',
     'is_foreign', 'foreign_list', 'foreign_icon', 'created',
