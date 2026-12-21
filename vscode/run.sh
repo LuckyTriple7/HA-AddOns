@@ -50,12 +50,21 @@ fi
 INSTALL_CLAUDE_EXTENSION=${INSTALL_CLAUDE_EXTENSION:-true}
 INSTALL_OPENCODE=${INSTALL_OPENCODE:-true}
 
-# OpenCode 2 CLI (npm @opencode/cli, Version live geprüft); einmalig, danach aktualisiert es sich selbst.
-# npm 11 führt Installationsskripte nur mit Freigabe aus, OpenCode holt darin sein Programm für die Plattform.
-if [ "$INSTALL_OPENCODE" = true ] && ! command -v opencode >/dev/null; then
-    (npm install -g @opencode/cli@2.6.6 --allow-scripts=@opencode/cli --no-fund --no-audit >/dev/null 2>&1 \
-        && echo "[vscode] OpenCode CLI installiert" \
-        || echo "[vscode] OpenCode CLI konnte nicht installiert werden" >&2) &
+# OpenCode 2 CLI (npm @opencode/cli): bei jedem Start mit der aktuellen Version auf npm abgleichen,
+# statt sich auf den eigenen Updater zu verlassen. npm 11 führt Installationsskripte nur mit Freigabe
+# aus, OpenCode holt darin sein Programm für die Plattform. Ohne Netz bleibt die vorhandene Version.
+if [ "$INSTALL_OPENCODE" = true ]; then
+    (
+        CUR=$(opencode --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)
+        LATEST=$(npm view @opencode/cli version 2>/dev/null || true)
+        if [ -n "$LATEST" ] && [ "$CUR" != "$LATEST" ]; then
+            if npm install -g "@opencode/cli@$LATEST" --allow-scripts=@opencode/cli --no-fund --no-audit >/dev/null 2>&1; then
+                echo "[vscode] OpenCode CLI ${CUR:+$CUR → }$LATEST installiert"
+            else
+                echo "[vscode] OpenCode CLI $LATEST konnte nicht installiert werden" >&2
+            fi
+        fi
+    ) &
 fi
 
 # Erweiterungen vorinstallieren, wenn sie fehlen. serve-web legt sie unter <server-data-dir>/extensions ab;
@@ -134,4 +143,18 @@ fi
 
 mkdir -p "$FOLDER"
 echo "[vscode] Starte serve-web, Ordner $FOLDER"
-exec "$CODE" serve-web "${ARGS[@]}" --default-folder "$FOLDER"
+# Nicht per exec: beim Stoppen beendet sich serve-web nicht mit Code 0, HA zeigt dann "Fehler".
+# Das Skript fängt das Stopp-Signal ab, beendet serve-web und meldet einen sauberen Ausstieg.
+"$CODE" serve-web "${ARGS[@]}" --default-folder "$FOLDER" &
+SERVE_PID=$!
+stop() {
+    echo "[vscode] Stoppe ..."
+    kill -INT "$SERVE_PID" 2>/dev/null || true
+    for _ in $(seq 50); do kill -0 "$SERVE_PID" 2>/dev/null || break; sleep 0.1; done
+    kill -KILL "$SERVE_PID" 2>/dev/null || true
+    [ -n "${SUPERVISOR_TOKEN:-}" ] && nginx -s quit 2>/dev/null || true
+    exit 0
+}
+trap stop TERM INT
+# Beendet sich serve-web von selbst, gilt sein Exit-Code (ein Absturz bleibt ein Fehler)
+wait "$SERVE_PID"

@@ -139,6 +139,16 @@ richtest du in OpenCode selbst ein. Als Add-on trägt VS Code in `~/.config/open
 den MCP-Server `homeassistant` und die Regeln aus `~/.claude/ha-addon.md` ein; andere Einträge
 bleiben. Einen Schreibschutz wie bei Claude gibt es für OpenCode nicht, es hat nur die Regeln.
 
+## Updates
+
+| Was | Wie |
+|---|---|
+| VS Code | bei jedem Start des Add-ons aktuell von Microsoft, ein Neustart genügt |
+| Erweiterungen | aktualisiert VS Code selbst |
+| `claude` | aktualisiert sich selbst |
+| `opencode` | bei jedem Start mit der aktuellen Version auf npm abgeglichen |
+| hass-mcp, Playwright-MCP, `ha`, `hab`, Node-Image | stecken im Image; Renovate schlägt Updates vor, danach gibt es eine neue Add-on-Version |
+
 ## Hinweise
 
 - Der Browser lädt beim ersten Öffnen einige Dateien von Microsoft-Servern (`vscode-cdn.net`).

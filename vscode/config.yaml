@@ -1,6 +1,6 @@
 name: VS Code
 description: Offizielles VS Code im Browser mit Microsoft-Marktplatz (Claude Code & Co.), Git, Node und Python
-version: "0.2.0"
+version: "0.2.1"
 slug: vscode
 url: https://github.com/LuckyTriple7/HA-AddOns
 image: "ghcr.io/luckytriple7/vscode"

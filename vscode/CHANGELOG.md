@@ -1,5 +1,10 @@
 # Changelog — VS Code
 
+## [0.2.1] - 2026-12-21
+- Fix: Nach dem Stoppen stand das Add-on auf „Fehler“. Das Startskript fängt das Stopp-Signal jetzt ab und beendet VS Code sauber
+- OpenCode CLI wird bei jedem Start mit der aktuellen Version auf npm abgeglichen und bei Bedarf aktualisiert
+- Renovate pflegt Base-Image, hass-mcp, Playwright-MCP, `ha` und `hab`; Prüfsummen für `ha`/`hab` entfallen (die Projekte veröffentlichen keine)
+
 ## [0.2.0] - 2026-12-21
 - Erweiterung Claude Code wird beim Start installiert, falls sie fehlt (`install_claude_extension`, Standard an)
 - OpenCode 2: Kommandozeile `@opencode/cli` 2.6.6 und Erweiterung `sst-dev.opencode`, dazu HA-MCP und Regeln in `~/.config/opencode/opencode.json` (`install_opencode`, Standard an)
