@@ -29,8 +29,8 @@ RUN apk add --no-cache \
     openssh-client-default=10.3_p1-r2 \
     libstdc++ \
     ncurses=6.6_p20260516-r0 \
-    vim=9.2.1352-r0 \
-    nano=9.3-r0 \
+    vim=9.2.1547-r0 \
+    nano=9.4-r0 \
     tmux=3.7c-r0 \
     coreutils=9.11-r0 \
     findutils=4.10.0-r1 \
