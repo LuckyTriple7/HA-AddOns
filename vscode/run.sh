@@ -105,6 +105,15 @@ ARGS=(--accept-server-license-terms --disable-telemetry
 
 if [ -n "${SUPERVISOR_TOKEN:-}" ]; then
     FOLDER=$(jq -r '.default_folder // "/homeassistant"' "$DATA/options.json")
+    # Oberflächensprache: serve-web nimmt das Cookie vscode.nls.locale, sonst den ersten Eintrag von
+    # Accept-Language. Bei einer festen Sprache setzt nginx diesen Header. Nur Werte aus der Liste,
+    # der Wert landet in der nginx-Config.
+    UI_LANGUAGE=$(jq -r '.ui_language // "auto"' "$DATA/options.json")
+    case "$UI_LANGUAGE" in
+        de|en) LANG_HEADER="proxy_set_header Accept-Language $UI_LANGUAGE;" ;;
+        auto) LANG_HEADER="" ;;
+        *) echo "[vscode] ui_language '$UI_LANGUAGE' unbekannt, nutze auto" >&2; LANG_HEADER="" ;;
+    esac
     ENTRY=$(curl -fsS -H "Authorization: Bearer $SUPERVISOR_TOKEN" http://supervisor/addons/self/info | jq -r '.data.ingress_entry')
     case "$ENTRY" in /api/hassio_ingress/*) ;; *) echo "[vscode] Ingress-Pfad nicht ermittelbar: $ENTRY" >&2; exit 1 ;; esac
 
@@ -123,6 +132,7 @@ server {
         proxy_set_header Upgrade \$http_upgrade;
         proxy_set_header Connection \$connection_upgrade;
         proxy_set_header Host \$host;
+        ${LANG_HEADER}
         proxy_buffering off;
         proxy_read_timeout 1d;
         proxy_send_timeout 1d;

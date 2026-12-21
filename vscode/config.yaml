@@ -1,6 +1,6 @@
 name: VS Code
 description: Offizielles VS Code im Browser mit Microsoft-Marktplatz (Claude Code & Co.), Git, Node und Python
-version: "0.2.1"
+version: "0.2.2"
 slug: vscode
 url: https://github.com/LuckyTriple7/HA-AddOns
 image: "ghcr.io/luckytriple7/vscode"
@@ -35,6 +35,7 @@ map:
 
 options:
   default_folder: /homeassistant
+  ui_language: auto
   install_claude_extension: true
   install_opencode: true
   enable_mcp: true
@@ -46,6 +47,7 @@ options:
 
 schema:
   default_folder: str
+  ui_language: list(auto|de|en)
   install_claude_extension: bool
   install_opencode: bool
   enable_mcp: bool

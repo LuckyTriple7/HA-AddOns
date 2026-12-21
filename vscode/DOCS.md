@@ -42,6 +42,7 @@ Port ist nicht offen.
 | Option | Standard | Wirkung |
 |---|---|---|
 | `default_folder` | `/homeassistant` | Ordner, der beim Öffnen geladen wird |
+| `ui_language` | `auto` | Sprache der Menüs: `auto` (Sprache des Browsers), `de` oder `en`, siehe unten |
 | `install_claude_extension` | an | Erweiterung Claude Code beim Start installieren, falls sie fehlt |
 | `install_opencode` | an | OpenCode 2 (Kommandozeile und Erweiterung) installieren, falls es fehlt |
 | `enable_mcp` | an | MCP-Server `homeassistant` für Claude und OpenCode, siehe unten |
@@ -142,6 +143,19 @@ Im eigenständigen Docker-Container fehlt all das.
 richtest du in OpenCode selbst ein. Als Add-on trägt VS Code in `~/.config/opencode/opencode.json`
 den MCP-Server `homeassistant` und die Regeln aus `~/.claude/ha-addon.md` ein; andere Einträge
 bleiben. Einen Schreibschutz wie bei Claude gibt es für OpenCode nicht, es hat nur die Regeln.
+
+## Sprache der Oberfläche
+
+VS Code im Browser wählt die Sprache so: zuerst das Cookie `vscode.nls.locale`, sonst die erste
+Sprache des Browsers (Header `Accept-Language`), sonst Englisch. Die Texte lädt der Browser von
+`www.vscode-unpkg.net`, ein Sprachpaket ist nicht nötig.
+
+Mit der Option `ui_language: de` (oder `en`) gibt das Add-on die Sprache fest vor, unabhängig vom
+Browser. Das gilt nur in Home Assistant, im eigenständigen Container bestimmt der Browser.
+
+Ein Cookie hat Vorrang: Wurde in VS Code schon einmal eine Anzeigesprache gewählt, bleibt diese.
+Zurücksetzen über den Befehl „Anzeigesprache konfigurieren“ (englisch „Configure Display Language“)
+oder durch Löschen des Cookies `vscode.nls.locale` für die HA-Adresse.
 
 ## Updates
 

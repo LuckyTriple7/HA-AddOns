@@ -1,4 +1,7 @@
 configuration:
+  ui_language:
+    name: Oberflächensprache
+    description: "auto = Sprache des Browsers. de oder en legt die Sprache der Menüs fest. Eine in VS Code gewählte Anzeigesprache (Cookie vscode.nls.locale) hat Vorrang."
   default_folder:
     name: Startordner
     description: Ordner, den VS Code öffnet, wenn kein anderer gewählt ist. Zum Beispiel /homeassistant, /share oder /addon_configs.

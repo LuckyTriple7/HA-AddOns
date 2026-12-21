@@ -1,5 +1,8 @@
 # Changelog — VS Code
 
+## [0.2.2] - 2026-12-21
+- Neue Option `ui_language` (`auto`, `de`, `en`): legt die Sprache der Menüs fest, übersteht Neustarts und Updates. Bei `auto` bleibt alles wie bisher
+
 ## [0.2.1] - 2026-12-21
 - Fix: Nach dem Stoppen stand das Add-on auf „Fehler“. Das Startskript fängt das Stopp-Signal jetzt ab und beendet VS Code sauber
 - OpenCode CLI wird bei jedem Start mit der aktuellen Version auf npm abgeglichen und bei Bedarf aktualisiert
