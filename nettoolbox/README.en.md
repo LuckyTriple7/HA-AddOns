@@ -136,7 +136,8 @@ When everything works, give me a short summary: address, folder, how to update, 
 - **Ping / Traceroute** — via the container's own system tools
 - **Port check** — 20 well-known services or your own ports and ranges, telling open / closed / filtered apart;
   plus an IPv4/IPv6 comparison that exposes one-sided outages (can be switched off)
-- **IP lookup** — location, provider and AS number of an IP (ip-api.com), including your own public IP
+- **IP lookup** — location, provider and AS number of an IP (ip-api.com), including your own public IP;
+  for a domain also the hosting: web server (or the CDN in front of it), DNS and mail provider
 - **DNSSEC** — DS/DNSKEY status, whether the resolver validated the answer (AD flag)
 - **Monitoring** — check domains/IPs automatically at a chosen interval (TLS expiry, blocklists,
   mail health), notification by email or Telegram on a state change; SMTP/Telegram set up via

@@ -2612,6 +2612,17 @@ async function ipinfoCheck(own){
       ipinfoRow(net, T.ipinfo_flags, flags.join(', ') || T.ipinfo_flag_none);
       grid.appendChild(net);
 
+      if (r.dns) {
+        const host = el('div', 'subcard');
+        host.appendChild(el('h4', '', T.ipinfo_hoster));
+        ipinfoRow(host, T.ipinfo_hoster_web, r.cdn
+          ? T.ipinfo_hoster_hidden.replace('{cdn}', r.cdn) : (r.org || r.isp || T.ipinfo_hoster_unknown));
+        ipinfoRow(host, 'DNS', r.dns.ns_provider || r.dns.ns.join(', ') || T.no_records, !r.dns.ns_provider);
+        ipinfoRow(host, 'Mail', r.dns.mail_provider.join(', ') || T.ipinfo_hoster_unknown);
+        ipinfoRow(host, T.ipinfo_hoster_zone, r.dns.zone, true);
+        grid.appendChild(host);
+      }
+
       wrap.appendChild(grid);
     } else if ((r.ptr || []).length) {
       const net = el('div', 'subcard');

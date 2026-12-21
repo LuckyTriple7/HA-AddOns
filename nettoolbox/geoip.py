@@ -13,6 +13,7 @@ already does exactly the same thing with the resolvers the operator picked.
 import ipaddress
 import json
 
+import nettech
 from netcore import (Context, ProbeError, clean_host_or_ip, http_get,
                      ip_is_public, query, reverse_name)
 
@@ -28,6 +29,19 @@ API_FIELDS = ('status,message,continent,continentCode,country,countryCode,'
 
 # The languages ip-api actually knows; anything else falls back to English.
 API_LANGS = ('en', 'de', 'es', 'fr', 'ja', 'pt-BR', 'ru', 'zh-CN')
+
+
+# CDNs and reverse proxies: behind them the real hoster stays hidden.
+# Checked 2026-12-21 via ip-api against each vendor's own website.
+CDN_ASNS = {'AS13335': 'Cloudflare', 'AS54113': 'Fastly', 'AS20940': 'Akamai',
+            'AS16625': 'Akamai', 'AS30148': 'Sucuri', 'AS19551': 'Imperva'}
+
+
+def _cdn_name(asn: str, org: str) -> str:
+    # CloudFront shares AS16509 with all of AWS; only ip-api's org tells them apart.
+    if 'cloudfront' in (org or '').lower():
+        return 'Amazon CloudFront'
+    return CDN_ASNS.get(asn, '')
 
 
 def _finding(level: str, code: str, **args) -> dict:
@@ -150,6 +164,13 @@ def check_ip(ctx: Context, target: str, lang: str = 'en') -> dict:
         'proxy': bool(data.get('proxy')),
         'hosting': bool(data.get('hosting')),
     }
+    result['cdn'] = _cdn_name(asn, result['org'])
+    if resolved_from:
+        # Same NS/MX lookup the tech check does; the throwaway _Hits is unused here.
+        side = nettech._dns_side(ctx, resolved_from, nettech._Hits())
+        result['dns'] = {'zone': side['domain'], 'ns': side['ns'],
+                         'ns_provider': side['ns_provider'],
+                         'mail_provider': side['mail_provider']}
 
     findings = []
     place = ', '.join(p for p in (result['city'], result['country']) if p)
@@ -157,6 +178,8 @@ def check_ip(ctx: Context, target: str, lang: str = 'en') -> dict:
         findings.append(_finding(OK, 'geoip_own_ip', ip=ip, place=place or '?'))
     else:
         findings.append(_finding(OK, 'geoip_located', place=place or '?'))
+    if result['cdn']:
+        findings.append(_finding(INFO, 'geoip_cdn', cdn=result['cdn']))
     if result['hosting']:
         findings.append(_finding(INFO, 'geoip_hosting'))
     if result['mobile']:

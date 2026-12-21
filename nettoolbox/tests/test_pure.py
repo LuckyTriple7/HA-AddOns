@@ -204,6 +204,16 @@ def test_split_as(raw, asn, name):
     assert geoip._split_as(raw) == (asn, name)
 
 
+@pytest.mark.parametrize('asn, org, cdn', [
+    ('AS13335', 'Cloudflare, Inc.', 'Cloudflare'),
+    ('AS16509', 'AWS CloudFront (GLOBAL)', 'Amazon CloudFront'),
+    ('AS16509', 'Amazon Technologies Inc.', ''),
+    ('AS24940', 'Hetzner Online GmbH', ''),
+])
+def test_cdn_name(asn, org, cdn):
+    assert geoip._cdn_name(asn, org) == cdn
+
+
 # ── netutils: output parsing ─────────────────────────────────────────────────
 
 PING_OUTPUT = """PING example.com (203.0.113.10) 56(84) bytes of data.

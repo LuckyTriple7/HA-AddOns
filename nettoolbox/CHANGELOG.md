@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.11.0] - 2026-12-21
+- IP-Lookup zeigt bei einer Domain eine Karte „Hoster“: Webserver-Betreiber, DNS-Anbieter (Nameserver) und Mail-Anbieter (MX)
+- Erkennt, wenn die Seite hinter einem CDN liegt (Cloudflare, Fastly, Akamai, Amazon CloudFront, Sucuri, Imperva). Dann ist der eigentliche Hoster verdeckt, und die Karte sagt das
+
 ## [0.10.8] - 2026-12-20
 - Sicherheit: pip nach dem Bauen entfernt, es brachte eine veraltete setuptools-Kopie mit (CVE-2025-47273)
 
