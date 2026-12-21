@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.8.22.1] - 2026-12-21
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
 ## [1.8.22] - 2026-12-20
 - Sicherheit: Pakete des Basis-Images beim Bauen aktualisiert (Funde aus dem Trivy-Scan); mitgeliefertes npm aus dem Image entfernt (wird nur beim Bauen gebraucht)
 

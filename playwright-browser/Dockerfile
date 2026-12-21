@@ -16,7 +16,7 @@ FROM debian:bookworm-slim
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 
 LABEL \
-    io.hass.version="1.0.20" \
+    io.hass.version="1.0.20.1" \
     io.hass.type="addon" \
     io.hass.arch="amd64|aarch64"
 
