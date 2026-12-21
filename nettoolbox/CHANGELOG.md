@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.12.0] - 2026-12-21
+- Neues Erscheinungsbild: neutrales Graphit statt der GitHub-Farben, das Blau aus dem App-Icon als einzige Akzentfarbe (Hauptschaltfläche, gewählter Reiter, Fokus)
+- Logo im Kopf und auf der Anmeldeseite zeigt jetzt dasselbe Netz-Dreieck wie das App-Icon statt einer Stecknadel
+- Gesamtbericht: Gesamtpunktzahl groß, die Kategorien als Liste mit Balken; farbig ist nur, was unter 80 Punkten liegt
+- Gesamtbericht: Das Urteil heißt jetzt „Schwerster Befund“, damit „Kritisch“ neben 90 Punkten nicht widersprüchlich wirkt; Prüfungskarten haben Abstand zueinander
+- Ruhigere Schrift (keine fetten Überschriften, keine Großbuchstaben in Tabellenköpfen), einheitliche Abstände und Rundungen, sichtbarer Tastatur-Fokus
+- Info-Befunde grau statt blau, damit Blau nur für Bedienelemente steht
+
 ## [0.11.1] - 2026-12-21
 - Amazon Route 53 wird als DNS-Anbieter erkannt (Nameserver wie ns-180.awsdns-22.com), in der Technik-Erkennung und im Hoster-Teil des IP-Lookups
 
