@@ -5,3 +5,18 @@ configuration:
   enable_mcp:
     name: Enable Home Assistant MCP
     description: "Registers the homeassistant MCP server (hass-mcp) for Claude Code: query entities, call services. When off, the entry is removed on start."
+  protect_internal_config:
+    name: Protect HA internals
+    description: "Claude may only read .storage/, .cloud/, deps/, tts/ and the recorder database. Turn off only if you know what you are doing."
+  enable_playwright_mcp:
+    name: Enable Playwright MCP
+    description: "Browser control for Claude through the Playwright Browser add-on (must be installed and running)."
+  playwright_cdp_host:
+    name: Playwright host
+    description: "Hostname of the Playwright Browser add-on. Leave empty to detect it automatically."
+  context7_api_key:
+    name: Context7 API key
+    description: "Optional, raises the rate limit (context7.com/dashboard). Works without a key too."
+  enable_context7_mcp:
+    name: Enable Context7 MCP
+    description: "Current library and API docs for Claude (mcp.context7.com)."

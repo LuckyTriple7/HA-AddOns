@@ -73,20 +73,8 @@ server {
 EOF
     nginx
 
-    # Home-Assistant-MCP für Claude Code: hass-mcp liest HA_URL/HA_TOKEN aus der Umgebung, die VS Code weitergibt
-    export HA_URL=http://supervisor/core HA_TOKEN="$SUPERVISOR_TOKEN"
-    CJ="$HOME/.claude.json"; [ -s "$CJ" ] || echo '{}' > "$CJ"
-    if [ "$(jq -r '.enable_mcp != false' "$DATA/options.json")" = true ]; then
-        MCP_FILTER='.mcpServers.homeassistant = {"type":"stdio","command":"hass-mcp","args":[],"env":{}}'; MCP_STATE=eingetragen
-    else
-        MCP_FILTER='del(.mcpServers.homeassistant)'; MCP_STATE=entfernt
-    fi
-    TMPJ=$(mktemp "$CJ.XXXXXX")
-    if jq "$MCP_FILTER" "$CJ" > "$TMPJ"; then
-        mv -f "$TMPJ" "$CJ"; echo "[vscode] MCP homeassistant für Claude Code $MCP_STATE"
-    else
-        rm -f "$TMPJ"; echo "[vscode] $CJ ist kein gültiges JSON, MCP homeassistant nicht eingetragen" >&2
-    fi
+    # Claude-Code-Ausstattung für Home Assistant (MCP, Regeln, Schreibschutz)
+    . /usr/local/lib/ha-claude.sh
     ARGS+=(--host 127.0.0.1 --port 17801 --server-base-path "$ENTRY" --without-connection-token)
 else
     FOLDER="${DEFAULT_FOLDER:-/workspace}"

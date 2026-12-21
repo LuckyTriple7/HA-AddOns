@@ -1,5 +1,12 @@
 # Changelog — VS Code
 
+## [0.1.0] - 2026-12-21
+- Claude-Ausstattung wie im Claude-Code-Add-on: Regeln für Claude (`~/.claude/ha-addon.md`) mit Überblick über die Installation (`hab overview`), lesende HA-Werkzeuge vorab freigegeben
+- Schreibschutz für `.storage/`, `.cloud/`, `deps/`, `tts/` und die Recorder-Datenbank, Schalter `protect_internal_config` (Standard an)
+- Neue Werkzeuge: `ha`-CLI 6.2.0 und `hab` 1.12.1 (mit Prüfsummen), Playwright-MCP 0.0.88, socat
+- Optional: Playwright-MCP (`enable_playwright_mcp`, `playwright_cdp_host`) und Context7-MCP (`enable_context7_mcp`, `context7_api_key`)
+- Supervisor-Rolle `manager` für die `ha`-CLI
+
 ## [0.0.2] - 2026-12-21
 - Claude Code kann Home Assistant steuern: MCP-Server `homeassistant` (hass-mcp 0.7.0) wird beim Start eingetragen, Anmeldung über den Supervisor-Token; Schalter `enable_mcp` in den Optionen (Standard an)
 

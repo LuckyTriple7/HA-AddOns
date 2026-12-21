@@ -15,7 +15,7 @@ Das Image läuft als Home-Assistant-Add-on oder als eigenständiger Docker-Conta
 | Python | Python 3, pip, venv, pipx |
 | Git | git, git-lfs, GitHub CLI `gh`, ssh |
 | Bauen | build-essential (gcc, make), pkg-config |
-| Home Assistant | MCP-Server `hass-mcp` für Claude (nur als Add-on aktiv) |
+| Home Assistant | `hass-mcp` (MCP), `ha`-CLI, `hab` (Home Assistant Builder), Playwright-MCP, socat (nur als Add-on aktiv) |
 | Sonstiges | Claude Code CLI `claude` (beim ersten Start installiert), jq, ripgrep, fd, sqlite3, tmux, nano, vim |
 
 Alles Persönliche liegt unter `/data`: Erweiterungen, Einstellungen, Anmeldungen (Claude, `gh`),
@@ -34,10 +34,15 @@ Port ist nicht offen.
 | `/share`, `/media` | Freigaben |
 | `/ssl`, `/backup` | nur lesen |
 
-Option **Startordner** (`default_folder`): Ordner, der beim Öffnen geladen wird.
-
-Option **Home Assistant MCP aktivieren** (`enable_mcp`, Standard an): MCP-Server `homeassistant` für Claude Code, siehe unten.
-
+| Option | Standard | Wirkung |
+|---|---|---|
+| `default_folder` | `/homeassistant` | Ordner, der beim Öffnen geladen wird |
+| `enable_mcp` | an | MCP-Server `homeassistant` für Claude, siehe unten |
+| `protect_internal_config` | an | Claude darf `.storage/`, `.cloud/`, `deps/`, `tts/` und die Recorder-Datenbank nur lesen |
+| `enable_playwright_mcp` | aus | Browser-Steuerung über das Add-on Playwright Browser |
+| `playwright_cdp_host` | leer | Hostname des Playwright-Browser-Add-ons, leer = automatisch |
+| `enable_context7_mcp` | aus | Aktuelle Bibliotheks- und API-Doku über [Context7](https://context7.com) |
+| `context7_api_key` | leer | Optionaler Key für ein höheres Abfragelimit |
 ## Eigenständig mit Docker
 
 ```bash
@@ -93,10 +98,29 @@ aufrufen (Reverse-Proxy oder Nabu Casa); eigenständig ebenso über einen Proxy 
 
 Im Terminal steht zusätzlich `claude` bereit.
 
-Als Add-on trägt VS Code beim Start den MCP-Server **`homeassistant`** ([hass-mcp](https://github.com/voska/hass-mcp))
-für Claude ein, wie im Claude-Code-Add-on (abschaltbar über `enable_mcp`). Claude kann damit Entitäten abfragen, Dienste aufrufen und
-Automationen ansehen. Ein Token ist nicht nötig, die Anmeldung läuft über den Supervisor. In Claude zeigt
-`/mcp` den Server als verbunden. Im eigenständigen Container fehlt er.
+### Claude und Home Assistant (nur als Add-on)
+
+Beim Start richtet das Add-on Claude so ein wie das Claude-Code-Add-on:
+
+- **MCP-Server** in `~/.claude.json`: `homeassistant` ([hass-mcp](https://github.com/voska/hass-mcp),
+  Entitäten abfragen, Dienste aufrufen, Automationen und Verlauf ansehen), dazu wahlweise
+  `playwright` und `context7`. Die Anmeldung an HA läuft über den Supervisor-Token, ein eigener
+  Token ist nicht nötig. In Claude zeigt `/mcp` die verbundenen Server.
+- **Vorab freigegeben** (keine Rückfrage): die lesenden `homeassistant`-Werkzeuge und das Lesen von
+  `/homeassistant`, `/share` und `/media`.
+- **Regeln für Claude** in `~/.claude/ha-addon.md`, eingebunden über eine Zeile in
+  `~/.claude/CLAUDE.md`: HA-Interna nie anfassen, `secrets.yaml` nie ausgeben, vor jeder Änderung
+  fragen, nach YAML-Änderungen `ha core check`. Dazu ein Überblick über deine Installation
+  (`hab overview`). Die Datei wird bei jedem Start neu geschrieben; eigene Anweisungen gehören in
+  `~/.claude/CLAUDE.md`.
+- **Werkzeuge im Terminal:** `ha` (z. B. `ha core check`, `ha core logs`) und
+  [`hab`](https://github.com/balloob/home-assistant-build-cli) für Dashboards, Bereiche, Helfer und Backups.
+
+Eigene MCP-Server richtest du wie gewohnt im Terminal ein, etwa
+`claude mcp add-json <name> '<json>' -s user`. Sie bleiben erhalten; das Add-on ändert nur die
+Einträge `homeassistant`, `playwright` und `context7` sowie seine eigenen Freigaben und Sperren.
+
+Im eigenständigen Docker-Container fehlt all das.
 
 ## Hinweise
 
