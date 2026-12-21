@@ -16,7 +16,8 @@ Das Image läuft als Home-Assistant-Add-on oder als eigenständiger Docker-Conta
 | Git | git, git-lfs, GitHub CLI `gh`, ssh |
 | Bauen | build-essential (gcc, make), pkg-config |
 | Home Assistant | `hass-mcp` (MCP), `ha`-CLI, `hab` (Home Assistant Builder), Playwright-MCP, socat (nur als Add-on aktiv) |
-| Sonstiges | Claude Code CLI `claude` (beim ersten Start installiert), jq, ripgrep, fd, sqlite3, tmux, nano, vim |
+| KI | Erweiterungen Claude Code und opencode, Kommandozeilen `claude` und `opencode` (beim ersten Start installiert, abschaltbar) |
+| Sonstiges | jq, ripgrep, fd, sqlite3, tmux, nano, vim |
 
 Alles Persönliche liegt unter `/data`: Erweiterungen, Einstellungen, Anmeldungen (Claude, `gh`),
 `~/.gitconfig`, SSH-Schlüssel und global installierte npm-Pakete. Es übersteht Updates und
@@ -37,7 +38,9 @@ Port ist nicht offen.
 | Option | Standard | Wirkung |
 |---|---|---|
 | `default_folder` | `/homeassistant` | Ordner, der beim Öffnen geladen wird |
-| `enable_mcp` | an | MCP-Server `homeassistant` für Claude, siehe unten |
+| `install_claude_extension` | an | Erweiterung Claude Code beim Start installieren, falls sie fehlt |
+| `install_opencode` | an | OpenCode 2 (Kommandozeile und Erweiterung) installieren, falls es fehlt |
+| `enable_mcp` | an | MCP-Server `homeassistant` für Claude und OpenCode, siehe unten |
 | `protect_internal_config` | an | Claude darf `.storage/`, `.cloud/`, `deps/`, `tts/` und die Recorder-Datenbank nur lesen |
 | `enable_playwright_mcp` | aus | Browser-Steuerung über das Add-on Playwright Browser |
 | `playwright_cdp_host` | leer | Hostname des Playwright-Browser-Add-ons, leer = automatisch |
@@ -65,6 +68,8 @@ Umgebungsvariablen (alle optional):
 | `DEFAULT_FOLDER` | `/workspace` | Ordner, der beim Öffnen geladen wird |
 | `PORT` | `8000` | Port im Container |
 | `CONNECTION_TOKEN` | (erzeugt) | eigener Zugangs-Token statt des erzeugten |
+| `INSTALL_CLAUDE_EXTENSION` | `true` | `false` = Erweiterung Claude Code nicht installieren |
+| `INSTALL_OPENCODE` | `true` | `false` = OpenCode nicht installieren |
 
 Docker Compose:
 
@@ -94,10 +99,21 @@ aufrufen (Reverse-Proxy oder Nabu Casa); eigenständig ebenso über einen Proxy 
 
 ## Claude Code
 
-1. Links unter „Erweiterungen“ nach **Claude Code** suchen und installieren.
-2. Das Claude-Symbol öffnen und anmelden.
+Die Erweiterung **Claude Code** installiert das Add-on beim Start selbst, falls sie fehlt
+(`install_claude_extension`). Beim allerersten Start dauert das ein bis zwei Minuten, danach
+VS Code im Browser neu laden. Dann das Claude-Symbol öffnen und anmelden. Im Terminal steht
+zusätzlich `claude` bereit.
 
-Im Terminal steht zusätzlich `claude` bereit.
+Wer die Erweiterung nicht will: Schalter ausschalten und sie unter „Erweiterungen“ deinstallieren.
+Solange der Schalter an ist, kommt sie beim nächsten Start wieder.
+
+## OpenCode
+
+[OpenCode 2](https://opencode.ai) kommt mit `install_opencode` dazu: die Kommandozeile `opencode`
+(npm `@opencode/cli`) und die Erweiterung **opencode** (`sst-dev.opencode`). Anbieter und Modell
+richtest du in OpenCode selbst ein. Als Add-on trägt VS Code in `~/.config/opencode/opencode.json`
+den MCP-Server `homeassistant` und die Regeln aus `~/.claude/ha-addon.md` ein; andere Einträge
+bleiben. Einen Schreibschutz wie bei Claude gibt es für OpenCode nicht, es hat nur die Regeln.
 
 ### Claude und Home Assistant (nur als Add-on)
 

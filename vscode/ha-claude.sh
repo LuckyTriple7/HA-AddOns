@@ -227,3 +227,18 @@ IMPORT_LINE='@~/.claude/ha-addon.md'
 touch "$CLAUDE_DIR/CLAUDE.md"
 grep -qxF "$IMPORT_LINE" "$CLAUDE_DIR/CLAUDE.md" || printf '\n%s\n' "$IMPORT_LINE" >> "$CLAUDE_DIR/CLAUDE.md"
 echo "[vscode] Claude-Anweisungen für HA: $RULES"
+
+# --- OpenCode 2 ---------------------------------------------------------------------------
+# Derselbe HA-MCP und dieselben Regeln. OpenCode 2 erwartet MCP-Server unter mcp.servers
+# (die alte Form mcp.<name> ist veraltet). Ein Schreibschutz wie bei Claude fehlt hier.
+OC_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+OC_JSON="$OC_DIR/opencode.json"
+if [ "${INSTALL_OPENCODE:-true}" = true ] || [ -f "$OC_JSON" ]; then
+    mkdir -p "$OC_DIR"
+    [ -s "$OC_JSON" ] || echo '{"$schema": "https://opencode.ai/config.json"}' > "$OC_JSON"
+    jq_edit "$OC_JSON" --argjson ha "$ENABLE_MCP" --arg rules "$RULES" '
+        .mcp.servers = ((.mcp.servers // {}) | del(.homeassistant)
+            + (if $ha then {homeassistant: {type: "local", command: ["hass-mcp"]}} else {} end))
+        | .instructions = (((.instructions // []) - [$rules]) + [$rules])'
+    echo "[vscode] OpenCode: MCP homeassistant=$ENABLE_MCP, Regeln aus $RULES"
+fi

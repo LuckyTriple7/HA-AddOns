@@ -20,3 +20,9 @@ configuration:
   enable_context7_mcp:
     name: Enable Context7 MCP
     description: "Current library and API docs for Claude (mcp.context7.com)."
+  install_claude_extension:
+    name: Install Claude Code extension
+    description: "Installs the Claude Code extension on start if it is missing. VS Code keeps it updated afterwards."
+  install_opencode:
+    name: Install OpenCode
+    description: "Installs OpenCode 2 (CLI and extension) on start if it is missing, and connects the HA MCP and the rules."

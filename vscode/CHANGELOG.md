@@ -1,5 +1,10 @@
 # Changelog — VS Code
 
+## [0.2.0] - 2026-12-21
+- Erweiterung Claude Code wird beim Start installiert, falls sie fehlt (`install_claude_extension`, Standard an)
+- OpenCode 2: Kommandozeile `@opencode/cli` 2.6.6 und Erweiterung `sst-dev.opencode`, dazu HA-MCP und Regeln in `~/.config/opencode/opencode.json` (`install_opencode`, Standard an)
+- Eigenständig per Umgebungsvariable `INSTALL_CLAUDE_EXTENSION` / `INSTALL_OPENCODE` abschaltbar (`false`)
+
 ## [0.1.0] - 2026-12-21
 - Claude-Ausstattung wie im Claude-Code-Add-on: Regeln für Claude (`~/.claude/ha-addon.md`) mit Überblick über die Installation (`hab overview`), lesende HA-Werkzeuge vorab freigegeben
 - Schreibschutz für `.storage/`, `.cloud/`, `deps/`, `tts/` und die Recorder-Datenbank, Schalter `protect_internal_config` (Standard an)

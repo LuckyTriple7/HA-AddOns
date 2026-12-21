@@ -20,3 +20,9 @@ configuration:
   context7_api_key:
     name: Context7-API-Key
     description: "Optional, hebt das Abfragelimit an (context7.com/dashboard). Ohne Key geht es auch."
+  install_claude_extension:
+    name: Claude-Code-Erweiterung installieren
+    description: "Installiert die Erweiterung Claude Code beim Start, falls sie fehlt. Danach aktualisiert VS Code sie selbst."
+  install_opencode:
+    name: OpenCode installieren
+    description: "Installiert OpenCode 2 (Kommandozeile und Erweiterung) beim Start, falls es fehlt, und bindet den HA-MCP und die Regeln ein."

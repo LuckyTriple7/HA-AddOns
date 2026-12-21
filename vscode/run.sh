@@ -42,6 +42,55 @@ if ! command -v claude >/dev/null; then
         || echo "[vscode] Claude Code CLI konnte nicht installiert werden" >&2) &
 fi
 
+# Schalter für Vorinstallationen: im Add-on aus den Optionen, eigenständig per Umgebungsvariable (Standard an)
+if [ -n "${SUPERVISOR_TOKEN:-}" ]; then
+    INSTALL_CLAUDE_EXTENSION=$(jq '.install_claude_extension != false' "$DATA/options.json")
+    INSTALL_OPENCODE=$(jq '.install_opencode != false' "$DATA/options.json")
+fi
+INSTALL_CLAUDE_EXTENSION=${INSTALL_CLAUDE_EXTENSION:-true}
+INSTALL_OPENCODE=${INSTALL_OPENCODE:-true}
+
+# OpenCode 2 CLI (npm @opencode/cli, Version live geprüft); einmalig, danach aktualisiert es sich selbst.
+# npm 11 führt Installationsskripte nur mit Freigabe aus, OpenCode holt darin sein Programm für die Plattform.
+if [ "$INSTALL_OPENCODE" = true ] && ! command -v opencode >/dev/null; then
+    (npm install -g @opencode/cli@2.6.6 --allow-scripts=@opencode/cli --no-fund --no-audit >/dev/null 2>&1 \
+        && echo "[vscode] OpenCode CLI installiert" \
+        || echo "[vscode] OpenCode CLI konnte nicht installiert werden" >&2) &
+fi
+
+# Erweiterungen vorinstallieren, wenn sie fehlen. serve-web legt sie unter <server-data-dir>/extensions ab;
+# installiert wird mit dem VS-Code-Server, den serve-web schon geladen hat, beim allerersten Start mit
+# einem eigens geladenen Server derselben Version. Danach aktualisiert VS Code sie selbst.
+install_extensions() {
+    local ext_dir="$DATA/server/extensions" srv commit tmp e missing=()
+    for e in "$@"; do compgen -G "$ext_dir/$e-*" >/dev/null || missing+=("$e"); done
+    [ ${#missing[@]} -gt 0 ] || return 0
+    srv=$(find "$DATA/cli" -path '*/bin/code-server' -type f -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -1 | cut -d' ' -f2- || true)
+    tmp=""
+    if [ -z "$srv" ]; then
+        commit=$("$CODE" --version | sed -n 's/.*commit \([0-9a-f]*\).*/\1/p' || true)
+        tmp=$(mktemp -d)
+        if ! curl -fsSL --retry 3 "https://update.code.visualstudio.com/commit:$commit/server-linux-$ARCH-web/stable" \
+                | tar -xz -C "$tmp" --strip-components=1; then
+            echo "[vscode] VS-Code-Server nicht ladbar, Erweiterungen ${missing[*]} nicht installiert" >&2
+            rm -rf "$tmp"; return 0
+        fi
+        srv="$tmp/bin/code-server"
+    fi
+    for e in "${missing[@]}"; do
+        if "$srv" --install-extension "$e" --server-data-dir "$DATA/server" --extensions-dir "$ext_dir" >/dev/null 2>&1; then
+            echo "[vscode] Erweiterung $e installiert"
+        else
+            echo "[vscode] Erweiterung $e konnte nicht installiert werden" >&2
+        fi
+    done
+    [ -z "$tmp" ] || rm -rf "$tmp"
+}
+EXTENSIONS=()
+[ "$INSTALL_CLAUDE_EXTENSION" = true ] && EXTENSIONS+=(anthropic.claude-code)
+[ "$INSTALL_OPENCODE" = true ] && EXTENSIONS+=(sst-dev.opencode)
+[ ${#EXTENSIONS[@]} -eq 0 ] || install_extensions "${EXTENSIONS[@]}" &
+
 ARGS=(--accept-server-license-terms --disable-telemetry
       --cli-data-dir "$DATA/cli" --server-data-dir "$DATA/server")
 
