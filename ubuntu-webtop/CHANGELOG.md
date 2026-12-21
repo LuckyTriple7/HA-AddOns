@@ -1,3 +1,9 @@
+## [2.0.23] - 2026-12-21
+
+### Geändert
+
+- Der Hinweis „Schlechte Verbindung“ unten links im Stream ist ausgeblendet (`SELKIES_UI_SHOW_CONNECTION_INDICATOR=false`). Die Bildverluste selbst bleiben davon unberührt; bei echten Rucklern Bitrate oder Bildrate in der Selkies-Seitenleiste senken.
+
 ## [2.0.22] - 2026-12-20
 
 ### Aktualisiert
