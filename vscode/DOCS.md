@@ -107,14 +107,6 @@ zusätzlich `claude` bereit.
 Wer die Erweiterung nicht will: Schalter ausschalten und sie unter „Erweiterungen“ deinstallieren.
 Solange der Schalter an ist, kommt sie beim nächsten Start wieder.
 
-## OpenCode
-
-[OpenCode 2](https://opencode.ai) kommt mit `install_opencode` dazu: die Kommandozeile `opencode`
-(npm `@opencode/cli`) und die Erweiterung **opencode** (`sst-dev.opencode`). Anbieter und Modell
-richtest du in OpenCode selbst ein. Als Add-on trägt VS Code in `~/.config/opencode/opencode.json`
-den MCP-Server `homeassistant` und die Regeln aus `~/.claude/ha-addon.md` ein; andere Einträge
-bleiben. Einen Schreibschutz wie bei Claude gibt es für OpenCode nicht, es hat nur die Regeln.
-
 ### Claude und Home Assistant (nur als Add-on)
 
 Beim Start richtet das Add-on Claude so ein wie das Claude-Code-Add-on:
@@ -138,6 +130,14 @@ Eigene MCP-Server richtest du wie gewohnt im Terminal ein, etwa
 Einträge `homeassistant`, `playwright` und `context7` sowie seine eigenen Freigaben und Sperren.
 
 Im eigenständigen Docker-Container fehlt all das.
+
+## OpenCode
+
+[OpenCode 2](https://opencode.ai) kommt mit `install_opencode` dazu: die Kommandozeile `opencode`
+(npm `@opencode/cli`) und die Erweiterung **opencode** (`sst-dev.opencode`). Anbieter und Modell
+richtest du in OpenCode selbst ein. Als Add-on trägt VS Code in `~/.config/opencode/opencode.json`
+den MCP-Server `homeassistant` und die Regeln aus `~/.claude/ha-addon.md` ein; andere Einträge
+bleiben. Einen Schreibschutz wie bei Claude gibt es für OpenCode nicht, es hat nur die Regeln.
 
 ## Hinweise
 
