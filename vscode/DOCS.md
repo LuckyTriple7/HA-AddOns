@@ -43,6 +43,7 @@ Port ist nicht offen.
 | `playwright_cdp_host` | leer | Hostname des Playwright-Browser-Add-ons, leer = automatisch |
 | `enable_context7_mcp` | aus | Aktuelle Bibliotheks- und API-Doku über [Context7](https://context7.com) |
 | `context7_api_key` | leer | Optionaler Key für ein höheres Abfragelimit |
+
 ## Eigenständig mit Docker
 
 ```bash
