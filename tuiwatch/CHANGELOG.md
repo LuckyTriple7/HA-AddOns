@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.149.0.1] - 2026-12-21
+
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
 ## [0.149.0] - 2026-12-20
 
 - Behoben: Nach einem **von Hand gewählten Zimmer** (z. B. weil das bisherige nicht mehr verfügbar war) kamen sofort Meldungen wie „Preis gefallen", „Wieder verfügbar" oder „Günstigerer Termin". Der erste Check nach der Zimmerwahl bleibt jetzt still

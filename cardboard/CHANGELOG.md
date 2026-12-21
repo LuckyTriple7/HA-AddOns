@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.0.17.1] - 2026-12-21
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
 ## [1.0.17] - 2026-12-20
 - Sicherheit: pip nach dem Bauen entfernt, es brachte eine veraltete setuptools-Kopie mit (CVE-2025-47273)
 
