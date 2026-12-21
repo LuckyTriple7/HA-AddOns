@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.4.18] - 2026-12-21
+- Fix Sicherheit: Der Schreibschutz (`protect_internal_config`) war wirkungslos. Die Regeln standen als `Edit(/homeassistant/...)`; ein einzelnes `/` bezieht Claude Code auf den Ordner der Einstellungsdatei (`~/.claude`), nicht auf die Wurzel. Jetzt `//homeassistant/...` (absoluter Pfad laut Doku von Claude Code). Das gilt auch für die Lesesperren auf `.env` und `.git-credentials` und die vorab freigegebenen Lesepfade. Die alten Einträge werden beim Start entfernt
+
 ## [1.4.17] - 2026-12-20
 - Sicherheit: Pakete des Basis-Images beim Bauen aktualisiert (Funde aus dem Trivy-Scan)
 - arm64: Image enthielt bisher die x86-Programme ttyd, ha und hab (fester TARGETARCH-Default); jetzt die richtigen arm64-Programme. arm64 wird auf einem echten ARM-Runner gebaut, weil Claude Code 2.1.352 unter Emulation abstürzt

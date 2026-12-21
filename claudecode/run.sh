@@ -401,6 +401,8 @@ echo "[INFO] [$(date '+%Y-%m-%d %H:%M:%S')] enable_direct_access   : $DIRECT_ACC
 # of context. Rewritten on every start so toggling the option takes effect at once.
 # Only the add-on's own entries are added or removed — user entries stay.
 SETTINGS_FILE="$PERSIST_DIR/settings.json"
+# //path is an absolute path; a single /path is relative to the settings file and
+# would point into ~/.claude (until 1.4.17 the rules had that form and did nothing).
 # Edit(...) is the rule form file permission checks actually match, and it covers
 # every file-editing tool including Write. Write(...) rules are ignored for paths
 # and only produce a startup warning.
@@ -408,6 +410,22 @@ SETTINGS_FILE="$PERSIST_DIR/settings.json"
 # in Claude's environment where it needs them, there is no reason to read them off
 # disk and every reason not to paste them into a session.
 PROTECT_RULES='[
+  "Edit(//homeassistant/.storage/**)",
+  "Edit(//homeassistant/.cloud/**)",
+  "Edit(//homeassistant/deps/**)",
+  "Edit(//homeassistant/tts/**)",
+  "Edit(//homeassistant/home-assistant_v2.db)",
+  "Read(//homeassistant/.claudecode/.env)",
+  "Read(//homeassistant/.claudecode/.git-credentials)"
+]'
+# Written by 1.3.12 (Write form) and up to 1.4.17 (single-slash form), both ineffective. Removed on every start
+# regardless of the option, otherwise they keep warning on installs that had it.
+OBSOLETE_RULES='[
+  "Write(/homeassistant/.storage/**)",
+  "Write(/homeassistant/.cloud/**)",
+  "Write(/homeassistant/deps/**)",
+  "Write(/homeassistant/tts/**)",
+  "Write(/homeassistant/home-assistant_v2.db)",
   "Edit(/homeassistant/.storage/**)",
   "Edit(/homeassistant/.cloud/**)",
   "Edit(/homeassistant/deps/**)",
@@ -415,15 +433,6 @@ PROTECT_RULES='[
   "Edit(/homeassistant/home-assistant_v2.db)",
   "Read(/homeassistant/.claudecode/.env)",
   "Read(/homeassistant/.claudecode/.git-credentials)"
-]'
-# Written by 1.3.12, which used the wrong rule form. Removed on every start
-# regardless of the option, otherwise they keep warning on installs that had it.
-OBSOLETE_RULES='[
-  "Write(/homeassistant/.storage/**)",
-  "Write(/homeassistant/.cloud/**)",
-  "Write(/homeassistant/deps/**)",
-  "Write(/homeassistant/tts/**)",
-  "Write(/homeassistant/home-assistant_v2.db)"
 ]'
 [ -f "$SETTINGS_FILE" ] || echo '{}' > "$SETTINGS_FILE"
 if ! jq -e . "$SETTINGS_FILE" > /dev/null 2>&1; then
@@ -550,13 +559,15 @@ if [ "$ENABLE_MCP" = "true" ]; then
       "mcp__homeassistant__list_automations",
       "mcp__homeassistant__get_history",
       "mcp__homeassistant__get_error_log",
-      "Read(/homeassistant/**)",
-      "Read(/config/**)",
-      "Read(/share/**)",
-      "Read(/media/**)"
+      "Read(//homeassistant/**)",
+      "Read(//config/**)",
+      "Read(//share/**)",
+      "Read(//media/**)"
     ]'
-    jq --argjson tools "$ALLOWED_TOOLS" \
-        '.permissions.allow = (($tools + ((.permissions.allow // []) | map(select(test("^(Glob|Grep)\\(") | not)))) | unique)' \
+    # Bis 1.4.17 ohne // geschrieben und damit wirkungslos, deshalb entfernen
+    OBSOLETE_ALLOW='["Read(/homeassistant/**)", "Read(/config/**)", "Read(/share/**)", "Read(/media/**)"]'
+    jq --argjson tools "$ALLOWED_TOOLS" --argjson obsolete "$OBSOLETE_ALLOW" \
+        '.permissions.allow = (($tools + (((.permissions.allow // []) - $obsolete) | map(select(test("^(Glob|Grep)\\(") | not)))) | unique)' \
         "$SETTINGS_FILE" > /tmp/settings.tmp && mv /tmp/settings.tmp "$SETTINGS_FILE"
     echo "[INFO] [$(date '+%Y-%m-%d %H:%M:%S')] MCP configured with Home Assistant integration"
     echo "[INFO] [$(date '+%Y-%m-%d %H:%M:%S')] Pre-authorized read-only MCP tools"
