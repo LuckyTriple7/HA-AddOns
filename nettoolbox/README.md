@@ -3,8 +3,11 @@
 **Netzwerk- und Mail-Diagnose für Home Assistant** · [English](README.en.md)
 
 DNS-Abfragen, Propagationscheck, Reverse-DNS, DNSSEC und ein vollständiger
-Mail-Gesundheitscheck (SPF/DKIM/DMARC/MTA-STS/TLS-RPT/BIMI) — ohne fremde API
-und ohne die eigenen Daten an einen Drittanbieter zu schicken.
+Mail-Gesundheitscheck (SPF/DKIM/DMARC/MTA-STS/TLS-RPT/BIMI). Die Prüfungen fragen
+DNS-, Mail- und Webserver direkt ab, ohne Umweg über einen Prüfdienst. Fremde Dienste
+nutzen nur der IP-Lookup (ip-api.com), die Subdomain-Suche (api.ctlogs.dev) und, falls
+eingerichtet, die Domain-Verfügbarkeit (Cloudflare). Sie erfahren dabei nur die
+abgefragte IP oder Domain.
 
 ## 🤖 Set it up with your own AI – no Home Assistant needed
 

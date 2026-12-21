@@ -3,8 +3,10 @@
 **Network and mail diagnostics for Home Assistant** · [Deutsch](README.md)
 
 DNS lookups, propagation checks, reverse DNS, DNSSEC, and a full mail health
-check (SPF/DKIM/DMARC/MTA-STS/TLS-RPT/BIMI) — no third-party API, and nothing
-about your domains leaves your own infrastructure.
+check (SPF/DKIM/DMARC/MTA-STS/TLS-RPT/BIMI). The checks query DNS, mail and web
+servers directly, with no lookup service in between. Only the IP lookup (ip-api.com),
+the subdomain search (api.ctlogs.dev) and, if set up, domain availability (Cloudflare)
+use third-party services, and they only see the IP or domain being looked up.
 
 ## 🤖 Set it up with your own AI – no Home Assistant needed
 

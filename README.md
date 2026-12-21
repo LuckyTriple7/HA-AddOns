@@ -375,7 +375,7 @@ Proof-of-Work-Bot-Challenge — vorgeschaltet vor einen Reverse Proxy, um automa
 
 ### [NetToolbox](nettoolbox/)
 
-Netzwerk- und Mail-Diagnose — DNS, Mail-Gesundheit, Sperrlisten und mehr, ohne fremde API.
+Netzwerk- und Mail-Diagnose — DNS, Mail-Gesundheit, Sperrlisten und mehr, die meisten Prüfungen direkt ohne Prüfdienst.
 
 - Gesamtbericht: eine Domain eingeben, zehn Prüfungen auf einem Blatt, Punktestand für acht Kategorien
 - Mail-Gesundheit (SPF/DKIM/DMARC/MTA-STS/TLS-RPT/BIMI) mit eigenem 0–100-Punktestand
@@ -758,7 +758,7 @@ Proof-of-work bot challenge — placed in front of a reverse proxy to slow down 
 
 ### [NetToolbox](nettoolbox/)
 
-Network and mail diagnostics — DNS, mail health, blocklists and more, no third-party API.
+Network and mail diagnostics — DNS, mail health, blocklists and more, most checks direct with no lookup service.
 
 - Full report: enter one domain, ten checks on a single sheet, a score for eight categories
 - Mail health (SPF/DKIM/DMARC/MTA-STS/TLS-RPT/BIMI) with its own 0–100 score
