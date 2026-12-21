@@ -1,5 +1,8 @@
 # Changelog — VS Code
 
+## [0.2.6] - 2026-12-21
+- Fix: Mit deutscher Oberfläche standen Texte an falschen Stellen (z. B. „A layout name can't contain icon syntax such as German.“ statt der Tastaturlayout-Anzeige). Die Sprachdatei vom CDN gehört zu einem anderen Build als der Web-Client von serve-web. Das Add-on erzeugt sie jetzt selbst aus der Textliste des geladenen VS Code und dem offiziellen Sprachpaket `MS-CEINTL.vscode-language-pack-de` und liefert sie über nginx aus. Fehlt sie (z. B. kurz nach einem VS-Code-Update), bleibt die Oberfläche englisch statt vertauscht; das Add-on prüft alle 2 Minuten nach
+
 ## [0.2.5] - 2026-12-21
 - Fix: `playwright_cdp_host` als URL (`http://host:9222`) ergab eine kaputte Weiterleitung. Schema und Pfad werden jetzt entfernt, ein Port wird übernommen, ungültige Werte fallen auf die automatische Erkennung zurück
 

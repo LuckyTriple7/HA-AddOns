@@ -100,6 +100,48 @@ EXTENSIONS=()
 [ "$INSTALL_OPENCODE" = true ] && EXTENSIONS+=(sst-dev.opencode)
 [ ${#EXTENSIONS[@]} -eq 0 ] || install_extensions "${EXTENSIONS[@]}" &
 
+# Offizielles Sprachpaket (Übersetzungen je Schlüssel) vom Marketplace, höchstens einmal am Tag neu.
+# Ohne Netz bleibt das vorhandene. Rückgabe 1, wenn es gar keins gibt.
+get_langpack() {
+    local loc=$1 dir="$DATA/nls-pack/$1" tmp
+    mkdir -p "$dir"
+    if [ -z "$(find "$dir/main.i18n.json" -mtime -1 2>/dev/null)" ]; then
+        tmp=$(mktemp)
+        if curl -fsSL --compressed --retry 2 -o "$tmp" \
+                "https://marketplace.visualstudio.com/_apis/public/gallery/publishers/MS-CEINTL/vsextensions/vscode-language-pack-$loc/latest/vspackage" \
+            && unzip -p "$tmp" extension/translations/main.i18n.json > "$dir/main.i18n.json.tmp" \
+            && jq -e .contents "$dir/main.i18n.json.tmp" >/dev/null; then
+            mv -f "$dir/main.i18n.json.tmp" "$dir/main.i18n.json"
+        else
+            rm -f "$dir/main.i18n.json.tmp"
+            echo "[vscode] Sprachpaket $loc nicht ladbar, nutze vorhandenes" >&2
+        fi
+        rm -f "$tmp"
+    fi
+    [ -s "$dir/main.i18n.json" ]
+}
+
+# Sprachdatei je geladener Server-Version (commit/version/sprache) nach $DATA/nls, passend zu dem Pfad,
+# unter dem die Seite sie anfordert. Bereits erzeugte Dateien bleiben.
+build_nls() {
+    local loc=$1 keys server commit version target
+    while IFS= read -r keys; do
+        server=${keys%/out/nls.keys.json}
+        commit=$(jq -r '.commit // empty' "$server/product.json" 2>/dev/null || true)
+        version=$(jq -r '.version // empty' "$server/product.json" 2>/dev/null || true)
+        [[ "$commit" =~ ^[0-9a-f]{40}$ && "$version" =~ ^[0-9.]+$ ]] || continue
+        target="$DATA/nls/$commit/$version/$loc/nls.messages.js"
+        [ -s "$target" ] && continue
+        get_langpack "$loc" || return 0
+        mkdir -p "${target%/*}"
+        if python3 /usr/local/lib/nls-build.py "$server" "$DATA/nls-pack/$loc/main.i18n.json" "$loc" "$target"; then
+            echo "[vscode] Sprachdatei $loc für VS Code $version erzeugt"
+        else
+            echo "[vscode] Sprachdatei $loc für VS Code $version nicht erzeugt" >&2
+        fi
+    done < <(find -L "$DATA/cli" -maxdepth 6 -path '*/out/nls.keys.json' 2>/dev/null)
+}
+
 ARGS=(--accept-server-license-terms --disable-telemetry
       --cli-data-dir "$DATA/cli" --server-data-dir "$DATA/server")
 
@@ -119,12 +161,11 @@ if [ -n "${SUPERVISOR_TOKEN:-}" ]; then
 
     # HA-Ingress schneidet sein Präfix ab, serve-web erwartet es aber im Pfad → nginx setzt es wieder davor.
     # Nur der Ingress-Proxy des Supervisors darf rein; ohne Token ist der Port sonst eine offene Root-Shell.
-    # Sprachdateien: Bei einer anderen Sprache als Englisch lädt die Seite nls.messages.js als Modul von
-    # www.vscode-unpkg.net. Das CDN gibt CORS nur für localhost und vscode.dev frei, unter der HA-Adresse
-    # verwirft der Browser die Datei und zeigt Englisch. nginx ersetzt die CDN-Adresse in der Seite durch
-    # einen eigenen Pfad und holt die Datei selbst. Variable + resolver, damit nginx auch ohne Netz startet.
-    RESOLVER=$(awk '/^nameserver/ { print ($2 ~ /:/ ? "[" $2 "]" : $2) }' /etc/resolv.conf | tr '\n' ' ')
-    RESOLVER_LINE=${RESOLVER:+resolver ${RESOLVER}valid=300s;}
+    # Sprachdateien: Bei einer anderen Sprache als Englisch lädt die Seite nls.messages.js von
+    # www.vscode-unpkg.net. Die Datei passt dort nicht zum Web-Client von serve-web (andere Positionen,
+    # Texte stehen an falschen Stellen), zudem gibt das CDN CORS nur für localhost/vscode.dev frei.
+    # Deshalb erzeugt das Add-on die Datei selbst (nls-build.py, unten) und nginx liefert sie aus;
+    # fehlt sie, bleibt es englisch statt vertauscht.
     cat > /etc/nginx/conf.d/ingress.conf <<EOF
 map \$http_upgrade \$connection_upgrade { default upgrade; '' close; }
 server {
@@ -132,16 +173,10 @@ server {
     allow 172.30.32.2;
     deny all;
     client_max_body_size 0;
-    ${RESOLVER_LINE}
     location /_nls/ {
-        set \$nls_host www.vscode-unpkg.net;
-        rewrite ^/_nls/(.*)\$ /nls/\$1 break;
-        proxy_pass https://\$nls_host;
-        proxy_ssl_server_name on;
-        proxy_ssl_verify on;
-        proxy_ssl_verify_depth 3;
-        proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
-        proxy_set_header Host \$nls_host;
+        alias $DATA/nls/;
+        types { }
+        default_type "text/javascript; charset=utf-8";
     }
     location / {
         proxy_pass http://127.0.0.1:17801${ENTRY}\$request_uri;
@@ -160,6 +195,12 @@ server {
 }
 EOF
     nginx
+
+    # Deutsche Sprachdatei für jede VS-Code-Version erzeugen, die serve-web geladen hat. serve-web lädt
+    # den Server erst beim ersten Aufruf im Browser oder nach einem Update nach, deshalb regelmäßig prüfen.
+    if [ "$UI_LANGUAGE" != en ]; then
+        (while true; do build_nls de || true; sleep 120; done) &
+    fi
 
     # Claude-Code-Ausstattung für Home Assistant (MCP, Regeln, Schreibschutz)
     . /usr/local/lib/ha-claude.sh
