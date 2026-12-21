@@ -2,3 +2,6 @@ configuration:
   default_folder:
     name: Startordner
     description: Ordner, den VS Code öffnet, wenn kein anderer gewählt ist. Zum Beispiel /homeassistant, /share oder /addon_configs.
+  enable_mcp:
+    name: Home Assistant MCP aktivieren
+    description: "Trägt für Claude Code den MCP-Server homeassistant (hass-mcp) ein: Entitäten abfragen, Dienste aufrufen. Ausgeschaltet wird der Eintrag beim Start entfernt."

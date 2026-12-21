@@ -25,6 +25,11 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-reco
     && rm -rf /var/lib/apt/lists/* \
     && rm -f /etc/nginx/sites-enabled/default
 
+# hass-mcp: Home-Assistant-MCP für Claude Code (wie im Claude-Code-Add-on), Version von PyPI
+ARG HASS_MCP_VERSION=0.7.0
+RUN PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin pipx install "hass-mcp==${HASS_MCP_VERSION}" \
+    && rm -rf /root/.cache
+
 COPY run.sh /usr/local/bin/start-vscode.sh
 RUN chmod +x /usr/local/bin/start-vscode.sh
 
