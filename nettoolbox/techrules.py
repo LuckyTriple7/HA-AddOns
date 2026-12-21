@@ -505,7 +505,6 @@ RULES = (
 # würde "cloudflare.com.angreifer.net" als Cloudflare durchgehen.
 NS_SUFFIXES = (
     ('ns.cloudflare.com', 'Cloudflare DNS'),
-    ('awsdns-00.com', 'Amazon Route 53'),
     ('awsdns.com', 'Amazon Route 53'),
     ('awsdns.org', 'Amazon Route 53'),
     ('awsdns.net', 'Amazon Route 53'),

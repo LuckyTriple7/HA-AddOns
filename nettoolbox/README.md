@@ -3,8 +3,11 @@
 **Netzwerk- und Mail-Diagnose für Home Assistant** · [English](README.en.md)
 
 DNS-Abfragen, Propagationscheck, Reverse-DNS, DNSSEC und ein vollständiger
-Mail-Gesundheitscheck (SPF/DKIM/DMARC/MTA-STS/TLS-RPT/BIMI) — ohne fremde API
-und ohne die eigenen Daten an einen Drittanbieter zu schicken.
+Mail-Gesundheitscheck (SPF/DKIM/DMARC/MTA-STS/TLS-RPT/BIMI). Die Prüfungen fragen
+DNS-, Mail- und Webserver direkt ab, ohne Umweg über einen Prüfdienst. Fremde Dienste
+nutzen nur der IP-Lookup (ip-api.com), die Subdomain-Suche (api.ctlogs.dev) und, falls
+eingerichtet, die Domain-Verfügbarkeit (Cloudflare). Sie erfahren dabei nur die
+abgefragte IP oder Domain.
 
 ## 🤖 Set it up with your own AI – no Home Assistant needed
 
@@ -135,7 +138,8 @@ When everything works, give me a short summary: address, folder, how to update, 
 - **Ping / Traceroute** — über die System-Werkzeuge im Container
 - **Portcheck** — 20 bekannte Dienste oder eigene Ports und Bereiche, unterscheidet offen / geschlossen / gefiltert;
   dazu ein IPv4/IPv6-Vergleich, der einseitige Ausfälle sichtbar macht (abschaltbar)
-- **IP-Lookup** — Standort, Anbieter und AS-Nummer einer IP (ip-api.com), inkl. eigener öffentlicher IP
+- **IP-Lookup** — Standort, Anbieter und AS-Nummer einer IP (ip-api.com), inkl. eigener öffentlicher IP;
+  bei einer Domain zusätzlich der Hoster: Webserver (oder das CDN davor), DNS- und Mail-Anbieter
 - **DNSSEC** — DS/DNSKEY-Status, ob der Resolver die Antwort validiert (AD-Flag)
 - **Monitoring** — Domains/IPs automatisch im gewählten Abstand prüfen (TLS-Ablauf, Sperrlisten,
   Mail-Gesundheit), Benachrichtigung per Mail oder Telegram bei Zustandswechsel; SMTP/Telegram

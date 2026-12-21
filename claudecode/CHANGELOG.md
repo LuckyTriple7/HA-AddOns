@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.0] - 2026-12-21
+- Lesende hass-mcp-Tools vorab erlaubt: Automations-Konfiguration und -Traces, `render_template`, Statistiken, Verlauf über Zeiträume, Bereiche, Systemübersicht und Dashboards lesen. Schreibende Tools fragen weiter nach
+
+## [1.4.18.3] - 2026-12-21
+- hass-mcp 0.6.3 → 0.7.0: prüft HA-Adresse und Token beim Start, schwärzt Tokens in Logs; neue Tools für Automations-Traces, Automations-Konfiguration und `render_template`
+
 ## [1.4.18.2] - 2026-12-21
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
 

@@ -204,6 +204,16 @@ def test_split_as(raw, asn, name):
     assert geoip._split_as(raw) == (asn, name)
 
 
+@pytest.mark.parametrize('asn, org, cdn', [
+    ('AS13335', 'Cloudflare, Inc.', 'Cloudflare'),
+    ('AS16509', 'AWS CloudFront (GLOBAL)', 'Amazon CloudFront'),
+    ('AS16509', 'Amazon Technologies Inc.', ''),
+    ('AS24940', 'Hetzner Online GmbH', ''),
+])
+def test_cdn_name(asn, org, cdn):
+    assert geoip._cdn_name(asn, org) == cdn
+
+
 # ── netutils: output parsing ─────────────────────────────────────────────────
 
 PING_OUTPUT = """PING example.com (203.0.113.10) 56(84) bytes of data.
@@ -786,6 +796,14 @@ def test_rule_names_are_unique_and_implies_resolve():
 def test_suffix_match_is_never_a_substring_search():
     assert nettech._suffix_match('ns1.wixdns.net', techrules.NS_SUFFIXES) == 'Wix DNS'
     assert nettech._suffix_match('wixdns.net.attacker.example',
+                                 techrules.NS_SUFFIXES) == ''
+
+
+@pytest.mark.parametrize('host', ['ns-180.awsdns-22.com.', 'ns-1880.awsdns-43.co.uk',
+                                  'ns-590.awsdns-09.net', 'ns-1155.awsdns-16.org'])
+def test_suffix_match_route53(host):
+    assert nettech._suffix_match(host, techrules.NS_SUFFIXES) == 'Amazon Route 53'
+    assert nettech._suffix_match(host.rstrip('.') + '.attacker.example',
                                  techrules.NS_SUFFIXES) == ''
 
 

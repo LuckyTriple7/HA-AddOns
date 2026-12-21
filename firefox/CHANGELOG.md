@@ -1,5 +1,8 @@
 # Changelog
 
+## [2.0.5] - 2026-12-21
+- Basis-Image jlesage/baseimage-gui debian-13-v4.15.4 (Distro-Pakete mit allen Sicherheitsupdates, nginx 1.30.9); behebt die Trivy-Funde zu passwd/login.defs (CVE-2026-150246)
+
 ## [2.0.4] - 2026-12-20
 - Sicherheit: libc6/libc-bin beim Bauen gezielt aktualisiert (CVE-2026-136270); passwd bleibt bis zum nächsten jlesage-Basis-Image
 
