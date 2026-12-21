@@ -19,9 +19,13 @@ Das Image läuft als Home-Assistant-Add-on oder als eigenständiger Docker-Conta
 | KI | Erweiterungen Claude Code und opencode, Kommandozeilen `claude` und `opencode` (beim ersten Start installiert, abschaltbar) |
 | Sonstiges | jq, ripgrep, fd, sqlite3, tmux, nano, vim |
 
-Alles Persönliche liegt unter `/data`: Erweiterungen, Einstellungen, Anmeldungen (Claude, `gh`),
-`~/.gitconfig`, SSH-Schlüssel und global installierte npm-Pakete. Es übersteht Updates und
-Neustarts. Das Home-Verzeichnis ist `/data/home`.
+Unter `/data` liegen Erweiterungen, Anmeldungen (Claude, `gh`), Claude-Memories, `~/.gitconfig`,
+SSH-Schlüssel und global installierte npm-Pakete. Das übersteht Updates und Neustarts und gilt in
+jedem Browser. Das Home-Verzeichnis ist `/data/home`.
+
+**Im Browser** speichert VS Code dagegen die Benutzereinstellungen (Theme, Schriftgröße usw.),
+Tastenkürzel und die Anordnung der Oberfläche. In einem anderen Browser oder nach dem Löschen der
+Browserdaten fehlen sie, siehe [Einstellungen in jedem Browser](#einstellungen-in-jedem-browser).
 
 ## Als Home-Assistant-Add-on
 
@@ -148,6 +152,14 @@ bleiben. Einen Schreibschutz wie bei Claude gibt es für OpenCode nicht, es hat 
 | `claude` | aktualisiert sich selbst |
 | `opencode` | bei jedem Start mit der aktuellen Version auf npm abgeglichen |
 | hass-mcp, Playwright-MCP, `ha`, `hab`, Node-Image | stecken im Image; Renovate schlägt Updates vor, danach gibt es eine neue Add-on-Version |
+
+## Einstellungen in jedem Browser
+
+- **Settings Sync** (empfohlen): Über das Konten- oder Zahnradsymbol unten links „Einstellungen für Sicherung und
+  Synchronisierung...“ wählen (englisch „Backup and Sync Settings...“) und mit einem GitHub- oder
+  Microsoft-Konto anmelden. Dann kommen Einstellungen, Tastenkürzel und Oberfläche in jedem Browser mit.
+- **Remote-Einstellungen**: Befehl „Remoteeinstellungen öffnen“ (englisch „Preferences: Open Remote
+  Settings“). Was dort steht, liegt im Add-on unter `/data` und gilt in jedem Browser, auch ohne Konto.
 
 ## Hinweise
 
