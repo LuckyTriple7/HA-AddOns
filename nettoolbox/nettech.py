@@ -520,6 +520,8 @@ def _suffix_match(host: str, table) -> str:
     """Immer auf das Ende geprueft, nie als Teilstring: sonst wuerde
     'awsdns.com.angreifer.net' als Route 53 durchgehen."""
     host = (host or '').strip().strip('.').lower()
+    # Route 53 numbers its NS zones (ns-180.awsdns-22.com); fold to awsdns.com.
+    host = re.sub(r'(^|\.)awsdns-\d+(?=\.)', r'\1awsdns', host)
     best_name, best_len = '', 0
     for suffix, name in table:
         if (host == suffix or host.endswith('.' + suffix)) and len(suffix) > best_len:

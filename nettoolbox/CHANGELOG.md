@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.11.1] - 2026-12-21
+- Amazon Route 53 wird als DNS-Anbieter erkannt (Nameserver wie ns-180.awsdns-22.com), in der Technik-Erkennung und im Hoster-Teil des IP-Lookups
+
 ## [0.11.0] - 2026-12-21
 - IP-Lookup zeigt bei einer Domain eine Karte „Hoster“: Webserver-Betreiber, DNS-Anbieter (Nameserver) und Mail-Anbieter (MX)
 - Erkennt, wenn die Seite hinter einem CDN liegt (Cloudflare, Fastly, Akamai, Amazon CloudFront, Sucuri, Imperva). Dann ist der eigentliche Hoster verdeckt, und die Karte sagt das

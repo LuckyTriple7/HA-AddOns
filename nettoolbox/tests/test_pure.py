@@ -799,6 +799,14 @@ def test_suffix_match_is_never_a_substring_search():
                                  techrules.NS_SUFFIXES) == ''
 
 
+@pytest.mark.parametrize('host', ['ns-180.awsdns-22.com.', 'ns-1880.awsdns-43.co.uk',
+                                  'ns-590.awsdns-09.net', 'ns-1155.awsdns-16.org'])
+def test_suffix_match_route53(host):
+    assert nettech._suffix_match(host, techrules.NS_SUFFIXES) == 'Amazon Route 53'
+    assert nettech._suffix_match(host.rstrip('.') + '.attacker.example',
+                                 techrules.NS_SUFFIXES) == ''
+
+
 def test_suffix_match_takes_the_longest():
     table = (('outlook.com', 'kurz'), ('mail.protection.outlook.com', 'lang'))
     assert nettech._suffix_match('mx.mail.protection.outlook.com', table) == 'lang'
