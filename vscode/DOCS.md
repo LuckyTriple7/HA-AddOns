@@ -147,11 +147,14 @@ bleiben. Einen Schreibschutz wie bei Claude gibt es für OpenCode nicht, es hat 
 ## Sprache der Oberfläche
 
 VS Code im Browser wählt die Sprache so: zuerst das Cookie `vscode.nls.locale`, sonst die erste
-Sprache des Browsers (Header `Accept-Language`), sonst Englisch. Die Texte lädt der Browser von
-`www.vscode-unpkg.net`, ein Sprachpaket ist nicht nötig.
+Sprache des Browsers (Header `Accept-Language`), sonst Englisch. Die Texte kommen vom CDN
+`www.vscode-unpkg.net`; das Add-on holt sie dort selbst ab und liefert sie unter seiner eigenen
+Adresse aus, weil das CDN fremden Adressen das Laden im Browser verweigert. Ein Sprachpaket ist
+nicht nötig.
 
 Mit der Option `ui_language: de` (oder `en`) gibt das Add-on die Sprache fest vor, unabhängig vom
-Browser. Das gilt nur in Home Assistant, im eigenständigen Container bestimmt der Browser.
+Browser. Das gilt nur in Home Assistant. Im eigenständigen Container bestimmt der Browser, und
+andere Sprachen als Englisch klappen dort nur über `localhost`.
 
 Ein Cookie hat Vorrang: Wurde in VS Code schon einmal eine Anzeigesprache gewählt, bleibt diese.
 Zurücksetzen über den Befehl „Anzeigesprache konfigurieren“ (englisch „Configure Display Language“)

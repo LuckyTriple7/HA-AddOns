@@ -119,6 +119,12 @@ if [ -n "${SUPERVISOR_TOKEN:-}" ]; then
 
     # HA-Ingress schneidet sein Präfix ab, serve-web erwartet es aber im Pfad → nginx setzt es wieder davor.
     # Nur der Ingress-Proxy des Supervisors darf rein; ohne Token ist der Port sonst eine offene Root-Shell.
+    # Sprachdateien: Bei einer anderen Sprache als Englisch lädt die Seite nls.messages.js als Modul von
+    # www.vscode-unpkg.net. Das CDN gibt CORS nur für localhost und vscode.dev frei, unter der HA-Adresse
+    # verwirft der Browser die Datei und zeigt Englisch. nginx ersetzt die CDN-Adresse in der Seite durch
+    # einen eigenen Pfad und holt die Datei selbst. Variable + resolver, damit nginx auch ohne Netz startet.
+    RESOLVER=$(awk '/^nameserver/ { print ($2 ~ /:/ ? "[" $2 "]" : $2) }' /etc/resolv.conf | tr '\n' ' ')
+    RESOLVER_LINE=${RESOLVER:+resolver ${RESOLVER}valid=300s;}
     cat > /etc/nginx/conf.d/ingress.conf <<EOF
 map \$http_upgrade \$connection_upgrade { default upgrade; '' close; }
 server {
@@ -126,6 +132,17 @@ server {
     allow 172.30.32.2;
     deny all;
     client_max_body_size 0;
+    ${RESOLVER_LINE}
+    location /_nls/ {
+        set \$nls_host www.vscode-unpkg.net;
+        rewrite ^/_nls/(.*)\$ /nls/\$1 break;
+        proxy_pass https://\$nls_host;
+        proxy_ssl_server_name on;
+        proxy_ssl_verify on;
+        proxy_ssl_verify_depth 3;
+        proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+        proxy_set_header Host \$nls_host;
+    }
     location / {
         proxy_pass http://127.0.0.1:17801${ENTRY}\$request_uri;
         proxy_http_version 1.1;
@@ -133,6 +150,9 @@ server {
         proxy_set_header Connection \$connection_upgrade;
         proxy_set_header Host \$host;
         ${LANG_HEADER}
+        proxy_set_header Accept-Encoding "";
+        sub_filter 'https://www.vscode-unpkg.net/nls/' '${ENTRY}/_nls/';
+        sub_filter_once off;
         proxy_buffering off;
         proxy_read_timeout 1d;
         proxy_send_timeout 1d;

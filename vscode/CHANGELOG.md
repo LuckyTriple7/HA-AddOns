@@ -1,5 +1,8 @@
 # Changelog — VS Code
 
+## [0.2.3] - 2026-12-21
+- Fix: Deutsche Oberfläche blieb englisch. Das CDN `www.vscode-unpkg.net` gibt die Sprachdateien per CORS nur für localhost und vscode.dev frei, unter der HA-Adresse verwarf der Browser sie. nginx holt sie jetzt selbst und liefert sie unter der Add-on-Adresse aus
+
 ## [0.2.2] - 2026-12-21
 - Neue Option `ui_language` (`auto`, `de`, `en`): legt die Sprache der Menüs fest, übersteht Neustarts und Updates. Bei `auto` bleibt alles wie bisher
 
