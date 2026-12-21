@@ -199,6 +199,9 @@ server {
         ${LANG_HEADER}
         proxy_set_header Accept-Encoding "";
         sub_filter 'https://www.vscode-unpkg.net/nls/' '${ENTRY}/_nls/';
+        # serve-web cacht workbench.js ein Jahr; neue Adresse, damit der Browser die korrigierte lädt.
+        # Bei jeder Änderung am Layout-Fix unten kb= hochzählen.
+        sub_filter '/out/vs/code/browser/workbench/workbench.js"' '/out/vs/code/browser/workbench/workbench.js?kb=1"';
         sub_filter_once off;
         proxy_buffering off;
         proxy_read_timeout 1d;

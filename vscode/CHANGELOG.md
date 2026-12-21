@@ -1,5 +1,8 @@
 # Changelog — VS Code
 
+## [0.2.8] - 2026-12-21
+- Fix: Die Tastaturlayout-Korrektur aus 0.2.7 kam nicht an, weil der Browser `workbench.js` ein Jahr zwischenspeichert. Die Seite lädt die Datei jetzt unter einer neuen Adresse (`?kb=1`)
+
 ## [0.2.7] - 2026-12-21
 - Fix: Das Tastaturlayout sprang nach jedem Neuladen auf US zurück, auch wenn ein anderes gewählt war. VS Code setzt die gespeicherte Einstellung `keyboard.layout` zu früh, bevor die Layout-Liste geladen ist, und erkennt das Layout im Home-Assistant-Fenster nicht selbst. nginx ergänzt beim Ausliefern von `workbench.js` eine Zeile, die das gespeicherte Layout nach dem Laden der Liste setzt
 
