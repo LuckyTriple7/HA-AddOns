@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.6.0] - 2026-12-22
+- Modell-Auswahl: claude-sonnet-5-6 (neuer Standard) und claude-opus-5-6 statt der 5.5er. claude-sonnet-5-5 und claude-opus-5-5 bleiben als Legacy-Einträge wählbar, damit bestehende Konfigurationen weiter starten. Wer schon ein Modell gespeichert hat, stellt es unter Konfiguration → Claude-Modell um
+
 ## [1.5.0] - 2026-12-21
 - Lesende hass-mcp-Tools vorab erlaubt: Automations-Konfiguration und -Traces, `render_template`, Statistiken, Verlauf über Zeiträume, Bereiche, Systemübersicht und Dashboards lesen. Schreibende Tools fragen weiter nach
 

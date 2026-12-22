@@ -30,7 +30,7 @@ claude --continue   # letzte Unterhaltung fortsetzen
 | `mobile_scroll_ui` | `true` | Wisch-Scrollen und Scroll-Knöpfe auf Touch-Geräten (Handy/Tablet/HA App) |
 | `claude_autostart` | `false` | Claude beim Öffnen des Terminals automatisch starten |
 | `auto_update_claude` | `true` | Claude Code beim Start automatisch aktualisieren |
-| `model` | `claude-sonnet-5-5` | Zu verwendendes Claude-Modell |
+| `model` | `claude-sonnet-5-6` | Zu verwendendes Claude-Modell |
 | `enable_playwright_mcp` | `false` | Playwright Browser-MCP aktivieren (benötigt Playwright Browser Add-on) |
 | `enable_context7_mcp` | `false` | Context7-MCP für aktuelle Bibliotheks-/API-Doku anbinden ([Details](#context7-mcp)) |
 | `context7_api_key` | — | Optionaler Context7-API-Schlüssel (hebt das Abfragelimit an) |
@@ -45,9 +45,9 @@ claude --continue   # letzte Unterhaltung fortsetzen
 
 | Modell | Für was |
 |--------|---------|
-| `claude-sonnet-5-5` | Beste Balance (Standard) |
+| `claude-sonnet-5-6` | Beste Balance (Standard) |
 | `claude-fable-5-1` | Leistungsstärkstes Modell, für die schwierigsten Aufgaben |
-| `claude-opus-5-5` | Sehr stark, für komplexe Aufgaben |
+| `claude-opus-5-6` | Sehr stark, für komplexe Aufgaben |
 | `claude-haiku-5-5` | Schnellstes Modell, für einfache Anfragen |
 
 ## Tastenkürzel
@@ -282,7 +282,7 @@ claude --continue   # continue last conversation
 | `mobile_scroll_ui` | `true` | Swipe scrolling and scroll buttons on touch devices (phone/tablet/HA app) |
 | `claude_autostart` | `false` | Auto-start Claude when the terminal opens |
 | `auto_update_claude` | `true` | Auto-update Claude Code on startup |
-| `model` | `claude-sonnet-5-5` | Claude model to use |
+| `model` | `claude-sonnet-5-6` | Claude model to use |
 | `enable_playwright_mcp` | `false` | Enable Playwright browser MCP (requires Playwright Browser add-on) |
 | `enable_context7_mcp` | `false` | Connect Context7 MCP for current library/API docs ([details](#context7-mcp-1)) |
 | `context7_api_key` | — | Optional Context7 API key (raises the rate limit) |
@@ -297,9 +297,9 @@ claude --continue   # continue last conversation
 
 | Model | Best for |
 |-------|----------|
-| `claude-sonnet-5-5` | Best balance (default) |
+| `claude-sonnet-5-6` | Best balance (default) |
 | `claude-fable-5-1` | Most powerful, for the hardest tasks |
-| `claude-opus-5-5` | Very capable, for complex tasks |
+| `claude-opus-5-6` | Very capable, for complex tasks |
 | `claude-haiku-5-5` | Fastest, for simple queries |
 
 ## Keyboard Shortcuts
