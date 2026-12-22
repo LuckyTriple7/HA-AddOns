@@ -321,11 +321,11 @@ sie komplett ausgeblendet).
 `ai_provider` schaltet **global für alle KI-Features** zwischen Anthropic
 (Standard), Google Gemini, Perplexity und LiteLLM um (einzelne Funktionen lassen
 sich davon abweichend festlegen, siehe [Modell je Funktion](#modell-je-funktion-seit-01210)):
-- **Anthropic/Claude:** `anthropic_model` (Standard `claude-opus-5-5`; auch
-  `claude-sonnet-5-5`, `claude-haiku-5-5`, `claude-fable-5-1` wählbar —
+- **Anthropic/Claude:** `anthropic_model` (Standard `claude-opus-5-6`; auch
+  `claude-sonnet-5-6`, `claude-haiku-5-5`, `claude-fable-5-1` wählbar —
   schneller/günstiger bzw. teurer; eine alte Auswahl `claude-opus-5`,
-  `claude-sonnet-5`, `claude-haiku-4-5` oder `claude-fable-5` läuft automatisch
-  auf den jeweiligen Nachfolger). Websuche über Anthropics
+  `claude-opus-5-5`, `claude-sonnet-5`, `claude-sonnet-5-5`, `claude-haiku-4-5`
+  oder `claude-fable-5` läuft automatisch auf den jeweiligen Nachfolger). Websuche über Anthropics
   `web_search`-Tool, per `ai_max_web_searches` (Standard 12, 1-50)
   gedeckelt — niedriger spart Input-Tokens/Kosten, höher liefert
   gründlichere Antworten bei mehreren Zielen/Hotels.

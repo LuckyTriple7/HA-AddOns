@@ -636,6 +636,10 @@ def _ai_request_anthropic_messages(api_key: str, model: str, messages: list[dict
         return None, None, 'failed'
     if resp.stop_reason == 'refusal':
         return None, None, 'refused'
+    if resp.stop_reason == 'schema_enforcement_failed':
+        # Ab Claude 5.6: 200 OK, aber das JSON passt nicht zum Schema (evtl. abgeschnitten)
+        A.log.warning("KI-Antwort (%s) passt nicht zum JSON-Schema, verworfen", log_ctx)
+        return None, None, 'failed'
     text = "\n\n".join(b.text for b in resp.content if b.type == 'text').strip()
     if resp.stop_reason == 'max_tokens':
         # Antwort abgeschnitten — bei Structured Output ist das JSON dann meist

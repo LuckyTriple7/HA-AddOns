@@ -574,8 +574,10 @@ _AI_PRICING = {  # USD pro 1 Mio Tokens (Input/Output) — Anthropic-Listenpreis
                  # ohne evtl. befristete Einführungsrabatte. Nur zur groben
                  # Kosten-Schätzung, kein echtes Guthaben (das zeigt nur die Console).
     'claude-opus-5':    {'input': 5.0,  'output': 25.0},
+    'claude-opus-5-6':  {'input': 4.0,  'output': 20.0},
     'claude-opus-5-5':  {'input': 4.0,  'output': 20.0},
     'claude-opus-4-8':  {'input': 5.0,  'output': 25.0},
+    'claude-sonnet-5-6': {'input': 2.0, 'output': 10.0},
     'claude-sonnet-5-5': {'input': 2.0, 'output': 10.0},
     'claude-sonnet-5':  {'input': 2.0,  'output': 10.0},
     # Haiku 5.5: Preis bis 100k Prompt-Tokens; darüber 0.50/2.50 — für die
@@ -630,7 +632,7 @@ def _ai_estimated_call_cost(model: str, input_tokens: int, output_tokens: int,
         # Kosten meldet LiteLLM je Aufruf selbst; fehlt die Angabe, wäre jede
         # Schätzung aus einer fremden Preistabelle geraten.
         return 0.0
-    price = _AI_PRICING.get(model, _AI_PRICING['claude-opus-5-5'])
+    price = _AI_PRICING.get(model, _AI_PRICING['claude-opus-5-6'])
     cost = input_tokens / 1_000_000 * price['input']
     cost += output_tokens / 1_000_000 * price['output']
     cost += cache_read / 1_000_000 * price['input'] * 0.1
@@ -1174,10 +1176,10 @@ def _ai_config_for(provider: str) -> tuple[str, str]:
             model = 'pplx-low'
         return api_key, model
     api_key = (cfg.get('anthropic_api_key') or '').strip()
-    model = cfg.get('anthropic_model') or 'claude-opus-5-5'
+    model = cfg.get('anthropic_model') or 'claude-opus-5-6'
     model = A._MODEL_SUCCESSOR.get(model, model)
     if model not in A._AI_MODELS:
-        model = 'claude-opus-5-5'
+        model = 'claude-opus-5-6'
     return api_key, model
 
 

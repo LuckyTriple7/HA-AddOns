@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.150.0] - 2026-12-22
+
+- Geändert: **Claude Opus 5.6 und Sonnet 5.6** ersetzen Opus 5.5 und Sonnet 5.5 in der Modellauswahl, die Preise bleiben gleich. Opus 5.6 ist der neue Standard. Eine gespeicherte Auswahl läuft automatisch auf den Nachfolger weiter, ebenso Wiederholen und Folgefragen alter Verlaufseinträge. Opus 5.6 setzt voraus, dass Anthropic die Anfragen 30 Tage speichern darf (bei normalen API-Konten der Fall)
+- Behoben: Passt eine Claude-Antwort nicht zum verlangten Format, meldet TUIWatch jetzt einen Fehler, statt mit unvollständigen Daten weiterzuarbeiten
+
 ## [0.149.0.1] - 2026-12-21
 
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)

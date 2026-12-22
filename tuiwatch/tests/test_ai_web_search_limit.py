@@ -114,3 +114,11 @@ def test_web_search_disabled_has_no_tools(app_mod, monkeypatch):
     app_mod._ai_request("key", "claude-sonnet-5", "Prompt", max_tokens=100, log_ctx="Test",
                         use_web_search=False)
     assert "tools" not in captured[0]
+
+
+def test_schema_enforcement_failed_is_an_error(app_mod, monkeypatch):
+    """Claude 5.6 liefert unpassendes JSON als 200 OK, der Text darf nicht weiterlaufen."""
+    _patch_anthropic(app_mod, monkeypatch)
+    monkeypatch.setattr(_FakeResponse, "stop_reason", "schema_enforcement_failed")
+    assert app_mod._ai_request("key", "claude-opus-5-6", "Prompt", max_tokens=100, log_ctx="Test",
+                               output_schema={"type": "object"}) == (None, None, "failed")
