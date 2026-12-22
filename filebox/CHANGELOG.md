@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.3] - 2026-12-22
+
+### Geändert
+- Rebuild für FileBrowser Quantum 2.1.1-stable
+
+
 ## [2.0.2] - 2026-12-20
 - Sicherheit: Pakete des Basis-Images beim Bauen aktualisiert (Funde aus dem Trivy-Scan)
 
