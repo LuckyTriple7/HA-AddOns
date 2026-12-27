@@ -1,6 +1,6 @@
 # Debian statt Alpine: VS Code Server und viele Erweiterungen (Claude Code,
 # Python, C/C++) bringen glibc-Binaries mit. Node 24 LTS kommt vom Basis-Image.
-FROM node:24-trixie-slim
+FROM node:24-trixie-slim@sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e3079865fbd991101784c896fe6
 
 LABEL maintainer="LuckyTriple7"
 LABEL org.opencontainers.image.title="VS Code"

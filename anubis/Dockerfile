@@ -9,10 +9,10 @@
 # schlankes Alpine gesetzt, das run.sh als eigenen Entrypoint ausführt.
 ###############################################################################
 # renovate: datasource=docker depName=ghcr.io/techarohq/anubis
-ARG ANUBIS_VERSION=v1.29.1
+ARG ANUBIS_VERSION=v1.29.1@sha256:077444e53e9b6b92ed8c6a71074b5327911109a6a8e1c87b57aa8ef03919f76d
 FROM ghcr.io/techarohq/anubis:${ANUBIS_VERSION} AS anubis-bin
 
-FROM alpine:3.24
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 
 # Sicherheits-Updates fürs Basis-Image (Trivy-Scan); gepinnte Pakete bleiben gepinnt
 RUN apk upgrade --no-cache
