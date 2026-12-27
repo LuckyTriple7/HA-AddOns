@@ -35,7 +35,7 @@ ARG PLAYWRIGHT_MCP_VERSION=0.0.88
 # renovate: datasource=github-releases depName=home-assistant/cli
 ARG HA_CLI_VERSION=6.2.0
 # renovate: datasource=github-releases depName=balloob/home-assistant-build-cli
-ARG HAB_VERSION=1.12.1
+ARG HAB_VERSION=1.13.1
 RUN PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin pipx install "hass-mcp==${HASS_MCP_VERSION}" \
     && npm install -g "@playwright/mcp@${PLAYWRIGHT_MCP_VERSION}" --no-fund --no-audit \
     && case "${TARGETARCH}" in \
