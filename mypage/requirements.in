@@ -6,7 +6,7 @@ markdown==3.11.4
 nh3==0.3.8
 pillow==13.0.0
 cryptography==51.0.1
-qrcode==8.2
+qrcode==8.3.1
 # PDF-Import der Rechtstexte (Impressum/Datenschutz aus einem Generator-PDF).
 # Reines Python, bringt pdfminer.six mit — keine zusätzlichen Systempakete.
 pdfplumber==0.11.11
@@ -15,4 +15,4 @@ pdfplumber==0.11.11
 weasyprint==70.0
 # KI-Bilderzeugung (Google Gemini) für Bibliothek-Titelbilder. Fehlt das Paket oder
 # der API-Key, bleibt der Knopf im Admin einfach aus (siehe _HAS_GENAI).
-google-genai==3.9.0
+google-genai==3.12.0

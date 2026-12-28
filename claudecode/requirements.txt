@@ -78,7 +78,7 @@ python-dotenv==1.2.4
     # via
     #   mcp
     #   pydantic-settings
-python-multipart==0.0.34
+python-multipart==0.0.37
     # via mcp
 referencing==0.37.0
     # via
@@ -115,7 +115,7 @@ typing-inspection==0.4.4
     #   mcp
     #   pydantic
     #   pydantic-settings
-uvicorn==0.56.0
+uvicorn==0.58.0
     # via mcp
 websockets==17.3
     # via hass-mcp
