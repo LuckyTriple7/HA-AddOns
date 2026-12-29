@@ -1,6 +1,6 @@
-fastapi==0.168.0
-uvicorn[standard]==0.56.0
+fastapi==0.168.3
+uvicorn[standard]==0.58.0
 httpx==0.29.0
-pyyaml==6.0.4
+pyyaml==6.0.5
 itsdangerous==2.2.0
-python-multipart==0.0.34
+python-multipart==0.0.37

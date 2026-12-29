@@ -3,4 +3,4 @@
 # Feste Versionen: ohne sie bricht der Sammel-Lauf von Dependabot ab ("Previous version was not provided").
 -r ../requirements.txt
 pytest==9.2.0
-pyyaml==6.0.4
+pyyaml==6.0.5
