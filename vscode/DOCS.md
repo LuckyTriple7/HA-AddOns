@@ -101,6 +101,7 @@ Erweiterungen mit eigener Oberfläche (Claude Code, Markdown-Vorschau, Copilot C
 Webviews. Browser erlauben die nur in einem sicheren Kontext, also über **HTTPS** oder
 `localhost`. Über `http://192.168.x.x:8123` bleiben solche Fenster leer. Darum HA über HTTPS
 aufrufen (Reverse-Proxy oder Nabu Casa); eigenständig ebenso über einen Proxy mit HTTPS.
+In Home Assistant zeigt VS Code über `http://` unten einen Hinweis darauf an.
 
 ## Claude Code
 

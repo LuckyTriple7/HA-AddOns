@@ -50,6 +50,7 @@ RUN PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin pipx install "hass-mcp==${HA
 
 COPY ha-claude.sh /usr/local/lib/ha-claude.sh
 COPY nls-build.py /usr/local/lib/nls-build.py
+COPY http-hint.js /usr/local/lib/http-hint.js
 COPY run.sh /usr/local/bin/start-vscode.sh
 RUN chmod +x /usr/local/bin/start-vscode.sh
 
