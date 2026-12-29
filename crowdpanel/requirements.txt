@@ -25,7 +25,7 @@ markupsafe==3.0.4
     #   flask
     #   jinja2
     #   werkzeug
-qrcode==8.2
+qrcode==8.3.1
     # via -r requirements.in
 requests==2.34.2
     # via -r requirements.in
