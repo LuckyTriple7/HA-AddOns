@@ -1,6 +1,10 @@
 # Changelog — MediaGrab
 
 
+## [1.1.19.1] — 2026-12-29
+
+- Abhängigkeit aktualisiert: pin dependencies
+
 ## [1.1.19] — 2026-12-20
 
 ### Geändert

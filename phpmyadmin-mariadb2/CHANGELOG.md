@@ -1,5 +1,8 @@
 # Changelog — phpMyAdmin Maria DB 2
 
+## [1.0.10.1] - 2026-12-29
+- Abhängigkeit aktualisiert: pin dependencies
+
 ## [1.0.10] - 2026-12-20
 - Basis-Image hassio-addons/base 21.1.1 → 22.0.0 (Alpine 3.24 → 3.25), behebt OpenSSL CVE-2026-107494 (libssl3/libcrypto3 3.5.10)
 - PHP 8.4.28 → 8.4.29

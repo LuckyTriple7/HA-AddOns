@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.12.0.1] - 2026-12-29
+- Abhängigkeit aktualisiert: pin dependencies
+
 ## [0.12.0] - 2026-12-21
 - Neues Erscheinungsbild: neutrales Graphit statt der GitHub-Farben, das Blau aus dem App-Icon als einzige Akzentfarbe (Hauptschaltfläche, gewählter Reiter, Fokus)
 - Logo im Kopf und auf der Anmeldeseite zeigt jetzt dasselbe Netz-Dreieck wie das App-Icon statt einer Stecknadel

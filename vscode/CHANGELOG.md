@@ -1,5 +1,8 @@
 # Changelog — VS Code
 
+## [0.2.8.1] - 2026-12-29
+- Abhängigkeit aktualisiert: pin dependencies
+
 ## [0.2.8] - 2026-12-21
 - Fix: Die Tastaturlayout-Korrektur aus 0.2.7 kam nicht an, weil der Browser `workbench.js` ein Jahr zwischenspeichert. Die Seite lädt die Datei jetzt unter einer neuen Adresse (`?kb=1`)
 

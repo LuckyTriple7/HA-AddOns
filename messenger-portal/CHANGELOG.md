@@ -1,5 +1,8 @@
 # Changelog – MessengerPortal
 
+## [1.5.22.1] - 2026-12-29
+- Abhängigkeit aktualisiert: pin dependencies
+
 ## [1.5.22] - 2026-12-20
 - Sicherheit: pip nach dem Bauen entfernt, es brachte eine veraltete setuptools-Kopie mit (CVE-2025-47273)
 

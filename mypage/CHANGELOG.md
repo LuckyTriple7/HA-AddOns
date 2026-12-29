@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.60.4.2] - 2026-12-29
+- Abhängigkeit aktualisiert: pin dependencies
+
 ## [0.60.4.1] - 2026-12-21
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
 

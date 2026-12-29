@@ -1,5 +1,8 @@
 # Changelog — HA SysWatch
 
+## [1.5.5.1] - 2026-12-29
+- Abhängigkeit aktualisiert: pin dependencies
+
 ## [1.5.5] - 2026-12-20
 - Oberfläche neu gestaltet: Graphit-Farben für Hell und Dunkel, Schrift IBM Plex Sans, alle Messwerte in IBM Plex Mono, Linien-Icons statt Emoji
 - Kacheln: Container-Werte kompakt, Host-CPU, Host-RAM und Datenträger breiter mit Marken bei 70/80/90 %; Farbe erst ab 70 %
