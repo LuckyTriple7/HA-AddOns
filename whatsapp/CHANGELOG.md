@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.8.82.3] - 2026-12-30
+- Abhängigkeit aktualisiert: minimatch 11.0.10 → 11.0.31
+
 ## [1.8.82.2] - 2026-12-29
 - Abhängigkeit aktualisiert: pin dependencies
 
