@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.8.83] - 2026-12-30
+- Sicherheit: `glob` per Override von 14.0.7 auf 15.0.10 angehoben (CVE-2026-162270, CVE-2026-162274, CVE-2026-162277). `archiver-utils` 5.0.2 verlangt noch glob 10
+
 ## [1.8.82.3] - 2026-12-30
 - Abhängigkeit aktualisiert: minimatch 11.0.10 → 11.0.31
 
