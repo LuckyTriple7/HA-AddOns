@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.4] - 2026-12-30
+
+### Sicherheit
+- Neu gebaut mit Samba 4.17.12+dfsg-0+deb12u5 aus den Debian-Sicherheitsupdates (sieben als hoch eingestufte Lücken)
+
+
 ## [2.0.3] - 2026-12-22
 
 ### Geändert
