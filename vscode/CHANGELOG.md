@@ -1,5 +1,11 @@
 # Changelog — VS Code
 
+## [0.2.9] - 2026-12-29
+- Neu: Ist Home Assistant über `http://` geöffnet, zeigt VS Code jetzt einen Hinweis, dass die `https://`-Adresse nötig ist. Bisher blieb das Claude-Fenster ohne Meldung leer, weil der Browser solche Fenster über `http://` sperrt
+
+## [0.2.8.1] - 2026-12-29
+- Abhängigkeit aktualisiert: pin dependencies
+
 ## [0.2.8] - 2026-12-21
 - Fix: Die Tastaturlayout-Korrektur aus 0.2.7 kam nicht an, weil der Browser `workbench.js` ein Jahr zwischenspeichert. Die Seite lädt die Datei jetzt unter einer neuen Adresse (`?kb=1`)
 

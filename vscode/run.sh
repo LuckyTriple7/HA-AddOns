@@ -154,7 +154,7 @@ if [ -n "${SUPERVISOR_TOKEN:-}" ]; then
     case "$UI_LANGUAGE" in
         de|en) LANG_HEADER="proxy_set_header Accept-Language $UI_LANGUAGE;" ;;
         auto) LANG_HEADER="" ;;
-        *) echo "[vscode] ui_language '$UI_LANGUAGE' unbekannt, nutze auto" >&2; LANG_HEADER="" ;;
+        *) echo "[vscode] ui_language '$UI_LANGUAGE' unbekannt, nutze auto" >&2; UI_LANGUAGE=auto; LANG_HEADER="" ;;
     esac
     ENTRY=$(curl -fsS -H "Authorization: Bearer $SUPERVISOR_TOKEN" http://supervisor/addons/self/info | jq -r '.data.ingress_entry')
     case "$ENTRY" in /api/hassio_ingress/*) ;; *) echo "[vscode] Ingress-Pfad nicht ermittelbar: $ENTRY" >&2; exit 1 ;; esac
@@ -177,6 +177,13 @@ server {
         alias $DATA/nls/;
         types { }
         default_type "text/javascript; charset=utf-8";
+    }
+    # Hinweis bei http://, dort sperrt der Browser Webviews (Claude-Fenster bliebe leer)
+    location = /_http-hint.js {
+        alias /usr/local/lib/http-hint.js;
+        types { }
+        default_type "text/javascript; charset=utf-8";
+        add_header Cache-Control no-cache;
     }
     # VS-Code-Fehler: Das gespeicherte keyboard.layout wird gesetzt, bevor die Layout-Liste geladen ist,
     # und verpufft; im Ingress-iframe sperrt der Browser die Erkennung, also bleibt es immer US.
@@ -202,6 +209,7 @@ server {
         # serve-web cacht workbench.js ein Jahr; neue Adresse, damit der Browser die korrigierte lädt.
         # Bei jeder Änderung am Layout-Fix unten kb= hochzählen.
         sub_filter '/out/vs/code/browser/workbench/workbench.js"' '/out/vs/code/browser/workbench/workbench.js?kb=1"';
+        sub_filter '</html>' '<script src="${ENTRY}/_http-hint.js" data-lang="${UI_LANGUAGE}"></script></html>';
         sub_filter_once off;
         proxy_buffering off;
         proxy_read_timeout 1d;

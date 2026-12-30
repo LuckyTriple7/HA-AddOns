@@ -58,7 +58,7 @@ MODEL_INFO = {"data": [
     {"model_name": "qwen-flash", "litellm_params": {"model": "openrouter/qwen"},
      "model_info": {"mode": "chat", "supports_web_search": False,
                     "supports_response_schema": True}},
-    {"model_name": "claude-opus", "litellm_params": {"model": "anthropic/claude-opus-5-5"},
+    {"model_name": "claude-opus", "litellm_params": {"model": "anthropic/claude-opus-5-6"},
      "model_info": {"mode": "chat", "supports_web_search": True}},
     # zweites Deployment desselben Namens → nur einmal in der Liste
     {"model_name": "claude-opus", "model_info": {"mode": "chat"}},
@@ -181,7 +181,7 @@ def test_models_route_lists_all_configured_providers(app_mod, fake_http):
     data = r.get_json()
     ids = [m["id"] for m in data["models"]]
     assert "pplx-high" in ids and "litellm/qwen-flash" in ids
-    assert "claude-opus-5-5" not in ids          # Anthropic nicht eingerichtet
+    assert "claude-opus-5-6" not in ids          # Anthropic nicht eingerichtet
     assert next(m for m in data["models"] if m["id"] == "pplx-low")["label"] == "Perplexity · pplx-low"
     assert data["litellm_error"] is None
 
@@ -287,23 +287,23 @@ def test_feature_override_picks_model_across_providers(app_mod, fake_http):
     assert r._ai_config("advisor") == ("p-key", "pplx-high")
     assert r._ai_config("auto_tags") == ("sk-l", "litellm/qwen-flash")
     # ohne eigene Einstellung: aktiver Anbieter
-    assert r._ai_config("summary") == ("a-key", "claude-opus-5-5")
-    assert r._ai_config() == ("a-key", "claude-opus-5-5")
+    assert r._ai_config("summary") == ("a-key", "claude-opus-5-6")
+    assert r._ai_config() == ("a-key", "claude-opus-5-6")
 
 
 def test_feature_override_for_unconfigured_provider_falls_back(app_mod):
     _write_options(app_mod, anthropic_api_key="a-key", ai_model_compare="pplx-high")
-    assert _routes()._ai_config("compare") == ("a-key", "claude-opus-5-5")
+    assert _routes()._ai_config("compare") == ("a-key", "claude-opus-5-6")
 
 
 def test_feature_override_unknown_model_falls_back(app_mod):
     _write_options(app_mod, anthropic_api_key="a-key", ai_model_compare="gibt-es-nicht")
-    assert _routes()._ai_config("compare") == ("a-key", "claude-opus-5-5")
+    assert _routes()._ai_config("compare") == ("a-key", "claude-opus-5-6")
 
 
 def test_feature_override_follows_model_successor(app_mod):
     _write_options(app_mod, anthropic_api_key="a-key", ai_model_ask="claude-opus-5")
-    assert _routes()._ai_config("ask") == ("a-key", "claude-opus-5-5")
+    assert _routes()._ai_config("ask") == ("a-key", "claude-opus-5-6")
 
 
 def test_feature_override_reaches_route(app_mod, monkeypatch):
@@ -340,13 +340,13 @@ def test_settings_model_kind_and_bound_secret(app_mod):
 
 
 def test_provider_route_names_model_per_feature(app_mod):
-    _write_options(app_mod, anthropic_api_key="a-key", anthropic_model="claude-opus-5-5",
+    _write_options(app_mod, anthropic_api_key="a-key", anthropic_model="claude-opus-5-6",
                    litellm_url=URL, litellm_api_key="sk-l", litellm_model="qwen-flash",
-                   ai_provider="litellm", ai_model_compare="claude-opus-5-5")
+                   ai_provider="litellm", ai_model_compare="claude-opus-5-6")
     c = app_mod.app.test_client()
     names = c.get("/api/ai/provider", headers=ING).get_json()["names"]
     assert names["summary"] == names["litellm"] == "LiteLLM (qwen-flash)"
-    assert names["compare"] == names["anthropic"] == "Claude (claude-opus-5-5)"
+    assert names["compare"] == names["anthropic"] == "Claude (claude-opus-5-6)"
 
 
 def test_provider_route_reports_litellm(app_mod, fake_http):

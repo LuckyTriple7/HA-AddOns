@@ -1,3 +1,36 @@
+## [2.0.28] - 2026-12-30
+
+### Aktualisiert
+
+- Claude Desktop: 3.3.27+claude20.3155.2 → 3.3.27+claude20.10192.0
+- OpenCode: 2.6.7 → 2.7.0
+
+## [2.0.27] - 2026-12-29
+
+### Aktualisiert
+
+- Claude Desktop: 3.3.27+claude20.3155.1 → 3.3.27+claude20.3155.2
+
+## [2.0.26] - 2026-12-26
+
+### Aktualisiert
+
+- Claude Desktop: 3.3.26+claude19.39161.7 → 3.3.27+claude20.3155.1
+
+## [2.0.25] - 2026-12-23
+
+### Aktualisiert
+
+- OpenCode: 2.6.6 → 2.6.7
+
+## [2.0.24] - 2026-12-22
+
+### Aktualisiert
+
+- Firefox: 162.0.1 → 162.0.2
+- Claude Desktop: 3.3.26+claude19.39161.4 → 3.3.26+claude19.39161.7
+- OpenCode: 2.6.5 → 2.6.6
+
 ## [2.0.23] - 2026-12-21
 
 ### Geändert

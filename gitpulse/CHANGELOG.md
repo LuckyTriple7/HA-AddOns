@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.6.10.1] - 2026-12-29
+
+- Abhängigkeit aktualisiert: pin dependencies
+
 ## [0.6.10] - 2026-12-20
 
 - Security: Schlägt der Abruf der Dependabot-Alarme fehl (z. B. HTTP 401, 404, 5xx, Netzwerkfehler), zeigt GitPulse das jetzt an (⚠ an der Kachel, „!“ am Tab, Hinweis mit HTTP-Code im Security-Tab, Warnung im Log), statt stillschweigend 0 Alarme zu melden

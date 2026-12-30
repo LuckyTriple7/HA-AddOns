@@ -1,6 +1,6 @@
 name: FileBox
 description: Web-Oberfläche zum Hoch- und Herunterladen von Dateien in /share/filebox
-version: "2.0.2"
+version: "2.0.3"
 slug: filebox
 url: https://github.com/LuckyTriple7/HA-AddOns
 

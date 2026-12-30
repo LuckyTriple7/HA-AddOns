@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.3.2] - 2026-12-29
+- Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
+
+## [0.8.3.1] - 2026-12-29
+- Abhängigkeit aktualisiert: pin dependencies
+
 ## [0.8.3] - 2026-12-20
 - Sicherheit: pip nach dem Bauen entfernt, es brachte eine veraltete setuptools-Kopie mit (CVE-2025-47273)
 

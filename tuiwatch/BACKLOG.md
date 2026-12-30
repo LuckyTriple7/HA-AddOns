@@ -142,7 +142,7 @@ Abgleich der Modellauswahl und von `_AI_PRICING` mit den Anbieter-Seiten am
   Perplexity 4/20 USD (über 272k Input-Tokens 8/30). In der Tabelle stehen
   5/30. Wirkt nur im Rückfallweg, wenn die Antwort keine Kosten mitliefert.
 - **Cache-Lesepreis.** Die Schätzung nimmt pauschal 10 % des Input-Preises.
-  Opus 5.5 kostet 0,20 USD (5 %), Fable 5.1 0,25 USD (2,5 %) — leichte
+  Opus 5.6 kostet 0,20 USD (5 %), Fable 5.1 0,25 USD (2,5 %) — leichte
   Überschätzung bei diesen beiden.
 - **Suchgebühren fehlen in der Schätzung.** Gemini-Grounding kostet nach 5.000
   freien Suchen im Monat 14 USD je 1.000; für Claude und Gemini rechnet

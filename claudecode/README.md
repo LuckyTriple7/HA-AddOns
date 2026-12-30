@@ -111,7 +111,7 @@ claude --continue
 | `session_persistence` | tmux für persistente Sitzungen verwenden | true |
 | `claude_autostart` | Claude beim Öffnen des Terminals automatisch starten | false |
 | `auto_update_claude` | Claude Code beim Start automatisch aktualisieren | true |
-| `model` | Zu verwendendes Claude-Modell | claude-sonnet-5-5 |
+| `model` | Zu verwendendes Claude-Modell | claude-sonnet-5-6 |
 | `enable_context7_mcp` | Context7-MCP für aktuelle Bibliotheks-/API-Doku anbinden | false |
 | `context7_api_key` | Optionaler Context7-API-Schlüssel (hebt das Abfragelimit an, Alternative: CONTEXT7_API_KEY in .env) | — |
 
@@ -121,9 +121,9 @@ Es stehen vier Modelle zur Verfügung:
 
 | Modell | Am besten für |
 |--------|--------------|
-| `claude-sonnet-5-5` | Beste Balance aus Geschwindigkeit und Leistung (Standard) |
+| `claude-sonnet-5-6` | Beste Balance aus Geschwindigkeit und Leistung (Standard) |
 | `claude-fable-5-1` | Leistungsstärkstes Modell, für die schwierigsten Aufgaben |
-| `claude-opus-5-5` | Sehr stark, für komplexe Aufgaben |
+| `claude-opus-5-6` | Sehr stark, für komplexe Aufgaben |
 | `claude-haiku-5-5` | Schnellstes Modell, für einfache Anfragen |
 
 `auto_update_claude` aktivieren, damit neue Modelle automatisch verfügbar werden, sobald Anthropic sie veröffentlicht – ohne Update des Add-ons.
@@ -371,7 +371,7 @@ claude --continue
 | `session_persistence` | Use tmux for persistent sessions | true |
 | `claude_autostart` | Auto-start Claude when terminal opens | false |
 | `auto_update_claude` | Auto-update Claude Code on startup | true |
-| `model` | Claude model to use | claude-sonnet-5-5 |
+| `model` | Claude model to use | claude-sonnet-5-6 |
 | `enable_context7_mcp` | Connect Context7 MCP for current library/API docs | false |
 | `context7_api_key` | Optional Context7 API key (raises the rate limit, alternative: CONTEXT7_API_KEY in .env) | — |
 
@@ -381,9 +381,9 @@ Four models are available:
 
 | Model | Best for |
 |-------|----------|
-| `claude-sonnet-5-5` | Best balance of speed and capability (default) |
+| `claude-sonnet-5-6` | Best balance of speed and capability (default) |
 | `claude-fable-5-1` | Most powerful, for the hardest tasks |
-| `claude-opus-5-5` | Very capable, for complex tasks |
+| `claude-opus-5-6` | Very capable, for complex tasks |
 | `claude-haiku-5-5` | Fastest, for simple queries |
 
 Enable `auto_update_claude` to ensure new models become available as Anthropic releases them, without needing an add-on update.
