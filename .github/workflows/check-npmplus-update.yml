@@ -25,8 +25,11 @@ jobs:
 
       - name: Hole neuesten NPMplus-Release
         id: remote
+        env:
+          # Ohne Token gilt das Stundenlimit je IP, das sich alle Runner teilen.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          VERSION=$(curl -sf "https://api.github.com/repos/ZoeyVid/NPMplus/releases?per_page=30" \
+          VERSION=$(curl -sf -H "Authorization: Bearer ${GH_TOKEN}" "https://api.github.com/repos/ZoeyVid/NPMplus/releases?per_page=30" \
             | jq -r 'map(select(.prerelease == false and .draft == false)) | .[0].tag_name')
           if [ -z "$VERSION" ] || [ "$VERSION" = "null" ]; then
             echo "Konnte Release-Tag nicht ermitteln — API-Fehler?"
