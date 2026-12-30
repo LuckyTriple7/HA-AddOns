@@ -1,5 +1,8 @@
 # Changelog — VS Code
 
+## [0.2.10] - 2026-12-30
+- Sicherheit: Neu gebaut mit den aktuellen Debian-Paketen (linux-libc-dev 6.12.123-1)
+
 ## [0.2.9] - 2026-12-29
 - Neu: Ist Home Assistant über `http://` geöffnet, zeigt VS Code jetzt einen Hinweis, dass die `https://`-Adresse nötig ist. Bisher blieb das Claude-Fenster ohne Meldung leer, weil der Browser solche Fenster über `http://` sperrt
 

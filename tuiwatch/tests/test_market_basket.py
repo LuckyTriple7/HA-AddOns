@@ -437,7 +437,8 @@ def test_current_month_window_does_not_start_in_the_past(m, mb, monkeypatch):
     in der Vergangenheit liefert nichts."""
     monkeypatch.setattr(m, "region_giata_from_breadcrumb", lambda g: 128)
     today = date.today()
-    ret = (today + timedelta(days=3)).isoformat()
+    # Abreise heute: jeder spätere Tag läge am Monatsende schon im Folgemonat.
+    ret = (today + timedelta(days=1)).isoformat()
     _add_offer(m, 1, "Gran Canaria", ret, nights=1)
     targets = mb._basket_targets()
     assert targets[0]["payload"]["vom"] == today.isoformat()
