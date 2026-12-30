@@ -1,5 +1,8 @@
 # Changelog — Nextcloud
 
+## 1.0.39
+- Sicherheit: Base-Image auf linuxserver/nextcloud 35.0.4-ls10 aktualisiert. Es bringt glib 2.88.4-r1 (CVE-2026-58016) und Samba 4.23.15 (CVE-2026-151236). Die Nextcloud-Version bleibt 35.0.4.
+
 ## 1.0.38
 - Option `mariadb_discovery` entfernt. Sie war seit 0.0.24 ohne Wirkung. Bestehende Installationen ändern sich nicht, auch nicht mit MariaDB; bei einer Neuinstallation wird die Datenbank im Web-Installer gewählt.
 - Doku: Die README beschrieb noch die in 0.0.43 entfernte Option `run_db_indices`. Dafür fehlten `update_wopi_ip`, `ai_workers` und `opcache_memory_consumption`.
