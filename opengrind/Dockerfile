@@ -65,7 +65,7 @@ RUN [ "$(grep -c "currentPath = '/';" /opt/noVNC/app/fileManager.js)" = 2 ] \
 
 COPY --from=unread /src/target/release/unread /usr/local/bin/unread
 # Das MessengerPortal liest den Stand unter /api/last-received
-RUN mkdir -p /opt/noVNC/api && ln -s /tmp/unread.json /opt/noVNC/api/last-received
+RUN mkdir -p /opt/noVNC/api && ln -s /tmp/last-received.json /opt/noVNC/api/last-received
 
 COPY rootfs/ /
 # Dateiauswahl öffnet im Startordner der App (/fotos) statt bei "Zuletzt verwendet"

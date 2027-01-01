@@ -20,7 +20,13 @@ Diesen Eintrag unter `messengers` ergänzen und das Portal neu starten (ab Messe
   enabled: true
 ```
 
-„Online“ bedeutet im Portal nur, dass das Add-on läuft. Mit deiner Anzeige bei Grindr hat das nichts zu tun.
+Ab MessengerPortal 2.0.3 steht dort, ob du bei Grindr gerade als online angezeigt wirst:
+
+- **Bei Grindr online:** Open Grind ist gerade geöffnet.
+- **Bei Grindr online bis ca. 20:45:** Open Grind ist beendet, oder es wurden Taps abgefragt. Grindr zeigt dich danach noch rund 10 Minuten an.
+- **Bei Grindr offline:** Von diesem Add-on aus bist du nicht mehr online.
+
+Das rechnet das Add-on selbst aus, denn Grindr verrät den eigenen Online-Status nicht. Nutzt du zusätzlich eine App auf dem Handy, weiß das Portal davon nichts. Steht dort nur „Online“, bist du in Open Grind noch nicht angemeldet.
 
 ## Wann du bei Grindr als online giltst
 
@@ -82,7 +88,9 @@ Der Ordner ist für jeden sichtbar, der Zugriff auf die Freigabe hat. Was du nic
 
 Install the add-on (Home Assistant builds it locally and downloads Open Grind from its official source), start it, open **Open Grind** in the sidebar and sign in. If Grindr asks for a captcha, signing in does not work here; according to Open Grind that is only possible on Android.
 
-For MessengerPortal (2.0.2 or later shows the unread count), add a `messengers` entry with `icon: opengrind` and `port: 17779`. "Online" in the portal only means that the add-on is running.
+For MessengerPortal (2.0.2 or later shows the unread count), add a `messengers` entry with `icon: opengrind` and `port: 17779`.
+
+From MessengerPortal 2.0.3 the entry shows whether Grindr currently shows you as online: while Open Grind is open, and for about 10 minutes after it was closed or taps were checked. The add-on works this out itself, because Grindr does not reveal your own online status. It does not know about a Grindr app you use on your phone. A plain "Online" means that you are not signed in to Open Grind yet.
 
 ## When Grindr shows you as online
 

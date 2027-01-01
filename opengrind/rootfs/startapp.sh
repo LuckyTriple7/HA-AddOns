@@ -13,6 +13,8 @@ export LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1
 GRACE=$(( ${OFFLINE_AFTER_MINUTES:-1} * 60 ))
 INTERVAL=$(( ${CHECK_INTERVAL_MINUTES:-15} * 60 ))
 LAST_VISIT="$HOME/last-visit"
+ONLINE="$HOME/online"   # "true" = App offen, sonst Zeitpunkt (ms), bis zu dem Grindr das Konto noch online zeigt
+CREDENTIALS="$XDG_DATA_HOME/org.opengrind/credentials"
 APP=
 
 # Verbundene Browser: nginx reicht jeden an den VNC-Socket weiter (03 = verbunden)
@@ -35,10 +37,24 @@ quiet() {
     return 1
 }
 
+# Grindr zeigt ein Konto 600 s lang online, zuletzt angestoßen von App oder Tap-Abfrage.
+# Es selbst danach zu fragen geht nicht: Beim eigenen Profil liefert es nichts.
+online_for_10min() { echo "$(( $(date +%s) + 600 ))000" > "$ONLINE"; }
+
+# Stand für das MessengerPortal: Ungelesenes plus Online-Anzeige
+publish() {
+    [ -f "$CREDENTIALS/session" ] || { rm -f /tmp/last-received.json; return 0; }
+    draft=$(mktemp /tmp/last-received.XXXXXX)
+    { cat /tmp/unread.json 2>/dev/null || echo '{}'; } \
+        | jq -c --argjson online "$(cat "$ONLINE" 2>/dev/null || echo 0)" '. + {online: $online}' > "$draft" \
+        && chmod 644 "$draft" && mv "$draft" /tmp/last-received.json || rm -f "$draft"
+}
+
 # Im Hintergrund, damit eine langsame Antwort das Öffnen der App nicht aufhält
 check() {
-    { timeout 90 unread "$XDG_DATA_HOME/org.opengrind/credentials" /tmp/unread.json "$@" \
-        || echo "Abfrage der ungelesenen Nachrichten fehlgeschlagen"; } &
+    { timeout 90 unread "$CREDENTIALS" /tmp/unread.json "$@" \
+        || echo "Abfrage der ungelesenen Nachrichten fehlgeschlagen"
+      publish; } &
 }
 
 stop_app() {
@@ -52,10 +68,15 @@ stop_app() {
     wait "$APP" 2>/dev/null
     APP=
     date +%s000 > "$LAST_VISIT"
+    online_for_10min
+    publish
 }
 trap 'stop_app; exit 0' TERM INT
 
 [ -s "$LAST_VISIT" ] || date +%s000 > "$LAST_VISIT"
+# Nach einem Absturz steht dort noch "true"
+[ "$(cat "$ONLINE" 2>/dev/null)" = true ] && online_for_10min
+publish
 
 idle=0
 next=0
@@ -66,6 +87,8 @@ while :; do
             echo "Open Grind startet"
             (cd /fotos && exec open-grind) &
             APP=$!
+            echo true > "$ONLINE"
+            publish
         fi
     elif [ -n "$APP" ]; then
         idle=$((idle + 2))
@@ -81,7 +104,12 @@ while :; do
         fi
     fi
     if [ "$INTERVAL" -gt 0 ] && [ "$(date +%s)" -ge "$next" ] && ! quiet; then
-        if [ "${CHECK_TAPS:-false}" = true ]; then check "$(cat "$LAST_VISIT")"; else check; fi
+        if [ "${CHECK_TAPS:-false}" = true ]; then
+            [ -n "$APP" ] || online_for_10min
+            check "$(cat "$LAST_VISIT")"
+        else
+            check
+        fi
         next=$(( $(date +%s) + INTERVAL ))
     fi
     sleep 2

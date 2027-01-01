@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.3.0] - 2027-01-01
+- Meldet dem MessengerPortal (ab 2.0.3), ob du bei Grindr gerade als online angezeigt wirst
+
 ## [1.2.0] - 2027-01-01
 - Neuer Ordner für Fotos und Videos im Netzwerk: `app_configs/<…>_opengrind`. Was dort liegt, siehst du in Open Grind beim Auswählen, das Neueste zuerst. Fotos aus dem bisherigen Ordner ziehen automatisch um
 - Behoben: Am Handy war das Auswahlfenster breiter als der Bildschirm, der Knopf zum Öffnen war nicht erreichbar
