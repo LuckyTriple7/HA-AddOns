@@ -2144,13 +2144,13 @@ def _do_poll_once(cfg: dict, token: str) -> None:
         log.info("Polling %d eigene Repos, %d Watch-Repos", len(my_repos), len(watch_repos))
 
     # eigene Repos — parallel, jedes Repo braucht ein gutes Dutzend Abfragen
-    # Erster Poll oder geänderte Anzahl: volle run_limit laden; sonst nur 50 holen + mergen
-    reload_runs = run_limit != _loaded_run_limit
-    poll_limit  = run_limit if reload_runs else min(50, run_limit)
+    # Neues Repo (auch beim Start) oder geänderte Anzahl: volle run_limit laden; sonst nur 50 holen + mergen
+    limit_changed = run_limit != _loaded_run_limit
 
     def _fetch_one(repo: str) -> dict | None:
+        reload_runs = limit_changed or repo not in _repo_stats
         try:
-            data = _fetch_repo_data(repo, token, poll_limit)
+            data = _fetch_repo_data(repo, token, run_limit if reload_runs else min(50, run_limit))
         except Exception as e:
             log.error("Repo %s Fehler: %s", repo, e)
             return None

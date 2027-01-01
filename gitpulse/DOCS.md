@@ -81,7 +81,7 @@ GitPulse benötigt einen GitHub **Fine-Grained Personal Access Token (PAT)** mit
 
 **`poll_interval`** / **`webhook_poll_interval`** — GitPulse prüft stündlich, ob der Webhook in jedem eigenen Repo vorhanden, aktiv und zuletzt erfolgreich zugestellt ist. Ist das der Fall, wird nur noch alle `webhook_poll_interval` Sekunden gepollt; sonst gilt `poll_interval`. Das aktuelle Intervall zeigt der Tooltip des Rate-Limit-Badges (⚡).
 
-**`workflow_run_limit`** — Lässt sich auch in GitPulse unter ⚙ → Erweitert als „Läufe je Repo“ einstellen, der dort gespeicherte Wert geht vor. Voll geladen wird nur beim Start und nach einer Änderung, je 100 Läufe ein API-Aufruf pro Repo.
+**`workflow_run_limit`** — Lässt sich auch in GitPulse unter ⚙ → Erweitert als „Läufe je Repo“ einstellen, der dort gespeicherte Wert geht vor. Voll geladen wird nur beim Start, bei neu hinzugefügten Repos und nach einer Änderung, je 100 Läufe ein API-Aufruf pro Repo.
 
 ---
 

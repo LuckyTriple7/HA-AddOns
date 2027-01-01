@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.4] - 2027-01-01
+
+- **Neue Repos laden gleich alle Läufe:** Ein neu hinzugefügtes Repo bekommt sofort so viele Läufe, wie unter „Läufe je Repo“ eingestellt sind. Bisher waren es bis zum nächsten Neustart höchstens 50.
+
 ## [1.0.3] - 2027-01-01
 
 - **Keine Meldungsflut bei neuen Repos:** Wird ein eigenes Repo hinzugefügt, merkt sich GitPulse den Bestand still und meldet erst, was danach passiert. Bisher kam für jeden vorhandenen Workflow-Lauf, Pull Request und jedes Issue eine Meldung über Telegram und E-Mail, im Browser für Pull Requests, Issues und laufende Workflows.
