@@ -678,6 +678,8 @@ def status():
             r['has_new'] = live > 0
             r['unread']  = live
             r['unread_live'] = True
+        # Ohne Auskunft steht bei Open Grind "–" statt einer 0, die wie "nichts Neues" aussaehe
+        r['no_count'] = r['icon'] not in status_queue.TARGETS and live is None
     return jsonify(result)
 
 

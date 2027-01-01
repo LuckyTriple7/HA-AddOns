@@ -1,5 +1,8 @@
 # Changelog – MessengerPortal
 
+## [2.0.2] - 2027-01-01
+- Open Grind (ab Add-on 1.1.0) zeigt die echte Zahl der ungelesenen Nachrichten, auf Wunsch auch neue Taps. Liefert Open Grind keine Zahl, steht dort „–“ statt einer 0
+
 ## [2.0.1] - 2027-01-01
 - Neuer Eintrag möglich: **Open Grind** mit eigenem Symbol und eigener Farbe (`icon: opengrind`, `port: 17779`). Unter „Senden an …“ und in der Status-Ablage erscheint es nicht, weil es keine Nachrichten von außen annimmt
 

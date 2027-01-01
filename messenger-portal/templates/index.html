@@ -120,6 +120,7 @@
         <div class="last">
           <strong class="sender"></strong>
           <p class="when num-t"></p>
+          <p class="taps num-t" hidden></p>
           <p class="hint"></p>
           <div class="bell" hidden>{{ icon('bell') }}<span class="num-t"></span></div>
         </div>
@@ -246,13 +247,18 @@
       band.setAttribute('aria-disabled', String(state === 'offline'));
       handleOnlineEvents(m, band);
 
-      const last = m.last_received && m.last_received.iso ? m.last_received : null;
-      const date = last && new Date(last.iso);
+      const at = m.last_received && (m.last_received.iso || m.last_received.timestamp);
+      const last = at ? m.last_received : null;
+      const date = last && new Date(at);
+      const taps = m.last_received && m.last_received.taps || 0;   // nur Open Grind
+      const tapsBox = band.querySelector('.taps');
+      tapsBox.hidden = !taps;
+      tapsBox.textContent = taps ? T.new_taps.replace('{n}', taps) : '';
       const sender = last && (last.contact || last.chatName) || '';
       const type = last && T['type_' + last.type] || '';
       band.querySelector('.sender').textContent = sender;   // Name kommt von aussen, nie als HTML
       band.querySelector('.when').textContent = last ? (type ? type + ', ' : '') + fmtDay(date) : '';
-      if (!last) { setCount(band, false, state === 'offline' ? undefined : 0); return; }
+      if (!last) { setCount(band, false, state === 'offline' || m.no_count ? undefined : 0); return; }
 
       received[m.icon] = date.getTime();
       lastMsgKey[m.icon] = m.msg_key || '';

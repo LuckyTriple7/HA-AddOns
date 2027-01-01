@@ -155,6 +155,7 @@
   "on": "An",
   "off": "Aus",
   "new_flag": "Neu",
+  "new_taps": "Neue Taps: {n}",
   "type_photo": "Foto",
   "type_document": "Dokument",
   "type_voice": "Sprachnachricht",
