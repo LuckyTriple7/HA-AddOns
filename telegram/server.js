@@ -607,7 +607,7 @@ async function processMessage(rawMsg, chatId, chatName, source = 'unknown') {
         stored.editTs = Date.now();
         scheduleSave();
       }
-      // Absender und Zitat nachziehen (Cache-Einträge vor 2.1.0 kennen den Absender nicht)
+      // Absender und Zitat nachziehen (Cache-Einträge vor 2.0.1 kennen den Absender nicht)
       const extra = { sender: senderOf(rawMsg), quotedMsg: quoteOf(rawMsg, chatId) };
       for (const k in extra) {
         if (!extra[k] || JSON.stringify(extra[k]) === JSON.stringify(stored[k])) continue;

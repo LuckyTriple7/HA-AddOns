@@ -1,6 +1,6 @@
 # Changelog
 
-## [2.1.0] - 2027-01-01
+## [2.0.1] - 2027-01-01
 - In Gruppen steht jetzt der Name über der Nachricht, bei mehreren Nachrichten hintereinander nur einmal. Auch Zitate, Antworten und der HTML-Export nennen die Person statt der Gruppe. Für die letzten 100 gespeicherten Nachrichten ergänzt das Add-on die Namen beim ersten Öffnen der Gruppe
 - `GET /api/messages/:chatId` liefert in Gruppen zusätzlich `sender`
 - Fix: Beim Löschen eines Albums verschwand nur das erste Foto. Auswahl und Strg+Shift+Rechtsklick löschen jetzt alle Fotos des Albums
