@@ -787,6 +787,20 @@
           <input id="adv-branch-check" type="checkbox" style="width:15px;height:15px;cursor:pointer">
           {{ t.settings_adv_branch_check }}
         </label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+          <div>
+            <label for="adv-failed-days" style="font-size:12px;font-weight:500;display:block;margin-bottom:4px">{{ t.settings_adv_failed_days }}</label>
+            <input id="adv-failed-days" type="number" inputmode="numeric" step="1" min="0" max="3650" aria-describedby="adv-failed-days-hint"
+              style="width:100%;box-sizing:border-box;padding:4px 8px;font-size:13px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:var(--r-sm)">
+            <div id="adv-failed-days-hint" class="meta" style="margin-top:4px">{{ t.settings_adv_failed_days_hint }}</div>
+          </div>
+          <div>
+            <label for="adv-run-limit" style="font-size:12px;font-weight:500;display:block;margin-bottom:4px">{{ t.settings_adv_run_limit }}</label>
+            <input id="adv-run-limit" type="number" inputmode="numeric" step="1" min="1" max="500" aria-describedby="adv-run-limit-hint"
+              style="width:100%;box-sizing:border-box;padding:4px 8px;font-size:13px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:var(--r-sm)">
+            <div id="adv-run-limit-hint" class="meta" style="margin-top:4px">{{ t.settings_adv_run_limit_hint }}</div>
+          </div>
+        </div>
         <div style="display:flex;align-items:center;gap:12px">
           <button onclick="saveAdvSettings(this)"
             style="font-size:13px;padding:4px 16px;background:var(--accent);border:none;color:var(--on-accent);border-radius:var(--r-sm);cursor:pointer">
@@ -1437,6 +1451,8 @@
       if (panel) panel.style.display = active ? '' : 'none';
       if (btn) _markTab(btn, active);
     });
+    // Diese beiden Reiter speichern mit eigenem Knopf, der untere würde ihre Felder übergehen
+    document.querySelector('#settings-modal .modal-btn-confirm').style.display = ['advanced','webhooks'].includes(name) ? 'none' : '';
     if (name === 'webhooks' && !_whLoaded) { _whLoaded = true; loadWebhookStatus(); }
   }
   let _whLoaded = false;
@@ -1538,6 +1554,8 @@
             document.getElementById('adv-main-branch').value   = s.main_branch  || 'main';
             document.getElementById('adv-dev-branch').value    = s.dev_branch   || 'dev';
             document.getElementById('adv-branch-check').checked = s.autofix_branch_check !== false;
+            document.getElementById('adv-failed-days').value = s.failed_days;
+            document.getElementById('adv-run-limit').value   = s.run_limit;
             document.getElementById('wh-url-input').value = s.webhook_url || '';
           }).catch(() => {});
 
@@ -1558,11 +1576,14 @@
           main_branch:          document.getElementById('adv-main-branch').value.trim() || 'main',
           dev_branch:           document.getElementById('adv-dev-branch').value.trim()  || 'dev',
           autofix_branch_check: document.getElementById('adv-branch-check').checked,
+          failed_days:          document.getElementById('adv-failed-days').value,
+          run_limit:            document.getElementById('adv-run-limit').value,
         }),
       });
       const data = await r.json();
       result.innerHTML = data.ok ? '{{ ic('check') }} {{ t.saved }}' : ('{{ ic('x') }} ' + escHtml(errText(data)));
       result.style.color = data.ok ? 'var(--green)' : 'var(--red)';
+      if (data.ok) { loadData(); pollNow(); }
     } catch (e) {
       result.innerHTML = '{{ ic('x') }} ' + escHtml(errText(e));
       result.style.color = 'var(--red)';
@@ -2678,7 +2699,7 @@
     (data.my_repos || []).forEach(r => {
       totalPRs    += r.open_prs    || 0;
       totalIssues += r.open_issues || 0;
-      const red = failingRuns(r).filter(run => !isAcked(data, r, run)).length;
+      const red = failingRuns(r, data).filter(run => !isAcked(data, r, run)).length;
       failed += red;
       if (red && !ciRepo) ciRepo = r.repo;
       active += (r.runs || []).filter(run => _runActive(run)).length;
@@ -2740,8 +2761,10 @@
   const _runActive = run => ['in_progress','queued','waiting'].includes(run.status);
 
   // Rote Workflows: der neueste aussagekräftige Lauf auf main/dev ist fehlgeschlagen.
-  // Läuft schon ein neuer, zählt der alte Fehler nicht mehr.
-  function failingRuns(r) {
+  // Läuft schon ein neuer, zählt der alte Fehler nicht mehr. Die Altersgrenze steht in den Einstellungen.
+  const _runFailed = run => ['failure','timed_out','startup_failure'].includes(run.conclusion);
+  const _runTooOld = (run, data) => data.failed_days > 0 && Date.parse(run.updated || run.created) < Date.now() - data.failed_days * 864e5;
+  function failingRuns(r, data) {
     const live = new Set((r.workflows || []).filter(w => w.state === 'active').map(w => w.id));
     const last = new Map();
     (r.runs || []).forEach(run => {
@@ -2751,7 +2774,7 @@
       if (['skipped','cancelled','neutral','stale'].includes(run.conclusion)) return;
       last.set(key, run);
     });
-    return [...last.values()].filter(run => ['failure','timed_out','startup_failure'].includes(run.conclusion));
+    return [...last.values()].filter(run => _runFailed(run) && !_runTooOld(run, data));
   }
 
   const isAcked = (data, r, run) => `${r.repo}|${run.workflow_id}|${run.branch}` in (data.acked_runs || {});
@@ -2796,7 +2819,7 @@
     repos.forEach(r => {
       const url = 'https://github.com/' + r.repo;
       if (r.meta_ok === false) add(3, 'alert', T.att_repo_gone.replace('{repo}', r.name), [T.att_repo_gone_why], '', url, [T.att_settings, 'openSettings()']);
-      failingRuns(r).forEach(run => {
+      failingRuns(r, data).forEach(run => {
         const acked = isAcked(data, r, run);
         const ack   = `ackWorkflow(this,'${acked ? 'DELETE' : 'POST'}',${args(r.repo, run.id)})`;
         add(acked ? 0 : 3, 'x', T.att_run_failed.replace('{name}', run.name), [r.name, run.branch, run.head_message], run.updated || run.created, run.url,
@@ -2878,19 +2901,20 @@
       <time>${x.at ? relTime(x.at) : ''}</time>${x.ack ? `<button class="act-btn act-btn-quiet" title="${escHtml(T.att_ack_hint)}" onclick="${x.ack}">${escHtml(T.att_ack)}</button>` : ''}<button class="act-btn${x.act[2] ? ' act-btn-merge' : ''}" onclick="${x.act[1]}">${escHtml(x.act[0])}</button></li>`;
   }
 
-  function _homeRepoRow(r) {
+  function _homeRepoRow(r, data) {
     const runs  = r.runs || [];
-    const red   = failingRuns(r).length;
+    const red   = failingRuns(r, data).length;
     // Zustand von main/dev; ein roter Lauf auf einem PR-Branch färbt nicht das ganze Repo
     const last  = runs.find(x => [r.default_branch, _sync.dev].includes(x.branch) && x.conclusion !== 'skipped') || runs[0];
     const state = red ? 'failure' : last ? _runSt(last) : '';
+    const label = !red && last && _runFailed(last) && _runTooOld(last, data) ? {{ t.home_no_recent_fail|tojson }} : ciLabel(state);
     const s     = _sync.repos.find(s => s.repo === r.repo);
     const diff  = s ? `${escHtml(_sync.dev)} ↑${s.ahead_by} ↓${s.behind_by}` : '';
     const hint  = escHtml(T.dm_open_hint.replace('{dev}', _sync.dev).replace('{main}', _sync.main));
     return `<tr><th scope="row"><a class="rt-name" href="https://github.com/${escHtml(r.repo)}" target="_blank" rel="noopener noreferrer">${escHtml(r.name)}</a>
         ${!s ? '' : s.ahead_by ? `<button class="rt-sync" title="${hint}" onclick="openDevMainModal(${safeJsArg(r.repo)})">${diff}</button>` : `<span class="rt-sync">${diff}</span>`}</th>
       <td>${state
-        ? `<button class="rt-run"${red ? ' style="color:var(--red)"' : ''} onclick="selectRepo(${safeJsArg(r.repo)});switchTab('ci')">${escHtml(ciLabel(state))}</button><span class="ro-lamps" aria-hidden="true">${runLamps(runs)}</span>`
+        ? `<button class="rt-run"${red ? ' style="color:var(--red)"' : ''} onclick="selectRepo(${safeJsArg(r.repo)});switchTab('ci')">${escHtml(label)}</button><span class="ro-lamps" aria-hidden="true">${runLamps(runs)}</span>`
         : `<span class="meta">{{ t.insights_no_ci }}</span>`}</td></tr>`;
   }
 
@@ -2920,7 +2944,7 @@
         ${rest > 0 ? `<button class="att-more" onclick="_attAll=!_attAll;renderHome(ghData)">${_attAll ? T.home_less : T.home_more.replace('{n}', rest)}</button>` : ''}
         ${acked.length ? `<button class="att-more" aria-expanded="${_attAcked}" onclick="_attAcked=!_attAcked;renderHome(ghData)">${(acked.length === 1 ? T.home_acked_one : T.home_acked_many).replace('{n}', acked.length)}</button>${_attAcked ? `<ul>${acked.map(_attRow).join('')}</ul>` : ''}` : ''}</section>
       <section class="card"><div class="card-header"><h2>{{ t.tab_repos_overview }}</h2></div>
-        ${loading ? sk : `<table class="rt">${repos.map(_homeRepoRow).join('')}</table>`}</section>
+        ${loading ? sk : `<table class="rt">${repos.map(r => _homeRepoRow(r, data)).join('')}</table>`}</section>
     </div>`;
   }
 

@@ -251,6 +251,7 @@ _rate_limit: dict = {'remaining': 5000, 'limit': 5000, 'reset': 0}
 # Telegram-Benachrichtigungs-Tracking (In-Memory, Reset bei Neustart)
 # Erster Poll befüllt die Sets ohne Benachrichtigung, nur neue Einträge danach lösen aus
 _first_poll_done: bool = False
+_loaded_run_limit: int = 0   # Anzahl Läufe, die zuletzt vollständig geladen wurde
 _seen_prs:   dict[str, set] = defaultdict(set)   # repo → {pr_number, …}
 _seen_issues: dict[str, set] = defaultdict(set)  # repo → {issue_number, …}
 _known_run_conclusions: dict[int, str | None] = {}  # run_id → conclusion
@@ -320,8 +321,9 @@ def save_user_repos(data: dict) -> None:
         log.warning("gitpulse_repos.json konnte nicht gespeichert werden: %s", e)
 
 
+# failed_days 0 = ohne Grenze, run_limit 0 = workflow_run_limit aus den Add-on-Optionen
 _GP_SETTINGS_DEFAULTS = {'main_branch': 'main', 'dev_branch': 'dev', 'autofix_branch_check': True,
-                          'webhook_url': ''}
+                          'webhook_url': '', 'failed_days': 0, 'run_limit': 0}
 
 # Events, die der /webhook-Handler unten tatsächlich auswertet (siehe dort). Bewusst
 # kein 'push'/'create'/'delete' — DOCS.md empfiehlt sie für die manuelle Einrichtung
@@ -349,6 +351,10 @@ def save_gitpulse_settings(data: dict) -> None:
         _write_json(GP_SETTINGS_PATH, data, indent=2)
     except Exception as e:
         log.warning("gitpulse_settings.json konnte nicht gespeichert werden: %s", e)
+
+
+def _run_limit(cfg: dict) -> int:
+    return min(500, max(1, int(load_gitpulse_settings()['run_limit'] or cfg.get('workflow_run_limit', 25))))
 
 
 def load_config() -> dict:
@@ -1169,7 +1175,7 @@ def _fetch_repo_data(repo: str, token: str, run_limit: int = 25) -> dict:
     all_runs: list = []
     _page = 1
     while len(all_runs) < run_limit:
-        _batch = min(100, run_limit - len(all_runs))
+        _batch = min(100, run_limit)   # je Seite gleich, sonst verschiebt sich der Ausschnitt
         _raw = _gh_get(f'/repos/{repo}/actions/runs', token, {'per_page': _batch, 'page': _page}) or {}
         _wf  = _raw.get('workflow_runs') or []
         if not _wf:
@@ -1802,7 +1808,7 @@ def _trigger_repo_poll(repo_name: str) -> None:
     if not token:
         return
     try:
-        run_limit = min(500, max(1, int(cfg.get('workflow_run_limit', 25))))
+        run_limit = _run_limit(cfg)
         data = _fetch_repo_data(repo_name, token, min(50, run_limit))
         save_seen_comments()
         with _gh_lock:
@@ -2099,7 +2105,7 @@ def _do_poll(cfg: dict, token: str) -> None:
 
 def _do_poll_once(cfg: dict, token: str) -> None:
     global _seen_releases, _seen_activity, _first_poll_done, _gh_login
-    global _last_digest_date, _seen_review_prs
+    global _last_digest_date, _seen_review_prs, _loaded_run_limit
 
     token_ok, scopes, expires = _check_token_cached(token)
     if not token_ok:
@@ -2130,7 +2136,7 @@ def _do_poll_once(cfg: dict, token: str) -> None:
     tg_chat    = cfg.get('telegram_chat_id', '').strip()
     tg_notif   = (user_repos or {}).get('tg_notifications', {})
     em_notif   = (user_repos or {}).get('email_notifications', {})
-    run_limit  = min(500, max(1, int(cfg.get('workflow_run_limit', 25))))
+    run_limit  = _run_limit(cfg)
 
     _warn_token_expiry(cfg, expires, tg_token, tg_chat, tg_notif, em_notif)
 
@@ -2138,8 +2144,9 @@ def _do_poll_once(cfg: dict, token: str) -> None:
         log.info("Polling %d eigene Repos, %d Watch-Repos", len(my_repos), len(watch_repos))
 
     # eigene Repos — parallel, jedes Repo braucht ein gutes Dutzend Abfragen
-    # Initialer Poll: volle run_limit laden; folgende Polls: nur 50 holen + mergen
-    poll_limit = run_limit if not _first_poll_done else min(50, run_limit)
+    # Erster Poll oder geänderte Anzahl: volle run_limit laden; sonst nur 50 holen + mergen
+    reload_runs = run_limit != _loaded_run_limit
+    poll_limit  = run_limit if reload_runs else min(50, run_limit)
 
     def _fetch_one(repo: str) -> dict | None:
         try:
@@ -2156,6 +2163,12 @@ def _do_poll_once(cfg: dict, token: str) -> None:
                 new_runs = {r['id']: r for r in data.get('runs', [])}
                 old_runs = existing.get('runs', [])
                 old_ids  = {er['id'] for er in old_runs}
+                if reload_runs:
+                    # Nachgeladene alte Runs sind keine Neuigkeit, sonst käme für jeden eine Meldung
+                    for rid, r in new_runs.items():
+                        if rid < max(old_ids, default=0):
+                            _known_run_conclusions.setdefault(rid, r['conclusion'])
+                    return data
                 # Bestehende Runs mit frischen Status-Daten aktualisieren, neue vorne einfügen
                 updated   = [_fresher_run(new_runs.get(er['id'], er), er) for er in old_runs]
                 brand_new = [r for rid, r in new_runs.items() if rid not in old_ids]
@@ -2170,6 +2183,7 @@ def _do_poll_once(cfg: dict, token: str) -> None:
     else:
         repo_data = []
     save_seen_comments()
+    _loaded_run_limit = run_limit
 
     # Telegram: neue PRs / Issues / CI-Failures erkennen
     for rd in repo_data:
@@ -2595,6 +2609,7 @@ def api_data():
         return jsonify({'error': 'unauthorized'}), 401
     with _gh_lock:
         data = dict(_gh_cache)
+    data['failed_days'] = load_gitpulse_settings()['failed_days']
     return jsonify(data)
 
 
@@ -3163,7 +3178,7 @@ def api_gp_settings_get():
     redir = _auth_required(request)
     if redir:
         return jsonify({'error': 'unauthorized'}), 401
-    return jsonify(load_gitpulse_settings())
+    return jsonify({**load_gitpulse_settings(), 'run_limit': _run_limit(load_config())})
 
 
 @app.route('/api/gitpulse-settings', methods=['POST'])
@@ -3181,6 +3196,18 @@ def api_gp_settings_post():
         s['autofix_branch_check'] = bool(data['autofix_branch_check'])
     if 'webhook_url' in data:
         s['webhook_url'] = str(data['webhook_url']).strip()
+    for key, low, high in (('failed_days', 0, 3650), ('run_limit', 1, 500)):
+        if key not in data:
+            continue
+        try:
+            n = int(data[key])
+        except (TypeError, ValueError):
+            n = -1
+        if not low <= n <= high:
+            return jsonify({'error': 'invalid_number', 'detail': f'{low}–{high}'}), 400
+        # Unverändert mitgeschickt: die Add-on-Option soll weiter gelten
+        if key != 'run_limit' or n != _run_limit(load_config()):
+            s[key] = n
     save_gitpulse_settings(s)
     return jsonify({'ok': True})
 

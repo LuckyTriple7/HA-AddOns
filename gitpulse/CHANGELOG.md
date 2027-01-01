@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.2] - 2027-01-01
+
+- **Wie lange ein Fehler zählt, ist einstellbar:** Unter Einstellungen → Erweitert legt „Fehler: Tage zurück“ fest, nach wie vielen Tagen ein roter Workflow auf der Übersicht nicht mehr zählt. 0 heißt ohne Grenze wie bisher. Ist der letzte Lauf eines Repos ein älterer Fehler, steht dort „Kein aktueller Fehler“.
+- **Läufe je Repo in GitPulse einstellbar:** 1 bis 500, ohne Neustart. Mehr Läufe finden auch ältere Fehler. Der Wert geht vor `workflow_run_limit` aus den Add-on-Einstellungen.
+- **Mehr als 100 Läufe** werden vollständig geladen. Bei Werten wie 150 kamen bisher Läufe doppelt, andere fehlten.
+- **Einstellungen:** Auf den Reitern „Erweitert“ und „Webhooks“ gibt es nur noch einen Knopf „Speichern“. Der untere schloss das Fenster, ohne diese Felder zu speichern.
+
 ## [1.0.1] - 2027-01-01
 
 - **Dauerhaft rote Workflows bestätigen:** Unter „Braucht Aufmerksamkeit“ hat jeder fehlgeschlagene Workflow den Knopf „Bestätigen“. Danach steht er nicht mehr in der Liste und zählt nicht mehr bei „Fehlgeschlagene Workflows“, auch wenn weitere Läufe fehlschlagen. Das gilt je Workflow und Branch und auf allen Geräten.

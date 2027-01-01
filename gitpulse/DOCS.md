@@ -58,7 +58,7 @@ GitPulse benötigt einen GitHub **Fine-Grained Personal Access Token (PAT)** mit
 | `poll_interval` | `300` | Abfrageintervall in Sekunden (Minimum 10, empfohlen 30–300) |
 | `webhook_poll_interval` | `1800` | Abfrageintervall, solange die Webhooks in allen eigenen Repos aktiv sind; `0` = immer `poll_interval` |
 | `verbose_log` | `false` | Detailliertere Logging-Ausgabe je Poll-Zyklus |
-| `workflow_run_limit` | `25` | Maximale Anzahl geladener Workflow-Runs pro Repo (Maximum 50) |
+| `workflow_run_limit` | `25` | Anzahl geladener Workflow-Runs pro Repo (Maximum 500) |
 | `addon_manager` | `false` | Add-on-Manager-Tab aktivieren (Versions-Bump direkt aus der UI) |
 | `digest_hour` | `-1` | Tages-Digest: Stunde (0–23), zu der täglich eine Zusammenfassung gesendet wird; `-1` = deaktiviert |
 | `telegram_bot_token` | — | Telegram-Bot-Token für Benachrichtigungen (leer = deaktiviert) |
@@ -81,7 +81,7 @@ GitPulse benötigt einen GitHub **Fine-Grained Personal Access Token (PAT)** mit
 
 **`poll_interval`** / **`webhook_poll_interval`** — GitPulse prüft stündlich, ob der Webhook in jedem eigenen Repo vorhanden, aktiv und zuletzt erfolgreich zugestellt ist. Ist das der Fall, wird nur noch alle `webhook_poll_interval` Sekunden gepollt; sonst gilt `poll_interval`. Das aktuelle Intervall zeigt der Tooltip des Rate-Limit-Badges (⚡).
 
-**`workflow_run_limit`** — Höhere Werte bedeuten mehr API-Aufrufe pro Poll-Zyklus. Bei vielen Repos und niedrigem Poll-Intervall kann das Rate-Limit schneller erreicht werden.
+**`workflow_run_limit`** — Lässt sich auch in GitPulse unter ⚙ → Erweitert als „Läufe je Repo“ einstellen, der dort gespeicherte Wert geht vor. Voll geladen wird nur beim Start und nach einer Änderung, je 100 Läufe ein API-Aufruf pro Repo.
 
 ---
 
@@ -101,6 +101,11 @@ Beantwortet zuerst die Frage: Was braucht mich jetzt?
 Nicht gelistet werden Entwürfe und PRs, deren Checks noch laufen, solange es dort nichts Neues gibt. Läuft für einen roten Workflow schon ein neuer Versuch, verschwindet der Eintrag.
 
 **Workflow, der immer rot ist**: „Bestätigen“ nimmt ihn aus der Liste und aus der Kennzahl, auch wenn weitere Läufe fehlschlagen. Das gilt je Workflow und Branch und auf allen Geräten. War er zwischendurch erfolgreich, erscheint der nächste Fehler wieder. Bestätigte Workflows stehen eingeklappt am Ende der Liste, „Wieder melden“ holt sie zurück. Benachrichtigungen über Telegram und E-Mail ändern sich dadurch nicht.
+
+**Wie lange ein Fehler zählt** (⚙ → Erweitert, gilt für alle Benutzer):
+
+- **Fehler: Tage zurück** — ältere rote Workflows zählen auf der Übersicht nicht mehr. 0 (Standard) = ohne Grenze. Ist der letzte Lauf eines Repos ein älterer Fehler, steht dort „Kein aktueller Fehler“, die Balken bleiben rot
+- **Läufe je Repo** — 1 bis 500, Standard 25. Ein Fehler, der weiter zurückliegt als die geladenen Läufe, ist nach einem Neustart nicht mehr zu sehen. Bei Repos mit vielen Läufen hilft ein höherer Wert, zum Beispiel 100
 
 ### Repos
 

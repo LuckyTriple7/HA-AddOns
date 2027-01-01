@@ -87,3 +87,9 @@ def test_acknowledged_workflow_steps_aside_per_branch():
     runs = [run(1, 'failure'), run(1, 'failure', branch='main')]
     got = attention({'runs': runs}, acked_runs={'o/a|1|dev': 1})
     assert got == [(3, 'att_run_failed', 'btn_rerun'), AHEAD, (0, 'att_run_failed', 'att_unack')]
+
+
+def test_failures_older_than_the_limit_are_left_out():
+    runs = [{**run(1, 'failure'), 'updated': '2020-01-01T00:00:00Z'}, {**run(2, 'failure'), 'updated': '2999-01-01T00:00:00Z'}]
+    assert len(attention({'runs': runs}, failed_days=0)) == 3
+    assert attention({'runs': runs}, failed_days=7) == [(3, 'att_run_failed', 'btn_rerun'), AHEAD]
