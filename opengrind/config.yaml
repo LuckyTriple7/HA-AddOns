@@ -1,0 +1,38 @@
+name: Open Grind
+description: Inoffizieller Grindr-Client Open Grind im Browser — eine Installation für alle Geräte, online nur solange die Seite offen ist
+version: "1.0.0"
+slug: opengrind
+url: https://github.com/LuckyTriple7/HA-AddOns
+
+# Bewusst ohne "image:": Home Assistant baut selbst und laedt Open Grind dabei
+# von der offiziellen Quelle. So verteilt dieses Repository keine Kopie der App.
+
+arch:
+  - amd64
+  - aarch64
+
+startup: application
+boot: manual
+init: false
+
+ingress: true
+ingress_port: 17779
+panel_icon: mdi:account-heart
+panel_title: Open Grind
+
+ports:
+  17779/tcp: null
+
+ports_description:
+  17779/tcp: >-
+    Web-UI ohne Authentifizierung - wer den Port erreicht, kann mitlesen und
+    schreiben. Standardmaessig zu; der Zugang laeuft ueber Ingress oder das
+    MessengerPortal.
+
+options:
+  offline_after_minutes: 1
+  TZ: "Europe/Berlin"
+
+schema:
+  offline_after_minutes: int(0,1440)
+  TZ: str

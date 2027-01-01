@@ -37,6 +37,7 @@ Die veröffentlichten Container-Images enthalten darüber hinaus fremde Software
 | WhatsApp | ✅ | ✅ | Alpine |
 | Telegram | ✅ | ✅ | Alpine |
 | Signal | ✅ | ✅ | Debian 12 |
+| Open Grind | ✅ | ✅ | Debian 13 |
 | Messenger Portal | ✅ | ✅ | Alpine |
 | MariaDB 2 | ✅ | ✅ | Alpine |
 | Collabora Online | ✅ | ❌ | Ubuntu |
@@ -159,6 +160,16 @@ Signal Messenger als verknüpftes Gerät direkt in Home Assistant — mit Chat-U
 - Responsives Design für Desktop und Handy
 
 → [Dokumentation & Changelog](signal/README.md)
+
+### [Open Grind](opengrind/)
+
+Der inoffizielle Grindr-Client Open Grind im Browser, eine Installation für alle Geräte.
+
+- Läuft nur, solange die Seite offen ist, damit man nicht dauerhaft als online gilt
+- Handy-Ansicht auf kleinen Bildschirmen
+- Zugang über die HA-Seitenleiste oder das Messenger Portal
+
+→ [Dokumentation & Changelog](opengrind/README.md)
 
 ### [Messenger Portal](messenger-portal/)
 
@@ -420,6 +431,7 @@ https://github.com/LuckyTriple7/HA-AddOns
 | WhatsApp | ✅ | ✅ | Alpine |
 | Telegram | ✅ | ✅ | Alpine |
 | Signal | ✅ | ✅ | Debian 12 |
+| Open Grind | ✅ | ✅ | Debian 13 |
 | Messenger Portal | ✅ | ✅ | Alpine |
 | MariaDB 2 | ✅ | ✅ | Alpine |
 | Collabora Online | ✅ | ❌ | Ubuntu |
@@ -542,6 +554,16 @@ Signal Messenger as a linked device directly in Home Assistant — with chat UI,
 - Responsive design for desktop and mobile
 
 → [Documentation & Changelog](signal/README.md)
+
+### [Open Grind](opengrind/)
+
+The unofficial Grindr client Open Grind in the browser, one installation for all devices.
+
+- Only runs while the page is open, so you are not shown as online all the time
+- Phone layout on small screens
+- Access via the HA sidebar or the Messenger Portal
+
+→ [Documentation & Changelog](opengrind/README.md)
 
 ### [Messenger Portal](messenger-portal/)
 

@@ -80,6 +80,7 @@ updates:
       - "/firefox"
       - "/logpulse"
       - "/nextcloud"
+      - "/opengrind"
       - "/playwright-browser"
       - "/signal"
       - "/tuiwatch"

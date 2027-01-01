@@ -1,0 +1,50 @@
+name: Check Open Grind Update
+
+on:
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  check-update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: dev
+
+      - name: Versionen vergleichen und Dateien anpassen
+        id: bump
+        run: |
+          set -euo pipefail
+          # Bisher sind alle Veröffentlichungen Vorabversionen, deshalb zählt einfach die neueste
+          NEW=$(curl -fsSL --retry 5 "https://git.opengrind.org/api/v1/repos/open-grind/open-grind/releases?limit=1&draft=false" | jq -r '.[0].tag_name | ltrimstr("v")')
+          [[ "$NEW" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "::error::Unerwartete Version: $NEW"; exit 1; }
+          OLD=$(sed -n 's/^ARG OPENGRIND_VERSION=//p' opengrind/Dockerfile)
+          echo "Open Grind: $OLD -> $NEW"
+          [ "$NEW" = "$OLD" ] && exit 0
+          ADDON=$(sed -n 's/^version: "\(.*\)"/\1/p' opengrind/config.yaml)
+          NEXT=$(echo "$ADDON" | awk -F. '{ print $1 "." $2 "." $3 + 1 }')
+          sed -i "s/^ARG OPENGRIND_VERSION=.*/ARG OPENGRIND_VERSION=${NEW}/" opengrind/Dockerfile
+          sed -i "s/^version: .*/version: \"${NEXT}\"/" opengrind/config.yaml
+          sed -i "0,/^## \[/s//## [${NEXT}] - $(date +%F)\n- Open Grind ${NEW}\n\n## [/" opengrind/CHANGELOG.md
+          { echo "new=$NEW"; echo "next=$NEXT"; } >> "$GITHUB_OUTPUT"
+
+      - name: Create Pull Request
+        if: steps.bump.outputs.new != ''
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          base: dev
+          branch: update/opengrind-${{ steps.bump.outputs.new }}
+          delete-branch: true
+          commit-message: "Open Grind ${{ steps.bump.outputs.new }} (Add-on v${{ steps.bump.outputs.next }})"
+          title: "Update Open Grind ${{ steps.bump.outputs.new }} (Add-on v${{ steps.bump.outputs.next }})"
+          body: |
+            Neue Version von Open Grind: **${{ steps.bump.outputs.new }}**
+            [Änderungen](https://git.opengrind.org/open-grind/open-grind/releases)
+          labels: "auto-update"

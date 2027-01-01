@@ -1,0 +1,7 @@
+configuration:
+  offline_after_minutes:
+    name: Close after (minutes)
+    description: "How long Open Grind keeps running after the page is closed. After that it is closed, and Grindr stops showing you as online about 10 minutes later. 0 = always running."
+  TZ:
+    name: Time zone
+    description: "For example Europe/Berlin."
