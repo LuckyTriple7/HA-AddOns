@@ -28,6 +28,7 @@ html[data-theme="dark"] {
 [data-m="whatsapp"] { --c: #00804a; --on-c: #fff; --deep: #0a4f33; }
 [data-m="telegram"] { --c: #2aabee; --on-c: #0b2a3f; --deep: #2b5278; }
 [data-m="signal"]   { --c: #2c6bed; --on-c: #fff; --deep: #1b3f87; }
+[data-m="opengrind"] { --c: #fdb002; --on-c: #0b2a3f; --deep: #6b4a00; }
 [data-m] {
   --full: var(--c); --full-ink: var(--on-c); --pale: color-mix(in srgb, var(--c) 16%, #fff);
   --s1: color-mix(in srgb, var(--c) 80%, #fff); --s2: color-mix(in srgb, var(--c) 62%, #fff);

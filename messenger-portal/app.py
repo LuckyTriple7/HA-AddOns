@@ -254,6 +254,34 @@ ICON_SVG: dict[str, str] = {
         'L2.15 22l4.697-1.413A9.965 9.965 0 0 0 12 22c5.523 0 10-4.477 '
         '10-10S17.523 2 12 2z"/>'
     ),
+    # Logo von Open Grind, gemeinfrei (CC0 1.0)
+    'opengrind': (
+        '<g transform="translate(-1.8 -1.8) scale(.0276)"><path d="M487 316C4'
+        '91 344 487 511 487 520C486 529 486 547 477 549C460 553 450 530 434 5'
+        '13C410 489 370 475 353 469C320 458 215 418 204 412C196 407 189 402 1'
+        '81 388C174 378 168 349 165 326C163 302 160 259 160 252C160 248 161 2'
+        '42 166 232C170 224 175 219 182 214C195 204 211 192 216 189C220 186 2'
+        '26 184 234 184C296 188 423 202 446 224C469 246 483 288 487 316Z"/><p'
+        'ath d="M256 522C259 566 264 588 274 603C283 617 285 638 277 661C266 '
+        '691 257 700 250 700C244 700 240 687 237 674C234 662 207 540 204 528C'
+        '201 516 191 473 192 448C193 428 223 439 228 445C240 456 254 478 256 '
+        '522Z"/><path d="M296 665L280 705C275 718 267 747 271 758C276 772 310'
+        ' 798 351 821C388 843 438 852 461 856C482 858 489 841 489 793C489 687'
+        ' 491 639 485 631C475 619 456 622 428 647C400 671 367 667 351 662C337'
+        ' 658 327 650 315 648C306 646 299 659 296 665Z"/><path d="M513 316C50'
+        '9 344 512 511 513 520C513 529 514 547 522 549C539 553 549 530 566 51'
+        '3C590 489 630 475 646 469C680 458 784 418 795 412C803 407 810 402 81'
+        '9 388C825 378 831 349 834 326C837 302 839 259 839 252C839 248 838 24'
+        '2 833 232C829 224 824 219 818 214C804 204 788 192 783 189C779 186 77'
+        '4 184 766 184C704 188 577 202 553 224C530 246 517 288 513 316Z"/><pa'
+        'th d="M743 522C741 566 735 588 726 603C716 617 714 638 723 661C733 6'
+        '91 742 700 749 700C756 700 759 687 762 674C765 662 792 540 795 528C7'
+        '99 516 809 473 807 448C806 428 776 439 772 445C760 456 746 478 743 5'
+        '22Z"/><path d="M703 665L719 705C724 718 732 747 728 758C723 772 690 '
+        '798 649 821C611 843 561 852 538 856C518 858 510 841 510 793C510 687 '
+        '509 639 515 631C525 619 544 622 571 647C599 671 632 667 649 662C662 '
+        '658 673 650 684 648C693 646 701 659 703 665Z"/></g>'
+    ),
 }
 
 
@@ -690,13 +718,15 @@ def _page(template: str, **extra):
 
 
 def _share_messengers() -> list:
-    """Eingeschaltete Messenger mit Symbol, Farbe und Proxy-Pfad fuer die Oberflaeche."""
+    """Eingeschaltete Messenger, die Nachrichten annehmen koennen, mit Symbol,
+    Farbe und Proxy-Pfad. Open Grind hat keine Sende-API und fehlt deshalb."""
     return [
         {'icon': m['icon'], 'name': m.get('name') or m['icon'], 'svg': m['svg'],
          'proxy': f"{request.script_root}/proxy/{m['icon']}/"}
         for m in enrich_messengers(
             [m for m in load_config().get('messengers', [])
-             if m.get('enabled', True) and m.get('icon') and m.get('port')])
+             if m.get('enabled', True) and m.get('port')
+             and str(m.get('icon') or '').lower() in status_queue.TARGETS])
     ]
 
 
@@ -706,7 +736,7 @@ def status_queue_page():
     if not _authed():
         return redirect(url_for('login'))
     return _page('status_queue.html',
-                 messengers=[m for m in _share_messengers() if m['icon'] in status_queue.TARGETS])
+                 messengers=_share_messengers())
 
 
 @app.route('/api/status-queue')

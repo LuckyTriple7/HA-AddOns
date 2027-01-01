@@ -1,5 +1,8 @@
 # Changelog – MessengerPortal
 
+## [2.0.1] - 2027-01-01
+- Neuer Eintrag möglich: **Open Grind** mit eigenem Symbol und eigener Farbe (`icon: opengrind`, `port: 17779`). Unter „Senden an …“ und in der Status-Ablage erscheint es nicht, weil es keine Nachrichten von außen annimmt
+
 ## [2.0.0] - 2027-01-01
 - Ganz neue Oberfläche, hell und dunkel, im gleichen Aufbau wie WhatsApp, Telegram und Signal. Betrifft alle Seiten: Start, Anmeldung, „Senden an …“, Status-Ablage, „Nicht erreichbar“ und den Knopf zurück zum Portal
 - Start: Jeder Messenger ist eine breite Bahn in seiner Farbe statt einer Kachel. Kräftige Farbe heißt, dort wartet etwas Neues, blasse Farbe heißt, nichts Neues. Groß daneben stehen die Zahl der ungelesenen Nachrichten, der letzte Absender und die Uhrzeit. Ein Klick auf die Bahn öffnet den Messenger. Ist er aus, steht dort, was zu tun ist
