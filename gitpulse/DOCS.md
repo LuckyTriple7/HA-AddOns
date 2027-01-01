@@ -103,7 +103,7 @@ GitPulse benötigt einen GitHub **Fine-Grained Personal Access Token (PAT)** mit
 - **Repo-Wechsler** oben im Tab: zwischen Repos umschalten; Zähler zeigt PRs je Repo; **Alle** zeigt die PRs aller Repos in einer Liste
 - **Review-Status** je PR: ✓ Genehmigt / ✗ Änderungen angefordert / ○ Ausstehend
 - **Kommentaranzahl** (PR-Kommentare + Review-Kommentare)
-- **▼ Beschreibung**: PR-Body aufklappbar direkt in der Liste — Markdown wird gerendert (Überschriften, fett, Links, `- [x]` Checkboxen)
+- **Beschreibung**: PR-Body aufklappbar direkt in der Liste — Markdown wird gerendert (Überschriften, fett, Links, `- [x]` Checkboxen)
 - **💬 Kommentarvorschau**: letzte 3 Kommentare on-demand ladbar — erneuter Klick schließt die Vorschau
 - Aktionen: PR auf GitHub öffnen · **Mergen** (Merge / Squash / Rebase) · **PR schließen** · **💬 Kommentieren**
 - **Suche/Filter**: Live-Filter nach Titel, Autor, Nummer oder Label · **Filter wird seitenübergreifend gespeichert** (localStorage)
@@ -117,7 +117,7 @@ GitPulse benötigt einen GitHub **Fine-Grained Personal Access Token (PAT)** mit
   - **blau** — ungelesene Kommentare an einem Issue
   - **gelb und blau** — beides
   Neue Issues stehen oben mit gelber **NEU**-Marke; die Repo-Chips zeigen Anzahl offener Issues sowie gelben (neu) und blauen Punkt (Kommentar). Ein Issue gilt als gesehen, sobald es im Issues-Tab angezeigt wurde und du den Tab verlässt. Der Stand wird pro Browser gespeichert; eigene Issues und Repos, die neu hinzukommen, lösen nichts aus. Kommentare gelten wie bisher als gelesen, sobald du die Kommentarvorschau öffnest
-- **▼ Beschreibung**: Issue-Body aufklappbar — Markdown wird gerendert
+- **Beschreibung**: Issue-Body aufklappbar — Markdown wird gerendert
 - **💬 Kommentarvorschau**: letzte 3 Kommentare on-demand ladbar
 - Aktionen: Issue öffnen · **✕ Schließen** · **💬 Kommentieren**
 - **Suche/Filter**: Live-Filter nach Titel, Autor, Nummer oder Label · Filter wird gespeichert
@@ -129,9 +129,9 @@ GitPulse benötigt einen GitHub **Fine-Grained Personal Access Token (PAT)** mit
 - **Quickfilter**: Alle / Letzte Stunde / Letzte 6 Std. / Heute / Gestern
 - Zeitanzeige: Uhrzeit (HH:MM) + Laufzeit; bei älteren Runs wird das Datum vorangestellt
 - **▾ Details**: klappt Jobs und Steps mit Einzellaufzeiten auf (on-demand, kein extra API-Call)
-- Aktionen je Run: **▶ Neustarten** · **■ Stoppen** (laufende Runs) · **🗑 Löschen** (abgeschlossene Runs)
+- Aktionen je Run: **Wiederholen** · **Stopp** (laufende Runs) · **Löschen** (abgeschlossene Runs)
 - **Workflow starten (Dispatch)**: Workflow + Branch auswählen; Branch-Dropdown wird von GitHub geladen, Default-Branch ist vorausgewählt
-- **⭐ Workflow-Favoriten**: Im Dispatch-Modal „⭐ Favorit speichern" — speichert Workflow + Branch dauerhaft. Favoriten erscheinen als eigene Karte im CI-Tab und können mit **▶** sofort ausgelöst oder mit **🗑** gelöscht werden.
+- **⭐ Workflow-Favoriten**: Im Dialog „Workflow starten" unter der Auswahl „Favorit speichern" — speichert Workflow + Branch dauerhaft. Favoriten erscheinen als eigene Karte im CI-Tab und können mit **Starten** sofort ausgelöst oder über das Papierkorb-Symbol gelöscht werden.
 
 ### Releases
 
@@ -192,7 +192,7 @@ Zeigt alle offenen PRs und Issues, die du selbst erstellt hast, sowie PRs bei de
 - **Meine offenen Pull Requests** — alle eigenen offenen PRs in allen Repos (eigene und fremde)
 - **Zur Review angefragt** — PRs bei denen du als Reviewer eingetragen bist (`review-requested:@me`)
 - **Meine offenen Issues** — alle eigenen offenen Issues in allen Repos
-- **▼ Beschreibung** + **💬 Kommentarvorschau** — wie in PRs/Issues-Tab
+- **Beschreibung** + **💬 Kommentarvorschau** — wie in PRs/Issues-Tab
 - **💬 Kommentar-Zähler** je Eintrag — neue Kommentare werden erkannt und lösen Benachrichtigungen aus; selbst verfasste Kommentare zählen nicht als ungelesen
 - **Schließen-Button** — sichtbar nur für Repos in denen du Schreibzugriff hast (`my_repos`); mit Sicherheitsabfrage im Browser
 - **Filter-Persistenz**: aktiver Repo-Wechsler und Suchtext werden in localStorage gespeichert und nach Reload wiederhergestellt
@@ -228,7 +228,7 @@ Existiert bereits ein offener PR dev → main, zeigt der Dialog nur den Link dar
 
 ### Header
 
-- **Token-Badge**: grün (gültig) / gelb (läuft in höchstens 14 Tagen ab) / rot (ungültig); Mouseover zeigt Ablaufdatum
+- **Token-Badge**: grün (gültig) / gelb (läuft in höchstens 14 Tagen ab) / rot (ungültig oder nicht eingetragen); Mouseover zeigt Ablaufdatum
 - **Rate-Limit-Badge**: verbleibende GitHub API-Aufrufe; grün (>500) / gelb (<500) / rot (<200); Mouseover zeigt Reset-Zeit
 - **GitHub-Status-Badge**: Zustand von GitHub selbst — grün „GitHub OK", gelb bei
   Beeinträchtigung, rot bei Störung/Ausfall. Klick öffnet die Details: laufende

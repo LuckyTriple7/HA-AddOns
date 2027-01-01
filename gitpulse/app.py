@@ -1986,6 +1986,10 @@ def _poll_worker() -> None:
 
         if not token:
             log.warning("Kein GitHub-Token konfiguriert — überspringe Poll")
+            with _gh_lock:
+                _gh_cache['token_ok'] = False
+                _gh_cache['error'] = 'no_token'
+            _notify_sse()
             time.sleep(interval)
             continue
 

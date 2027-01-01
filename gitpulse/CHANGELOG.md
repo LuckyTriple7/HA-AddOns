@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.6] - 2027-01-01
+
+- **Review-Kommentare lesbar:** Neben „Genehmigt“, „Änderungen angefordert“ und dem Dateinamen stand bisher Programmcode statt eines Symbols.
+- **„Meine Aktivität“:** „Beschreibung“ und „Kommentare“ klappen jetzt auch hier auf. Bisher öffnete sich der Eintrag unsichtbar im Reiter Pull Requests oder Issues.
+- **Kein oder ungültiger Token:** GitPulse sagt das jetzt auf jedem Reiter. Bisher stand ohne Token dauerhaft der Ladehinweis da.
+- **Neues Release:** „Release anlegen“ ist gesperrt, bis die Daten des Repos geladen sind. Nach einem Ladefehler standen sonst noch Tag und Branch des vorherigen Repos im Formular.
+- **Gesperrte Knöpfe** sind jetzt als gesperrt erkennbar.
+- **Keine Repos eingetragen:** Der Reiter Repos bietet direkt „Repos hinzufügen“ an. Findet ein Filter nichts, steht dort „Keine Treffer für Suche oder Filter“ statt „Keine offenen Pull Requests“.
+- **Einheitliche Symbole** in der ganzen Oberfläche und auf der Anmeldeseite.
+- **CI-Liste am PC:** Status, Name, Branch, Zeit und Knöpfe stehen in festen Spalten.
+- **Ruhigere Oberfläche:** Reiter und Filter springen beim Anklicken nicht mehr. Im Dialog „Workflow starten“ steht „Favorit speichern“ unter der Auswahl.
+
 ## [0.7.5] - 2027-01-01
 
 - **Console schont Akku und Daten:** Sie fragt nur noch ab, solange sie zu sehen ist. Bisher lief die Abfrage alle 2 Sekunden weiter, auch nach dem Wechsel auf einen anderen Reiter und im Hintergrund. Beim Zurückkehren sind alle Zeilen sofort da.

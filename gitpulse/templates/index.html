@@ -1,5 +1,5 @@
+{%- from '_icons.html' import ic -%}
 <!DOCTYPE html>
-{%- macro ic(n, cls="") -%}<svg class="ic {{ cls }}" viewBox="0 0 24 24" aria-hidden="true">{%- if n == "activity" -%}<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>{%- elif n == "clock" -%}<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>{%- elif n == "minus" -%}<path d="M5 12h14"/>{%- elif n == "star" -%}<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>{%- elif n == "fork" -%}<circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"/><path d="M12 12v3"/>{%- elif n == "eye" -%}<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>{%- elif n == "scale" -%}<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>{%- elif n == "workflow" -%}<rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/>{%- elif n == "lock" -%}<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>{%- elif n == "key" -%}<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>{%- elif n == "mail" -%}<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>{%- elif n == "alert" -%}<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>{%- elif n == "zap" -%}<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>{%- elif n == "refresh" -%}<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>{%- elif n == "check" -%}<path d="M20 6 9 17l-5-5"/>{%- elif n == "x" -%}<path d="M18 6 6 18"/><path d="m6 6 12 12"/>{%- elif n == "loader" -%}<path d="M21 12a9 9 0 1 1-6.219-8.56"/>{%- elif n == "message" -%}<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>{%- elif n == "trash" -%}<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>{%- elif n == "wrench" -%}<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>{%- elif n == "bot" -%}<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>{%- elif n == "search" -%}<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>{%- elif n == "shield" -%}<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/>{%- elif n == "bell" -%}<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>{%- elif n == "bell-off" -%}<path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/>{%- elif n == "ban" -%}<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>{%- elif n == "cherry" -%}<path d="M2 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"/><path d="M12 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"/><path d="M7 14c3.22-2.91 4.29-8.75 5-12 1.66 2.38 4.94 9 5 12"/><path d="M22 9c-4.29 0-7.14-2.33-10-7 5.71 0 10 4.67 10 7Z"/>{%- elif n == "square-check" -%}<rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/>{%- elif n == "square" -%}<rect width="18" height="18" x="3" y="3" rx="2"/>{%- endif -%}</svg>{%- endmacro -%}
 <html lang="{{ lang }}">
 <head>
   <meta charset="UTF-8">
@@ -52,7 +52,7 @@
     a { color:var(--accent); }
     svg.ic { width:16px; height:16px; fill:none !important; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; vertical-align:-3px; }
     svg.ic-sm { width:14px; height:14px; vertical-align:-2px; }
-    .spin { display:inline-flex; animation:spin 1s linear infinite; }
+    .spin { display:inline-flex; vertical-align:-3px; animation:spin 1s linear infinite; }
 
     /* ── Header ─────────────────────────────────────────────── */
     header { background:var(--surf); border-bottom:1px solid var(--border); padding:8px 24px; display:flex; align-items:center; gap:8px; flex-shrink:0; z-index:200; }
@@ -64,7 +64,10 @@
     .hdr-btn { border-color:var(--border2); }
     select { min-height:32px; } /* so hoch wie .hdr-btn daneben */
     header .hdr-btn { border-color:transparent; }
-    .hdr-btn svg { width:16px; height:16px; fill:currentColor; }
+    .hdr-btn.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:500; }
+    .hdr-btn.primary:hover, .modal-btn-confirm:hover { filter:brightness(1.08); }
+    button:disabled { opacity:.5; cursor:default; }
+    .icon-sun, [data-theme="light"] .icon-moon { display:none; } [data-theme="light"] .icon-sun { display:inline; }
     .lang-btn { background:none; border:0; color:var(--muted); padding:4px 8px; border-radius:var(--r-sm); font-size:12px; font-weight:500; cursor:pointer; text-decoration:none; }
     .lang-btn:hover { color:var(--text); }
     .lang-btn.active { color:var(--text); background:var(--surf2); }
@@ -96,11 +99,10 @@
     .tabs { display:flex; gap:4px; padding:0 16px; border-bottom:1px solid var(--border); background:var(--surf); flex-shrink:0; overflow-x:auto; scrollbar-width:none; }
     .tab { padding:12px 8px; margin-bottom:-1px; font-size:13px; cursor:pointer; color:var(--text2); border-bottom:2px solid transparent; white-space:nowrap; display:flex; align-items:center; gap:8px; }
     .tab:hover { color:var(--text); }
-    .tab > svg { width:16px; height:16px; opacity:.8; }
-    .tab.active { color:var(--text); border-bottom-color:var(--accent); font-weight:500; }
+    .tab > svg { opacity:.8; }
+    .tab.active { color:var(--text); border-bottom-color:var(--accent); } /* nicht fetter: sonst springt die Leiste */
     .badge { background:var(--surf2); color:var(--text2); border-radius:var(--r-sm); font-size:11px; padding:0 6px; line-height:18px; font-weight:500; min-width:20px; text-align:center; font-variant-numeric:tabular-nums; }
     .badge-yellow { color:var(--yellow); }
-    .badge-blue   { color:var(--accent); }
     .badge-red    { color:var(--red); }
 
     /* ── Main scroll ────────────────────────────────────────── */
@@ -110,8 +112,8 @@
     .card { background:var(--surf); border:1px solid var(--border); border-radius:var(--r-lg); margin-bottom:16px; overflow:hidden; }
     .card-header { padding:12px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:8px; font-weight:500; font-size:14px; }
     .card-body { padding:0; }
-    .card-header > svg:not(.ic), .modal h3 > svg:not(.ic) { fill:var(--text2); }
-    .section-title { font-size:12px; font-weight:500; color:var(--text2); padding:16px 16px 8px; }
+    .card-header:last-child { border-bottom:none; }
+    .card-header > svg, .card-header > .chev, .modal h3 > svg { color:var(--text2); fill:currentColor; }
 
     /* ── Lage-Zeile (Summary Bar) ───────────────────────────── */
     .summary-bar { display:flex; gap:0; flex-wrap:nowrap; padding:0 8px; background:var(--surf); border-bottom:1px solid var(--border); flex-shrink:0; overflow-x:auto; scrollbar-width:none; }
@@ -138,8 +140,6 @@
     .item-meta { font-size:12px; color:var(--muted); margin-top:4px; display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; }
     .label-chip { font-size:11px; padding:0 6px; line-height:18px; border-radius:var(--r-sm); border:1px solid; font-weight:500; }
     .pr-state-open   { color:var(--green); }
-    .pr-state-closed { color:var(--red); }
-    .pr-state-merged { color:var(--purple); }
     .pr-draft { color:var(--muted); }
 
     /* ── Kommentare / ungelesen ─────────────────────────────── */
@@ -161,6 +161,8 @@
 
     /* ── CI Runs ────────────────────────────────────────────── */
     .run-row { display:flex; align-items:center; gap:12px; padding:8px 16px; border-bottom:1px solid var(--border); font-size:13px; }
+    .run-row:last-child { border-bottom:none; }
+    .run-time { font-size:11px; color:var(--muted); white-space:nowrap; flex-shrink:0; font-variant-numeric:tabular-nums; }
     .run-dot { display:inline-flex; flex-shrink:0; }
     .run-dot .ic { stroke-width:2.5; }
     .ci-success  { color:var(--green); }
@@ -174,7 +176,7 @@
     .run-commit { font-size:12px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .ci-filter-btn { background:none; border:1px solid var(--border2); color:var(--text2); padding:4px 12px; border-radius:var(--r); font-size:12px; cursor:pointer; white-space:nowrap; }
     .ci-filter-btn:hover { color:var(--text); background:var(--surf2); }
-    .ci-filter-btn.active { border-color:var(--border2); color:var(--text); background:var(--surf2); font-weight:500; }
+    .ci-filter-btn.active { border-color:var(--border2); color:var(--text); background:var(--surf2); }
     .run-branch { font-size:12px; font-family:var(--mono); color:var(--text2); background:var(--surf2); padding:0 6px; line-height:20px; border-radius:var(--r-sm); white-space:nowrap; flex-shrink:0; }
     .run-event-badge { font-size:11px; color:var(--muted); white-space:nowrap; flex-shrink:0; }
     .run-jobs-wrap { background:var(--deep); border-bottom:1px solid var(--border); }
@@ -183,8 +185,9 @@
     .run-job-dur  { font-size:12px; font-family:var(--mono); color:var(--muted); margin-left:auto; white-space:nowrap; }
     .run-step-row { display:flex; align-items:center; gap:8px; padding:2px 16px 2px 56px; font-size:12px; color:var(--muted); }
     .act-btn-detail { color:var(--text2); border-color:var(--border2); padding:2px 8px; font-size:12px; }
-    .act-btn-detail .jobs-arrow { display:inline-block; transition:transform .15s var(--ease); }
-    .act-btn-detail.open .jobs-arrow { transform:rotate(180deg); }
+    .chev { display:inline-flex; transition:transform .15s var(--ease); }
+    [aria-expanded=true] > .chev { transform:rotate(180deg); }
+    .btn-xs > .chev { margin-left:-4px; }
 
     /* ── Releases ───────────────────────────────────────────── */
     .release-row { display:flex; align-items:center; gap:12px; padding:12px 16px; border-bottom:1px solid var(--border); }
@@ -221,7 +224,7 @@
     #offline-banner.show ~ #toast { bottom:88px; }
     #toast span { flex:1; white-space:pre-line; overflow-wrap:anywhere; }
     #offline-banner strong { flex:1; font-weight:500; }
-    #offline-banner button, #toast button { background:var(--text); color:var(--bg); border:none; padding:4px 12px; border-radius:var(--r-sm); cursor:pointer; font-weight:500; font-size:13px; }
+    #offline-banner button, #toast button { background:none; color:var(--text); border:1px solid var(--border2); padding:4px 12px; border-radius:var(--r-sm); cursor:pointer; font-weight:500; font-size:13px; }
 
     /* ── Initial-Load Banner ────────────────────────────────── */
     #loading-banner { display:none; flex-shrink:0; background:var(--surf); border-bottom:1px solid var(--border); color:var(--text2); padding:8px 16px; align-items:center; justify-content:center; gap:8px; font-size:13px; }
@@ -243,8 +246,9 @@
     .bell-btn { position:relative; }
 
     /* ── Token Warning ──────────────────────────────────────── */
-    .token-warning, .token-error { background:var(--surf); border:1px solid var(--border); box-shadow:inset 2px 0 0 var(--yellow); color:var(--text); border-radius:var(--r); padding:12px 16px; margin-bottom:16px; font-size:13px; }
-    .token-error { box-shadow:inset 2px 0 0 var(--red); }
+    .token-warning, .token-error { background:var(--surf); border:1px solid color-mix(in srgb,var(--yellow) 40%,transparent); color:var(--text); border-radius:var(--r); padding:12px 16px; margin-bottom:16px; font-size:13px; display:flex; align-items:center; gap:8px; }
+    .token-error { border-color:color-mix(in srgb,var(--red) 50%,transparent); }
+    .token-warning svg { color:var(--yellow); } .token-error svg { color:var(--red); }
 
     /* ── Repo selector ──────────────────────────────────────── */
     .repo-tabs { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:16px; }
@@ -254,10 +258,11 @@
 
     /* ── Empty state ────────────────────────────────────────── */
     .empty { text-align:center; padding:32px 16px; color:var(--muted); font-size:13px; }
-    .empty svg { width:24px; height:24px; fill:var(--muted); margin-bottom:8px; opacity:.5; }
+    .empty > svg { width:24px; height:24px; margin-bottom:8px; opacity:.6; }
+    .empty .hdr-btn { margin-top:16px; }
+    .no-data .empty { display:none; } /* vor dem ersten Abruf wäre „keine …“ falsch */
 
     /* ── Spinner ────────────────────────────────────────────── */
-    .spinner { display:inline-block; width:16px; height:16px; border:2px solid var(--border2); border-top-color:var(--text2); border-radius:50%; animation:spin .8s linear infinite; }
     @keyframes spin { to{transform:rotate(360deg)} }
 
     /* ── Action buttons (Merge / Rerun / Dispatch) ──────────── */
@@ -272,7 +277,7 @@
     .act-btn-dispatch { color:var(--text2); }
     .act-btn-reopen   { color:var(--text2); }
     .act-btn-merge:hover { color:var(--purple); }
-    .merge-select { font-size:12px; padding:4px 8px; border-radius:var(--r-sm); border:1px solid var(--border2); background:var(--surf2); color:var(--text); cursor:pointer; }
+    #main-scroll select { background:var(--surf2); border:1px solid var(--border2); color:var(--text); padding:4px 8px; border-radius:var(--r); font-size:13px; }
 
     /* ── Modal ──────────────────────────────────────────────── */
     .modal-backdrop { display:none; position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; border:0; color:inherit; overflow:hidden; background:rgba(0,0,0,.55); align-items:center; justify-content:center; }
@@ -284,8 +289,8 @@
     .modal label { display:block; font-size:12px; color:var(--text2); margin-bottom:4px; margin-top:12px; }
     .modal input, .modal select, .modal textarea { width:100%; background:var(--bg); border:1px solid var(--border2); color:var(--text); padding:8px 12px; border-radius:var(--r); font-size:14px; font-family:inherit; }
     .modal input:focus, .modal select:focus, .modal textarea:focus { outline:none; border-color:var(--accent); }
-    .modal-footer { display:flex; gap:8px; justify-content:flex-end; margin-top:24px; }
-    .modal-btn { padding:8px 16px; border-radius:var(--r); font-size:13px; font-weight:500; cursor:pointer; border:1px solid; display:inline-flex; align-items:center; gap:8px; }
+    .modal-footer { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; margin-top:24px; }
+    .modal-btn { padding:8px 16px; border-radius:var(--r); font-size:13px; font-weight:500; cursor:pointer; border:1px solid; white-space:nowrap; display:inline-flex; align-items:center; gap:8px; }
     .modal-btn:active { transform:scale(.98); }
     .modal-btn-cancel { background:none; border-color:var(--border2); color:var(--text2); }
     .modal-btn-cancel:hover { background:var(--surf2); color:var(--text); }
@@ -302,15 +307,16 @@
     .settings-section-label { font-size:13px; font-weight:500; color:var(--text); margin:24px 0 8px; }
     .repo-chips { display:flex; flex-wrap:wrap; gap:4px; min-height:28px; }
     .repo-chip { display:inline-flex; align-items:center; gap:4px; background:var(--surf2); border:1px solid var(--border); border-radius:var(--r-sm); padding:2px 4px 2px 8px; font-size:12px; font-family:var(--mono); }
-    .repo-chip button { background:none; border:none; color:var(--muted); cursor:pointer; font-size:16px; padding:0 4px; line-height:1; }
+    .repo-chip button { background:none; border:none; color:var(--muted); cursor:pointer; padding:0 4px; display:inline-flex; align-items:center; }
     .repo-chip button:hover { color:var(--red); }
     .repo-add-row { display:flex; gap:8px; margin-top:8px; }
     .repo-add-row input { flex:1; background:var(--bg); border:1px solid var(--border2); color:var(--text); padding:4px 8px; border-radius:var(--r-sm); font-size:13px; }
     .repo-add-row input:focus { outline:none; border-color:var(--accent); }
-    .repo-add-row button { background:var(--text); color:var(--bg); border:none; padding:4px 12px; border-radius:var(--r-sm); cursor:pointer; font-size:13px; font-weight:500; }
-    .settings-source { font-size:12px; padding:8px 12px; border-radius:var(--r-sm); margin-bottom:12px; background:var(--surf2); color:var(--text2); }
-    .settings-source.user    { box-shadow:inset 2px 0 0 var(--green); }
-    .settings-source.options { box-shadow:inset 2px 0 0 var(--yellow); }
+    .repo-add-row button { background:none; color:var(--text); border:1px solid var(--border2); padding:4px 12px; border-radius:var(--r-sm); cursor:pointer; font-size:13px; font-weight:500; }
+    .repo-add-row button:hover, #offline-banner button:hover, #toast button:hover { background:color-mix(in srgb,var(--text) 8%,transparent); }
+    .settings-source { font-size:12px; padding:8px 12px; border-radius:var(--r-sm); margin-bottom:12px; background:var(--surf2); color:var(--text2); display:flex; align-items:baseline; gap:8px; }
+    .settings-source::before { content:''; width:6px; height:6px; border-radius:50%; flex-shrink:0; transform:translateY(-1px); background:var(--yellow); }
+    .settings-source.user::before { background:var(--green); }
 
     /* ── Repo-Karten (Übersicht) ────────────────────────────── */
     .ro-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); gap:16px; }
@@ -356,6 +362,7 @@
     .row.mb8 { flex-wrap:nowrap; }
     .loading { color:var(--muted); font-size:14px; padding:16px 0; }
     .btn-xs { padding:1px 8px; font-size:11px; }
+    .item-body { margin-top:8px; padding:8px 12px; font-size:12px; line-height:1.5; background:var(--deep); border-radius:var(--r); overflow-wrap:anywhere; }
     /* Listenzeile (Security, Branches): Status-Spalte, Text, Aktionen rechts */
     .row-item { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 16px; font-size:13px; }
     .row-item + .row-item, .cp-row + .cp-row { border-top:1px solid var(--border); }
@@ -366,12 +373,12 @@
     .sec-head { padding:12px 16px 4px; font-size:12px; font-weight:500; color:var(--muted); }
     .sec-af-result { order:2; flex-basis:100%; padding-left:80px; font-size:12px; overflow-wrap:anywhere; }
     .subtab:focus-visible { outline-offset:-2px; }
-    .subtab { background:none; border:none; border-bottom:2px solid transparent; padding:8px 12px; font-size:13px; font-weight:500; color:var(--text2); cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .subtab { background:none; border:none; border-bottom:2px solid transparent; padding:8px; font-size:13px; font-weight:500; color:var(--text2); cursor:pointer; white-space:nowrap; flex-shrink:0; }
     .subtab.off { color:var(--muted); }
     .subtab[aria-selected=true] { color:var(--text); border-bottom-color:var(--accent); }
     .search-wrap { position:relative; flex:1; }
     .search-wrap + .meta:empty { margin-left:-8px; } /* leerer Zähler: kein Abstand, bleibt aber Live-Region */
-    .search-ic { position:absolute; left:8px; top:50%; transform:translateY(-50%); fill:var(--muted); pointer-events:none; }
+    .search-ic { position:absolute; left:8px; top:50%; transform:translateY(-50%); color:var(--muted); pointer-events:none; }
     .search-in { width:100%; background:var(--bg); border:1px solid var(--border2); color:var(--text); padding:8px 12px 8px 32px; border-radius:var(--r); font-size:13px; }
     .search-in:focus { outline:none; border-color:var(--accent); }
 
@@ -399,6 +406,19 @@
     /* ── Niedrige oder schmale Anzeige: Dialogknöpfe bleiben sichtbar ── */
     @media (max-height: 700px), (max-width: 600px) {
       .modal-footer { position:sticky; bottom:-24px; margin:16px -24px -24px; padding:12px 24px; background:var(--surf); border-top:1px solid var(--border); }
+    }
+    /* ── CI am Desktop: Avatar, Branch, Zeit und Knöpfe stehen in jeder Zeile in derselben Spalte ── */
+    @media (min-width: 1001px) {
+      .ci-rows { display:grid; grid-template-columns:auto minmax(0,1fr) auto fit-content(220px) repeat(4,auto); column-gap:12px; }
+      .ci-rows > * { grid-column:1/-1; }
+      .ci-run { display:grid; grid-template-columns:subgrid; }
+      .ci-run > * { grid-row:1; }
+      .ci-run > .avatar { grid-column:3; }
+      .ci-run > .run-branch { grid-column:4; justify-self:start; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+      .ci-run > .run-time { grid-column:5; }
+      .ci-run > .act-btn { grid-column:6; justify-content:center; }
+      .ci-run > .act-btn-quiet { grid-column:7; }
+      .ci-run > .act-btn-detail { grid-column:8; }
     }
     /* ── Mobile ─────────────────────────────────────────────── */
     @media (max-width: 600px) {
@@ -461,16 +481,16 @@
     <div id="refresh-badge"><div class="rb-dot"></div><span id="refresh-countdown"></span></div>
     <div class="hdr-spacer"></div>
     <button class="hdr-btn" onclick="pollNow()" title="{{ t.btn_refresh }}">
-      <svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+      {{ ic('refresh') }}
     </button>
     <button class="hdr-btn" onclick="openSettings()" title="{{ t.settings_title }}">
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+      {{ ic('settings') }}
     </button>
     <a href="{{ url_for('set_lang', lang='de') }}" class="lang-btn {% if lang == 'de' %}active" aria-current="true{% endif %}">DE</a>
     <a href="{{ url_for('set_lang', lang='en') }}" class="lang-btn {% if lang == 'en' %}active" aria-current="true{% endif %}">EN</a>
     <div class="bell-btn" id="bell-wrap">
       <button id="bell-btn" class="hdr-btn" onclick="toggleBellMenu(event)" title="{{ t.notif_title }}" aria-expanded="false">
-        <svg id="bell-icon" viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+        <span id="bell-icon" style="display:inline-flex">{{ ic('bell-off') }}</span>
       </button>
       <div id="bell-menu">
         <div class="bm-title">{{ t.notif_title }}</div>
@@ -485,16 +505,16 @@
           <button class="bm-disable" onclick="disableNotifs()">{{ t.notif_disable }}</button>
         </div>
         <div id="bm-enable-section" style="display:none">
-          <button style="width:100%;background:var(--accent);color:var(--on-accent);border:none;padding:8px;border-radius:var(--r-sm);font-size:13px;font-weight:500;cursor:pointer" onclick="enableNotifs()">{{ t.btn_enable }}</button>
+          <button class="hdr-btn primary" style="width:100%" onclick="enableNotifs()">{{ t.btn_enable }}</button>
         </div>
       </div>
     </div>
     <button class="hdr-btn" onclick="toggleTheme()" title="{{ t.theme_toggle }}">
-      <svg class="icon-moon" viewBox="0 0 24 24" style="display:block"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></svg>
-      <svg class="icon-sun" viewBox="0 0 24 24" style="display:none"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2v-2H2v2zm18 0h2v-2h-2v2zM11 2v2h2V2h-2zm0 18v2h2v-2h-2zM5.99 4.58 4.58 5.99l1.41 1.41 1.41-1.41L5.99 4.58zm12.03 12.03-1.41 1.41 1.41 1.41 1.41-1.41-1.41-1.41zm1.41-12.44-1.41-1.41-1.41 1.41 1.41 1.41 1.41-1.41zM5.99 19.42l1.41 1.41 1.41-1.41-1.41-1.41-1.41 1.41z"/></svg>
+      {{ ic('moon', 'icon-moon') }}
+      {{ ic('sun', 'icon-sun') }}
     </button>
     <a href="{{ url_for('logout') }}" class="hdr-btn" title="{{ t.logout }}">
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5-5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+      {{ ic('log-out') }}
     </a>
   </header>
 
@@ -504,52 +524,52 @@
   <!-- ── Tabs ────────────────────────────────────────────────────── -->
   <div class="tabs" role="tablist" aria-label="{{ t.nav_views }}">
     <button class="tab active" id="tabbtn-repos" data-tab="repos" role="tab" aria-controls="tab-repos" aria-selected="true" onclick="switchTab('repos')">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg>
+      {{ ic('folder-git-2') }}
       {{ t.tab_repos_overview }}
     </button>
     <button class="tab" id="tabbtn-prs" data-tab="prs" role="tab" aria-controls="tab-prs" aria-selected="false" tabindex="-1" onclick="switchTab('prs')">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+      {{ ic('git-pull-request') }}
       {{ t.tab_repos }}
       <span id="badge-prs" class="badge" style="display:none">0</span>
       <span id="cmtdot-prs" class="cmt-dot" style="display:none"></span>
     </button>
     <button class="tab" id="tabbtn-issues" data-tab="issues" role="tab" aria-controls="tab-issues" aria-selected="false" tabindex="-1" onclick="switchTab('issues')">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+      {{ ic('circle-dot') }}
       {{ t.tab_issues }}
       <span id="badge-issues" class="badge badge-yellow" style="display:none">0</span>
       <span id="newdot-issues" class="new-dot" style="display:none"></span>
       <span id="cmtdot-issues" class="cmt-dot" style="display:none"></span>
     </button>
     <button class="tab" id="tabbtn-security" data-tab="security" role="tab" aria-controls="tab-security" aria-selected="false" tabindex="-1" onclick="switchTab('security')">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
+      {{ ic('shield') }}
       {{ t.tab_security }}
       <span id="badge-security" class="badge badge-red" style="display:none">0</span>
     </button>
     <button class="tab" id="tabbtn-ci" data-tab="ci" role="tab" aria-controls="tab-ci" aria-selected="false" tabindex="-1" onclick="switchTab('ci')">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+      {{ ic('circle-play') }}
       {{ t.tab_ci }}
     </button>
     <button class="tab" id="tabbtn-releases" data-tab="releases" role="tab" aria-controls="tab-releases" aria-selected="false" tabindex="-1" onclick="switchTab('releases')">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
+      {{ ic('tag') }}
       {{ t.tab_releases }}
       <span id="badge-releases" class="badge" style="display:none">0</span>
     </button>
     {% if addon_manager %}<button class="tab" id="tabbtn-addonmgr" data-tab="addonmgr" role="tab" aria-controls="tab-addonmgr" aria-selected="false" tabindex="-1" onclick="switchTab('addonmgr')">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14l-5-5 1.41-1.41L12 14.17l7.59-7.59L21 8l-9 9z"/></svg>
+      {{ ic('package') }}
       {{ t.tab_addon_manager }}
     </button>{% endif %}
     <button class="tab" id="tabbtn-cherry" data-tab="cherry" role="tab" aria-controls="tab-cherry" aria-selected="false" tabindex="-1" onclick="switchTab('cherry')">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17 5.17A3.001 3.001 0 0 0 14 2a3 3 0 0 0-1 5.83V9H9a3 3 0 0 0-3 3v.17A3.001 3.001 0 0 0 7 18a3 3 0 0 0 1-5.83V12a1 1 0 0 1 1-1h4v1.17A3.001 3.001 0 0 0 14 18a3 3 0 0 0 1-5.83V11h.17A3.001 3.001 0 0 0 17 5.17zM7 16a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm7 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm0-10a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>
+      {{ ic('git-branch') }}
       {{ t.bm_title }}
     </button>
     <button class="tab" id="tabbtn-activity" data-tab="activity" role="tab" aria-controls="tab-activity" aria-selected="false" tabindex="-1" onclick="switchTab('activity')">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+      {{ ic('user') }}
       {{ t.tab_activity }}
       <span id="badge-activity" class="badge badge-yellow" style="display:none">0</span>
       <span id="cmtdot-activity" class="cmt-dot" style="display:none"></span>
     </button>
     <button class="tab" id="tabbtn-console" data-tab="console" role="tab" aria-controls="tab-console" aria-selected="false" tabindex="-1" onclick="switchTab('console')">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V6h16v12zM6 10l1.41-1.41L10 11.17l-1.41 1.41L6 10zm4 4h6v2h-6v-2z"/></svg>
+      {{ ic('terminal') }}
       {{ t.tab_console }}
     </button>
   </div>
@@ -564,18 +584,18 @@
   <dialog id="dispatch-modal" class="modal-backdrop" aria-label="{{ t.dispatch_title }}">
     <div class="modal">
       <h3>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--accent)"><path d="M8 5v14l11-7z"/></svg>
+        {{ ic('play') }}
         {{ t.dispatch_title }}
       </h3>
       <label for="dispatch-wf-select">{{ t.dispatch_workflow }}</label>
       <select id="dispatch-wf-select"></select>
       <label for="dispatch-ref-select">{{ t.dispatch_ref }}</label>
       <select id="dispatch-ref-select"><option value="main">main</option></select>
+      <button class="act-btn" style="margin-top:12px" onclick="saveFavorite()">{{ ic('star') }} {{ t.btn_save_favorite }}</button>
       <div id="dispatch-err" class="modal-err" role="alert" style="display:none"></div>
       <div id="dispatch-saved-msg" role="status" style="display:none;font-size:12px;color:var(--green);margin-top:8px">{{ ic('check') }} {{ t.fav_saved }}</div>
       <div class="modal-footer">
         <button class="modal-btn modal-btn-cancel" onclick="closeModal('dispatch-modal')">{{ t.btn_cancel }}</button>
-        <button class="modal-btn modal-btn-cancel" onclick="saveFavorite()" style="color:var(--yellow);border-color:color-mix(in srgb,var(--yellow) 40%,transparent)">{{ ic('star') }} {{ t.btn_save_favorite }}</button>
         <button class="modal-btn modal-btn-confirm" onclick="confirmDispatch()">{{ t.btn_dispatch }}</button>
       </div>
     </div>
@@ -585,7 +605,7 @@
   <dialog id="merge-modal" class="modal-backdrop" aria-label="{{ t.merge_title }}">
     <div class="modal">
       <h3>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--purple)"><path d="M17 3c-2.21 0-4 1.79-4 4 0 1.48.82 2.77 2 3.46V13c0 1.1-.9 2-2 2H9.46C8.77 13.82 7.48 13 6 13c-2.21 0-4 1.79-4 4s1.79 4 4 4c1.48 0 2.77-.82 3.46-2H13c2.21 0 4-1.79 4-4v-2.54c1.18-.69 2-1.98 2-3.46 0-2.21-1.79-4-4-4zm0 6c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM6 19c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg>
+        {{ ic('git-merge') }}
         {{ t.merge_title }}
       </h3>
       <p id="merge-pr-title" style="font-size:14px;color:var(--muted);margin-bottom:4px"></p>
@@ -606,7 +626,7 @@
   <!-- ── dev → main Modal ─────────────────────────────────────────── -->
   <dialog id="devmain-modal" class="modal-backdrop" aria-labelledby="dm-heading">
     <div class="modal" style="max-width:720px">
-      <h3>⎇ <span id="dm-heading"></span></h3>
+      <h3>{{ ic('git-pull-request') }} <span id="dm-heading"></span></h3>
       <div id="dm-status" role="status" style="font-size:14px;color:var(--muted)"></div>
       <div id="dm-form" style="display:none">
         <div id="dm-warn"></div>
@@ -627,7 +647,7 @@
   <dialog id="settings-modal" class="modal-backdrop" aria-label="{{ t.settings_title }}">
     <div class="modal" style="max-width:480px">
       <h3>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--accent)"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+        {{ ic('settings') }}
         {{ t.settings_title }}
         <span class="lang-mobile">
           <a href="{{ url_for('set_lang', lang='de') }}" class="lang-btn {% if lang == 'de' %}active" aria-current="true{% endif %}">DE</a>
@@ -751,7 +771,7 @@
   <dialog id="comment-modal" class="modal-backdrop" aria-label="{{ t.comment_title }}">
     <div class="modal">
       <h3>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--accent)"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/></svg>
+        {{ ic('message') }}
         {{ t.comment_title }}
       </h3>
       <p id="comment-issue-title" style="font-size:14px;color:var(--muted);margin-bottom:4px"></p>
@@ -769,7 +789,7 @@
   <dialog id="release-modal" class="modal-backdrop" aria-label="{{ t.rel_title }}">
     <div class="modal" style="max-width:560px">
       <h3>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--purple)"><path d="M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z"/></svg>
+        {{ ic('tag') }}
         {{ t.rel_title }}
       </h3>
       <p id="rel-repo-label" style="font-size:14px;color:var(--muted);margin-bottom:4px"></p>
@@ -862,15 +882,16 @@
 
   <!-- ── Main ────────────────────────────────────────────────────── -->
   <main id="main-scroll">
+    <div id="token-alert"></div>
 
     <!-- ── Tab: Repos Übersicht ────────────────────────────────── -->
     <div id="tab-repos" role="tabpanel" aria-labelledby="tabbtn-repos">
+      <div id="token-warn"></div>
       <div id="repo-overview-list"></div>
     </div>
 
     <!-- ── Tab: Pull Requests ──────────────────────────────────── -->
     <div id="tab-prs" role="tabpanel" aria-labelledby="tabbtn-prs" style="display:none">
-      <div id="token-alert"></div>
       <div id="repo-selector" class="repo-tabs"></div>
       <div class="row mb8">
         <button id="pr-btn-open"   class="ci-filter-btn active" aria-pressed="true" onclick="setPRState('open')">{{ t.filter_open }}</button>
@@ -878,7 +899,7 @@
       </div>
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
         <div class="search-wrap">
-          <svg class="search-ic" width="13" height="13" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+          {{ ic('search', 'search-ic') }}
           <input id="pr-filter" aria-label="{{ t.tab_repos }}: {{ t.filter_placeholder }}" type="search" placeholder="{{ t.filter_placeholder }}"
             class="search-in"
             oninput="applyPRFilter()">
@@ -897,7 +918,7 @@
       </div>
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
         <div class="search-wrap">
-          <svg class="search-ic" width="13" height="13" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+          {{ ic('search', 'search-ic') }}
           <input id="issue-filter" aria-label="{{ t.tab_issues }}: {{ t.filter_placeholder }}" type="search" placeholder="{{ t.filter_placeholder }}"
             class="search-in"
             oninput="applyIssueFilter()">
@@ -912,7 +933,7 @@
       <div id="ci-repo-selector" class="repo-tabs"></div>
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
         <div class="search-wrap">
-          <svg class="search-ic" width="13" height="13" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+          {{ ic('search', 'search-ic') }}
           <input id="ci-filter" aria-label="{{ t.tab_ci }}: {{ t.filter_placeholder }}" type="search" placeholder="{{ t.filter_placeholder }}"
             class="search-in"
             oninput="applyCIFilter()">
@@ -936,7 +957,7 @@
       <div id="security-repo-selector" class="repo-tabs"></div>
       <div class="row mb8">
         <div class="search-wrap">
-          <svg class="search-ic" width="13" height="13" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+          {{ ic('search', 'search-ic') }}
           <input id="sec-filter" aria-label="{{ t.tab_security }}: {{ t.filter_placeholder }}" type="search" placeholder="{{ t.filter_placeholder }}"
             class="search-in"
             oninput="applySecFilter()">
@@ -952,19 +973,19 @@
       <div id="activity-list"></div>
     </div>
 
-    <!-- ── Tab: Console ─────────────────────────────────────── -->
+    <!-- ── Tab: Branch-Manager ──────────────────────────────── -->
     <div id="tab-cherry" role="tabpanel" aria-labelledby="tabbtn-cherry" style="display:none">
       <div>
         <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:12px">{{ t.tab_cherry }}</div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-          <select id="cp-repo" aria-label="{{ t.cp_select_repo }}" onchange="cpOnRepoChange()" style="background:var(--surf2);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:var(--r-sm);font-size:13px;min-width:180px">
+          <select id="cp-repo" aria-label="{{ t.cp_select_repo }}" onchange="cpOnRepoChange()" style="min-width:180px">
             <option value="">{{ t.cp_select_repo }}</option>
           </select>
-          <select id="cp-source" aria-label="{{ t.cp_source_branch }}" onchange="" style="background:var(--surf2);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:var(--r-sm);font-size:13px;min-width:160px">
+          <select id="cp-source" aria-label="{{ t.cp_source_branch }}" style="min-width:160px">
             <option value="">{{ t.cp_source_branch }}</option>
           </select>
           <span style="color:var(--muted);font-size:16px">→</span>
-          <select id="cp-target" aria-label="{{ t.cp_target_branch }}" style="background:var(--surf2);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:var(--r-sm);font-size:13px;min-width:120px">
+          <select id="cp-target" aria-label="{{ t.cp_target_branch }}" style="min-width:120px">
             <option value="">{{ t.cp_target_branch }}</option>
           </select>
           <button class="hdr-btn" onclick="cpLoad()">{{ t.cp_load }}</button>
@@ -975,7 +996,7 @@
       <div style="border-top:1px solid var(--border);padding-top:16px">
         <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:12px">{{ t.bm_title }}</div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-          <select id="bm-repo" aria-label="{{ t.cp_select_repo }}" style="background:var(--surf2);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:var(--r-sm);font-size:13px;min-width:180px">
+          <select id="bm-repo" aria-label="{{ t.cp_select_repo }}" style="min-width:180px">
             <option value="">{{ t.cp_select_repo }}</option>
           </select>
           <button class="hdr-btn" onclick="bmLoad()">{{ t.bm_load }}</button>
@@ -1004,13 +1025,13 @@
     <!-- ── Tab: Add-on Manager ────────────────────────────── -->
     <div id="tab-addonmgr" role="tabpanel" aria-labelledby="tabbtn-addonmgr" style="display:none">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
-        <select id="am-repo" aria-label="{{ t.cp_select_repo }}" style="flex:1;min-width:180px;padding:4px 8px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surf);color:var(--text);font-size:14px"></select>
-        <select id="am-branch" aria-label="Branch" style="width:90px;padding:4px 8px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surf);color:var(--text);font-size:14px">
+        <select id="am-repo" aria-label="{{ t.cp_select_repo }}" style="min-width:180px"></select>
+        <select id="am-branch" aria-label="Branch" style="min-width:90px">
           <option value="dev">dev</option>
           <option value="main">main</option>
         </select>
         <button class="hdr-btn" onclick="amLoad()" id="am-load-btn" style="white-space:nowrap">{{ t.am_load }}</button>
-        <div id="am-count-chip" style="display:none;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:4px 12px;font-size:13px;color:var(--muted)">
+        <div id="am-count-chip" class="meta" style="display:none">
           <span id="am-count-val">0</span> {{ t.am_count_label }}
         </div>
       </div>
@@ -1052,8 +1073,6 @@
   // ── Theme ─────────────────────────────────────────────────────────
   function _applyTheme(t) {
     document.documentElement.setAttribute('data-theme', t);
-    document.querySelector('.icon-moon').style.display = t === 'dark'  ? 'block' : 'none';
-    document.querySelector('.icon-sun').style.display  = t === 'light' ? 'block' : 'none';
     // Statusleiste des Handys in der Farbe der Kopfzeile
     document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--surf').trim();
   }
@@ -1580,7 +1599,7 @@
     const el = document.getElementById(elId);
     el.innerHTML = repos.length
       ? repos.map((r, i) =>
-          `<span class="repo-chip">${escHtml(r)}<button onclick="settingsRemove('${type}',${i})" aria-label="${escHtml(T.btn_delete_run + ' ' + r)}">×</button></span>`
+          `<span class="repo-chip">${escHtml(r)}<button onclick="settingsRemove('${type}',${i})" aria-label="${escHtml(T.btn_delete_run + ' ' + r)}">{{ ic('x', 'ic-sm') }}</button></span>`
         ).join('')
       : `<span class="meta">—</span>`;
   }
@@ -1761,6 +1780,8 @@
     document.getElementById('rel-loading').style.display = 'block';
     document.getElementById('rel-form').style.display    = 'none';
     document.getElementById('rel-tag-warn').style.display = 'none';
+    // Ohne geladene Daten stünden noch Tag und Branch des vorigen Repos im Formular.
+    document.getElementById('rel-submit').disabled = true;
     let url = '/api/release/prepare?repo=' + encodeURIComponent(_relRepo);
     if (branch) url += '&branch=' + encodeURIComponent(branch);
     fetch(u(url))
@@ -1803,6 +1824,7 @@
     document.getElementById('rel-tag').value   = _relTagAuto;
     document.getElementById('rel-name').value  = _relNameAuto;
     document.getElementById('rel-form').style.display = 'block';
+    document.getElementById('rel-submit').disabled = false;
     relCheckTag();
   }
 
@@ -2246,8 +2268,9 @@
     ci_wf_state_inactive:'{{ t.ci_wf_state_inactive }}',
     ci_wf_enable:        '{{ t.ci_wf_enable }}',
     ci_wf_disable:       '{{ t.ci_wf_disable }}',
-    pr_body_show:        '{{ t.pr_body_show }}',
-    pr_body_hide:        '{{ t.pr_body_hide }}',
+    pr_body:             {{ t.pr_body|tojson }},
+    no_matches:          {{ t.no_matches|tojson }},
+    token_badge_missing: {{ t.token_badge_missing|tojson }},
     no_activity:         '{{ t.no_activity }}',
     cp_loading:          '{{ t.cp_loading }}',
     cp_ahead_by:         '{{ t.cp_ahead_by }}',
@@ -2484,7 +2507,7 @@
     const map = {
       approved:           `<span style="color:var(--green);font-size:12px;font-weight:500">{{ ic('check') }} ${T.review_approved}</span>`,
       changes_requested:  `<span style="color:var(--red);font-size:12px;font-weight:500">{{ ic('x') }} ${T.review_changes}</span>`,
-      pending:            `<span style="color:var(--yellow);font-size:12px;font-weight:500">○ ${T.review_pending}</span>`,
+      pending:            `<span style="color:var(--yellow);font-size:12px;font-weight:500">{{ ic('clock') }} ${T.review_pending}</span>`,
     };
     return map[state] || '';
   }
@@ -2542,7 +2565,7 @@
       <button class="stat-chip" id="chip-prs"      onclick="switchTab('prs')"><span class="num">${totalPRs}</span> <span class="lbl">{{ t.stat_prs }}</span></button>
       <button class="stat-chip" id="chip-issues"   onclick="switchTab('issues')"><span class="num">${totalIssues}</span> <span class="lbl">{{ t.stat_issues }}</span></button>
       <button class="stat-chip" id="chip-activity" onclick="switchTab('activity')"><span class="num">${totalActivity}</span> <span class="lbl">{{ t.stat_activity }}</span></button>
-      <button class="stat-chip" id="chip-security" onclick="switchTab('security')"><span class="num" style="color:${secColor}">${totalSec}${secErrors.length ? ` <span style="color:var(--red)" title="${escHtml('{{ t.security_fetch_failed }}: ' + secErrors.join(', '))}">⚠</span>` : ''}</span> <span class="lbl">{{ t.stat_security }}</span></button>
+      <button class="stat-chip" id="chip-security" onclick="switchTab('security')"><span class="num" style="color:${secColor}">${totalSec}${secErrors.length ? ` <span style="color:var(--red)" title="${escHtml('{{ t.security_fetch_failed }}: ' + secErrors.join(', '))}">{{ ic('alert') }}</span>` : ''}</span> <span class="lbl">{{ t.stat_security }}</span></button>
       <button class="stat-chip" onclick="switchTab('ci')"><span class="num" style="color:${runsColor}">${totalRuns}${hasActive ? '<span class="live-dot" role="img" aria-label="{{ t.ci_status_running }}" title="{{ t.ci_status_running }}"></span>' : ''}</span> <span class="lbl">{{ t.stat_workflows }}</span></button>
       <button class="stat-chip" id="chip-releases" onclick="switchTab('releases')"><span class="num">${totalReleases}</span> <span class="lbl">{{ t.stat_releases }}</span></button>
       <div id="chip-branch-sync" style="display:flex;gap:8px">${_branchSyncHtml}</div>
@@ -2594,7 +2617,7 @@
     const repos = data.my_repos || [];
     if (!repos.length) {
       el.className = '';
-      el.innerHTML = `<div class="empty">{{ t.ro_no_repos }}</div>`;
+      el.innerHTML = `<div class="empty">{{ ic('folder-git-2') }}<div>{{ t.ro_no_repos }}</div><button class="hdr-btn" onclick="openSettings()">{{ ic('plus') }} {{ t.ro_add_repos }}</button></div>`;
       return;
     }
     el.className = 'ro-grid';
@@ -2637,11 +2660,15 @@
   }
 
   function renderTokenAlert(data) {
-    const el = document.getElementById('token-alert');
+    const el = document.getElementById('token-warn');
     const badge = document.getElementById('token-badge');
+    const missing = data.error === 'no_token';
+    // Ohne gültigen Token geht nichts: Hinweis über jedem Reiter, der Ablauf nur auf der Startseite
+    document.getElementById('token-alert').innerHTML = data.token_ok === false
+      ? `<div class="token-error">{{ ic('alert') }} <span>${missing ? ERR.no_token : T.token_invalid}</span></div>` : '';
     if (data.token_ok === false) {
-      el.innerHTML = `<div class="token-error">${T.token_invalid}</div>`;
-      badge.className = 'token-badge token-err'; badge.textContent = T.token_badge_invalid;
+      el.innerHTML = '';
+      badge.className = 'token-badge token-err'; badge.textContent = missing ? T.token_badge_missing : T.token_badge_invalid;
       badge.title = ''; badge.style.display = '';
       return;
     }
@@ -2655,7 +2682,7 @@
         const when = new Intl.RelativeTimeFormat(document.documentElement.lang, { numeric:'auto' }).format(Math.max(days, 0), 'day');
         tooltip = `${T.token_expires_on} ${fmt} (${when})`;
         if (days <= 14) {
-          el.innerHTML = `<div class="token-warning">${T.token_expires.replace('{when}', when)}</div>`;
+          el.innerHTML = `<div class="token-warning">{{ ic('alert') }} <span>${T.token_expires.replace('{when}', when)}</span></div>`;
         } else {
           el.innerHTML = '';
         }
@@ -2750,7 +2777,7 @@
     if (all) allPRs.sort((a, b) => String(b.pr.updated || '').localeCompare(String(a.pr.updated || '')));
     const emptyMsg = closed ? T.no_closed_prs : T.no_prs;
     if (!scope.length || !allPRs.length) {
-      el.innerHTML = `<div class="empty"><svg viewBox="0 0 24 24"><path d="M9 11H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zM3 18l4-4h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2H3c-1.1 0-2 .9-2 2v16l4-4z"/></svg><div>${emptyMsg}</div></div>`;
+      el.innerHTML = `<div class="empty">{{ ic('git-pull-request') }}<div>${emptyMsg}</div></div>`;
       if (countEl) countEl.textContent = '';
       return;
     }
@@ -2765,20 +2792,20 @@
       : allPRs;
     if (countEl) countEl.textContent = f ? `${filtered.length} / ${allPRs.length}` : '';
     if (!filtered.length) {
-      el.innerHTML = `<div class="empty"><svg viewBox="0 0 24 24"><path d="M9 11H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zM3 18l4-4h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2H3c-1.1 0-2 .9-2 2v16l4-4z"/></svg><div>${emptyMsg}</div></div>`;
+      el.innerHTML = `<div class="empty">{{ ic('search') }}<div>${T.no_matches}</div></div>`;
       return;
     }
     el.innerHTML = `<div class="card"><div class="card-header">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="var(--green)"><path d="M6 3c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 14c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12-9.78c-.22-.02-.45-.03-.67-.03C13.9 7.19 11 9.83 11 13.15v.67L8.93 11.7A3.996 3.996 0 0 0 6 10.5C3.79 10.5 2 12.29 2 14.5s1.79 4 4 4c1.44 0 2.7-.76 3.4-1.9l2.13 2.13A3.995 3.995 0 0 0 14 22c2.21 0 4-1.79 4-4 0-1.91-1.34-3.5-3.12-3.9-.07-.62-.11-1.25-.11-1.88 0-1.94 1.43-3.56 3.33-3.9v-.1c0-.58-.1-1.14-.1-1.72zm0 10.28c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/></svg>
+      {{ ic('git-pull-request') }}
       Pull Requests — ${escHtml(all ? T.repos_all : repo.name)} (${filtered.length}${f && filtered.length !== allPRs.length ? ' / ' + allPRs.length : ''})
     </div><div class="card-body">` +
     filtered.map(({ pr, r: repo }) => {
       const isMerged = !!pr.merged_at;
       const stateSpan = closed
         ? (isMerged
-            ? `<span style="color:var(--purple)">⎇ ${T.pr_merged}</span>`
+            ? `<span style="color:var(--purple)">{{ ic('git-merge') }} ${T.pr_merged}</span>`
             : `<span style="color:var(--red)">{{ ic('x') }} ${T.pr_closed}</span>`)
-        : `<span class="${pr.draft?'pr-draft':'pr-state-open'}">● ${pr.draft?T.pr_draft:T.pr_open}</span>`;
+        : `<span class="${pr.draft?'pr-draft':'pr-state-open'}">${pr.draft ? `{{ ic('git-pull-request-draft') }}` : `{{ ic('git-pull-request') }}`} ${pr.draft?T.pr_draft:T.pr_open}</span>`;
       const bkey   = repo.repo + '#' + pr.number;
       const bdomId = mkId(bkey);
       const hasBody = (pr.body || '').trim().length > 0;
@@ -2801,17 +2828,17 @@
               ${!closed ? ciBadge(pr.ci) : ''}
               ${!closed ? reviewBadge(pr.review_state) : ''}
               ${cmtBadge(pr, repo.repo)}
-              ${hasBody ? `<button class="act-btn" style="padding:1px 8px;font-size:11px" id="bodybtn-${bdomId}" onclick="toggleBody(${safeJsArg(bkey)},this)">${bodyOpen ? T.pr_body_hide : T.pr_body_show}</button>` : ''}
-              ${pr.comments > 0 ? `<button class="act-btn act-btn-dispatch${cmtBtnClass(pr, repo.repo)}" style="padding:1px 8px;font-size:11px" onclick="loadComments(${safeJsArg(repo.repo)},${pr.number},'cmts-${bdomId}','pr')">{{ t.comments_load }}${cmtNew ? ` +${cmtNew}` : ''}</button>` : ''}
+              ${hasBody ? discBtn('body-' + bdomId, T.pr_body, bodyOpen, `toggleBody(${safeJsArg(bkey)},this)`) : ''}
+              ${pr.comments > 0 ? discBtn('cmts-' + bdomId, {{ t.comments_load|tojson }} + (cmtNew ? ` +${cmtNew}` : ''), false, `loadComments(${safeJsArg(repo.repo)},${pr.number},'cmts-${bdomId}','pr')`, cmtBtnClass(pr, repo.repo)) : ''}
               ${(pr.labels||[]).filter(Boolean).map(l=>`<span class="label-chip" style="color:${labelColor(l)};border-color:color-mix(in srgb,${labelColor(l)} 30%,transparent)">${escHtml(l)}</span>`).join('')}
             </div>
           </div>
           ${conflict && isDependabot ? `<button class="act-btn act-btn-dispatch" title="${T.btn_dependabot_rebase_hint}" onclick="dependabotRebase(this,${safeJsArg(repo.repo)},${pr.number})">{{ ic('refresh') }} ${T.btn_dependabot_rebase}</button>` : ''}
           ${!closed ? `<button class="act-btn act-btn-dispatch" onclick="openCommentModal(${safeJsArg(repo.repo)},${pr.number},${safeJsArg('#'+pr.number+' '+pr.title)})">{{ ic('message') }} ${T.btn_comment}</button>` : ''}
           ${!closed ? `<button class="act-btn act-btn-cancel" onclick="closePR(this,${safeJsArg(repo.repo)},${pr.number})">{{ ic('x') }} ${T.btn_close_pr}</button>` : ''}
-          ${!closed && !pr.draft ? `<button class="act-btn act-btn-merge" onclick="openMergeModal(${safeJsArg(repo.repo)},${pr.number},${safeJsArg('#'+pr.number+' '+pr.title)})">⎇ ${T.btn_merge}</button>` : ''}
+          ${!closed && !pr.draft ? `<button class="act-btn act-btn-merge" onclick="openMergeModal(${safeJsArg(repo.repo)},${pr.number},${safeJsArg('#'+pr.number+' '+pr.title)})">{{ ic('git-merge') }} ${T.btn_merge}</button>` : ''}
         </div>
-        ${hasBody ? `<div id="body-${bdomId}" style="display:${bodyOpen ? '' : 'none'};padding:8px 12px 8px;font-size:12px;color:var(--text);line-height:1.5;background:var(--surf2);border-top:1px solid var(--border);border-left:3px solid var(--border)">${renderMd((pr.body||'').trim())}</div>` : ''}
+        ${hasBody ? `<div id="body-${bdomId}" class="item-body"${bodyOpen ? '' : ' style="display:none"'}>${renderMd((pr.body||'').trim())}</div>` : ''}
         <div id="cmts-${bdomId}" style="padding:0 12px"></div>
       </div>`;
     }).join('') + '</div></div>';
@@ -2839,7 +2866,7 @@
     allIssues.sort((a, b) => (b.isNew - a.isNew) || (all ? _when(b.iss).localeCompare(_when(a.iss)) : 0));
     const emptyMsg  = closed ? T.no_closed_issues : T.no_issues;
     if (!scope.length || !allIssues.length) {
-      el.innerHTML = `<div class="empty"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg><div>${emptyMsg}</div></div>`;
+      el.innerHTML = `<div class="empty">{{ ic('circle-dot') }}<div>${emptyMsg}</div></div>`;
       if (countEl) countEl.textContent = '';
       return;
     }
@@ -2857,11 +2884,11 @@
       filtered.forEach(({ iss, r, isNew }) => { if (isNew) _issSeenPending.add(r.repo + '#' + iss.number); });
     if (countEl) countEl.textContent = f ? `${filtered.length} / ${allIssues.length}` : '';
     if (!filtered.length) {
-      el.innerHTML = `<div class="empty"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg><div>${emptyMsg}</div></div>`;
+      el.innerHTML = `<div class="empty">{{ ic('search') }}<div>${T.no_matches}</div></div>`;
       return;
     }
     el.innerHTML = `<div class="card"><div class="card-header">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="var(--yellow)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+      {{ ic('circle-dot') }}
       Issues — ${escHtml(all ? T.repos_all : repo.name)} (${filtered.length}${f && filtered.length !== allIssues.length ? ' / ' + allIssues.length : ''})
     </div><div class="card-body">` +
     filtered.map(({ iss, r: repo, isNew }) => {
@@ -2881,20 +2908,20 @@
               ${all ? `<span class="repo-chip-src">${escHtml(repo.name)}</span>` : ''}
               ${closed
                 ? `<span class="muted">{{ ic('check') }} ${T.filter_closed}</span>`
-                : `<span class="pr-state-open">● ${T.iss_open}</span>`}
+                : `<span class="pr-state-open">{{ ic('circle-dot') }} ${T.iss_open}</span>`}
               <span>@${escHtml(iss.user)}</span>
               <span>${relTime(closed && iss.closed_at ? iss.closed_at : iss.updated)}</span>
               ${cmtBadge(iss, repo.repo)}
-              ${hasBody ? `<button class="act-btn" style="padding:1px 8px;font-size:11px" id="bodybtn-${bdomId}" onclick="toggleBody(${safeJsArg(bkey)},this)">${bodyOpen ? T.pr_body_hide : T.pr_body_show}</button>` : ''}
-              ${iss.comments > 0 ? `<button class="act-btn act-btn-dispatch${cmtBtnClass(iss, repo.repo)}" style="padding:1px 8px;font-size:11px" onclick="loadComments(${safeJsArg(repo.repo)},${iss.number},'cmts-${bdomId}','issue')">{{ t.comments_load }}${cmtNew ? ` +${cmtNew}` : ''}</button>` : ''}
+              ${hasBody ? discBtn('body-' + bdomId, T.pr_body, bodyOpen, `toggleBody(${safeJsArg(bkey)},this)`) : ''}
+              ${iss.comments > 0 ? discBtn('cmts-' + bdomId, {{ t.comments_load|tojson }} + (cmtNew ? ` +${cmtNew}` : ''), false, `loadComments(${safeJsArg(repo.repo)},${iss.number},'cmts-${bdomId}','issue')`, cmtBtnClass(iss, repo.repo)) : ''}
               ${(iss.labels||[]).filter(Boolean).map(l=>`<span class="label-chip" style="color:${labelColor(l)};border-color:color-mix(in srgb,${labelColor(l)} 30%,transparent)">${escHtml(l)}</span>`).join('')}
             </div>
           </div>
           ${!closed ? `<button class="act-btn act-btn-dispatch" onclick="openCommentModal(${safeJsArg(repo.repo)},${iss.number},${safeJsArg('#' + iss.number + ' ' + iss.title)})">{{ ic('message') }} ${T.btn_comment}</button>` : ''}
           ${!closed ? `<button class="act-btn act-btn-cancel" onclick="closeIssue(this,'${escHtml(repo.repo)}',${iss.number})">{{ ic('x') }} ${T.btn_close_issue}</button>` : ''}
-          ${closed ? `<button class="act-btn act-btn-reopen" onclick="reopenIssue(this,'${escHtml(repo.repo)}',${iss.number})">↺ ${T.btn_reopen_issue}</button>` : ''}
+          ${closed ? `<button class="act-btn act-btn-reopen" onclick="reopenIssue(this,'${escHtml(repo.repo)}',${iss.number})">{{ ic('rotate-ccw') }} ${T.btn_reopen_issue}</button>` : ''}
         </div>
-        ${hasBody ? `<div id="body-${bdomId}" style="display:${bodyOpen ? '' : 'none'};padding:8px 12px 8px;font-size:12px;color:var(--text);line-height:1.5;background:var(--surf2);border-top:1px solid var(--border);border-left:3px solid var(--border)">${renderMd((iss.body||'').trim())}</div>` : ''}
+        ${hasBody ? `<div id="body-${bdomId}" class="item-body"${bodyOpen ? '' : ' style="display:none"'}>${renderMd((iss.body||'').trim())}</div>` : ''}
         <div id="cmts-${bdomId}" style="padding:0 12px"></div>
       </div>`;
     }).join('') + '</div></div>';
@@ -2961,7 +2988,7 @@
     if (el.style.display === 'none') {
       _expandedRunIds.set(String(runId), repo);
       el.style.display = '';
-      if (btn) { btn.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); }
+      if (btn) { btn.setAttribute('aria-expanded', 'true'); }
       if (!el.dataset.loaded) {
         el.innerHTML = `<div style="padding:8px 32px;font-size:12px;color:var(--muted)">${T.cp_loading}</div>`;
         fetch(u('/api/ci/jobs?repo=' + encodeURIComponent(repo) + '&run_id=' + runId))
@@ -2997,7 +3024,7 @@
       }
     } else {
       _expandedRunIds.delete(String(runId));
-      if (btn) { btn.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
+      if (btn) { btn.setAttribute('aria-expanded', 'false'); }
       el.style.display = 'none';
     }
   }
@@ -3008,10 +3035,10 @@
     const repo  = repos.find(r => r.repo === activeRepo) || repos[0];
     const el    = document.getElementById('ci-list');
     if (!repo || !repo.runs || !repo.runs.length) {
-      el.innerHTML = `<div class="empty"><svg viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg><div>${T.no_runs}</div></div>`;
+      el.innerHTML = `<div class="empty">{{ ic('circle-play') }}<div>${T.no_runs}</div></div>`;
       return;
     }
-    const dispatchBtn = `<button class="act-btn act-btn-dispatch" style="margin-left:auto" onclick="openDispatchModal('${escHtml(repo.repo)}')">▶ ${T.btn_select_workflow}</button>`;
+    const dispatchBtn = `<button class="act-btn act-btn-dispatch" style="margin-left:auto" onclick="openDispatchModal('${escHtml(repo.repo)}')">{{ ic('play') }} ${T.btn_select_workflow}</button>`;
 
     // Zeitfilter anwenden
     const now = Date.now();
@@ -3048,15 +3075,15 @@
     if (_ciPage > _ciTotalPages) _ciPage = _ciTotalPages;
     const pagedRuns = filteredRuns.slice((_ciPage - 1) * CI_PAGE_SIZE, _ciPage * CI_PAGE_SIZE);
     const paginationBar = filteredRuns.length > CI_PAGE_SIZE ? `<div style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px;flex-wrap:wrap">
-      <button class="ci-filter-btn${_ciPage===1?' active':''}" id="ci-prev" aria-label="${T.ci_page_prev}" onclick="_ciGotoPage(${_ciPage-1})" ${_ciPage===1?'disabled':''}>‹</button>
+      <button class="ci-filter-btn" id="ci-prev" aria-label="${T.ci_page_prev}" onclick="_ciGotoPage(${_ciPage-1})" ${_ciPage===1?'disabled':''}>{{ ic('chevron-left') }}</button>
       <span class="meta">${T.ci_page} ${_ciPage} / ${_ciTotalPages} &middot; ${filteredRuns.length} Runs</span>
-      <button class="ci-filter-btn${_ciPage===_ciTotalPages?' active':''}" id="ci-next" aria-label="${T.ci_page_next}" onclick="_ciGotoPage(${_ciPage+1})" ${_ciPage===_ciTotalPages?'disabled':''}>›</button>
+      <button class="ci-filter-btn" id="ci-next" aria-label="${T.ci_page_next}" onclick="_ciGotoPage(${_ciPage+1})" ${_ciPage===_ciTotalPages?'disabled':''}>{{ ic('chevron-right') }}</button>
     </div>` : '';
-    const filterBar = `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px">
+    const filterBar = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
       ${[['all',T.ci_filter_all],['hour',T.ci_filter_1h],['6h',T.ci_filter_6h],['today',T.ci_filter_today],['yesterday',T.ci_filter_yesterday]]
         .map(([k,l])=>`<button class="ci-filter-btn${_ciTimeFilter===k?' active':''}" aria-pressed="${!!(_ciTimeFilter===k)}" onclick="setCIFilter('${k}')">${l}</button>`).join('')}
     </div>
-    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;align-items:center">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
       ${[['all',T.ci_status_all,null],['running',T.ci_status_running,'running'],['success',T.ci_status_success,'success'],['failed',T.ci_status_failed,'failed'],['cancelled',T.ci_status_cancelled,'cancelled']]
         .map(([k,l,dot])=>`<button class="ci-filter-btn${_ciStatusFilter===k?' active':''}" aria-pressed="${!!(_ciStatusFilter===k)}" onclick="setCIStatusFilter('${k}')" style="display:flex;align-items:center;gap:4px">${dot?`<span class="run-dot ${_ciStatusDots[dot]}">${_ciIcons[_ciStatusDots[dot]]}</span>`:''}${l}</button>`).join('')}
       ${(_ciTimeFilter!=='all'||_ciStatusFilter!=='all')?`<span style="font-size:12px;color:var(--muted);margin-left:4px">${filteredRuns.length} / ${repo.runs.length}</span>`:''}
@@ -3087,10 +3114,10 @@
       }).join('');
       return `<div class="card" style="margin-bottom:8px">
         <button class="card-header wf-toggle" id="wf-toggle" style="width:100%" aria-expanded="${_ciWfExpanded}" onclick="_ciWfExpanded=!_ciWfExpanded;renderCI(ghData)">
-          <span>{{ ic('workflow') }}</span>
+          {{ ic('workflow') }}
           <span>${T.ci_wf_section}</span>
           <span class="meta">${summary}</span>
-          <span style="margin-left:auto" aria-hidden="true">${_ciWfExpanded ? '▴' : '▾'}</span>
+          <span class="chev" style="margin-left:auto">{{ ic('chevron-down') }}</span>
         </button>
         ${_ciWfExpanded ? `<div class="card-body">${wfRows}</div>` : ''}
       </div>`;
@@ -3099,7 +3126,7 @@
     const repoFavs = ghFavorites.filter(f => f.repo === repo.repo);
     const favsHtml = repoFavs.length ? `<div class="card" style="margin-bottom:8px">
       <div class="card-header" style="gap:8px">
-        <span style="font-size:14px">{{ ic('star') }}</span>
+        {{ ic('star') }}
         <span>${T.fav_title}</span>
       </div>
       <div class="card-body">` +
@@ -3107,7 +3134,7 @@
         <div class="run-row">
           <span style="flex:1;font-size:13px;font-weight:500">${escHtml(fav.workflow_name)}</span>
           <span class="run-branch">${escHtml(fav.ref)}</span>
-          <button class="act-btn act-btn-dispatch" onclick="triggerFavorite('${escHtml(fav.repo)}','${escHtml(String(fav.workflow_id))}','${escHtml(fav.ref)}')">▶ ${T.btn_dispatch}</button>
+          <button class="act-btn act-btn-dispatch" onclick="triggerFavorite('${escHtml(fav.repo)}','${escHtml(String(fav.workflow_id))}','${escHtml(fav.ref)}')">{{ ic('play') }} ${T.btn_dispatch}</button>
           <button class="act-btn act-btn-cancel act-btn-quiet" aria-label="${escHtml(T.btn_delete_run + ' ' + fav.workflow_name)}" onclick="deleteFavorite('${escHtml(fav.id)}')">{{ ic('trash') }}</button>
         </div>`).join('') +
       `</div></div>` : '';
@@ -3131,20 +3158,20 @@
             ${run.head_message ? `<div class="run-commit" title="${escHtml(run.head_message)}">${run.head_sha ? `<code style="font-size:11px">${escHtml(run.head_sha)}</code> ` : ''}${escHtml(run.head_message)}</div>` : ''}
           </div>
           ${run.actor_avatar ? `<img class="avatar" src="${escHtml(run.actor_avatar)}" alt="${escHtml(run.actor)}" title="@${escHtml(run.actor)}" style="width:20px;height:20px;flex-shrink:0" loading="lazy">` : ''}
-          <span class="run-branch">${escHtml(run.branch)}</span>
-          <span style="font-size:11px;color:var(--muted);white-space:nowrap;flex-shrink:0">${timeDisp}</span>
-          ${canCancel ? `<button class="act-btn act-btn-cancel" onclick="cancelWorkflow(this,'${escHtml(repo.repo)}',${run.id})">■ ${T.btn_cancel_run}</button>` : ''}
-          ${canRerun  ? `<button class="act-btn act-btn-rerun"  onclick="rerunWorkflow(this,'${escHtml(repo.repo)}',${run.id})">↺ ${T.btn_rerun}</button>`  : ''}
+          <span class="run-branch" title="${escHtml(run.branch)}">${escHtml(run.branch)}</span>
+          <span class="run-time">${timeDisp}</span>
+          ${canCancel ? `<button class="act-btn act-btn-cancel" onclick="cancelWorkflow(this,'${escHtml(repo.repo)}',${run.id})">{{ ic('square') }} ${T.btn_cancel_run}</button>` : ''}
+          ${canRerun  ? `<button class="act-btn act-btn-rerun"  onclick="rerunWorkflow(this,'${escHtml(repo.repo)}',${run.id})">{{ ic('rotate-ccw') }} ${T.btn_rerun}</button>`  : ''}
           ${canDelete ? `<button class="act-btn act-btn-cancel act-btn-quiet" onclick="deleteWorkflowRun('${escHtml(repo.repo)}',${run.id})">{{ ic('trash') }} ${T.btn_delete_run}</button>` : ''}
-          <button class="act-btn act-btn-detail" id="jobsbtn-${run.id}" onclick="toggleJobs('${escHtml(repo.repo)}',${run.id})" title="Jobs" aria-label="Jobs: ${escHtml(run.name)} #${run.run_number || run.id}" aria-expanded="false"><span class="jobs-arrow">▾</span></button>
+          <button class="act-btn act-btn-detail" id="jobsbtn-${run.id}" onclick="toggleJobs('${escHtml(repo.repo)}',${run.id})" title="Jobs" aria-label="Jobs: ${escHtml(run.name)} #${run.run_number || run.id}" aria-expanded="false"><span class="chev">{{ ic('chevron-down') }}</span></button>
         </div>
         <div id="jobs-${run.id}" class="run-jobs-wrap" style="display:none"></div>`;
     }).join('');
     el.innerHTML = filterBar + wfsPanelHtml + favsHtml + `<div class="card"><div class="card-header" style="display:flex;align-items:center;gap:8px">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="var(--accent)"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+      {{ ic('circle-play') }}
       CI / Actions — ${repo.name}
       ${dispatchBtn}
-    </div><div class="card-body">${rows}</div></div>` + paginationBar;
+    </div><div class="card-body ci-rows">${rows || `<div class="empty">${T.no_matches}</div>`}</div></div>` + paginationBar;
     // Restore previously expanded job panels after re-render
     if (_expandedRunIds.size > 0) {
       setTimeout(() => {
@@ -3163,7 +3190,7 @@
     if (!myRepos.some(r => r.repo === _relPickRepo)) _relPickRepo = (myRepos[0] || {}).repo || '';
     const el = document.getElementById('release-list');
     if (!watchReleases.length && !myRepos.length) {
-      el.innerHTML = `<div class="empty"><svg viewBox="0 0 24 24"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg><div>${T.no_releases}</div></div>`;
+      el.innerHTML = `<div class="empty">{{ ic('tag') }}<div>${T.no_releases}</div></div>`;
       return;
     }
     const newKeys = new Set((data.new_releases||[]).map(r => r.repo+'@'+r.tag));
@@ -3200,12 +3227,11 @@
         <div class="card-header" style="font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:8px">
           <span>{{ t.releases_my_repos }}</span>
           <span style="display:flex;align-items:center;gap:8px">
-            <select id="rel-repo-pick" aria-label="{{ t.releases_my_repos }}" onchange="_relPickRepo = this.value"
-              style="background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:var(--r-sm);padding:4px 8px;font-size:12px;max-width:200px">
+            <select id="rel-repo-pick" aria-label="{{ t.releases_my_repos }}" onchange="_relPickRepo = this.value" style="max-width:200px">
               ${myRepos.map(r => `<option value="${escHtml(r.repo)}"${r.repo === _relPickRepo ? ' selected' : ''}>${escHtml(r.repo)}</option>`).join('')}
             </select>
             <button class="hdr-btn" style="font-size:12px;padding:4px 8px;white-space:nowrap"
-              onclick="openReleaseModal(document.getElementById('rel-repo-pick').value)">+ ${T.rel_new}</button>
+              onclick="openReleaseModal(document.getElementById('rel-repo-pick').value)">{{ ic('plus') }} ${T.rel_new}</button>
           </span>
         </div><div class="card-body">` +
         myRepos.map(myRow).join('') + '</div></div>';
@@ -3365,12 +3391,16 @@
     return best;
   }
 
+  function discBtn(target, label, open, act, cls = '') {
+    return `<button class="act-btn btn-xs${cls}" id="btn-${target}" aria-controls="${target}" aria-expanded="${open}" onclick="${act}"><span class="chev">{{ ic('chevron-down', 'ic-sm') }}</span>${label}</button>`;
+  }
+
   function toggleBody(key, btnEl) {
-    const div = document.getElementById('body-' + mkId(key));
+    const div = document.getElementById(btnEl.getAttribute('aria-controls'));
     if (!div) return;
     const show = div.style.display === 'none';
     div.style.display = show ? '' : 'none';
-    btnEl.textContent = show ? T.pr_body_hide : T.pr_body_show;
+    btnEl.setAttribute('aria-expanded', show);
     if (show) _actBodyVisible.add(key); else _actBodyVisible.delete(key);
   }
 
@@ -3398,11 +3428,16 @@
     _restoreOpenComments();
   }
 
+  function _cmtSetOpen(el, open) {
+    el.dataset.open = open ? '1' : '0';
+    document.getElementById('btn-' + el.id)?.setAttribute('aria-expanded', open);
+  }
+
   function loadComments(repo, number, containerId, type) {
     const ckey = repo + '#' + number;
     const el = document.getElementById(containerId);
     if (!el) return;
-    if (el.dataset.open === '1') { el.innerHTML = ''; el.dataset.open = '0'; _commentsOpenKeys.delete(ckey); return; }
+    if (el.dataset.open === '1') { el.innerHTML = ''; _cmtSetOpen(el, false); _commentsOpenKeys.delete(ckey); return; }
     _commentsOpenKeys.add(ckey);
     if (_commentsCache[ckey]) { _renderComments(el, _commentsCache[ckey]); return; }
     el.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:8px 0">{{ t.comments_loading }}</div>`;
@@ -3417,7 +3452,7 @@
       })
       .catch(e => {
         el.innerHTML = `<div style="font-size:12px;color:var(--red);padding:8px 0">${escHtml(errText(e))}</div>`;
-        el.dataset.open = '0';
+        _cmtSetOpen(el, false);
         _commentsOpenKeys.delete(ckey);
       });
   }
@@ -3427,10 +3462,9 @@
     if (!_commentsOpenKeys.size) return;
     setTimeout(() => {
       _commentsOpenKeys.forEach(ckey => {
-        const bdomId = mkId(ckey);
-        const el = document.getElementById('cmts-' + bdomId);
-        if (el && el.dataset.open !== '1' && _commentsCache[ckey]) {
-          _renderComments(el, _commentsCache[ckey]);
+        for (const pre of ['cmts-', 'cmts-act-']) {
+          const el = document.getElementById(pre + mkId(ckey));
+          if (el && el.dataset.open !== '1' && _commentsCache[ckey]) _renderComments(el, _commentsCache[ckey]);
         }
       });
     }, 0);
@@ -3439,17 +3473,17 @@
   // Herkunft eines Kommentars: normaler Kommentar, Review-Text oder Inline-Kommentar
   // an einer Codestelle. Ohne die Kennzeichnung wirkt ein Review wie ein Kommentar.
   function cmtKindChip(c) {
-    const chip = (color, txt, title) =>
+    const chip = (color, icon, txt, title) =>
       ` <span class="label-chip" style="color:${color};border-color:color-mix(in srgb,${color} 30%,transparent);font-weight:500"`
-      + ` title="${escHtml(title || txt)}">${escHtml(txt)}</span>`;
+      + ` title="${escHtml(title || txt)}">${icon} ${escHtml(txt)}</span>`;
     if (c.kind === 'review') {
-      if (c.state === 'APPROVED')          return chip('var(--green)', '{{ ic('check') }} ' + T.review_approved);
-      if (c.state === 'CHANGES_REQUESTED') return chip('var(--red)',   '{{ ic('x') }} ' + T.review_changes);
-      return chip('var(--purple)', '{{ ic('eye') }} Review');
+      if (c.state === 'APPROVED')          return chip('var(--green)', '{{ ic('check', 'ic-sm') }}', T.review_approved);
+      if (c.state === 'CHANGES_REQUESTED') return chip('var(--red)',   '{{ ic('x', 'ic-sm') }}', T.review_changes);
+      return chip('var(--purple)', '{{ ic('eye', 'ic-sm') }}', 'Review');
     }
     if (c.kind === 'review_comment') {
       const p = (c.path || '').split('/').pop() || 'Code';
-      return chip('var(--purple)', '⌗ ' + p, c.path || '');
+      return chip('var(--purple)', '{{ ic('file-code', 'ic-sm') }}', p, c.path || '');
     }
     return '';
   }
@@ -3458,7 +3492,7 @@
     const cs = data.comments || [];
     if (!cs.length) {
       el.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:8px 0">{{ t.comments_none }}</div>`;
-      el.dataset.open = '1';
+      _cmtSetOpen(el, true);
       return;
     }
     const total = data.total || cs.length;
@@ -3473,7 +3507,7 @@
           <div style="font-size:12px;color:var(--text);line-height:1.5;margin-top:2px">${renderMd((c.body||'').trim())}</div>
         </div>
       </div>`).join('');
-    el.dataset.open = '1';
+    _cmtSetOpen(el, true);
   }
 
   function renderActivity(data) {
@@ -3483,13 +3517,13 @@
     const issues     = act.issues     || [];
     const reviewPRs  = act.review_prs || [];
     if (!prs.length && !issues.length && !reviewPRs.length) {
-      el.innerHTML = `<div class="empty"><svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><div>${T.no_activity}</div></div>`;
+      el.innerHTML = `<div class="empty">{{ ic('user') }}<div>${T.no_activity}</div></div>`;
       return;
     }
     const myRepoSet = new Set((data.my_repos || []).map(r => r.repo));
 
     const itemRow = (item, type, showClose = true) => {
-      const bdomId = mkId(item.repo + '#' + item.number);
+      const bdomId = 'act-' + mkId(item.repo + '#' + item.number);  // derselbe PR steht auch in der PR-Liste
       const hasBody = (item.body || '').trim().length > 0;
       const bodyOpen = _actBodyVisible.has(item.repo + '#' + item.number);
       const cmtNew = cmtUnread(item);
@@ -3507,16 +3541,16 @@
               ${type === 'review'
                 ? `<span style="color:var(--purple)">{{ ic('eye') }} Review</span>`
                 : type === 'pr'
-                  ? `<span class="pr-state-open">⇄ PR</span>`
-                  : `<span style="color:var(--yellow)">● Issue</span>`}
+                  ? `<span class="pr-state-open">{{ ic('git-pull-request') }} PR</span>`
+                  : `<span style="color:var(--yellow)">{{ ic('circle-dot') }} Issue</span>`}
               <span>${relTime(item.updated)}</span>
               ${type !== 'issue' ? ciBadge(item.ci) : ''}
               ${type !== 'issue' ? reviewBadge(item.review_state) : ''}
               ${type !== 'issue' ? reviewerChip(item.reviewers) : ''}
               ${type !== 'issue' && item.mergeable === 'dirty' ? `<span style="color:var(--red)" title="${T.pr_conflict_hint}">{{ ic('alert') }} ${T.pr_conflict}</span>` : ''}
               ${cmtBadge(item)}
-              ${hasBody ? `<button class="act-btn" style="padding:1px 8px;font-size:11px;margin-left:4px" id="bodybtn-${bdomId}" onclick="toggleBody(${safeJsArg(item.repo+'#'+item.number)},this)">${bodyOpen ? T.pr_body_hide : T.pr_body_show}</button>` : ''}
-              ${item.comments > 0 ? `<button class="act-btn act-btn-dispatch${cmtBtnClass(item)}" style="padding:1px 8px;font-size:11px" onclick="loadComments(${safeJsArg(item.repo)},${item.number},'cmts-${bdomId}',${safeJsArg(type === 'issue' ? 'issue' : 'pr')})">{{ ic('message') }} {{ t.comments_load }}${cmtNew ? ` +${cmtNew}` : ''}</button>` : ''}
+              ${hasBody ? discBtn('body-' + bdomId, T.pr_body, bodyOpen, `toggleBody(${safeJsArg(item.repo+'#'+item.number)},this)`) : ''}
+              ${item.comments > 0 ? discBtn('cmts-' + bdomId, {{ t.comments_load|tojson }} + (cmtNew ? ` +${cmtNew}` : ''), false, `loadComments(${safeJsArg(item.repo)},${item.number},'cmts-${bdomId}',${safeJsArg(type === 'issue' ? 'issue' : 'pr')})`, cmtBtnClass(item)) : ''}
               ${(item.labels||[]).filter(Boolean).map(l=>`<span class="label-chip" style="color:${labelColor(l)};border-color:color-mix(in srgb,${labelColor(l)} 30%,transparent)">${escHtml(l)}</span>`).join('')}
             </div>
           </div>
@@ -3524,7 +3558,7 @@
             ? `<button class="act-btn act-btn-cancel" onclick="closePR(this,${safeJsArg(item.repo)},${item.number})">{{ ic('x') }} ${T.btn_close_pr}</button>`
             : `<button class="act-btn act-btn-cancel" onclick="closeIssue(this,${safeJsArg(item.repo)},${item.number})">{{ ic('x') }} ${T.btn_close_issue}</button>`) : ''}
         </div>
-        ${hasBody ? `<div id="body-${bdomId}" style="display:${bodyOpen ? '' : 'none'};padding:8px 12px 8px;font-size:12px;color:var(--text);line-height:1.5;background:var(--surf2);border-top:1px solid var(--border);border-left:3px solid var(--border)">${renderMd((item.body||'').trim())}</div>` : ''}
+        ${hasBody ? `<div id="body-${bdomId}" class="item-body"${bodyOpen ? '' : ' style="display:none"'}>${renderMd((item.body||'').trim())}</div>` : ''}
         <div id="cmts-${bdomId}" style="padding:0 12px"></div>
       </div>`;
     };
@@ -3532,19 +3566,19 @@
     let html = '';
     if (prs.length) {
       html += `<div class="card" style="margin-bottom:12px"><div class="card-header">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="var(--green)"><path d="M9 11H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zM3 18l4-4h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2H3c-1.1 0-2 .9-2 2v16l4-4z"/></svg>
+        {{ ic('git-pull-request') }}
         {{ t.activity_my_prs }} (${prs.length})
       </div><div class="card-body">${prs.map(p => itemRow(p, 'pr')).join('')}</div></div>`;
     }
     if (issues.length) {
       html += `<div class="card" style="margin-bottom:12px"><div class="card-header">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="var(--yellow)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+        {{ ic('circle-dot') }}
         {{ t.activity_my_issues }} (${issues.length})
       </div><div class="card-body">${issues.map(i => itemRow(i, 'issue')).join('')}</div></div>`;
     }
     if (reviewPRs.length) {
       html += `<div class="card"><div class="card-header">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="var(--purple)"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+        {{ ic('eye') }}
         {{ t.activity_review_prs }} (${reviewPRs.length})
       </div><div class="card-body">${reviewPRs.map(p => itemRow(p, 'review', false)).join('')}</div></div>`;
     }
@@ -3595,7 +3629,7 @@
 
     if (!allRepos.length) {
       fb.innerHTML = '';
-      el.innerHTML = `<div class="empty"><svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg><div style="color:var(--green)">{{ t.security_none }}</div></div>`;
+      el.innerHTML = `<div class="empty">{{ ic('shield-check') }}<div style="color:var(--green)">{{ t.security_none }}</div></div>`;
       return;
     }
 
@@ -3674,7 +3708,7 @@
       const depNoScope   = sec.dependabot_access === false;
       const depErrHtml   = sec.dependabot_error ? `
         <div style="margin:12px 16px;padding:8px 12px;border:1px dashed var(--red);border-radius:var(--r);font-size:13px;color:var(--red);display:flex;align-items:center;gap:8px">
-          <span style="font-size:16px">⚠</span>
+          {{ ic('alert') }}
           <span>{{ t.security_dep_fetch_failed }} (${escHtml(sec.dependabot_error)})</span>
         </div>` : '';
       const depHtml = dep.length ? `
@@ -3740,7 +3774,7 @@
           ${escHtml(repo.repo)}
           <span style="margin-left:auto;display:flex;gap:6px">${_scanWfs(repo)
             .map(w => `<button class="act-btn act-btn-dispatch" title="${escHtml(T.sec_scan_start)}"
-                onclick="this.disabled=true;triggerFavorite(${safeJsArg(repo.repo)},${w.id},${safeJsArg(repo.default_branch || 'main')})">▶ ${escHtml(w.name)}</button>`).join('')}</span>
+                onclick="this.disabled=true;triggerFavorite(${safeJsArg(repo.repo)},${w.id},${safeJsArg(repo.default_branch || 'main')})">{{ ic('play') }} ${escHtml(w.name)}</button>`).join('')}</span>
         </div>
         <div class="card-body">
           ${(depErrHtml + depHtml + csHtml + ssHtml) || `<div style="padding:12px 16px;font-size:13px;color:${_secFiltered ? 'var(--muted)' : 'var(--green)'}">${_secFiltered ? {{ t.security_none_filtered|tojson }} : {{ t.security_none|tojson }}}</div>`}
@@ -3751,6 +3785,7 @@
 
   function render(data) {
     ghData = data;
+    document.body.classList.toggle('no-data', !data.last_poll);
     const lb = document.getElementById('loading-banner');
     if (lb) lb.classList.toggle('show', !data.last_poll && data.token_ok !== false);
     if (!activeRepo && data.my_repos && data.my_repos.length) {
@@ -3993,21 +4028,21 @@
     const granted = 'Notification' in window && Notification.permission === 'granted';
     if (!granted) {
       btn.style.color  = 'var(--muted)';
-      icon.innerHTML   = '<path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zM3.01 4.4 1.6 5.82 8 12.22V13l-2 2v1h12l.01-.01 2.6 2.6 1.41-1.41L3.01 4.4z"/>';
+      icon.innerHTML   = '{{ ic('bell-off') }}';
       if (statusEl)   statusEl.innerHTML = '<span class="muted">{{ ic('ban') }} {{ t.notif_off }}</span>';
       if (snoozeSection) snoozeSection.style.display = 'none';
       if (enableSection) enableSection.style.display = '';
     } else if (_isSnoozed()) {
       btn.style.color   = 'var(--yellow)';
-      icon.innerHTML    = '<path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>';
+      icon.innerHTML    = '{{ ic('bell') }}';
       const until = new Date(_snoozedUntil);
       const hhmm  = until.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
       if (statusEl)   statusEl.innerHTML = `<span style="color:var(--yellow)">{{ ic('bell-off') }} {{ t.notif_snoozed }} ${hhmm}</span>`;
       if (snoozeSection) snoozeSection.style.display = '';
-      if (enableSection) { enableSection.style.display = ''; enableSection.innerHTML = `<button style="width:100%;background:var(--accent);color:var(--on-accent);border:none;padding:8px;border-radius:var(--r-sm);font-size:13px;font-weight:500;cursor:pointer;margin-top:8px" onclick="enableNotifs()">{{ t.notif_unsnooze }}</button>`; }
+      if (enableSection) { enableSection.style.display = ''; enableSection.innerHTML = `<button class="hdr-btn primary" style="width:100%;margin-top:8px" onclick="enableNotifs()">{{ t.notif_unsnooze }}</button>`; }
     } else {
       btn.style.color   = 'var(--accent)';
-      icon.innerHTML    = '<path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>';
+      icon.innerHTML    = '{{ ic('bell') }}';
       if (statusEl)   statusEl.innerHTML = '<span style="color:var(--green)">{{ ic('bell') }} {{ t.notif_active }}</span>';
       if (snoozeSection) snoozeSection.style.display = '';
       if (enableSection) enableSection.style.display = 'none';
@@ -4387,7 +4422,7 @@
         <textarea id="${id}-cl" rows="4" placeholder="{{ t.am_changelog_placeholder }}" style="width:100%;box-sizing:border-box;padding:8px 12px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;font-family:monospace;resize:vertical"></textarea>
       </div>
       <div class="row">
-        <button class="hdr-btn" style="background:var(--text);color:var(--bg);border-color:var(--text)"
+        <button class="hdr-btn primary"
           onclick="amAskConfirm(${safeJsArg(a.dir)},${safeJsArg(a.name)},${safeJsArg(repo)},${safeJsArg(branch)})">
           {{ t.am_commit_btn }}
         </button>
@@ -4685,7 +4720,7 @@
               <div style="font-size:12px;color:var(--muted);margin-top:4px">${escHtml(c.author)} · ${relTime(c.date)}</div>
             </div>
             <a href="${escHtml(c.url)}" target="_blank" rel="noopener noreferrer"
-               style="font-size:12px;color:var(--muted);flex-shrink:0;padding-top:2px" onclick="event.stopPropagation()">↗</a>
+               style="font-size:12px;color:var(--muted);flex-shrink:0;padding-top:2px" title="GitHub" onclick="event.stopPropagation()">{{ ic('external-link') }}</a>
           </label>`;
         }).join('');
         list.innerHTML = `
@@ -4694,7 +4729,7 @@
           <div class="row">
             <button class="hdr-btn" onclick="cpSelectAll(true)">${T.cp_select_all}</button>
             <button class="hdr-btn" onclick="cpSelectAll(false)">${T.cp_deselect_all}</button>
-            <button class="act-btn act-btn-dispatch" style="margin-left:auto" id="cp-exec-btn"
+            <button class="hdr-btn" style="margin-left:auto" id="cp-exec-btn"
                     onclick="cpExecute(${safeJsArg(repo)},${safeJsArg(tgt)})">{{ ic('cherry') }} ${T.cp_btn}</button>
           </div>
           <div id="cp-result" style="margin-top:12px"></div>`;
@@ -4794,7 +4829,7 @@
           } else if (ahead_by === 0) {
             badge = `<span style="font-size:12px;color:var(--green);border:1px solid color-mix(in srgb,var(--green) 30%,transparent);border-radius:var(--r-sm);padding:0 4px;flex-shrink:0;white-space:nowrap">{{ ic('check', 'ic-sm') }} ${T.bm_merged.replace('{base}', escHtml(base))}</span>`;
           } else if (ahead_by > 0) {
-            badge = `<span style="font-size:12px;color:var(--orange);border:1px solid color-mix(in srgb,var(--orange) 30%,transparent);border-radius:var(--r-sm);padding:0 4px;flex-shrink:0;white-space:nowrap">${T.bm_unmerged.replace('{n}', ahead_by)}</span>`;
+            badge = `<span style="font-size:12px;color:var(--orange);border:1px solid color-mix(in srgb,var(--orange) 30%,transparent);border-radius:var(--r-sm);padding:0 4px;flex-shrink:0;white-space:nowrap">{{ ic('arrow-up', 'ic-sm') }} ${T.bm_unmerged.replace('{n}', ahead_by)}</span>`;
           }
           // Löschen bleibt ruhig; die Warnung trägt das PR-Badge daneben, Rot erst beim Hover
           const delBtn   = prot ? '' : `<button class="act-btn act-btn-cancel" style="flex-shrink:0"
@@ -4814,7 +4849,7 @@
           <div class="row">
             <button class="hdr-btn" onclick="bmSelectAll(true)">${T.cp_select_all}</button>
             <button class="hdr-btn" onclick="bmSelectAll(false)">${T.cp_deselect_all}</button>
-            <button class="act-btn" id="bm-bulk-btn" style="margin-left:auto;color:var(--red)"
+            <button class="hdr-btn" id="bm-bulk-btn" style="margin-left:auto;color:var(--red)"
                     onclick="bmDeleteSelected(${safeJsArg(repo)})">${T.bm_bulk_delete.replace('{n}', 0)}</button>
           </div>`;
         bmUpdateBulkBtn();
@@ -4903,7 +4938,7 @@
           <span style="color:${ac}">↑${a}</span>
           <span style="color:${bc}">↓${b}</span>
         </span>
-        <span class="lbl">${shortRepo}: ${escHtml(data.dev)}→${escHtml(data.main)} ⎇</span>
+        <span class="lbl">${shortRepo}: ${escHtml(data.dev)}→${escHtml(data.main)} {{ ic('git-pull-request', 'ic-sm') }}</span>
       </button>`;
       }
       return `<div class="stat-chip" style="min-width:90px" title="${escHtml(rp.repo)}">
