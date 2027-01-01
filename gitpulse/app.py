@@ -2186,13 +2186,17 @@ def _do_poll_once(cfg: dict, token: str) -> None:
     _loaded_run_limit = run_limit
 
     # Telegram: neue PRs / Issues / CI-Failures erkennen
+    for gone in set(_repo_stats) - set(my_repos):
+        del _repo_stats[gone]
     for rd in repo_data:
         rname = rd['repo']
+        # Erster gelungener Abruf des Repos (Start, neu hinzugefügt): Bestand nur merken, nicht melden
+        known = rname in _repo_stats
 
         for pr in rd.get('pulls', []):
             key = pr['number']
             if key not in _seen_prs[rname]:
-                if _first_poll_done:
+                if known:
                     _tg_em(cfg, tg_token, tg_chat, tg_notif, em_notif, 'new_pr',
                         f"🔀 Neuer PR: <b>{rname}</b>\n#{pr['number']} {pr['title']}\nvon @{pr['user']}\n<a href=\"{pr['url']}\">PR öffnen</a>",
                         f"Neuer PR: {rname}",
@@ -2202,7 +2206,7 @@ def _do_poll_once(cfg: dict, token: str) -> None:
         for iss in rd.get('issues', []):
             key = iss['number']
             if key not in _seen_issues[rname]:
-                if _first_poll_done:
+                if known:
                     _tg_em(cfg, tg_token, tg_chat, tg_notif, em_notif, 'new_issue',
                         f"🐛 Neues Issue: <b>{rname}</b>\n#{iss['number']} {iss['title']}\nvon @{iss['user']}\n<a href=\"{iss['url']}\">Issue öffnen</a>",
                         f"Neues Issue: {rname}",
@@ -2224,7 +2228,7 @@ def _do_poll_once(cfg: dict, token: str) -> None:
                            f"Branch: {run.get('branch','?')} · {_evt_labels.get(run.get('event',''), run.get('event','?'))}",
                            f"von @{run.get('actor','?')} · {run.get('head_sha','')[:7]}"]
             if run_id not in _known_run_conclusions:
-                if _first_poll_done:
+                if known:
                     if curr_con is None:
                         _tg_em(cfg, tg_token, tg_chat, tg_notif, em_notif, 'workflow_started',
                             f"▶️ <b>Workflow gestartet:</b> {rname}\n" + run_info_tg + f"<a href=\"{run['url']}\">Details</a>",
@@ -2242,7 +2246,7 @@ def _do_poll_once(cfg: dict, token: str) -> None:
                 if prev_con is None and curr_con is not None:
                     icon  = _con_icons.get(curr_con, '⚠️')
                     label = _con_labels.get(curr_con, curr_con)
-                    if _first_poll_done:
+                    if known:
                         _tg_em(cfg, tg_token, tg_chat, tg_notif, em_notif, 'workflow_completed',
                             f"{icon} <b>Workflow beendet:</b> {rname}\n" + run_info_tg + f"Status: {label}\n<a href=\"{run['url']}\">Details</a>",
                             f"Workflow beendet: {rname} — {label}",

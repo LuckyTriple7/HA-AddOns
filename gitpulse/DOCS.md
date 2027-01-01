@@ -270,6 +270,8 @@ Die Bereiche stehen am PC links in der Leiste. Am Handy liegt sie unten: Übersi
 
 GitPulse unterstützt drei unabhängige Benachrichtigungskanäle: **Telegram**, **E-Mail (SMTP)** und **Browser-Benachrichtigungen**. Jeder Kanal kann pro Ereignistyp einzeln aktiviert oder deaktiviert werden (⚙ → Einstellungen → Telegram / E-Mail / Browser).
 
+Beim Start und bei neu hinzugefügten eigenen Repos merkt sich GitPulse den Bestand still. Gemeldet wird nur, was danach passiert.
+
 ### Telegram
 
 #### Bot einrichten

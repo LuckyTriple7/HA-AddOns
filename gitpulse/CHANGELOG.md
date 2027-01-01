@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.3] - 2027-01-01
+
+- **Keine Meldungsflut bei neuen Repos:** Wird ein eigenes Repo hinzugefügt, merkt sich GitPulse den Bestand still und meldet erst, was danach passiert. Bisher kam für jeden vorhandenen Workflow-Lauf, Pull Request und jedes Issue eine Meldung über Telegram und E-Mail, im Browser für Pull Requests, Issues und laufende Workflows.
+- **Auch nach einer Störung ruhig:** War GitHub beim Start nicht erreichbar, kam der Bestand beim nächsten Abruf ebenfalls als neu an. Im Browser meldet ein misslungener Abruf zudem keine verlorenen Stars mehr.
+
 ## [1.0.2] - 2027-01-01
 
 - **Wie lange ein Fehler zählt, ist einstellbar:** Unter Einstellungen → Erweitert legt „Fehler: Tage zurück“ fest, nach wie vielen Tagen ein roter Workflow auf der Übersicht nicht mehr zählt. 0 heißt ohne Grenze wie bisher. Ist der letzte Lauf eines Repos ein älterer Fehler, steht dort „Kein aktueller Fehler“.

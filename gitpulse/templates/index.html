@@ -4472,12 +4472,15 @@
     for (const repo of (data.my_repos || [])) {
       const rname = repo.repo;
       const rshort = repo.name || rname.split('/')[1];
+      if (repo.meta_ok === false) continue;   // Abruf misslungen, die Zahlen stimmen nicht
+      // Neu hinzugefügtes Repo: Bestand nur merken, nicht melden
+      const known = !_bn_first && rname in _bn_stars;
 
       // Neue PRs
       if (bn.new_pr !== false) {
         if (!_bn_prs[rname]) _bn_prs[rname] = new Set();
         for (const pr of (repo.pulls || [])) {
-          if (!_bn_first && !_bn_prs[rname].has(pr.number))
+          if (known && !_bn_prs[rname].has(pr.number))
             _fireBN(_bn('bn_new_pr', {repo: rshort}), `#${pr.number} ${pr.title}`, pr.url, `pr-${rname}-${pr.number}`);
           _bn_prs[rname].add(pr.number);
         }
@@ -4487,7 +4490,7 @@
       if (bn.new_issue !== false) {
         if (!_bn_issues[rname]) _bn_issues[rname] = new Set();
         for (const iss of (repo.issues || [])) {
-          if (!_bn_first && !_bn_issues[rname].has(iss.number))
+          if (known && !_bn_issues[rname].has(iss.number))
             _fireBN(_bn('bn_new_issue', {repo: rshort}), `#${iss.number} ${iss.title}`, iss.url, `iss-${rname}-${iss.number}`);
           _bn_issues[rname].add(iss.number);
         }
@@ -4496,7 +4499,7 @@
       // Workflow gestartet / beendet
       for (const run of (repo.runs || [])) {
         const prevCon = _bn_runs[run.id];
-        if (!_bn_first) {
+        if (known) {
           if (prevCon === undefined && run.conclusion == null && bn.workflow_started !== false)
             _fireBN(_bn('bn_run_started', {repo: rshort}), run.name, run.url, `run-start-${run.id}`);
           if (prevCon === null && run.conclusion != null && bn.workflow_completed !== false) {

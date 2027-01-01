@@ -36,7 +36,7 @@ def test_more_runs_load_at_once_without_old_news(gp, monkeypatch):  # noqa: F811
 
     def gh(path, token, params=None, **kw):
         if not path.endswith('/actions/runs'):
-            return None
+            return {'full_name': 'o/a'} if path == '/repos/o/a' else None
         n, page = params['per_page'], params['page']
         return {'workflow_runs': [{'id': i, 'name': 'w', 'status': 'completed', 'conclusion': 'failure', 'html_url': '#', 'created_at': ''}
                                   for i in ids[(page - 1) * n:page * n]]}
