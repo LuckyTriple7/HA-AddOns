@@ -11,14 +11,14 @@ WhatsApp Web als persistente Session direkt in Home Assistant — mit Web-UI, RE
 
 - **QR-Login**: Einmalig QR-Code scannen, Session bleibt dauerhaft erhalten
 - **Web-UI**: Chat-Liste, Konversationen, Nachrichten senden/empfangen direkt in der HA-Sidebar
-- **Fotos**: Empfangene Bilder anzeigen (optional, siehe `download_media`) — pro Chat ueber das Bild-Symbol in der Chat-Kopfzeile abschaltbar
-- **Datei-Upload**: 📎-Button zum Senden von Bildern und Dokumenten aus dem Browser (max. 64 MB)
-- **Chat-Filter**: Tabs „Alle / Privat / Gruppen" in der Sidebar; Gruppen mit 👥-Avatar
-- **Chat-Export**: 💾-Button im Chat-Header — exportiert alle Nachrichten als HTML-Datei (Bilder inline eingebettet)
-- **Nachrichten löschen**: Nachricht für alle entfernen (Hover → ✕)
-- **Ungelesene-Badge**: Grüner Punkt in der Sidebar bei neuen Nachrichten
-- **Emoji-Tastatur**: 😊-Button in der Eingabe
-- **Sprachauswahl**: 🌐 DE / EN / ES Button in der Topbar (schaltet reihum, Startsprache nach Browser) — Sprache wird im Browser gespeichert
+- **Fotos**: Empfangene Bilder anzeigen (optional, siehe `download_media`) — pro Chat im Chat-Menü (**Mehr**) abschaltbar
+- **Datei-Upload**: Über **+** neben der Eingabe Bilder, Dokumente oder den Standort senden (max. 64 MB)
+- **Chat-Filter**: „Alle / Privat / Gruppen“ über der Chatliste
+- **Chat-Export**: Chat-Menü (**Mehr**) → **Chat exportieren** — exportiert alle Nachrichten als HTML-Datei (Bilder inline eingebettet)
+- **Nachrichten löschen**: Chat-Menü (**Mehr**) → **Nachrichten zum Löschen auswählen**, antippen, **Löschen** — entfernt sie für alle
+- **Ungelesen-Zähler**: Zahl am Chat in der Liste
+- **Emoji-Auswahl**: mit Suche, neben der Eingabe
+- **Sprachauswahl**: Deutsch, Englisch, Spanisch unter **Mehr** → **Sprache** (Startsprache nach Browser) — wird im Browser gespeichert
 - **REST-API**: Nachrichten aus Automatisierungen heraus senden
 - **Webhook**: Eingehende Nachrichten an eine URL weiterleiten
 
@@ -206,14 +206,14 @@ WhatsApp Web as a persistent session directly in Home Assistant — with Web UI,
 
 - **QR Login**: Scan the QR code once, session persists permanently
 - **Web UI**: Chat list, conversations, send/receive messages directly in the HA sidebar
-- **Photos**: Display received images (optional, see `download_media`) — can be switched off per chat via the image icon in the chat header
-- **File upload**: 📎 button to send images and documents from the browser (max. 64 MB)
-- **Chat filter**: Tabs "All / Private / Groups" in the sidebar; groups with 👥 avatar
-- **Chat export**: 💾 button in the chat header — exports all messages as an HTML file (images embedded inline)
-- **Delete messages**: Remove a message for everyone (hover → ✕)
-- **Unread badge**: Green dot in the sidebar for new messages
-- **Emoji keyboard**: 😊 button in the input field
-- **Language switcher**: 🌐 DE / EN / ES button in the topbar (cycles through, initial language from the browser) — language is saved in the browser
+- **Photos**: Display received images (optional, see `download_media`) — can be switched off per chat in the chat menu (**More**)
+- **File upload**: **+** next to the input sends images, documents or your location (max. 64 MB)
+- **Chat filter**: "All / Private / Groups" above the chat list
+- **Chat export**: chat menu (**More**) → **Export chat** — exports all messages as an HTML file (images embedded inline)
+- **Delete messages**: chat menu (**More**) → **Select messages to delete**, tap them, **Delete** — removes them for everyone
+- **Unread counter**: number next to the chat in the list
+- **Emoji picker**: with search, next to the input
+- **Language switcher**: German, English, Spanish under **More** → **Language** (initial language from the browser) — saved in the browser
 - **REST API**: Send messages from automations
 - **Webhook**: Forward incoming messages to a URL
 

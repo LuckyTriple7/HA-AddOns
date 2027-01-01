@@ -29,7 +29,7 @@ Einfach `ha_notifications` aktivieren — sonst nichts. Das Add-on nutzt automat
 
 ### Medien pro Chat abschalten
 
-`download_media` gilt fuer alle Chats. Einzelne Chats lassen sich davon ausnehmen: in der Chat-Kopfzeile auf das Bild-Symbol klicken.
+`download_media` gilt fuer alle Chats. Einzelne Chats lassen sich davon ausnehmen: im Chat **Mehr** → **Medien in diesem Chat ausblenden**.
 
 - **AUS**: In diesem Chat werden keine Fotos, Sprachnachrichten und Videos mehr geladen, und vorhandene Medien bleiben ausgeblendet. **Geloescht wird nichts.**
 - **Wieder AN**: Die vorhandenen Medien sind sofort wieder sichtbar, und was waehrend der abgeschalteten Zeit liegengeblieben ist, laedt das Add-on im Hintergrund nach (soweit WhatsApp es noch ausliefert).
@@ -43,13 +43,13 @@ curl -X POST http://<HA-IP>:17786/api/chat-media -H "Authorization: Bearer <Toke
 
 ### Chats stummschalten
 
-Wie in der Handy-App: In der Chat-Kopfzeile auf das Lautsprecher-Symbol klicken. Ein stummgeschalteter Chat
+Wie in der Handy-App: Im Chat **Mehr** → **Stummschalten**. Ein stummgeschalteter Chat
 
 - rutscht ans Ende der Chatliste, unter die Zeile **Stummgeschaltet**, und ist blasser dargestellt,
-- zeigt neue Nachrichten nur noch mit einem **grauen** Zähler an,
+- zeigt neue Nachrichten nur noch mit einem **umrandeten** Zähler an,
 - zählt nicht mehr zur Ungelesen-Summe (Messenger Portal), löst keine HA-Benachrichtigung aus und ändert `/api/last-received` nicht.
 
-Erneut klicken hebt die Stummschaltung auf. Die Einstellung gilt nur im Add-on, WhatsApp und das Handy bekommen davon nichts mit. Sie steht in `/config/muted_chats.json` und überlebt Neustarts. Über die API:
+**Mehr** → **Stummschaltung aufheben** macht es rückgängig. Die Einstellung gilt nur im Add-on, WhatsApp und das Handy bekommen davon nichts mit. Sie steht in `/config/muted_chats.json` und überlebt Neustarts. Über die API:
 
 ```bash
 curl -X POST http://<HA-IP>:17786/api/chat-mute -H "Authorization: Bearer <Token>"   -H 'Content-Type: application/json'   -d '{"chatId":"4915112345678@c.us","muted":true}'
@@ -59,7 +59,7 @@ curl -X POST http://<HA-IP>:17786/api/chat-mute -H "Authorization: Bearer <Token
 
 ### Benachrichtigen, wenn ein Kontakt online geht
 
-In der Kopfzeile eines Einzelchats auf die Glocke klicken. Ist sie gefüllt, meldet das Add-on, sobald der Kontakt online geht:
+Im Einzelchat **Mehr** → **Melden, wenn online** (die Glocke). Ist sie gefüllt, meldet das Add-on, sobald der Kontakt online geht:
 
 - als Home-Assistant-Benachrichtigung („<Name> ist jetzt online“; bei `ha_notifications_privacy` ohne Namen)
 - als HA-Ereignis `whatsapp_contact_online` mit `chat_id`, `name`, `online_now` (true = gerade online, false = war online) und `last_seen`, z. B. als Auslöser für eine Push-Nachricht aufs Handy
@@ -332,7 +332,7 @@ Just enable `ha_notifications` — nothing else. The add-on automatically uses t
 
 ### Turning media off per chat
 
-`download_media` applies to every chat. Individual chats can be excluded: click the image icon in the chat header.
+`download_media` applies to every chat. Individual chats can be excluded: in the chat, **More** → **Hide media in this chat**.
 
 - **OFF**: no photos, voice messages or videos are downloaded for that chat any more, and existing media stay hidden. **Nothing is deleted.**
 - **ON again**: existing media show up right away, and whatever was missed while it was off is fetched in the background (as far as WhatsApp still serves it).
@@ -346,13 +346,13 @@ curl -X POST http://<HA-IP>:17786/api/chat-media -H "Authorization: Bearer <toke
 
 ### Muting chats
 
-Like in the phone app: click the speaker icon in the chat header. A muted chat
+Like in the phone app: in the chat, **More** → **Mute**. A muted chat
 
 - moves to the end of the chat list, below the **Muted** row, and is shown dimmed,
-- shows new messages with a **grey** counter only,
+- shows new messages with an **outlined** counter only,
 - no longer counts towards the unread total (Messenger Portal), triggers no HA notification and leaves `/api/last-received` untouched.
 
-Click again to unmute. The setting only applies inside the add-on; WhatsApp and your phone are not affected. It lives in `/config/muted_chats.json` and survives restarts. Via the API:
+**More** → **Unmute** reverts it. The setting only applies inside the add-on; WhatsApp and your phone are not affected. It lives in `/config/muted_chats.json` and survives restarts. Via the API:
 
 ```bash
 curl -X POST http://<HA-IP>:17786/api/chat-mute -H "Authorization: Bearer <token>"   -H 'Content-Type: application/json'   -d '{"chatId":"4915112345678@c.us","muted":true}'
@@ -362,7 +362,7 @@ curl -X POST http://<HA-IP>:17786/api/chat-mute -H "Authorization: Bearer <token
 
 ### Notify when a contact comes online
 
-Click the bell in the header of a one-to-one chat. While it is filled, the add-on reports when the contact comes online:
+In a one-to-one chat, choose **More** → **Tell me when online** (the bell). While it is filled, the add-on reports when the contact comes online:
 
 - as a Home Assistant notification ("<name> is online now"; without the name if `ha_notifications_privacy` is on)
 - as the HA event `whatsapp_contact_online` with `chat_id`, `name`, `online_now` (true = online now, false = was online) and `last_seen`, e.g. to trigger a push message to your phone

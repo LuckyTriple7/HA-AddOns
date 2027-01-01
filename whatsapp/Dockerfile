@@ -34,6 +34,7 @@ COPY patches/ ./patches/
 RUN for f in patches/*.js; do node "$f" || exit 1; done
 
 COPY server.js .
+COPY fonts/ ./fonts/
 COPY run.sh /run.sh
 RUN chmod +x /run.sh
 

@@ -4957,7 +4957,23 @@ const _SVG = {
   check:      '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
   checks:     '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg>',
   mapPin:     '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>',
+  user:       '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+  status:     '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.1 2.18a9.9 9.9 0 0 1 3.8 0"/><path d="M17.6 3.71a10 10 0 0 1 2.69 2.7"/><path d="M21.82 10.1a9.9 9.9 0 0 1 0 3.8"/><path d="M20.29 17.6a10 10 0 0 1-2.7 2.69"/><path d="M13.9 21.82a9.9 9.9 0 0 1-3.8 0"/><path d="M6.4 20.29a10 10 0 0 1-2.69-2.7"/><path d="M2.18 13.9a9.9 9.9 0 0 1 0-3.8"/><path d="M3.71 6.4a10 10 0 0 1 2.7-2.69"/><circle cx="12" cy="12" r="1"/></svg>',
+  clock:      '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+  more:       '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>',
+  info:       '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
+  languages:  '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>',
+  logout:     '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>',
+  refresh:    '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>',
+  plus:       '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>',
+  listChecks: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg>',
+  arrowDown:  '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>',
+  arrowTop:   '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14"/><path d="m18 13-6-6-6 6"/><path d="M12 7v14"/></svg>',
+  reply:      '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 18v-2a4 4 0 0 0-4-4H4"/><path d="m9 17-5-5 5-5"/></svg>',
+  forward:    '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 17 5-5-5-5"/><path d="M4 18v-2a4 4 0 0 1 4-4h12"/></svg>',
 };
+
+app.use('/fonts', express.static(path.join(__dirname, 'fonts'), { maxAge: '30d' }));
 
 app.get('/', (req, res) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -4966,701 +4982,443 @@ app.get('/', (req, res) => {
 <html lang="de" class="${DARK_MODE ? 'dark' : 'light'}">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>WhatsApp</title>
   <style>
+    @font-face { font-family: Figtree; font-weight: 400 700; font-display: swap; src: url("fonts/figtree-latin-ext.woff2") format("woff2");
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+    @font-face { font-family: Figtree; font-weight: 400 700; font-display: swap; src: url("fonts/figtree-latin.woff2") format("woff2");
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+    /* ── Add-on-Farbe: nur dieser Block unterscheidet WhatsApp, Telegram und Signal ── */
+    :root     { --app: #00804a; --app-ink: #fff; --app-on: #fff; --app-on-ink: #00663b; --cta: #00804a; --cta-ink: #fff; --app-text: #006b3e; }
+    html.dark { --app: #0a4f33; --app-ink: #e6f4ec; --app-on: #d5f0e1; --app-on-ink: #06301f; --cta: #52c08b; --cta-ink: #04160d; --app-text: #74d3a5; }
+
+    /* ── Gemeinsame Farben ── */
+    :root {
+      --ground: #eef2f4; --surface: #fff; --fill: #eef2f4; --fill-2: #dde5e9; --line: #d5dde2; --edge: #7c919e;
+      --ink: #0b2a3f; --ink-2: #48606f; --danger: #c2301c; --danger-ink: #fff; --danger-soft: #fbe3df;
+      --warn: #ffe2ad; --warn-ink: #5a3600; --mark: #ffd23c; --mark-ink: #0b2a3f; --layer: 0 8px 24px rgba(11,42,63,0.2);
+      --mix: #fff; --mine-mix: 45%; --row-mix: 28%;
+      color-scheme: light;
+    }
+    html.dark {
+      --ground: #0d1a22; --surface: #13242f; --fill: #1c3240; --fill-2: #274252; --line: #223845; --edge: #6d8796;
+      --ink: #eaf1f4; --ink-2: #a5b8c3; --danger: #ff8a76; --danger-ink: #2b0904; --danger-soft: #4a211c;
+      --warn: #4d3710; --warn-ink: #ffe2ad; --layer: 0 8px 24px rgba(0,0,0,0.45);
+      --mix: #13242f; --mine-mix: 34%; --row-mix: 20%;
+      color-scheme: dark;
+    }
+
+    /* ── Chatfarben: avatarColor() vergibt 1–8 je Name ── */
+    [data-c="1"] { --c: #a5cd39; --on-c: #0b2a3f; }
+    [data-c="2"] { --c: #f39a1f; --on-c: #0b2a3f; }
+    [data-c="3"] { --c: #5fb7e5; --on-c: #0b2a3f; }
+    [data-c="4"] { --c: #ffd23c; --on-c: #0b2a3f; }
+    [data-c="5"] { --c: #ee8a72; --on-c: #0b2a3f; }
+    [data-c="6"] { --c: #0072b1; --on-c: #fff; }
+    [data-c="7"] { --c: #00804a; --on-c: #fff; }
+    [data-c="8"] { --c: #45b5a6; --on-c: #0b2a3f; }
+    [data-c] {
+      --head: var(--c); --head-ink: var(--on-c);
+      --mine: color-mix(in srgb, var(--c) var(--mine-mix), var(--mix));
+      --row: color-mix(in srgb, var(--c) var(--row-mix), var(--mix));
+      --s1: color-mix(in srgb, var(--c) 80%, #fff); --s2: color-mix(in srgb, var(--c) 62%, #fff);
+      --s3: color-mix(in srgb, var(--c) 44%, #fff); --s4: color-mix(in srgb, var(--c) 26%, #fff);
+    }
+    html.dark [data-c] {
+      --head: color-mix(in srgb, var(--c) 26%, var(--mix)); --head-ink: var(--ink);
+      --s1: color-mix(in srgb, var(--c) 42%, var(--mix)); --s2: color-mix(in srgb, var(--c) 58%, var(--mix));
+      --s3: color-mix(in srgb, var(--c) 76%, var(--mix)); --s4: var(--c);
+    }
+
+    /* ── Grundlagen ── Schriftgrößen: 13, 14, 16, 20, 24 ── */
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scrollbar-color: var(--edge) transparent; scrollbar-width: thin; accent-color: var(--cta); -webkit-text-size-adjust: 100%; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      background: #111b21; color: #e9edef;
+      font: 400 16px/1.45 Figtree, system-ui, sans-serif; background: var(--ground); color: var(--ink);
       height: var(--app-height, 100dvh); display: flex; flex-direction: column; overflow: hidden;
+      -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
     }
+    button, input, textarea, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: 0.5; }
+    h1, h2 { line-height: 1.2; text-wrap: balance; }
+    svg { flex-shrink: 0; display: block; }
+    ::selection { background: var(--mark); color: var(--mark-ink); }
+    :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-    /* Top bar */
-    .topbar {
-      background: #202c33; padding: 0 16px;
-      display: flex; align-items: center; gap: 8px;
-      border-bottom: 1px solid #2a3942; flex-shrink: 0; height: 56px;
+    .btn, .icon-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0;
+      min-height: 44px; border: 0; border-radius: 4px; background: var(--fill); color: var(--ink);
+      font-size: 14px; font-weight: 600; transition: background-color 0.15s ease, color 0.15s ease;
     }
-    .topbar h1 { font-size: 16px; font-weight: 600; flex: 1; }
-    .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-    .status-dot.connected { background: #00a884; }
-    .status-dot.waiting   { background: #f0a500; }
-    .status-dot.error, .status-dot.disconnected { background: #f15c5c; }
-    .status-dot.initializing { background: #8696a0; }
-    .storage-info { font-size: 12px; color: #8696a0; white-space: nowrap; }
+    .btn { padding: 0 16px; }
+    .icon-btn { width: 44px; background: none; }
+    .btn svg, .icon-btn svg { width: 20px; height: 20px; }
+    .btn:hover:not(:disabled), .icon-btn:hover:not(:disabled) { background: var(--fill-2); }
+    .btn.primary { background: var(--cta); color: var(--cta-ink); }
+    .btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--cta) 86%, var(--ink)); }
+    .btn.danger { background: var(--danger); color: var(--danger-ink); }
+    .btn.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 86%, var(--ink)); }
+    .btn.danger-quiet { color: var(--danger); background: none; }
+    .btn.danger-quiet:hover:not(:disabled) { background: var(--danger-soft); }
+    .btn.plate { background: var(--surface); }
+    .btn.plate:hover:not(:disabled), .btn.plate.active { background: var(--ink); color: var(--surface); }
 
-    /* Icon-Knöpfe in Topbar und Chat-Kopf: ein gemeinsamer Stil */
-    .scroll-btn, .photo-toggle-btn, .logout-btn, #topbar-back, #theme-btn, #chat-media-btn, #chat-mute-btn, #online-watch-btn, #msg-search-btn, #export-btn, #spam-delete-btn, #delete-mode-btn {
-      background: none; border: none; color: #aebac1; opacity: 1;
-      width: 32px; height: 32px; padding: 0; border-radius: 8px; flex-shrink: 0;
-      cursor: pointer; line-height: 1; display: inline-flex; align-items: center; justify-content: center;
-      transition: color 0.15s ease, background-color 0.15s ease;
+    input[type=text], input[type=number], textarea, select {
+      width: 100%; min-height: 44px; padding: 10px 14px; border: 0; border-radius: 4px; background: var(--fill); font-size: 16px;
     }
-    .scroll-btn:hover, .photo-toggle-btn:hover, .logout-btn:hover, #topbar-back:hover, #theme-btn:hover, #chat-media-btn:hover, #chat-mute-btn:hover, #online-watch-btn:hover, #msg-search-btn:hover, #export-btn:hover, #spam-delete-btn:hover, #delete-mode-btn:hover { background: rgba(134,150,160,0.16); color: #e9edef; }
-    .scroll-btn:focus-visible, .photo-toggle-btn:focus-visible, .logout-btn:focus-visible, #topbar-back:focus-visible, #theme-btn:focus-visible, #chat-media-btn:focus-visible, #chat-mute-btn:focus-visible, #online-watch-btn:focus-visible, #msg-search-btn:focus-visible, #export-btn:focus-visible, #spam-delete-btn:focus-visible, #delete-mode-btn:focus-visible { outline: 2px solid #00a884; outline-offset: 1px; }
-    .photo-toggle-btn.active, #msg-search-btn.active, #online-watch-btn.on { color: #00a884; background: rgba(0,168,132,0.14); }
-    #chat-media-btn.off, #chat-mute-btn.on { color: #f0a500; background: rgba(240,165,0,0.12); }
-    .logout-btn:hover, #spam-delete-btn:hover, #delete-mode-btn:hover, #delete-mode-btn.active { color: #f15c5c; background: rgba(241,92,92,0.12); }
-    #spam-delete-btn:disabled { opacity: 0.4; cursor: default; background: none; }
-    #topbar-back, #chat-mute-btn, #online-watch-btn { display: none; }
-    #msg-search-btn { margin-left: auto; }
-    #lang-btn { width: auto; padding: 0 8px; font-size: 13px; font-weight: 500; }
-    html.light .topbar :is(.scroll-btn, .photo-toggle-btn, .logout-btn, #topbar-back, #theme-btn),
-    html.light #chat-header :is(#chat-media-btn, #chat-mute-btn, #online-watch-btn, #msg-search-btn, #export-btn, #spam-delete-btn, #delete-mode-btn) { color: rgba(255,255,255,0.82); }
-    html.light .topbar :is(.scroll-btn, .photo-toggle-btn, .logout-btn, #topbar-back, #theme-btn):hover,
-    html.light #chat-header :is(#chat-media-btn, #chat-mute-btn, #online-watch-btn, #msg-search-btn, #export-btn, #spam-delete-btn, #delete-mode-btn):hover { color: #fff; background: rgba(255,255,255,0.14); }
-    html.light .photo-toggle-btn.active, html.light #msg-search-btn.active, html.light #online-watch-btn.on { color: #fff; background: rgba(255,255,255,0.22); }
-    html.light #chat-media-btn.off, html.light #chat-mute-btn.on { color: #ffd27a; background: rgba(255,255,255,0.14); }
-    html.light .logout-btn:hover, html.light #spam-delete-btn:hover, html.light #delete-mode-btn:hover, html.light #delete-mode-btn.active { color: #ffd0d0; background: rgba(255,255,255,0.14); }
-    .photo-placeholder { display: none; }
-    body.hide-photos .msg-img, body.chat-media-off .msg-img { display: none !important; }
-    body.hide-photos .photo-placeholder, body.chat-media-off .photo-placeholder { display: inline; }
-    body.hide-photos video, body.chat-media-off video { display: none !important; }
-    body.hide-photos .wa-video-placeholder, body.chat-media-off .wa-video-placeholder { display: none !important; }
-    .chat-item.muted .chat-name, .chat-item.muted .chat-preview { opacity: 0.55; }
-    .chat-item.muted .avatar { opacity: 0.6; }
-    .chat-muted-icon { display: inline-flex; color: #8696a0; opacity: 0.8; }
-    .chat-muted-icon svg { width: 13px; height: 13px; }
-    .unread-badge.muted, html.light .unread-badge.muted { background: #667781; color: #fff; }
-    .chat-list-muted-sep { padding: 16px 16px 8px; font-size: 12px; font-weight: 500; color: #8696a0; display: flex; align-items: center; gap: 6px; }
-    .chat-list-muted-sep svg { width: 12px; height: 12px; }
+    select { text-overflow: ellipsis; }
+    input::placeholder, textarea::placeholder { color: var(--ink-2); opacity: 1; }
+    input[type=text]:focus, input[type=number]:focus, textarea:focus, select:focus { outline: 2px solid var(--ink); outline-offset: -2px; }
 
-    /* Main two-panel layout */
-    #main { flex: 1; display: flex; overflow: hidden; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+    .tabs button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 4px; background: none; color: var(--ink-2); font-size: 14px; font-weight: 500; transition: background-color 0.15s ease; }
+    .tabs button:hover { background: var(--fill); color: var(--ink); }
+    .tabs button.active { background: var(--ink); color: var(--surface); }
 
-    /* ── Sidebar ── */
-    #sidebar {
-      width: 340px; min-width: 260px;
-      display: flex; flex-direction: column;
-      border-right: 1px solid #2a3942; flex-shrink: 0;
-    }
-    #sidebar-header {
-      padding: 8px 12px; background: #202c33;
-      border-bottom: 1px solid #2a3942; flex-shrink: 0;
-    }
-    #chat-filter { display:flex; background:#202c33; border-bottom:1px solid #2a3942; padding:4px 8px; gap:4px; flex-shrink:0; }
-    .filter-tab { flex:1; background:none; border:none; border-radius:16px; padding:5px 6px; font-size:12px; color:#8696a0; cursor:pointer; transition:background 0.12s,color 0.12s; white-space:nowrap; }
-    .filter-tab:hover { background:rgba(134,150,160,0.15); color:#e9edef; }
-    .filter-tab.active { background:#2a3942; color:#e9edef; font-weight:500; }
-    html.light #chat-filter { background:#f0f2f5; border-color:#e0e0e0; }
-    html.light .filter-tab { color:#999; }
-    html.light .filter-tab:hover { background:rgba(0,0,0,0.06); color:#111; }
-    html.light .filter-tab.active { background:#e0e0e0; color:#111; }
-    .contact-list-foot { padding:10px 12px; text-align:center; }
-    .contact-list-foot button { background:none; border:none; color:#8696a0; font-size:12px; cursor:pointer; padding:4px 8px; border-radius:8px; }
-    .contact-list-foot button:hover { background:rgba(134,150,160,0.15); }
-    .chat-item .chat-preview.no-chat { opacity:0.75; }
-    .avatar.group-avatar { background:#3b4a54 !important; color:#aebac1; }
-    html.light .avatar.group-avatar { background:#dfe5e7 !important; color:#54656f; }
-    #load-older { display: block; width: calc(100% - 24px); margin: 6px 12px 10px; padding: 8px;
-      border: none; border-radius: 8px; font: inherit; font-size: 13px; cursor: pointer; }
-    html.dark #load-older { background: rgba(255,255,255,0.07); color: #e9edef; }
-    html.light #load-older { background: rgba(0,0,0,0.05); color: #111; }
-    #load-older:hover { outline: 1px solid #00a884; }
-    #load-older:disabled { opacity: 0.6; cursor: default; outline: none; }
-    #search-wrap { position: relative; width: 100%; }
-    #search {
-      width: 100%; background: #2a3942; border: none; border-radius: 8px;
-      padding: 8px 32px 8px 40px; color: #e9edef; font-size: 14px; outline: none; height: 36px;
-    }
-    #search::placeholder { color: #8696a0; }
-    #search-ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #8696a0; display: flex; pointer-events: none; }
-    #search-clear {
-      display: none; position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
-      background: none; border: none; color: #8696a0; cursor: pointer;
-      line-height: 1; padding: 4px; border-radius: 50%; align-items: center; justify-content: center;
-    }
-    #search-clear:hover { color: #e9edef; background: rgba(255,255,255,0.1); }
-    #search-clear.show { display: inline-flex; }
-    html.light #search-clear:hover { color: #111; background: rgba(0,0,0,0.08); }
-    #chat-list { flex: 1; overflow-y: auto; }
-    #chat-list::-webkit-scrollbar { width: 5px; }
-    #chat-list::-webkit-scrollbar-thumb { background: #2a3942; border-radius: 4px; }
-    .chat-item {
-      display: flex; align-items: center; gap: 12px;
-      padding: 12px 16px; cursor: pointer;
-      border-bottom: 1px solid #1e2b32; transition: background-color 0.15s ease;
-    }
-    .chat-item:hover { background: #202c33; }
-    .chat-item.active { background: #2a3942; }
+    .stripes { display: flex; }
+    .stripes i { width: 72px; height: 100%; }
+    .stripes i:nth-child(1) { background: var(--s1); }
+    .stripes i:nth-child(2) { background: var(--s2); }
+    .stripes i:nth-child(3) { background: var(--s3); }
+    .stripes i:nth-child(4) { background: var(--s4); }
+
     .avatar {
-      width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 16px; font-weight: 500; color: #fff; user-select: none;
-      position: relative; overflow: hidden;
+      position: relative; width: 48px; height: 48px; flex-shrink: 0; border: 0; border-radius: 4px; overflow: hidden;
+      display: flex; align-items: center; justify-content: center; background: var(--c, var(--fill-2)); color: var(--on-c, var(--ink));
+      font-size: 16px; font-weight: 600; user-select: none;
     }
-    .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
-    .avatar.has-status { box-shadow: 0 0 0 2px #00a884; }
-    .avatar.blocked::after, .contact-modal-pic.blocked::after {
+    .avatar img { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); object-fit: cover; border-radius: 2px; display: block; }
+    .avatar.has-status { outline: 2px solid var(--cta); outline-offset: 2px; }
+    .avatar.blocked::after {
       content: ''; position: absolute; inset: 0;
-      background: rgba(0,0,0,0.6) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e9edef' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='11' x='3' y='11' rx='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/svg%3E") center / 20px no-repeat;
+      background: rgba(11,42,63,0.72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='11' x='3' y='11' rx='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/svg%3E") center / 22px no-repeat;
     }
-    .contact-modal-pic.blocked::after { background-size: 40px; }
-    #contact-modal { display: none; position: fixed; inset: 0; z-index: 450; background: rgba(0,0,0,0.65); align-items: center; justify-content: center; }
-    #contact-modal.open { display: flex; }
-    .contact-modal-box { border-radius: 16px; padding: 24px; max-width: 320px; width: 90%; display: flex; flex-direction: column; align-items: center; gap: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
-    html.dark .contact-modal-box { background: #202c33; }
-    html.light .contact-modal-box { background: #fff; }
-    .contact-modal-pic { position: relative; width: 96px; height: 96px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 500; color: #fff; flex-shrink: 0; margin-bottom: 4px; }
-    .contact-modal-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .contact-modal-name { font-size: 18px; font-weight: 500; text-align: center; }
-    html.dark .contact-modal-name { color: #e9edef; }
-    html.light .contact-modal-name { color: #111; }
-    .contact-modal-pushname { font-size: 13px; color: #8696a0; }
-    .contact-modal-number { font-size: 14px; color: #00a884; font-weight: 500; }
-    .contact-modal-about { font-size: 13px; color: #8696a0; text-align: center; max-width: 260px; word-break: break-word; }
-    .contact-modal-presence { font-size: 12px; color: #8696a0; min-height: 16px; }
-    .contact-modal-stats { display: none; font-size: 12px; color: #8696a0; text-align: center; line-height: 1.6; }
-    .contact-modal-stats.has-items { display: block; }
-    .contact-modal-stats b { color: #00a884; font-weight: 600; }
-    .contact-modal-devices { display: none; font-size: 12px; color: #8696a0; }
-    .contact-modal-devices.show { display: block; }
-    .contact-modal-groups { display: none; width: 100%; flex-direction: column; gap: 4px; max-height: 150px; overflow-y: auto; }
-    .contact-modal-groups.show { display: flex; }
-    .contact-modal-groups .cg-label { font-size: 12px; font-weight: 600; opacity: 0.6; }
-    .contact-modal-groups button { text-align: left; background: none; border: none; color: inherit; font: inherit;
-      font-size: 13px; padding: 5px 8px; border-radius: 8px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    html.dark .contact-modal-groups button { background: rgba(255,255,255,0.05); }
-    html.light .contact-modal-groups button { background: rgba(0,0,0,0.04); }
-    .contact-modal-groups button:hover { outline: 1px solid #00a884; }
-    .contact-modal-blocked { display: none; font-size: 12px; color: #f15c5c; font-weight: 600; }
-    .contact-modal-blocked.show { display: block; }
-    .contact-modal-block { margin-top: 4px; background: none; border: 1px solid rgba(241,92,92,0.55); color: #f15c5c; border-radius: 8px; padding: 6px 16px; font-size: 13px; cursor: pointer; }
-    .contact-modal-block:hover { background: rgba(241,92,92,0.12); }
-    .contact-modal-block.unblock { border-color: rgba(0,168,132,0.55); color: #00a884; }
-    .contact-modal-block.unblock:hover { background: rgba(0,168,132,0.12); }
-    .contact-modal-block:disabled { opacity: 0.5; cursor: default; }
-    .contact-modal-presence.online { color: #00a884; font-weight: 600; }
-    .contact-modal-status { display: none; flex-direction: column; gap: 8px; width: 100%; max-height: 240px; overflow-y: auto; }
-    .contact-modal-status.has-items { display: flex; }
-    .status-label { font-size: 12px; font-weight: 600; opacity: 0.6; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .status-archive-clear { background: none; border: none; color: inherit; opacity: 0.7; font-size: 12px; cursor: pointer; padding: 4px; display: inline-flex; align-items: center; gap: 4px; }
-    .status-archive-clear:hover { opacity: 1; }
-    .archive-open-btn { width: 100%; border: none; border-radius: 8px; padding: 10px; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
-    html.dark .archive-open-btn { background: #2a3942; color: #e9edef; }
-    html.light .archive-open-btn { background: #f0f2f5; color: #111; }
-    .archive-open-btn:hover { opacity: 0.85; }
-    #archive-modal { display: none; position: fixed; inset: 0; z-index: 500; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; }
-    #archive-modal.open { display: flex; }
-    .archive-modal-box { border-radius: 16px; padding: 20px; width: 92%; max-width: 640px; max-height: 82vh; display: flex; flex-direction: column; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
-    html.dark .archive-modal-box { background: #202c33; }
-    html.light .archive-modal-box { background: #fff; }
-    .archive-modal-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-shrink: 0; }
-    .archive-modal-header h3 { font-size: 16px; font-weight: 600; }
-    html.dark .archive-modal-header h3 { color: #e9edef; }
-    html.light .archive-modal-header h3 { color: #111; }
-    .archive-modal-close { background: none; border: none; line-height: 1; cursor: pointer; opacity: 0.6; color: inherit; display: inline-flex; padding: 4px; }
-    .archive-modal-close:hover { opacity: 1; }
-    #archive-modal-body { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-    #archive-modal-body .status-item { height: 100%; }
-    #archive-modal-body .status-item img, #archive-modal-body .status-item video { max-height: 220px; }
-    .status-item { border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
-    html.dark .status-item { background: rgba(255,255,255,0.05); }
-    html.light .status-item { background: rgba(0,0,0,0.05); }
-    .status-item img, .status-item video { max-width: 100%; max-height: 180px; border-radius: 8px; display: block; cursor: zoom-in; }
-    .status-item .status-text { font-size: 13px; word-break: break-word; }
-    .status-item .status-time { font-size: 11px; color: #8696a0; }
-    #numcheck-modal { display: none; position: fixed; inset: 0; z-index: 505; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; }
-    #numcheck-modal.open { display: flex; }
-    .nc-box { border-radius: 16px; width: min(420px, 92%); display: flex; flex-direction: column; box-shadow: 0 8px 24px rgba(0,0,0,0.3); overflow: hidden; }
-    html.dark .nc-box { background: #202c33; color: #e9edef; }
-    html.light .nc-box { background: #fff; color: #111; }
-    .nc-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-    .nc-body h3 { font-size: 15px; font-weight: 600; margin: 0; }
-    .nc-row { display: flex; gap: 8px; }
-    .nc-row input { flex: 1; border-radius: 8px; padding: 8px 12px; font-size: 14px; font-family: inherit; border: 1px solid rgba(128,128,128,0.3); }
-    html.dark .nc-row input { background: #2a3942; color: #e9edef; }
-    html.light .nc-row input { background: #f0f2f5; color: #111; }
-    .nc-row input:focus { outline: none; border-color: #00a884; }
-    .nc-result { font-size: 14px; line-height: 1.5; border-radius: 8px; padding: 10px 12px; display: none; }
-    .nc-result.show { display: block; }
-    .nc-result.yes { background: rgba(0,168,132,0.15); color: #00a884; }
-    .nc-result.no { background: rgba(241,92,92,0.15); color: #f15c5c; }
-    .nc-result.err { background: rgba(241,92,92,0.15); color: #f15c5c; }
-    .nc-result .nc-sub { color: #8696a0; font-size: 12px; display: block; margin-top: 3px; }
-    .nc-actions { display: flex; gap: 8px; justify-content: flex-end; }
-    .chat-list-checknum { padding: 8px 12px; cursor: pointer; font-size: 13px; color: #00a884; border-bottom: 1px solid rgba(128,128,128,0.18); }
-    html.dark .chat-list-checknum:hover { background: rgba(255,255,255,0.05); }
-    html.light .chat-list-checknum:hover { background: rgba(0,0,0,0.04); }
-    #gsearch-modal { display: none; position: fixed; inset: 0; z-index: 500; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; }
-    #gsearch-modal.open { display: flex; }
-    .gs-box { border-radius: 16px; width: min(680px, 94%); max-height: 88vh; display: flex; flex-direction: column; box-shadow: 0 8px 24px rgba(0,0,0,0.3); overflow: hidden; }
-    html.dark .gs-box { background: #202c33; color: #e9edef; }
-    html.light .gs-box { background: #fff; color: #111; }
-    .gs-head { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid rgba(128,128,128,0.2); }
-    .gs-head input { flex: 1; border-radius: 8px; padding: 8px 12px; font-size: 14px; font-family: inherit; border: 1px solid rgba(128,128,128,0.3); }
-    html.dark .gs-head input { background: #2a3942; color: #e9edef; }
-    html.light .gs-head input { background: #f0f2f5; color: #111; }
-    .gs-head input:focus { outline: none; border-color: #00a884; }
-    .gs-head button { background: none; border: none; color: inherit; cursor: pointer; opacity: 0.7; display: inline-flex; padding: 4px; }
-    .gs-head button:hover { opacity: 1; }
-    .gs-body { flex: 1; overflow-y: auto; padding: 6px; }
-    .gs-foot { padding: 8px 16px; border-top: 1px solid rgba(128,128,128,0.2); font-size: 12px; color: #8696a0; }
-    .gs-hit { display: block; width: 100%; text-align: left; background: none; border: none; color: inherit; font: inherit;
-      padding: 8px 10px; border-radius: 8px; cursor: pointer; }
-    html.dark .gs-hit:hover { background: rgba(255,255,255,0.06); }
-    html.light .gs-hit:hover { background: rgba(0,0,0,0.05); }
-    .gs-hit-top { display: flex; align-items: baseline; gap: 8px; }
-    .gs-hit-chat { font-size: 13px; font-weight: 600; color: #00a884; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .gs-hit-time { font-size: 11px; color: #8696a0; margin-left: auto; white-space: nowrap; }
-    .gs-hit-body { font-size: 13px; line-height: 1.45; word-break: break-word; margin-top: 2px; }
-    .gs-hit-body mark { background: rgba(255,214,0,0.35); color: inherit; border-radius: 4px; padding: 0 1px; }
-    .gs-hit-note { font-size: 11px; color: #8696a0; }
-    .gs-empty { padding: 24px; text-align: center; color: #8696a0; font-size: 13px; }
-    .chat-list-search-all { padding: 8px 12px; cursor: pointer; font-size: 13px; color: #00a884; border-bottom: 1px solid rgba(128,128,128,0.18); }
-    html.dark .chat-list-search-all:hover { background: rgba(255,255,255,0.05); }
-    html.light .chat-list-search-all:hover { background: rgba(0,0,0,0.04); }
-    #presence-modal { display: none; position: fixed; inset: 0; z-index: 500; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; }
-    #presence-modal.open { display: flex; }
-    .pres-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#00a884; margin-right:6px; }
-    .pres-online { color:#00a884; font-weight:600; }
-    .pres-none { color:#8696a0; }
-    #archive-overview-modal { display: none; position: fixed; inset: 0; z-index: 500; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; }
-    #archive-overview-modal.open { display: flex; }
-    .archive-ov-box { border-radius: 16px; padding: 20px; width: 94%; max-width: 820px; max-height: 86vh; display: flex; flex-direction: column; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
-    html.dark .archive-ov-box { background: #202c33; color: #e9edef; }
-    html.light .archive-ov-box { background: #fff; color: #111; }
-    .archive-ov-body { flex: 1; overflow: auto; margin: 4px 0 12px; }
-    .archive-ov-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    .archive-ov-table th { text-align: left; font-weight: 600; font-size: 12px; color: #8696a0; padding: 6px 8px; position: sticky; top: 0; cursor: pointer; white-space: nowrap; }
-    html.dark .archive-ov-table th { background: #202c33; }
-    html.light .archive-ov-table th { background: #fff; }
-    .archive-ov-table th .sort-mark { opacity: 0.9; font-size: 10px; margin-left: 3px; }
-    .archive-ov-table td { padding: 7px 8px; border-top: 1px solid rgba(128,128,128,0.18); vertical-align: middle; }
-    .archive-ov-table td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .archive-ov-name { font-weight: 500; word-break: break-word; }
-    .archive-ov-sub { font-size: 11px; color: #8696a0; }
-    .archive-ov-warn { color: #f0b232; }
-    .archive-ov-acts { display: flex; gap: 6px; justify-content: flex-end; }
-    .archive-ov-acts button {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 34px; height: 34px; padding: 0; border-radius: 8px; cursor: pointer;
-      background: rgba(128,128,128,0.14); border: 1px solid rgba(128,128,128,0.35);
-      color: inherit; opacity: 1;
-    }
-    .archive-ov-acts button svg { width: 17px; height: 17px; }
-    .archive-ov-acts button:hover:not(:disabled) { background: rgba(128,128,128,0.3); }
-    .archive-ov-acts button[data-act="clear"] { color: #f15c5c; border-color: rgba(241,92,92,0.45); }
-    .archive-ov-acts button[data-act="clear"]:hover:not(:disabled) { background: rgba(241,92,92,0.18); }
-    .archive-ov-acts button:disabled { opacity: 0.3; cursor: default; }
-    .archive-ov-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; flex-shrink: 0; font-size: 12px; color: #8696a0; }
-    .archive-ov-empty { padding: 24px 8px; text-align: center; color: #8696a0; font-size: 13px; }
-    .contact-modal-close { margin-top: 10px; border: none; border-radius: 8px; padding: 8px 28px; font-size: 14px; cursor: pointer; }
-    html.dark .contact-modal-close { background: #2a3942; color: #e9edef; }
-    html.light .contact-modal-close { background: #f0f2f5; color: #111; }
-    .contact-modal-close:hover { opacity: 0.8; }
-    .chat-info { flex: 1; min-width: 0; }
-    .chat-name {
-      font-size: 15px; font-weight: 500;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .chat-preview {
-      font-size: 13px; color: #8696a0; margin-top: 2px;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .chat-time { font-size: 11px; color: #8696a0; white-space: nowrap; }
-    .unread-badge { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #00a884; color: #111b21; font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; }
-    html.light .unread-badge { background: #008069; color: #fff; }
-    .no-chats { color: #8696a0; text-align: center; padding: 32px 16px; font-size: 14px; }
-
-    /* ── Right panel ── */
-    #chat-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #0b141a; }
-
-    #chat-header {
-      background: #202c33; padding: 8px 16px;
-      display: flex; align-items: center; gap: 8px;
-      border-bottom: 1px solid #2a3942; flex-shrink: 0; min-height: 60px;
-    }
-    #chat-header .avatar { width: 40px; height: 40px; font-size: 15px; }
-    #ch-info { flex: 1; min-width: 0; }
-    #ch-name { font-size: 15px; font-weight: 600; }
-    #ch-phone { font-size: 12px; color: #8696a0; }
-    #messages.delete-mode .bubble-wrap { cursor: pointer; }
-    #messages.delete-mode .del-btn, #messages.delete-mode .react-btn, #messages.delete-mode .fwd-btn, #messages.delete-mode .reply-btn { display: none !important; }
-    .bubble-wrap.selected .bubble { background: rgba(231,76,60,0.18) !important; outline: 1px solid rgba(231,76,60,0.45); border-radius: 8px; }
-    #spam-modal, #logout-modal { display:none; position:fixed; inset:0; z-index:400; background:rgba(0,0,0,0.6); align-items:center; justify-content:center; }
-    #spam-modal.open, #logout-modal.open { display:flex; }
-    .spam-modal-box { background:#202c33; border-radius:16px; padding:24px; max-width:360px; width:90%; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
-    .spam-modal-box p { color:#e9edef; font-size:14px; line-height:1.6; margin-bottom:20px; }
-    .spam-modal-actions { display:flex; justify-content:flex-end; gap:8px; }
-    .spam-modal-actions button { padding:8px 16px; border-radius:8px; border:none; font-size:14px; cursor:pointer; }
-    .spam-modal-cancel { background:#2a3942; color:#e9edef; }
-    .spam-modal-cancel:hover { background:#3d5259; }
-    .spam-modal-confirm { background:#f15c5c; color:#fff; }
-    .spam-modal-confirm:hover { background:#d94444; }
-    .reply-btn { opacity:0; pointer-events:none; background:none; border:none; cursor:pointer; font-size:15px; padding:4px 6px; line-height:1; border-radius: 8px; flex-shrink:0; color:rgba(233,237,239,0.6); }
-    .bubble-row-inner:hover .reply-btn { opacity:1; pointer-events:auto; }
-    html.light .reply-btn { color:rgba(0,0,0,0.4); }
-    .bubble-wrap.out .react-btn, .bubble-wrap.out .fwd-btn, .bubble-wrap.out .reply-btn { order: -1; }
-    .reply-btn:hover { color:#00a884 !important; }
-    .quoted-block { border-left:3px solid #00a884; background:rgba(0,0,0,0.25); border-radius:4px; padding:4px 8px; margin-bottom:6px; overflow:hidden; }
-    .bubble-wrap.out .quoted-block { border-left-color:rgba(255,255,255,0.4); background:rgba(0,0,0,0.2); }
-    .quoted-sender { font-size:11px; font-weight:600; color:#00a884; margin-bottom:1px; }
-    .bubble-wrap.out .quoted-sender { color:rgba(255,255,255,0.85); }
-    .quoted-text { font-size:12px; color:rgba(233,237,239,0.88); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    html.light .quoted-text { color:rgba(0,0,0,0.65); }
-    html.light .quoted-block { background:rgba(0,0,0,0.08); }
-    #reply-bar { display:none; background:#1a2530; border-left:3px solid #00a884; border-top:1px solid #2a3942; padding:6px 16px; align-items:center; gap:10px; flex-shrink:0; }
-    #reply-bar.active { display:flex; }
-    #attach-bar { display:none; background:#1a2530; border-top:1px solid #2a3942; padding:8px 16px; align-items:center; gap:10px; flex-shrink:0; }
-    #attach-bar.active { display:flex; }
-    .attach-preview { display:flex; align-items:center; gap:10px; flex:1; min-width:0; overflow:hidden; }
-    #attach-thumb { width:48px; height:48px; object-fit:cover; border-radius: 8px; flex-shrink:0; display:none; }
-    .attach-info { flex:1; min-width:0; }
-    #attach-name { font-size:13px; color:#e9edef; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
-    #attach-size { font-size:11px; color:#8696a0; }
-    #attach-icon { flex-shrink:0; display:flex; align-items:center; justify-content:center; color:#8696a0; }
-    #attach-cancel { background:none; border:none; color:#8696a0; cursor:pointer; line-height:1; padding:4px; flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; }
-    #attach-cancel:hover { color:#e9edef; }
-    #send-bar #attach-btn, #send-bar #location-btn { background:none; border:none; cursor:pointer; padding:6px; border-radius:50%; flex-shrink:0; line-height:1; color:#8696a0; width:auto; height:auto; display:inline-flex; align-items:center; justify-content:center; }
-    #send-bar #attach-btn:hover, #send-bar #location-btn:hover { background:rgba(255,255,255,0.08); }
-    .bubble-deleted { color:rgba(233,237,239,0.75); font-size:13px; padding:2px 0; }
-    .bubble-deleted .del-icon { opacity:0.8; }
-    html.light .bubble-deleted { color:rgba(0,0,0,0.55); }
-    .deleted-notice { display:block; font-size:11px; color:rgba(233,237,239,0.6); margin-top:5px; padding-top:4px; border-top:1px solid rgba(233,237,239,0.12); }
-    html.light .deleted-notice { color:rgba(0,0,0,0.45); border-top-color:rgba(0,0,0,0.1); }
-    .bubble-document { display:flex; align-items:center; gap:10px; padding:6px 10px 8px; }
-    .bubble-document .doc-icon { display:flex; flex-shrink:0; opacity:0.8; }
-    .bubble-document .doc-info { flex:1; min-width:0; }
-    .bubble-document .doc-name { font-size:13px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
-    .bubble-document.doc-link { color: inherit; text-decoration: none; cursor: pointer; border-radius: 8px; transition: background-color 0.15s ease; }
-    .bubble-document.doc-link:hover { background: rgba(0,0,0,0.12); }
-    html.light .bubble-document.doc-link:hover { background: rgba(0,0,0,0.05); }
-    .bubble-document .doc-hint { display: block; font-size: 12px; opacity: 0.7; margin-top: 2px; }
-    .bubble-document .doc-caption { font-size:12px; color:rgba(233,237,239,0.7); margin-top:2px; }
-    .reply-bar-content { flex:1; overflow:hidden; }
-    #reply-bar-sender { font-size:11px; font-weight:600; color:#00a884; }
-    #reply-bar-text { font-size:12px; color:#8696a0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    #reply-close { background:none; border:none; color:#8696a0; cursor:pointer; line-height:1; padding:4px; flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; }
-    #reply-close:hover { color:#e9edef; }
-
-    #msg-search-bar {
-      display: none; align-items: center; gap: 8px;
-      background: #202c33; padding: 6px 12px; border-bottom: 1px solid #2a3942; flex-shrink: 0;
-    }
-    #msg-search-bar.open { display: flex; }
-    #msg-search-input {
-      flex: 1; background: #2a3942; border: none; border-radius: 8px;
-      padding: 6px 10px; color: #e9edef; font-size: 13px; outline: none; font-family: inherit;
-    }
-    #msg-search-input::placeholder { color: #8696a0; }
-    #msg-search-nav { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-    #msg-search-count { font-size: 12px; color: #8696a0; min-width: 40px; text-align: center; }
-    .msg-search-nav-btn { background: none; border: none; color: #8696a0; cursor: pointer; padding: 4px 6px; line-height: 1; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; }
-    .msg-search-nav-btn:hover { color: #e9edef; background: rgba(255,255,255,0.08); }
-    .msg-search-nav-btn:disabled { opacity: 0.3; cursor: default; }
-    #msg-search-close { background: none; border: none; color: #8696a0; cursor: pointer; padding: 4px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
-    #msg-search-close:hover { color: #e9edef; }
-    .msg-highlight { background: rgba(255,214,0,0.35) !important; border-radius: 4px; }
-    .msg-highlight-active { background: rgba(255,165,0,0.55) !important; }
-    html.light #msg-search-bar { background: #075e54; border-color: #056b4e; }
-    html.light #msg-search-input { background: rgba(255,255,255,0.2); color: #fff; }
-    html.light #msg-search-input::placeholder { color: rgba(255,255,255,0.6); }
-    html.light .msg-search-nav-btn, html.light #msg-search-close { color: rgba(255,255,255,0.7); }
-    html.light .msg-search-nav-btn:hover, html.light #msg-search-close:hover { color: #fff; }
-
-    #messages {
-      flex: 1; overflow-y: auto; padding: 12px 16px;
-      display: flex; flex-direction: column; gap: 1px;
-    }
-    #messages::-webkit-scrollbar { width: 5px; }
-    #messages::-webkit-scrollbar-thumb { background: #2a3942; border-radius: 4px; }
-
-    .bubble-wrap { display: flex; flex-direction: column; margin: 1px 0; width: 100%; }
-    .bubble-wrap.out { align-items: flex-end; }
-    .bubble-wrap.in  { align-items: flex-start; }
-    .contact-name { font-size: 11px; color: #8696a0; margin-bottom: 2px; padding: 0 4px; }
-    .bubble {
-      max-width: 65%; padding: 6px 10px 8px; border-radius: 8px;
-      font-size: 14px; line-height: 1.45; word-break: break-word;
-    }
-    .bubble-row-inner { display: flex; align-items: center; gap: 6px; width: 100%; }
-    .bubble-wrap.out .bubble-row-inner { justify-content: flex-end; }
-    .react-btn { opacity: 0; pointer-events: none; background: none; border: none; cursor: pointer; font-size: 16px; padding: 4px; line-height: 1; border-radius: 50%; color: rgba(233,237,239,0.55); flex-shrink: 0; display: inline-flex; align-items: center; }
-    .bubble-row-inner:hover .react-btn { opacity: 1; pointer-events: auto; }
-    html.light .react-btn { color: rgba(0,0,0,0.35); }
-    .react-btn:hover { background: rgba(134,150,160,0.18); color: #e9edef; }
-    html.light .react-btn:hover { color: #111; }
-    .fwd-btn { opacity: 0; pointer-events: none; background: none; border: none; cursor: pointer; font-size: 15px; padding: 4px 6px; line-height: 1; border-radius: 8px; flex-shrink: 0; color: rgba(233,237,239,0.6); }
-    .bubble-row-inner:hover .fwd-btn { opacity: 1; pointer-events: auto; }
-    html.light .fwd-btn { color: rgba(0,0,0,0.4); }
-    .fwd-btn:hover { color: #00a884 !important; }
-    #fwd-modal { display:none; position:fixed; inset:0; z-index:400; background:rgba(0,0,0,0.6); align-items:center; justify-content:center; }
-    #fwd-modal.open { display:flex; }
-    .fwd-modal-box { background:#202c33; border-radius:16px; padding:20px; max-width:400px; width:92%; max-height:70vh; display:flex; flex-direction:column; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
-    .fwd-modal-box h3 { font-size:15px; font-weight:600; margin-bottom:12px; color:#e9edef; }
-    #fwd-search { width:100%; background:#2a3942; border:none; border-radius:8px; padding:8px 12px; color:#e9edef; font-size:14px; outline:none; margin-bottom:10px; }
-    #fwd-search::placeholder { color:#8696a0; }
-    #fwd-chat-list { flex:1; overflow-y:auto; }
-    .fwd-chat-item { display:flex; align-items:center; gap:10px; padding:8px 12px; cursor:pointer; border-radius:8px; }
-    .fwd-chat-item:hover { background:#2a3942; }
-    .fwd-modal-cancel { margin-top:12px; background:#2a3942; color:#e9edef; border:none; border-radius:8px; padding:8px 16px; font-size:14px; cursor:pointer; width:100%; }
-    .fwd-modal-cancel:hover { background:#3d5259; }
-    #lightbox { display: none; position: fixed; inset: 0; z-index: 500; background: rgba(0,0,0,0.88); cursor: zoom-out; align-items: center; justify-content: center; }
-    #lightbox.open { display: flex; }
-    #lightbox img { max-width: 92vw; max-height: 92vh; object-fit: contain; border-radius: 4px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); cursor: default; }
-    #reaction-picker { position: fixed; z-index: 300; border-radius: 28px; padding: 6px 10px; display: none; gap: 2px; box-shadow: 0 2px 16px rgba(0,0,0,0.3); }
-    html.dark #reaction-picker { background: #233038; border: 1px solid #2a3942; }
-    html.light #reaction-picker { background: #fff; border: 1px solid #d9dbdf; }
-    #reaction-picker button { background: none; border: none; font-size: 24px; cursor: pointer; padding: 4px; border-radius: 50%; line-height: 1; transition: background-color 0.15s ease, transform 0.15s ease; }
-    #reaction-picker button:hover { background: rgba(134,150,160,0.18); transform: scale(1.1); }
-    .reactions-bar { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px 2px 0; }
-    .bubble-wrap.out .reactions-bar { justify-content: flex-end; }
-    .reaction-badge { display: inline-flex; align-items: center; gap: 2px; border-radius: 10px; padding: 2px 7px; font-size: 13px; cursor: pointer; border: 1px solid transparent; user-select: none; line-height: 1.5; }
-    html.dark .reaction-badge { background: #233038; border-color: #2a3942; color: #e9edef; }
-    html.light .reaction-badge { background: #f0f2f5; border-color: #d9dbdf; color: #111; }
-    .reaction-badge.own { border-color: #00a884; }
-    html.dark .reaction-badge.own { background: rgba(0,168,132,0.12); }
-    html.light .reaction-badge.own { background: rgba(0,168,132,0.1); }
-    .reaction-badge:hover { opacity: 0.8; }
-    .bubble-wrap.out .bubble { background: #005c4b; border-top-right-radius: 0; }
-    .bubble-wrap.in  .bubble { background: #202c33; border-top-left-radius: 0; }
-    .bubble.bubble-photo { padding: 0; overflow: hidden; max-width: 280px; }
-    .bubble.bubble-photo .time { display: block; padding: 2px 8px 4px; text-align: right; }
-    .bubble.bubble-photo .caption { padding: 4px 10px 0; }
-    .bubble .time {
-      font-size: 11px; color: rgba(134,150,160,0.85);
-      float: right; margin-left: 8px; margin-top: 2px; white-space: nowrap;
-    }
-        .ack-1, .ack-2 { color: rgba(134,150,160,0.85); }
-    .ack-3 { color: #53bdeb; }
-    html.light .ack-1, html.light .ack-2 { color: rgba(0,0,0,0.4); }
-    html.light .ack-3 { color: #0a84ff; }
-    /* Optimistisch eingefügte Bubble: sofort sichtbar, aber ausgegraut, bis der
-       Server den Versand bestätigt hat */
-    .bubble-wrap.pending .bubble { opacity: 0.55; }
-    .bubble-wrap.pending .react-btn, .bubble-wrap.pending .fwd-btn,
-    .bubble-wrap.pending .reply-btn { display: none; }
-    .msg-pending { font-size: 11px; margin-left: 3px; vertical-align: middle; opacity: 0.8; }
-    .date-sep {
-      align-self: center; font-size: 12px; color: #8696a0;
-      background: rgba(17,27,33,0.9); border-radius: 8px;
-      padding: 4px 12px; margin: 8px 0;
-    }
-    .empty-msg { color: #8696a0; text-align: center; margin: auto; font-size: 14px; }
-    .forwarded-label { font-size: 11px; display: block; margin-bottom: 3px; color: #8696a0; }
-    .forwarded-label.frequent { color: #f15c5c; font-weight: 500; }
-
-    /* Welcome screen */
-    #welcome {
-      flex: 1; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 12px; color: #8696a0;
-    }
-    #welcome .icon { display: flex; color: #3b4a54; }
-    html.light #welcome .icon { color: #aebac1; }
-    #welcome p { font-size: 15px; }
-
-    /* Send bar */
-    #send-bar {
-      background: #202c33; padding: 8px 12px;
-      display: flex; gap: 8px; align-items: flex-end;
-      border-top: 1px solid #2a3942; flex-shrink: 0; position: relative;
-    }
-    #emoji-picker { display: none; flex-direction: column; position: absolute; bottom: 100%; left: 0; right: 0; background: #202c33; border-top: 1px solid #2a3942; padding: 8px 10px; height: 280px; z-index: 20; box-shadow: 0 -2px 8px rgba(0,0,0,0.2); }
-    #emoji-picker.open { display: flex; }
-    #emoji-search { width: 100%; box-sizing: border-box; padding: 6px 10px; margin-bottom: 6px; border: none; border-radius: 8px; background: #2a3942; color: #e9edef; font-size: 14px; outline: none; flex: 0 0 auto; }
-    #emoji-search::placeholder { color: #8696a0; }
-    #emoji-tabs { display: flex; gap: 2px; overflow-x: auto; flex: 0 0 auto; margin-bottom: 6px; scrollbar-width: none; }
-    #emoji-tabs::-webkit-scrollbar { display: none; }
-    #emoji-tabs .emoji-tab { background: none; border: none; width: auto; height: auto; font-size: 20px; cursor: pointer; padding: 4px 6px; border-radius: 8px; line-height: 1; opacity: 0.55; flex: 0 0 auto; }
-    #emoji-tabs .emoji-tab:hover { background: #2a3942; }
-    #emoji-tabs .emoji-tab.active { opacity: 1; background: #2a3942; }
-    .emoji-grid { display: flex; flex-wrap: wrap; gap: 2px; align-content: flex-start; overflow-y: auto; flex: 1 1 auto; }
-    .emoji-empty { color: #8696a0; font-size: 13px; padding: 12px; }
-    #send-bar .emoji-btn { background: none; border: none; font-size: 22px; cursor: pointer; padding: 3px 5px; border-radius: 8px; line-height: 1; width: auto; height: auto; }
-    #send-bar .emoji-btn:hover { background: #2a3942; }
-    #send-bar #emoji-toggle { background: none; border: none; cursor: pointer; padding: 6px; border-radius: 50%; flex-shrink: 0; line-height: 1; color: #8696a0; width: auto; height: auto; display: inline-flex; align-items: center; justify-content: center; }
-    #send-bar #emoji-toggle:hover { background: rgba(255,255,255,0.08); }
-    #msg-input {
-      flex: 1; background: #2a3942; border: none; border-radius: 8px;
-      padding: 10px 12px; color: #e9edef; font-size: 14px; font-family: inherit;
-      resize: none; outline: none; max-height: 120px; min-height: 40px; line-height: 1.4;
-    }
-    #send-bar button {
-      background: #00a884; border: none; border-radius: 50%; color: #111b21;
-      width: 40px; height: 40px; flex-shrink: 0; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      transition: background-color 0.15s ease;
-    }
-    html.light #send-bar > button:last-child { background: #008069; color: #fff; }
-    #send-bar button:hover { background: #06cf9c; }
-
-    /* Back button (mobile only) */
-    #back-btn {
-      display: none; background: none; border: none;
-      color: #e9edef; cursor: pointer; padding: 4px 8px 4px 0; align-items: center; justify-content: center;
-      line-height: 1; flex-shrink: 0;
-    }
-
-    /* ── Mobile responsive ── */
-    @media (max-width: 768px) {
-      #sidebar { width: 100%; max-width: 100%; border-right: none; }
-      #chat-panel { display: none; }
-      #back-btn { display: none !important; }
-      body.chat-open #sidebar { display: none; }
-      body.chat-open #chat-panel { display: flex; }
-      #lang-btn { display: none !important; }
-      /* Die Buttons rechts liefen aus dem Bild — Leiste horizontal scrollbar machen.
-         Ohne flex-shrink:0 quetscht Flexbox die Buttons zusammen statt zu scrollen. */
-      .topbar { gap: 6px; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-      .topbar::-webkit-scrollbar { display: none; }
-      .topbar > * { flex-shrink: 0; }
-      .topbar h1 { flex: 0 0 auto; }
-      .topbar .scroll-btn, .topbar .photo-toggle-btn { width: 30px; height: 30px; }
-      .storage-info { font-size: 11px; }
-      /* Verlauf am rechten Rand als Hinweis, dass da noch mehr kommt */
-      .topbar.has-more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
-      body.chat-open .topbar h1 { display: none; }
-      body.chat-open .topbar .status-dot { display: none; }
-      body.chat-open #topbar-back { display: inline-flex; margin-right: auto; }
-      /* Chat-Header-Buttons kleiner */
-      #export-btn, #spam-delete-btn, #delete-mode-btn, #msg-search-btn { width: 30px; height: 30px; }
-      /* Send-Bar kompakter */
-      #send-bar { padding: 6px 8px; gap: 4px; }
-      #send-bar #emoji-toggle, #send-bar #attach-btn, #send-bar #location-btn { font-size: 17px; padding: 4px; }
-      #msg-input { padding: 7px 10px; min-height: 36px; }
-    }
-
-    /* Overlays */
-    .overlay {
-      position: fixed; inset: 0; background: #111b21; z-index: 100;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
-    }
-    .overlay p { color: #8696a0; font-size: 14px; text-align: center; line-height: 1.7; }
-    .overlay h2 { font-size: 20px; font-weight: 500; }
-    .ov-reset { margin-top: 16px; background: none; border: 1px solid rgba(134,150,160,0.35); color: #8696a0; border-radius: 8px; padding: 8px 16px; font-size: 13px; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
-    .ov-reset:hover { color: #e9edef; border-color: #8696a0; }
-    html.light .ov-reset:hover { color: #111b21; }
-    .ov-icon { color: #8696a0; display: flex; }
-    #qr-overlay img { background: #fff; padding: 16px; border-radius: 12px; max-width: 280px; }
-
-    #mention-dropdown { position: fixed; z-index: 200; background: #233138; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; max-height: 240px; overflow-y: auto; box-shadow: 0 8px 24px rgba(0,0,0,0.3); padding: 4px 0; }
-    .mention-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; cursor: pointer; font-size: 14px; color: #e9edef; }
-    .mention-item.active, .mention-item:hover { background: #2a3942; }
-    .mention-av { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #fff; background: #5b6b7a; flex-shrink: 0; }
-    .mention-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .mention-ref { color: #53bdeb; font-weight: 500; }
-    html.light .mention-ref { color: #1f7aad; }
-    html.light #mention-dropdown { background: #fff; border-color: #ddd; }
-    html.light .mention-item { color: #111; }
-    html.light .mention-item.active, html.light .mention-item:hover { background: #f0f2f5; }
-
-    html.light body { background: #f0f2f5; color: #111; }
-    html.light .overlay { background: #f0f2f5; }
-    html.light .overlay p { color: #555; }
-    html.light .topbar { background: #075e54; }
-    html.light .topbar h1 { color: #fff; }
-    html.light .storage-info { color: rgba(255,255,255,0.75); }
-    html.light .status-dot.connected { background: #7ee2a8; }
-    html.light #sidebar { background: #fff; border-color: #e0e0e0; }
-    html.light #sidebar-header { background: #f0f2f5; border-color: #e0e0e0; }
-    html.light #search { background: #f5f5f5; color: #111; }
-    html.light #search::placeholder { color: #999; }
-    html.light .chat-item { border-color: #f5f5f5; }
-    html.light .chat-item:hover { background: #f5f5f5; }
-    html.light .chat-item.active { background: #e9edf5; }
-    html.light .chat-name { color: #111; }
-    html.light .chat-preview { color: #999; }
-    html.light .chat-time { color: #999; }
-    html.light .no-chats { color: #777; }
-    html.light #chat-panel { background: #e5ddd5; }
-    html.light #chat-header { background: #075e54; border-color: #075e54; }
-    html.light #ch-name { color: #fff; }
-    html.light #ch-phone { color: rgba(255,255,255,0.75); }
-    html.light #welcome { color: #555; }
-    html.light .bubble-wrap.in .bubble { background: #fff; color: #111; }
-    html.light .bubble-wrap.out .bubble { background: #dcf8c6; color: #111; }
-    html.light .bubble .time { color: rgba(0,0,0,0.4); }
-    html.light .date-sep { color: #666; background: rgba(225,245,254,0.92); }
-    html.light .contact-name { color: #666; }
-    html.light .empty-msg { color: #777; }
-    html.light #send-bar { background: #f0f2f5; border-color: #e0e0e0; }
-    html.light #msg-input { background: #fff; color: #111; }
-    html.light #msg-input::placeholder { color: #999; }
-    html.light #emoji-picker { background: #fff; border-color: #e0e0e0; }
-    html.light #emoji-search { background: #f0f2f5; color: #111; }
-    html.light #emoji-search::placeholder { color: #999; }
-    html.light #emoji-tabs .emoji-tab:hover { background: #f0f2f5; }
-    html.light #emoji-tabs .emoji-tab.active { background: #e9edef; }
-    html.light #send-bar .emoji-btn:hover { background: #f0f2f5; }
-    html.light #send-bar #emoji-toggle { color: #555; }
-
-    /* Standort-Dialog */
-    .loc-box { border-radius: 16px; padding: 20px; width: min(340px, 92%); display: flex; flex-direction: column; gap: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); background: #202c33; color: #e9edef; }
-    .loc-box h3 { font-size: 15px; font-weight: 500; margin: 0 0 4px; }
-    .loc-gps, .loc-input, .loc-cancel, .loc-send { border: none; border-radius: 8px; font: inherit; font-size: 14px; padding: 8px 12px; }
-    .loc-gps { background: #2a3942; color: #00a884; text-align: left; cursor: pointer; }
-    .loc-input { background: #2a3942; color: #e9edef; outline: none; }
-    .loc-input:focus { box-shadow: 0 0 0 1px #00a884; }
-    .loc-cancel, .loc-send { flex: 1; cursor: pointer; transition: background-color 0.15s ease; }
-    .loc-cancel { background: #2a3942; color: #aebac1; }
-    .loc-cancel:hover, .loc-gps:hover { background: #3b4a54; }
-    .loc-send { background: #00a884; color: #111b21; font-weight: 500; }
-    .loc-send:hover { background: #06cf9c; }
-    html.light .loc-box { background: #fff; color: #111b21; }
-    html.light .loc-gps, html.light .loc-input, html.light .loc-cancel { background: #f0f2f5; color: #111b21; }
-    html.light .loc-gps { color: #008069; }
-    html.light .loc-cancel:hover, html.light .loc-gps:hover { background: #e4e8eb; }
-    html.light .loc-send { background: #008069; color: #fff; }
     .ico { display: inline-flex; vertical-align: -2px; margin-right: 4px; }
-    .msg-ack { display: inline-flex; vertical-align: -3px; margin-left: 2px; }
 
-    /* ── Offline-Banner ── */
-    #offline-banner { display:none; position:fixed; inset:0; z-index:800; background:rgba(0,0,0,0.72); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); flex-direction:column; align-items:center; justify-content:center; gap:14px; }
-    .ob-icon { color:#8696a0; display:flex; }
-    .ob-title { font-size:16px; font-weight:600; color:#e9edef; }
-    .ob-sub { font-size:13px; color:#8696a0; }
-    .ob-reload { background:#2a3942; border:1px solid #3d5259; color:#e9edef; border-radius:8px; padding:8px 24px; font-size:13px; cursor:pointer; margin-top:4px; }
-    .ob-reload:hover { background:#3d5259; border-color:#5a7a87; }
+    /* ── Aufbau: Leiste, Liste, Chat ── */
+    #main { flex: 1; min-height: 0; display: flex; }
 
-    /* ── Eigenes Profil + Status-Composer ── */
-    .chat-item.me-item { border-bottom: 1px solid rgba(128,128,128,0.22); }
-    html.dark .chat-item.me-item { background: rgba(0,168,132,0.10); }
-    html.light .chat-item.me-item { background: rgba(0,168,132,0.08); }
-    .me-item .chat-preview { color: #00a884 !important; }
-    #mystatus-modal { display: none; position: fixed; inset: 0; z-index: 460; background: rgba(0,0,0,0.65); align-items: center; justify-content: center; }
-    #mystatus-modal.open { display: flex; }
-    .ms-box { border-radius: 16px; width: min(520px, 94%); max-height: 92vh; display: flex; flex-direction: column; box-shadow: 0 8px 24px rgba(0,0,0,0.3); overflow: hidden; }
-    html.dark .ms-box { background: #202c33; color: #e9edef; }
-    html.light .ms-box { background: #fff; color: #111; }
-    .ms-head { display: flex; align-items: center; gap: 8px; padding: 16px; border-bottom: 1px solid rgba(128,128,128,0.2); }
-    .ms-head h3 { font-size: 15px; font-weight: 600; margin: 0; flex: 1; }
-    .ms-head .ms-close { background: none; border: none; color: inherit; cursor: pointer; opacity: 0.7; display: inline-flex; padding: 4px; }
-    .ms-head .ms-close:hover { opacity: 1; }
-    .ms-body { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
-    .ms-tabs { display: flex; gap: 4px; }
-    .ms-tabs button { flex: 1; background: none; border: none; border-radius: 10px; padding: 7px 6px; font-size: 13px; color: #8696a0; cursor: pointer; }
-    html.dark .ms-tabs button.active { background: #2a3942; color: #e9edef; }
-    html.light .ms-tabs button.active { background: #e9edef; color: #111; }
-    .ms-pane { display: none; flex-direction: column; gap: 10px; }
+    .rail { width: 88px; flex-shrink: 0; flex-direction: column; gap: 8px; padding: 16px 8px; background: var(--app); color: var(--app-ink); overflow-y: auto; scrollbar-width: none; }
+    .rail button {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 60px; flex-shrink: 0;
+      border: 0; border-radius: 4px; background: none; font-size: 13px; font-weight: 500; line-height: 1.2; transition: background-color 0.15s ease;
+    }
+    .rail button svg { width: 22px; height: 22px; }
+    .rail button:hover { background: color-mix(in srgb, var(--app-ink) 16%, transparent); }
+    .rail button.active { background: var(--app-on); color: var(--app-on-ink); font-weight: 600; }
+    .rail button:focus-visible { outline-color: var(--app-ink); outline-offset: -3px; }
+    .rail button.active:focus-visible { outline-color: var(--app-on-ink); }
+    .rail #app-menu-btn { margin-top: auto; }
+
+    #sidebar { width: 376px; flex-shrink: 0; min-height: 0; display: flex; flex-direction: column; background: var(--surface); }
+    #sidebar-header { padding: 20px 20px 12px; flex-shrink: 0; }
+    #sidebar-header h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+    #search-wrap { position: relative; margin-top: 12px; }
+    #search { padding: 0 48px 0 44px; }
+    #search-ico { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--ink-2); pointer-events: none; }
+    #search-ico svg { width: 20px; height: 20px; }
+    #search-clear { display: none; position: absolute; right: 0; top: 0; }
+    #search-clear.show { display: inline-flex; }
+    #chat-filter { margin-top: 12px; }
+    #sidebar.contacts #chat-filter { display: none; }
+
+    #chat-list { flex: 1; min-height: 0; overflow-y: auto; }
+    .chat-item { position: relative; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 12px 20px; cursor: pointer; transition: background-color 0.15s ease; }
+    .chat-item:hover { background: var(--fill); }
+    .chat-item.active { background: var(--row, var(--fill)); }
+    .chat-item:focus-visible { outline-offset: -3px; }
+    .chat-info { flex: 1; min-width: 0; }
+    .chat-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chat-preview { font-size: 14px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chat-item.unread .chat-preview, .chat-item.active .chat-preview, .chat-item.active .chat-time { color: var(--ink); }
+    .chat-item.unread .chat-preview { font-weight: 500; }
+    .chat-meta { align-self: stretch; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+    .chat-time { font-size: 14px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .chat-badges { display: flex; align-items: center; gap: 6px; }
+    .chat-muted-icon { color: var(--ink-2); }
+    .chat-muted-icon svg { width: 14px; height: 14px; }
+    .unread-badge { min-width: 22px; padding: 1px 6px; border-radius: 4px; background: var(--ink); color: var(--surface); font-size: 13px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+    .unread-badge.muted { background: none; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--edge); }
+    .chat-item.muted .chat-name { font-weight: 500; color: var(--ink-2); }
+    .chat-item.muted .avatar { filter: saturate(0.35); }
+    .chat-list-muted-sep { display: flex; align-items: center; gap: 8px; padding: 24px 20px 8px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+    .chat-list-muted-sep svg { width: 16px; height: 16px; }
+    .chat-list-search-all, .chat-list-checknum { display: flex; align-items: center; min-height: 48px; padding: 8px 20px; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--app-text); overflow-wrap: anywhere; }
+    .chat-list-search-all:hover, .chat-list-checknum:hover { background: var(--fill); }
+    .no-chats { padding: 32px 20px; color: var(--ink-2); font-size: 14px; text-align: center; }
+    .contact-list-foot { padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--ink-2); }
+    .me-item { background: var(--fill); }
+    .me-item:hover { background: var(--fill-2); }
+    .me-item .chat-preview { color: var(--app-text); font-weight: 500; }
+
+    /* ── Chat ── */
+    #chat-panel { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
+    #chat-header { position: relative; flex-shrink: 0; height: 80px; padding: 0 24px; align-items: center; gap: 14px; background: var(--head, var(--surface)); color: var(--head-ink, var(--ink)); overflow: hidden; }
+    #chat-header .stripes { position: absolute; top: 0; right: 0; height: 100%; }
+    #chat-header .stripes i { animation: stripe-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+    #chat-header .stripes i:nth-child(2) { animation-delay: 0.04s; }
+    #chat-header .stripes i:nth-child(3) { animation-delay: 0.08s; }
+    #chat-header .stripes i:nth-child(4) { animation-delay: 0.12s; }
+    @keyframes stripe-in { from { transform: translateX(288px); } }
+    #chat-header .avatar { background: var(--surface); color: var(--ink); }
+    #chat-header :focus-visible { outline-color: currentColor; }
+    #back-btn { display: none; color: inherit; margin-left: -12px; }
+    #back-btn:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+    #back-btn svg { width: 24px; height: 24px; }
+    #ch-info { flex: 1; min-width: 0; }
+    #ch-name { font-size: 20px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #ch-phone { font-size: 14px; font-variant-numeric: tabular-nums; }
+    #ch-phone:empty { display: none; }
+    .ch-actions { position: relative; display: flex; gap: 8px; }
+
+    #msg-search-bar { display: none; align-items: center; gap: 4px; padding: 8px 24px; background: var(--surface); flex-shrink: 0; }
+    #msg-search-bar.open { display: flex; }
+    #msg-search-input { flex: 1; min-width: 0; }
+    #msg-search-count { min-width: 64px; font-size: 14px; color: var(--ink-2); text-align: center; font-variant-numeric: tabular-nums; }
+    #msg-search-nav { display: flex; align-items: center; }
+
+    #welcome { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 24px; color: var(--ink-2); text-align: center; }
+    .bands { display: flex; height: 96px; border-radius: 4px; overflow: hidden; }
+    .bands i { width: 24px; background: var(--c); }
+
+    #messages { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 32px; flex-direction: column; gap: 8px; }
+    #messages > :first-child { margin-top: auto; }
+    .date-sep { align-self: center; margin: 12px 0 4px; padding: 4px 12px; border-radius: 4px; background: var(--fill-2); font-size: 13px; font-weight: 600; }
+    .empty-msg { margin: auto; color: var(--ink-2); }
+    #load-older { align-self: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 4px; background: var(--surface); font-size: 14px; font-weight: 600; }
+    #load-older:hover:not(:disabled) { background: var(--fill-2); }
+
+    .bubble-wrap { width: 100%; display: flex; flex-direction: column; align-items: flex-start; }
+    .bubble-wrap.out { align-items: flex-end; }
+    .contact-name { display: none; margin-bottom: 2px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+    #messages.group .contact-name { display: block; }
+    .bubble-row-inner { position: relative; max-width: min(560px, 78%); min-width: 0; }
+    .bubble { max-width: 100%; padding: 9px 14px; border-radius: 4px; background: var(--surface); overflow-wrap: anywhere; }
+    .bubble::after { content: ''; display: block; clear: both; }
+    .bubble-wrap.out .bubble { background: var(--mine, var(--fill-2)); }
+    .bubble a { color: inherit; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+    .bubble a:hover { text-decoration-thickness: 2px; }
+    .bubble .time { float: right; display: inline-flex; align-items: center; gap: 4px; margin: 4px 0 0 14px; font-size: 13px; color: color-mix(in srgb, var(--ink) 88%, transparent); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .msg-ack { display: inline-flex; border-radius: 2px; }
+    .msg-ack svg, .msg-pending svg { width: 16px; height: 16px; }
+    .ack-3 { background: var(--ink); color: var(--surface); padding: 0 1px; }
+    .bubble-wrap.pending .bubble { opacity: 0.6; }
+    .bubble-wrap.pending .msg-acts { display: none; }
+    .mention-ref { font-weight: 600; }
+    .forwarded-label { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; font-size: 13px; font-weight: 500; color: color-mix(in srgb, var(--ink) 78%, transparent); }
+    .forwarded-label svg { width: 14px; height: 14px; }
+    .forwarded-label.frequent { font-weight: 700; color: var(--ink); }
+    .quoted-block { margin: 0 -6px 8px; padding: 8px 10px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 9%, transparent); overflow: hidden; }
+    .quoted-sender { font-size: 13px; font-weight: 600; }
+    .quoted-text { font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .bubble-deleted { color: color-mix(in srgb, var(--ink) 78%, transparent); }
+    .bubble-deleted svg { width: 16px; height: 16px; }
+    .deleted-notice { display: block; clear: both; margin-top: 6px; font-size: 13px; font-weight: 600; color: color-mix(in srgb, var(--ink) 78%, transparent); }
+    .bubble audio { display: block; width: 280px; max-width: 100%; }
+    .bubble-text-btn { border: 0; background: none; min-height: 32px; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 2px; }
+    .video-row { display: flex; align-items: flex-end; gap: 4px; }
+    .video-row video { display: block; max-width: min(280px, 100%); max-height: 360px; min-width: 0; border-radius: 2px; }
+    .video-row .icon-btn:hover { color: var(--danger); background: var(--danger-soft); }
+    .map-link { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+    .bubble-document { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px; margin: -2px -6px 0; border-radius: 2px; }
+    .bubble a.bubble-document { text-decoration: none; }
+    .bubble-document.doc-link { cursor: pointer; }
+    .bubble-document.doc-link:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+    .doc-info { flex: 1; min-width: 0; }
+    .doc-name { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .doc-hint { display: block; font-size: 13px; }
+    .bubble.bubble-photo { padding: 4px; max-width: 320px; }
+    .bubble-photo .msg-img { display: block; width: 100%; height: auto; max-height: 360px; object-fit: cover; border-radius: 2px; cursor: zoom-in; }
+    .bubble-photo .quoted-block { margin: 0 0 4px; }
+    .bubble-photo .caption, .bubble-photo .forwarded-label, .bubble-photo .photo-placeholder { padding: 6px 8px 0; margin: 0; }
+    .bubble-photo .time { margin: 4px 6px 2px; }
+    .photo-placeholder { display: none; }
+    body.hide-photos .msg-img, body.chat-media-off .msg-img, body.hide-photos video, body.chat-media-off video,
+    body.hide-photos .wa-video-placeholder, body.chat-media-off .wa-video-placeholder { display: none !important; }
+    body.hide-photos .photo-placeholder, body.chat-media-off .photo-placeholder { display: inline-block; }
+    .msg-highlight { outline: 2px solid var(--mark); }
+    .msg-highlight-active { outline: 4px solid var(--mark); background: var(--mark) !important; color: var(--mark-ink); }
+
+    /* Aktionen neben der Nachricht: erscheinen bei Zeiger, Antippen oder Tastaturfokus */
+    .msg-acts { position: absolute; top: 50%; left: 100%; padding: 0 4px; transform: translateY(-50%); z-index: 2; display: flex; opacity: 0; pointer-events: none; transition: opacity 0.12s ease; }
+    .bubble-wrap.out .msg-acts { left: auto; right: 100%; }
+    .bubble-row-inner:hover .msg-acts, .msg-acts:focus-within { opacity: 1; pointer-events: auto; }
+    .msg-acts .icon-btn { width: 36px; min-height: 36px; color: var(--ink-2); }
+    .msg-acts .icon-btn:hover { color: var(--ink); }
+    .msg-acts.off, #messages.delete-mode .msg-acts { display: none; }
+    .reactions-bar { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    .reaction-badge { display: inline-flex; align-items: center; min-height: 28px; padding: 0 8px; border: 1px solid transparent; border-radius: 4px; background: var(--surface); font-size: 14px; cursor: pointer; user-select: none; }
+    .reaction-badge.own { border-color: var(--ink); font-weight: 600; }
+    .reaction-badge:hover { background: var(--fill-2); }
+
+    #messages.delete-mode .bubble-wrap { cursor: pointer; }
+    #messages.delete-mode .bubble { pointer-events: none; }
+    .bubble-wrap.selected .bubble { outline: 3px solid var(--danger); background: var(--danger-soft) !important; }
+
+    .scroll-anchor { position: relative; z-index: 3; }
+    #scroll-down { display: none; position: absolute; right: 24px; bottom: 16px; background: var(--surface); box-shadow: var(--layer); }
+    #scroll-down.show { display: inline-flex; }
+
+    /* ── Eingabe ── */
+    #reply-bar, #attach-bar { display: none; align-items: center; gap: 12px; padding: 8px 12px 0 24px; background: var(--surface); flex-shrink: 0; }
+    #reply-bar.active, #attach-bar.active { display: flex; }
+    .reply-bar-content, .attach-preview { flex: 1; min-width: 0; padding: 8px 12px; border-radius: 4px; background: var(--mine, var(--fill)); }
+    .attach-preview { display: flex; align-items: center; gap: 12px; }
+    #reply-bar-sender, #attach-name { font-size: 14px; font-weight: 600; }
+    #reply-bar-text, #attach-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+    #reply-bar-text { font-size: 14px; }
+    #attach-size { font-size: 13px; }
+    .attach-info { min-width: 0; }
+    #attach-thumb { display: none; width: 48px; height: 48px; object-fit: cover; border-radius: 2px; }
+
+    #send-bar, #select-bar { position: relative; flex-shrink: 0; align-items: flex-end; gap: 8px; padding: 16px 24px; background: var(--surface); }
+    #msg-input { flex: 1; min-width: 0; min-height: 48px; max-height: 144px; padding: 12px 16px; resize: none; line-height: 1.5; }
+    #send-bar > .icon-btn, #send-btn { min-height: 48px; }
+    #send-bar > .icon-btn { width: 48px; }
+    #send-bar > .icon-btn svg { width: 24px; height: 24px; }
+    #send-btn { padding: 0 20px; font-size: 16px; }
+    #select-bar { display: none; align-items: center; }
+    #select-count { flex: 1; font-weight: 600; }
+    body.selecting #send-bar { display: none !important; }
+    body.selecting #select-bar { display: flex; }
+
+    #emoji-picker { display: none; flex-direction: column; gap: 8px; position: absolute; left: 24px; bottom: calc(100% + 8px); width: min(440px, calc(100% - 48px)); height: 340px; max-height: 56vh; padding: 12px; border-radius: 4px; background: var(--surface); box-shadow: var(--layer); z-index: 20; }
+    #emoji-picker.open { display: flex; }
+    #emoji-search { flex-shrink: 0; }
+    #emoji-tabs { display: flex; flex-shrink: 0; overflow-x: auto; scrollbar-width: none; }
+    .emoji-tab, .emoji-btn { border: 0; border-radius: 4px; background: none; line-height: 1; }
+    .emoji-tab { flex: 1; min-width: 40px; height: 40px; font-size: 20px; }
+    .emoji-tab.active { background: var(--fill-2); }
+    .emoji-grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); align-content: start; overflow-y: auto; }
+    .emoji-btn { height: 42px; font-size: 24px; }
+    .emoji-tab:hover, .emoji-btn:hover { background: var(--fill); }
+    .emoji-empty { grid-column: 1 / -1; padding: 12px; font-size: 14px; color: var(--ink-2); }
+
+    /* ── Ebenen: Menüs, Reaktionen, Erwähnungen ── */
+    .menu { position: fixed; inset: auto; width: max-content; min-width: 260px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow-y: auto; padding: 8px; border: 0; border-radius: 4px; background: var(--surface); color: var(--ink); box-shadow: var(--layer); }
+    .menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 4px; background: none; font-size: 16px; text-align: left; }
+    .menu button svg { width: 20px; height: 20px; }
+    .menu button:hover { background: var(--fill); }
+    .menu button:focus-visible { outline-offset: -2px; }
+    .menu button.on { font-weight: 600; }
+    .menu button.danger { color: var(--danger); }
+    .menu button.danger:hover { background: var(--danger-soft); }
+    .menu hr { margin: 8px 12px; border: 0; border-top: 1px solid var(--line); }
+    .menu-note { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 14px; color: var(--ink-2); white-space: pre-line; }
+    .menu-value { margin-left: auto; padding-left: 24px; font-size: 14px; font-weight: 600; }
+    .status-dot { width: 10px; height: 10px; flex-shrink: 0; border-radius: 50%; background: var(--ink-2); }
+    .status-dot.connected { background: var(--cta); }
+    .status-dot.waiting, .status-dot.initializing { background: none; box-shadow: inset 0 0 0 2px var(--edge); }
+    .status-dot.error { background: var(--danger); border-radius: 0; }
+    #reaction-picker { position: fixed; z-index: 300; gap: 2px; padding: 4px; border-radius: 4px; background: var(--surface); box-shadow: var(--layer); }
+    #reaction-picker button { width: 44px; height: 44px; border: 0; border-radius: 4px; background: none; font-size: 24px; line-height: 1; }
+    #reaction-picker button:hover { background: var(--fill-2); }
+    #mention-dropdown { position: fixed; z-index: 200; max-height: 264px; overflow-y: auto; padding: 8px; border-radius: 4px; background: var(--surface); box-shadow: var(--layer); }
+    .mention-item { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 12px; border-radius: 4px; cursor: pointer; }
+    .mention-item.active, .mention-item:hover { background: var(--fill); }
+    .mention-item .avatar { width: 32px; height: 32px; font-size: 14px; }
+    .mention-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* ── Dialoge: ein Aufbau für alle (Kopf, Inhalt, Fuß) ── */
+    .dlg { margin: auto; width: min(480px, calc(100vw - 32px)); max-width: none; max-height: none; border: 0; border-radius: 4px; background: var(--surface); color: var(--ink); overflow: hidden; }
+    .dlg.wide { width: min(820px, calc(100vw - 32px)); }
+    .dlg::backdrop, #lightbox::backdrop { background: rgba(6,24,36,0.62); }
+    .dlg-box { display: flex; flex-direction: column; max-height: calc(var(--app-height, 100dvh) - 48px); }
+    .dlg-head { position: relative; display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 12px 8px 24px; flex-shrink: 0; background: var(--app); color: var(--app-ink); overflow: hidden; }
+    .dlg[data-c] .dlg-head { background: var(--head); color: var(--head-ink); }
+    .dlg-head h2 { flex: 1; min-width: 0; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+    .dlg-head .icon-btn { color: inherit; }
+    .dlg-head .icon-btn:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
+    .dlg-head :focus-visible { outline-color: currentColor; }
+    .dlg-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
+    .dlg-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 24px 20px; flex-shrink: 0; }
+    .dlg-foot .note { flex: 1 1 120px; }
+    .dlg-foot .push { margin-right: auto; }
+    .note { font-size: 14px; color: var(--ink-2); }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field-row { display: flex; gap: 8px; }
+    .field-row > input { flex: 1; min-width: 0; }
+    .label { font-size: 14px; font-weight: 600; }
+    #ask { width: min(420px, calc(100vw - 32px)); }
+    #ask .dlg-body { padding-top: 28px; }
+    #ask-text { white-space: pre-line; overflow-wrap: anywhere; }
+    #ask .dlg-foot { justify-content: flex-end; }
+
+    /* Kontaktinfo */
+    #contact-modal .avatar { width: 96px; height: 96px; font-size: 24px; }
+    .contact-top { display: flex; align-items: center; gap: 20px; }
+    .contact-top > div:last-child { min-width: 0; overflow-wrap: anywhere; }
+    .contact-modal-number { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .contact-modal-pushname, .contact-modal-presence, .contact-modal-devices { font-size: 14px; color: var(--ink-2); }
+    .contact-modal-presence.online { color: var(--app-text); font-weight: 600; }
+    .contact-modal-about:empty, .contact-modal-stats, .contact-modal-devices, .contact-modal-groups, .contact-modal-blocked, .contact-modal-status, #contact-modal-archive:empty { display: none; }
+    .contact-modal-stats.has-items, .contact-modal-devices.show { display: block; }
+    .contact-modal-stats { font-size: 14px; }
+    .contact-modal-blocked.show { display: block; padding: 8px 12px; border-radius: 4px; background: var(--danger-soft); font-size: 14px; font-weight: 600; }
+    .contact-modal-groups.show, .contact-modal-status.has-items { display: flex; flex-direction: column; gap: 4px; }
+    .cg-label, .status-label { font-size: 14px; font-weight: 600; }
+    .contact-modal-groups button { min-height: 44px; padding: 8px 12px; border: 0; border-radius: 4px; background: var(--fill); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0; }
+    .contact-modal-groups button:hover { background: var(--fill-2); }
+    #contact-modal-archive .btn { width: 100%; }
+
+    /* Status und Archiv */
+    .status-item { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 4px; background: var(--fill); }
+    .status-item img, .status-item video { display: block; max-width: 100%; max-height: 220px; border-radius: 2px; }
+    .status-item img { cursor: zoom-in; }
+    .status-text { overflow-wrap: anywhere; }
+    .status-time { margin-top: auto; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+    #archive-modal-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; align-content: start; }
+    .ov-body { padding: 0 24px; display: block; }
+    .ov-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .ov-table th { position: sticky; top: 0; z-index: 1; padding: 12px 8px; background: var(--surface); text-align: left; font-weight: 600; white-space: nowrap; }
+    .ov-table th button { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; border: 0; background: none; font-weight: 600; }
+    .ov-table th button:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .ov-table th svg { width: 14px; height: 14px; }
+    .ov-table td { padding: 8px; border-top: 1px solid var(--line); }
+    .ov-table .num { text-align: right; white-space: nowrap; }
+    .ov-name { font-weight: 600; overflow-wrap: anywhere; }
+    .ov-sub { font-size: 13px; color: var(--ink-2); }
+    .ov-warn { font-weight: 600; color: var(--ink); }
+    .ov-acts { display: flex; justify-content: flex-end; }
+    .ov-acts [data-act="clear"] { margin-left: 8px; }
+    .ov-acts [data-act="clear"]:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger); }
+    .pres-online { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--app-text); }
+    .pres-none { color: var(--ink-2); }
+
+    /* Listen in Dialogen: Weiterleiten, Ausnahmen, Suche, Vorlagen */
+    .fwd-chat-item, .priv-pick-row, .ms-tpl { display: flex; align-items: center; gap: 12px; min-height: 56px; margin: 0 -12px; padding: 8px 12px; border-radius: 4px; cursor: pointer; }
+    .fwd-chat-item:hover, .priv-pick-row:hover, .ms-tpl:hover { background: var(--fill); }
+    .fwd-chat-item .avatar { width: 40px; height: 40px; font-size: 14px; }
+    .fwd-chat-item > div:last-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+    .priv-pick-row { min-height: 44px; }
+    .priv-pick-row input { width: 20px; height: 20px; flex-shrink: 0; }
+    .priv-pick-num { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+    .scroll-list { min-height: 160px; max-height: 50vh; overflow-y: auto; padding: 0 12px; margin: 0 -12px; }
+    .nc-result { display: none; padding: 12px 14px; border-radius: 4px; background: var(--fill); font-weight: 600; }
+    .nc-result.show { display: block; }
+    .nc-result.yes { background: var(--app-on); color: var(--app-on-ink); box-shadow: inset 0 0 0 2px var(--app-on-ink); }
+    .nc-result.no, .nc-result.err { box-shadow: inset 0 0 0 2px var(--edge); }
+    .nc-sub { display: block; font-size: 14px; font-weight: 400; }
+    .gs-hit { display: block; width: calc(100% + 24px); flex-shrink: 0; margin: 0 -12px; padding: 10px 12px; border: 0; border-radius: 4px; background: none; text-align: left; }
+    .gs-hit:hover { background: var(--fill); }
+    .gs-hit-top { display: flex; align-items: baseline; gap: 12px; }
+    .gs-hit-chat { min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gs-hit-time { margin-left: auto; font-size: 13px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .gs-hit-body { font-size: 14px; overflow-wrap: anywhere; }
+    .gs-hit-body mark { background: var(--mark); color: var(--mark-ink); border-radius: 2px; }
+    .gs-hit-note { font-size: 13px; color: var(--ink-2); }
+    #gs-body { gap: 4px; min-height: 200px; }
+
+    /* Mein Status */
+    #mystatus-modal { width: min(600px, calc(100vw - 32px)); }
+    .ms-pane { display: none; flex-direction: column; gap: 16px; }
     .ms-pane.active { display: flex; }
-    .ms-label { font-size: 12px; font-weight: 600; opacity: 0.65; }
-    .priv-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
-    .priv-row label { flex: 1; font-size: 14px; }
-    .priv-row select { width: auto; min-width: 46%; flex-shrink: 0; }
-    .priv-row select:disabled { opacity: 0.6; }
-    #wa-health { background: #7a4a00; color: #ffe9c7; font-size: 12px; padding: 7px 14px; line-height: 1.45; flex-shrink: 0; }
-    html.light #wa-health { background: #ffe9c7; color: #6b3f00; }
-    #wa-health b { font-weight: 600; }
-    .priv-list { font-size: 12px; color: #8696a0; padding: 0 0 8px 2px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
-    .priv-list .priv-edit { background: none; border: none; color: #00a884; cursor: pointer; font-size: 12px; padding: 0; text-decoration: underline; }
-    #priv-picker-modal { display: none; position: fixed; inset: 0; z-index: 460; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; }
-    #priv-picker-modal.open { display: flex; }
-    .priv-picker-box { border-radius: 16px; padding: 16px; width: min(460px, 94vw); max-height: 84vh; display: flex; flex-direction: column; gap: 10px; }
-    html.dark .priv-picker-box { background: #202c33; color: #e9edef; }
-    html.light .priv-picker-box { background: #fff; color: #111; }
-    #priv-picker-list { overflow-y: auto; flex: 1; min-height: 120px; }
-    .priv-pick-row { display: flex; align-items: center; gap: 10px; padding: 7px 4px; font-size: 14px; cursor: pointer; border-bottom: 1px solid rgba(128,128,128,0.14); }
-    .priv-pick-row input { width: 16px; height: 16px; flex-shrink: 0; }
-    .priv-pick-num { color: #8696a0; font-size: 12px; }
-    .ms-input, .ms-area { width: 100%; border-radius: 8px; padding: 8px 10px; font-size: 14px; font-family: inherit; border: 1px solid rgba(128,128,128,0.3); }
-    html.dark .ms-input, html.dark .ms-area { background: #2a3942; color: #e9edef; }
-    html.light .ms-input, html.light .ms-area { background: #f0f2f5; color: #111; }
-    .ms-area { resize: vertical; min-height: 70px; }
-    .ms-preview { border-radius: 12px; min-height: 150px; display: flex; align-items: center; justify-content: center; padding: 18px; text-align: center; color: #fff; word-break: break-word; overflow: hidden; }
-    .ms-preview .ms-preview-text { font-size: 22px; line-height: 1.35; white-space: pre-wrap; max-height: 220px; overflow: hidden; }
-    .ms-font-0 { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    .ms-preview { display: flex; align-items: center; justify-content: center; min-height: 168px; padding: 20px; border-radius: 4px; color: #fff; text-align: center; overflow: hidden; }
+    .ms-preview-text { max-height: 220px; overflow: hidden; font-size: 24px; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .ms-font-0 { font-family: system-ui, Roboto, sans-serif; }
     .ms-font-1 { font-family: Georgia, 'Times New Roman', serif; }
     .ms-font-2 { font-family: 'Segoe Script', 'Brush Script MT', cursive; }
     .ms-font-3 { font-family: 'Comic Sans MS', 'Segoe Print', cursive; }
@@ -5668,141 +5426,222 @@ app.get('/', (req, res) => {
     .ms-font-5 { font-family: Impact, 'Haettenschweiler', sans-serif; letter-spacing: 0.5px; }
     .ms-font-6 { font-family: 'Courier New', monospace; }
     .ms-font-7 { font-family: 'Trebuchet MS', sans-serif; font-weight: 700; }
-    .ms-colors { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .ms-swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
-    .ms-swatch.active { border-color: #fff; box-shadow: 0 0 0 2px #00a884; }
-    .ms-colors input[type=color] { width: 30px; height: 28px; border: none; background: none; padding: 0; cursor: pointer; }
-    .ms-fonts { display: flex; flex-wrap: wrap; gap: 4px; }
-    .ms-fonts button { border: 1px solid rgba(128,128,128,0.3); border-radius: 8px; padding: 4px 10px; font-size: 13px; cursor: pointer; background: none; color: inherit; }
-    .ms-fonts button.active { border-color: #00a884; color: #00a884; }
-    .ms-media-preview { border-radius: 10px; max-height: 220px; display: none; margin: 0 auto; }
-    .ms-media-preview.show { display: block; max-width: 100%; }
-    .ms-actions { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 16px; border-top: 1px solid rgba(128,128,128,0.2); }
-    .ms-btn { border: none; border-radius: 8px; padding: 9px 16px; font-size: 14px; cursor: pointer; }
-    .ms-btn.primary { background: #00a884; color: #fff; }
-    .ms-btn.primary:hover { background: #00a884; }
-    .ms-btn.primary:disabled { opacity: 0.5; cursor: default; }
-    html.dark .ms-btn.ghost { background: #2a3942; color: #e9edef; }
-    html.light .ms-btn.ghost { background: #f0f2f5; color: #111; }
-    .ms-btn.ghost:hover { opacity: 0.85; }
-    .ms-hint { font-size: 12px; color: #8696a0; flex: 1; align-self: center; }
-    .ms-tpl-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
-    .ms-tpl { display: flex; align-items: center; gap: 10px; border-radius: 8px; padding: 7px 9px; cursor: pointer; }
-    html.dark .ms-tpl { background: rgba(255,255,255,0.05); }
-    html.light .ms-tpl { background: rgba(0,0,0,0.04); }
-    .ms-tpl:hover { outline: 1px solid #00a884; }
-    .ms-tpl-thumb { width: 38px; height: 38px; border-radius: 8px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #fff; overflow: hidden; }
+    textarea { min-height: 88px; resize: vertical; }
+    .ms-colors, .ms-fonts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .ms-swatch { width: 36px; height: 36px; border: 0; border-radius: 4px; }
+    .ms-swatch.active { outline: 3px solid var(--ink); outline-offset: 2px; }
+    .ms-colors input[type=color] { width: 44px; height: 36px; border: 0; background: none; cursor: pointer; }
+    .ms-fonts button { min-width: 48px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 4px; background: var(--fill); }
+    .ms-fonts button.active { background: var(--ink); color: var(--surface); }
+    .ms-media-preview { display: none; max-width: 100%; max-height: 240px; margin: 0 auto; border-radius: 4px; }
+    .ms-media-preview.show { display: block; }
+    #ms-file { width: 100%; font-size: 14px; }
+    #ms-file::file-selector-button { min-height: 44px; margin-right: 12px; padding: 0 16px; border: 0; border-radius: 4px; background: var(--fill); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+    .ms-tpl-thumb { width: 40px; height: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 4px; overflow: hidden; color: #fff; font-size: 14px; }
     .ms-tpl-thumb img { width: 100%; height: 100%; object-fit: cover; }
-    .ms-tpl-info { flex: 1; min-width: 0; }
-    .ms-tpl-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ms-tpl-sub { font-size: 12px; color: #8696a0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ms-tpl-del { background: none; border: none; color: #f15c5c; font-size: 14px; cursor: pointer; padding: 4px 6px; }
-    .ms-live { display: flex; flex-direction: column; gap: 8px; }
-    .ms-live-item { display: flex; align-items: center; gap: 10px; border-radius: 8px; padding: 7px 9px; }
-    html.dark .ms-live-item { background: rgba(255,255,255,0.05); }
-    html.light .ms-live-item { background: rgba(0,0,0,0.04); }
-    .ms-live-item img, .ms-live-item video { width: 46px; height: 46px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
-    .ms-live-body { flex: 1; min-width: 0; font-size: 13px; word-break: break-word; }
-    .ms-live-time { font-size: 11px; color: #8696a0; }
-    .ms-msg { font-size: 13px; border-radius: 8px; padding: 7px 10px; display: none; }
+    .ms-tpl-info, .ms-live-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .ms-tpl-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ms-tpl-sub, .ms-live-time { font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ms-tpl-del:hover { background: var(--danger-soft) !important; color: var(--danger); }
+    .ms-live, .ms-tpl-list { display: flex; flex-direction: column; gap: 4px; }
+    .ms-live-item { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+    .ms-live-item img, .ms-live-item video { width: 48px; height: 48px; flex-shrink: 0; object-fit: cover; border-radius: 4px; }
+    .ms-msg { display: none; padding: 10px 14px; border-radius: 4px; font-size: 14px; font-weight: 600; }
     .ms-msg.show { display: block; }
-    .ms-msg.ok { background: rgba(0,168,132,0.18); color: #00a884; }
-    .ms-msg.err { background: rgba(241,92,92,0.18); color: #f15c5c; }
+    .ms-msg.ok { background: var(--app-on); color: var(--app-on-ink); }
+    .ms-msg.err { background: var(--warn); color: var(--warn-ink); }
+    .priv-row { display: flex; align-items: center; gap: 12px; padding: 4px 0; }
+    .priv-row label { flex: 1; }
+    .priv-row select { width: 52%; flex-shrink: 0; }
+    .priv-list { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding-bottom: 8px; font-size: 14px; color: var(--ink-2); }
+    .priv-edit { min-height: 32px; border: 0; background: none; color: var(--app-text); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+    #lightbox { margin: auto; max-width: none; max-height: none; border: 0; background: none; cursor: zoom-out; }
+    #lightbox img { display: block; max-width: 94vw; max-height: 92vh; object-fit: contain; border-radius: 4px; }
+
+    /* ── Start, QR-Code, Verbindung ── */
+    .overlay { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 24px; background: var(--ground); text-align: center; overflow-y: auto; }
+    .overlay .stripes { height: 72px; border-radius: 4px; overflow: hidden; }
+    .overlay .stripes i { width: 32px; animation: stripe-run 1.6s ease-in-out infinite; }
+    .overlay .stripes i:nth-child(1) { background: #0072b1; }
+    .overlay .stripes i:nth-child(2) { background: #5fb7e5; animation-delay: 0.16s; }
+    .overlay .stripes i:nth-child(3) { background: #a5cd39; animation-delay: 0.32s; }
+    .overlay .stripes i:nth-child(4) { background: #ffd23c; animation-delay: 0.48s; }
+    @keyframes stripe-run { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-50%); } }
+    .qr-card { display: flex; align-items: center; gap: 40px; max-width: 720px; padding: 32px; border-radius: 4px; background: var(--surface); text-align: left; }
+    .qr-card h2 { font-size: 24px; font-weight: 700; }
+    .qr-card ol { margin: 16px 0 0 20px; display: flex; flex-direction: column; gap: 8px; }
+    .qr-card li::marker { font-weight: 700; }
+    #qr-img { flex-shrink: 0; width: 264px; min-height: 264px; background: #fff; border-radius: 4px; }
+    #qr-img img { display: block; width: 100%; padding: 12px; }
+    #offline-banner, #wa-health { flex-shrink: 0; padding: 12px 24px; background: var(--warn); color: var(--warn-ink); font-size: 14px; }
+    #offline-banner { display: none; align-items: center; gap: 12px; position: relative; z-index: 101; }
+    #offline-banner b { font-weight: 700; }
+    #offline-banner .btn { margin-left: auto; }
+
+    /* ── Handy: Liste oder Chat, Leiste unten ── */
+    @media (max-width: 1023px) {
+      #sidebar { width: 320px; }
+      #chat-header { padding: 0 16px; }
+      #chat-header .stripes i { width: 48px; }
+      #messages { padding: 16px; }
+      #send-bar, #select-bar { padding: 12px 16px; }
+      #emoji-picker { left: 16px; width: calc(100% - 32px); max-width: 440px; }
+      .ch-actions .btn { width: 44px; padding: 0; }
+      .ch-actions .btn span, #send-btn span { display: none; }
+      #send-btn { width: 48px; padding: 0; }
+    }
+    @media (max-width: 768px) {
+      #main { flex-direction: column; }
+      .rail { order: 3; width: 100%; flex-direction: row; gap: 0; padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); overflow: hidden; }
+      .rail button { flex: 1 1 0; min-width: 0; min-height: 56px; gap: 2px; }
+      .rail #app-menu-btn { margin: 0; }
+      #sidebar { width: 100%; flex: 1; }
+      #sidebar-header { padding: 16px 16px 8px; }
+      .chat-item, .chat-list-search-all, .chat-list-checknum, .contact-list-foot { padding-left: 16px; padding-right: 16px; }
+      #chat-panel { display: none; }
+      body.chat-open #sidebar, body.chat-open .rail { display: none !important; }
+      body.chat-open #chat-panel { display: flex; }
+      #back-btn { display: inline-flex; }
+      #chat-header { height: 64px; padding: 0 12px; gap: 10px; }
+      #chat-header .avatar { width: 40px; height: 40px; font-size: 14px; }
+      #chat-header .stripes i { width: 30px; }
+      #ch-name { font-size: 16px; }
+      #ch-phone { font-size: 13px; }
+      #msg-search-bar { padding: 8px 4px 8px 12px; }
+      #msg-search-count { min-width: 48px; }
+      .bubble-row-inner { max-width: 86%; }
+      .msg-acts { top: auto; bottom: calc(100% - 6px); left: 0; padding: 0; transform: none; border-radius: 4px; background: var(--surface); box-shadow: var(--layer); }
+      .bubble-wrap.out .msg-acts { right: 0; }
+      .msg-acts .icon-btn { width: 44px; min-height: 44px; }
+      #scroll-down { right: 12px; bottom: 12px; }
+      #send-bar { gap: 0; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)) 4px; }
+      #send-bar > .icon-btn { width: 44px; }
+      #send-btn { margin-left: 8px; }
+      #select-bar { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+      #reply-bar, #attach-bar { padding: 8px 4px 0 12px; }
+      #emoji-picker { left: 8px; width: calc(100% - 16px); }
+      .dlg, .dlg.wide, #mystatus-modal { width: 100%; margin: auto 0 0; border-radius: 4px 4px 0 0; }
+      #ask { width: calc(100% - 32px); margin: auto; border-radius: 4px; }
+      .dlg-head { padding-left: 16px; }
+      .dlg-body { padding: 16px; }
+      .ov-body { padding: 0 16px; }
+      /* Archivtabelle: je Kontakt eine Karte aus Name, Zahlen und Aktionen */
+      #archive-ov-body :is(table, thead, tbody) { display: block; }
+      #archive-ov-body thead { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+      #archive-ov-body thead tr { display: flex; flex-wrap: wrap; column-gap: 20px; padding: 8px 0; }
+      #archive-ov-body th { position: static; padding: 0; }
+      #archive-ov-body th:last-child { display: none; }
+      #archive-ov-body tbody tr { display: grid; grid-template-columns: auto 1fr auto; column-gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+      #archive-ov-body td { padding: 0; border: 0; text-align: left; }
+      #archive-ov-body td:first-child, #archive-ov-body td.ov-sub { grid-column: 1 / 3; }
+      #archive-ov-body td:last-child { grid-area: 1 / 3 / 4 / 4; }
+      #archive-ov-body td[data-unit]::after { content: ' ' attr(data-unit); }
+      #archive-ov-body td.num { font-size: 13px; }
+      .ov-acts [data-act="clear"] { margin-left: 0; }
+      .dlg-foot { padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); }
+      .qr-card { flex-direction: column; gap: 24px; padding: 24px; }
+      #offline-banner, #wa-health { padding: 10px 16px; }
+    }
+    @media (max-width: 400px) { .rail button { font-size: 12px; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
   </style>
 </head>
 <body>
 
   <div id="spinner-overlay" class="overlay">
-    <div class="ov-icon">${_SVG.chat}</div>
-    <p id="spinner-text" data-i18n="spinnerConnecting">Verbinde mit WhatsApp…</p>
-    <button class="ov-reset" onclick="resetSession()" data-i18n="btnReset">
-      Session zurücksetzen
-    </button>
+    <div class="stripes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <p id="spinner-text" role="status" data-i18n="spinnerConnecting">Verbinde mit WhatsApp…</p>
+    <button class="btn" onclick="askReset()" data-i18n="btnReset">Session zurücksetzen</button>
   </div>
 
   <div id="qr-overlay" class="overlay" style="display:none;">
-    <div class="ov-icon">${_SVG.chat}</div>
-    <h2>WhatsApp Web</h2>
-    <div id="qr-img"></div>
-    <p><span data-i18n="qrStep1">Öffne WhatsApp auf deinem Handy</span><br>
-       <strong data-i18n="qrStep2">Verknüpfte Geräte → Gerät hinzufügen</strong><br>
-       <span data-i18n="qrStep3">und scanne den QR-Code</span></p>
+    <div class="qr-card">
+      <div id="qr-img"></div>
+      <div>
+        <h2 data-i18n="qrTitle">Mit dem Handy verbinden</h2>
+        <ol>
+          <li data-i18n="qrStep1">Öffne WhatsApp auf deinem Handy</li>
+          <li data-i18n="qrStep2">Verknüpfte Geräte → Gerät hinzufügen</li>
+          <li data-i18n="qrStep3">Scanne den QR-Code</li>
+        </ol>
+      </div>
+    </div>
   </div>
 
-  <div class="topbar" id="topbar" style="display:none;">
-    <button id="topbar-back" onclick="closeChat()" data-i18n-title="btnBack" title="Zurück"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="15 18 9 12 15 6"/></svg></button>
-    <h1 ondblclick="waConsoleToggle()" style="cursor:default;user-select:none;" title="Doppelklick: Console" data-i18n-title="consoleHint">WhatsApp</h1>
-    <button id="theme-btn" onclick="toggleTheme()" title="Dark / Light Mode"></button>
-    <div class="status-dot connected" id="status-dot" data-i18n-title="statusConnected" title="Verbunden"></div>
-    <span class="storage-info" id="storage-info"></span>
-    ${DOWNLOAD_MEDIA ? `<button id="photo-toggle" class="photo-toggle-btn active" onclick="togglePhotos()" data-i18n-title="photosOn" title="Medien AN">${_SVG.imageOn}</button>` : ''}
-    ${DOWNLOAD_MEDIA ? `<button class="scroll-btn" onclick="cleanupMedia()" data-i18n-title="btnCleanup" title="Verwaiste Mediendateien löschen">${_SVG.trash}</button>` : ''}
-    <button class="scroll-btn" onclick="openMyStatus()" data-i18n-title="msTitle" title="Mein Status"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9" stroke-dasharray="4 3"/><circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none"/></svg></button>
-    <button class="scroll-btn" onclick="openArchiveOverview()" data-i18n-title="archiveOverviewBtn" title="Status-Archiv-Übersicht">${_SVG.archive}</button>
-    <button class="scroll-btn" onclick="scrollMsgs('top')" data-i18n-title="btnScrollUp" title="Nach oben">${_SVG.chevUp}</button>
-    <button class="scroll-btn" onclick="scrollMsgs('bottom')" data-i18n-title="btnScrollDown" title="Nach unten">${_SVG.chevDown}</button>
-    <button id="lang-btn" class="scroll-btn" onclick="switchLang()" title="Sprache / Language / Idioma">DE</button>
-    <button class="logout-btn" data-i18n-title="btnLogout" title="Abmelden" onclick="confirmLogout()"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button>
+  <div id="offline-banner" role="status">
+    ${_SVG.wifiOff}
+    <div><b data-i18n="offlineTitle">Verbindung unterbrochen</b> <span data-i18n="offlineSub">Stelle Verbindung wieder her…</span></div>
+    <button class="btn" onclick="window.location.reload()" data-i18n="offlineReload">Neu laden</button>
   </div>
-
-  <div id="wa-health" style="display:none;"></div>
+  <div id="wa-health" role="status" style="display:none;"></div>
 
   <div id="main" style="display:none;">
 
+    <nav id="topbar" class="rail" style="display:none;" aria-label="WhatsApp">
+      <button class="active" data-view="chats" onclick="setFilter('all')">${_SVG.chat}<span data-i18n="navChats">Chats</span></button>
+      <button data-view="contacts" onclick="setFilter('contacts')">${_SVG.user}<span data-i18n="filterContacts">Kontakte</span></button>
+      <button onclick="openMyStatus()">${_SVG.status}<span data-i18n="statusUpdates">Status</span></button>
+      <button onclick="openArchiveOverview()" data-i18n-title="archiveOverviewTitle">${_SVG.archive}<span data-i18n="statusArchive">Archiv</span></button>
+      <button onclick="openPresenceOverview()" data-i18n-title="presOvTitle">${_SVG.clock}<span data-i18n="navOnline">Online</span></button>
+      <button id="app-menu-btn" popovertarget="app-menu">${_SVG.more}<span data-i18n="navMore">Mehr</span></button>
+    </nav>
+
     <div id="sidebar">
       <div id="sidebar-header">
+        <h1 id="side-title" ondblclick="waConsoleToggle()" title="Doppelklick: Console" data-i18n-title="consoleHint">Chats</h1>
         <div id="search-wrap">
           <span id="search-ico">${_SVG.search}</span>
-          <input type="text" id="search" data-i18n-pl="searchChats" placeholder="Chats durchsuchen" oninput="filterChats()"
+          <input type="text" id="search" data-i18n-pl="searchChats" placeholder="Name oder Nachricht" oninput="filterChats()" enterkeyhint="search"
                  onkeydown="if(event.key==='Enter'){const v=this.value.trim(); if(v.length>1) openGlobalSearch(v);}">
-          <button id="search-clear" onclick="clearChatSearch()" data-i18n-title="searchClear" title="Suche leeren">${_SVG.x}</button>
+          <button id="search-clear" class="icon-btn" onclick="clearChatSearch()" data-i18n-title="searchClear" title="Suche leeren">${_SVG.x}</button>
         </div>
-      </div>
-      <div id="chat-filter">
-        <button class="filter-tab active" data-filter="all" onclick="setFilter('all')" data-i18n="filterAll">Alle</button>
-        <button class="filter-tab" data-filter="private" onclick="setFilter('private')" data-i18n="filterPrivate">Privat</button>
-        <button class="filter-tab" data-filter="groups" onclick="setFilter('groups')" data-i18n="filterGroups">Gruppen</button>
-        <button class="filter-tab" data-filter="contacts" onclick="setFilter('contacts')" data-i18n="filterContacts">Kontakte</button>
+        <div id="chat-filter" class="tabs">
+          <button class="filter-tab active" data-filter="all" onclick="setFilter('all')" data-i18n="filterAll">Alle</button>
+          <button class="filter-tab" data-filter="private" onclick="setFilter('private')" data-i18n="filterPrivate">Privat</button>
+          <button class="filter-tab" data-filter="groups" onclick="setFilter('groups')" data-i18n="filterGroups">Gruppen</button>
+        </div>
       </div>
       <div id="chat-list"><div class="no-chats" data-i18n="loadingChats">Lade Chats…</div></div>
     </div>
 
     <div id="chat-panel">
       <div id="welcome">
-        <div class="icon">${_SVG.chat}</div>
+        <div class="bands" aria-hidden="true"><i data-c="6"></i><i data-c="3"></i><i data-c="7"></i><i data-c="1"></i><i data-c="4"></i><i data-c="2"></i><i data-c="5"></i><i data-c="8"></i></div>
         <p data-i18n="welcomeMsg">Wähle einen Chat aus der Liste</p>
       </div>
       <div id="chat-header" style="display:none;">
-        <button id="back-btn" onclick="closeChat()" data-i18n-title="btnBack" title="Zurück">${_SVG.chevLeft}</button>
+        <div class="stripes" id="ch-stripes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <button id="back-btn" class="icon-btn" onclick="closeChat()" data-i18n-title="btnBack" title="Zurück">${_SVG.chevLeft}</button>
         <div class="avatar" id="ch-avatar"></div>
         <div id="ch-info">
           <div id="ch-name"></div>
           <div id="ch-phone"></div>
         </div>
-        ${DOWNLOAD_MEDIA ? `<button id="chat-media-btn" onclick="toggleChatMedia()" title="Medien in diesem Chat: AN">${_SVG.imageOn}</button>` : ''}
-        <button id="chat-mute-btn" onclick="toggleChatMute()" title="">${_SVG.volume}</button>
-        <button id="online-watch-btn" onclick="toggleOnlineWatch()" title="">${_SVG.bell}</button>
-        <button id="msg-search-btn" onclick="toggleMsgSearch()" data-i18n-title="ttMsgSearch" title="Nachrichten durchsuchen"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
-        <button id="export-btn" onclick="exportChat()" data-i18n-title="ttExport" title="Chat exportieren">${_SVG.download}</button>
-        <button id="spam-delete-btn" onclick="deleteSpam()" data-i18n-title="ttSpamDelete" title="Häufig weitergeleitete Nachrichten löschen">${_SVG.trash}</button>
-        <button id="delete-mode-btn" onclick="toggleDeleteMode()" title="Nachrichten löschen" data-i18n-title="deleteMode">${_SVG.x}</button>
+        <div class="ch-actions">
+          <button id="msg-search-btn" class="btn plate" onclick="toggleMsgSearch()" data-i18n-title="ttMsgSearch" title="Nachrichten durchsuchen">${_SVG.search}<span data-i18n="actSearch">Suchen</span></button>
+          <button id="chat-menu-btn" class="btn plate" popovertarget="chat-menu" data-i18n-title="navMore" title="Mehr">${_SVG.more}<span data-i18n="navMore">Mehr</span></button>
+        </div>
       </div>
       <div id="msg-search-bar">
-        <input id="msg-search-input" type="text" data-i18n-pl="msgSearchPlaceholder" placeholder="Suchen…" oninput="onMsgSearchInput(this.value)" onkeydown="if(event.key==='Escape')closeMsgSearch();">
+        <input id="msg-search-input" type="text" data-i18n-pl="msgSearchPlaceholder" placeholder="Suchen…" oninput="onMsgSearchInput(this.value)" onkeydown="if(event.key==='Escape')closeMsgSearch();if(event.key==='Enter')stepMsgSearch(-1);">
+        <span id="msg-search-count" role="status"></span>
         <div id="msg-search-nav">
-          <button class="msg-search-nav-btn" id="msg-search-prev" onclick="stepMsgSearch(-1)" title="Vorheriger" data-i18n-title="searchPrev">${_SVG.chevUp}</button>
-          <span id="msg-search-count"></span>
-          <button class="msg-search-nav-btn" id="msg-search-next" onclick="stepMsgSearch(1)" title="Nächster" data-i18n-title="searchNext">${_SVG.chevDown}</button>
+          <button class="icon-btn" id="msg-search-prev" onclick="stepMsgSearch(-1)" title="Vorheriger" data-i18n-title="searchPrev" disabled>${_SVG.chevUp}</button>
+          <button class="icon-btn" id="msg-search-next" onclick="stepMsgSearch(1)" title="Nächster" data-i18n-title="searchNext" disabled>${_SVG.chevDown}</button>
         </div>
-        <button id="msg-search-close" onclick="closeMsgSearch()">${_SVG.x}</button>
+        <button id="msg-search-close" class="icon-btn" onclick="closeMsgSearch()" data-i18n-title="btnClose" title="Schließen">${_SVG.x}</button>
       </div>
       <div id="messages" style="display:none;"></div>
+      <div class="scroll-anchor"><button id="scroll-down" class="icon-btn" onclick="scrollMsgs('bottom')" data-i18n-title="btnScrollDown" title="Nach unten">${_SVG.arrowDown}</button></div>
       <div id="reply-bar">
         <div class="reply-bar-content">
           <div id="reply-bar-sender"></div>
           <div id="reply-bar-text"></div>
         </div>
-        <button id="reply-close" onclick="clearReply()">${_SVG.x}</button>
+        <button id="reply-close" class="icon-btn" onclick="clearReply()" data-i18n-title="btnCancel" title="Abbrechen">${_SVG.x}</button>
       </div>
       <div id="attach-bar">
         <div class="attach-preview">
@@ -5813,7 +5652,7 @@ app.get('/', (req, res) => {
             <span id="attach-size"></span>
           </div>
         </div>
-        <button id="attach-cancel" onclick="clearAttach()">${_SVG.x}</button>
+        <button id="attach-cancel" class="icon-btn" onclick="clearAttach()" data-i18n-title="msMediaClear" title="Auswahl entfernen">${_SVG.x}</button>
       </div>
       <div id="send-bar" style="display:none;">
         <input type="file" id="file-input" style="display:none;" onchange="onFileSelected(event)">
@@ -5822,243 +5661,273 @@ app.get('/', (req, res) => {
           <div id="emoji-tabs"></div>
           <div class="emoji-grid" id="emoji-grid"></div>
         </div>
-        <div style="display:flex;align-items:center;gap:0;flex-shrink:0;">
-          <button id="emoji-toggle" onclick="toggleEmojiPicker(event)" data-i18n-title="btnEmoji" title="Emoji">${_SVG.smile}</button>
-          <button id="attach-btn" onclick="document.getElementById('file-input').click()" data-i18n-title="btnAttach" title="Datei anhängen">${_SVG.paperclip}</button>
-          <button id="location-btn" onclick="openLocationModal()" data-i18n-title="btnLocation" title="Standort senden">${_SVG.pin}</button>
-        </div>
+        <button id="attach-btn" class="icon-btn" popovertarget="attach-menu" data-i18n-title="btnAttach" title="Datei anhängen">${_SVG.plus}</button>
+        <button id="emoji-toggle" class="icon-btn" onclick="toggleEmojiPicker(event)" data-i18n-title="btnEmoji" title="Emoji">${_SVG.smile}</button>
         <textarea id="msg-input" rows="1" data-i18n-pl="msgInput" placeholder="Nachricht…"
           onkeydown="onMsgInputKeydown(event)"
           oninput="autoResize(this);onMentionInput(this)"></textarea>
-        <button onclick="sendMsg()" data-i18n-title="btnSend" title="Senden">${_SVG.send}</button>
+        <button id="send-btn" class="btn primary" onclick="sendMsg()" data-i18n-title="btnSend" title="Senden">${_SVG.send}<span data-i18n="btnSend">Senden</span></button>
+      </div>
+      <div id="select-bar">
+        <span id="select-count" role="status"></span>
+        <button class="btn" onclick="exitDeleteMode()" data-i18n="btnCancel">Abbrechen</button>
+        <button id="select-delete" class="btn danger" onclick="confirmDeleteSelected()">${_SVG.trash}<span data-i18n="ttDelete">Löschen</span></button>
       </div>
     </div>
 
   </div>
 
-  <div id="contact-modal" onclick="if(event.target===this)closeContactModal()">
-    <div class="contact-modal-box">
-      <div class="contact-modal-pic" id="contact-modal-pic"></div>
-      <div class="contact-modal-name" id="contact-modal-name">…</div>
-      <div class="contact-modal-pushname" id="contact-modal-pushname"></div>
-      <div class="contact-modal-number" id="contact-modal-number"></div>
-      <div class="contact-modal-presence" id="contact-modal-presence"></div>
-      <div class="contact-modal-about" id="contact-modal-about"></div>
-      <div class="contact-modal-blocked" id="contact-modal-blocked" data-i18n="blkBlocked">Du hast diesen Kontakt blockiert</div>
-      <div class="contact-modal-stats" id="contact-modal-stats"></div>
-      <div class="contact-modal-devices" id="contact-modal-devices"></div>
-      <div class="contact-modal-groups" id="contact-modal-groups"></div>
-      <button class="contact-modal-block" id="contact-modal-block" style="display:none"></button>
-      <div class="contact-modal-status" id="contact-modal-status"></div>
-      <div style="width:100%" id="contact-modal-archive"></div>
-      <button class="contact-modal-close" onclick="closeContactModal()" data-i18n="btnClose">Schließen</button>
-    </div>
+  <div id="app-menu" class="menu" popover>
+    <button id="theme-btn" onclick="toggleTheme()"></button>
+    <button onclick="switchLang()">${_SVG.languages}<span data-i18n="navLang">Sprache</span><span class="menu-value" id="lang-btn">DE</span></button>
+    ${DOWNLOAD_MEDIA ? `<button id="photo-toggle" onclick="togglePhotos()"></button>` : ''}
+    <hr>
+    <div class="menu-note"><span class="status-dot connected" id="status-dot"></span><span id="status-text"></span></div>
+    <div class="menu-note" id="storage-info"></div>
+    <hr>
+    ${DOWNLOAD_MEDIA ? `<button class="danger" onclick="cleanupMedia()">${_SVG.eraser}<span data-i18n="btnCleanup">Verwaiste Mediendateien löschen</span></button>` : ''}
+    <button class="danger" onclick="confirmLogout()">${_SVG.logout}<span data-i18n="btnLogout">Abmelden</span></button>
   </div>
 
-  <div id="mystatus-modal" onclick="if(event.target===this)closeMyStatus()">
-    <div class="ms-box">
-      <div class="ms-head">
-        <h3 data-i18n="msTitle">Mein Status</h3>
-        <button class="ms-close" onclick="closeMyStatus()">${_SVG.x}</button>
-      </div>
-      <div class="ms-body">
-        <div id="ms-msg" class="ms-msg"></div>
+  <div id="chat-menu" class="menu" popover>
+    <button id="chat-info-btn" onclick="openSelectedContact()">${_SVG.info}<span data-i18n="actInfo">Kontaktinfo</span></button>
+    ${DOWNLOAD_MEDIA ? `<button id="chat-media-btn" onclick="toggleChatMedia()"></button>` : ''}
+    <button id="chat-mute-btn" onclick="toggleChatMute()"></button>
+    <button id="online-watch-btn" onclick="toggleOnlineWatch()"></button>
+    <button onclick="scrollMsgs('top')">${_SVG.arrowTop}<span data-i18n="btnScrollUp">Nach oben</span></button>
+    <button id="export-btn" onclick="exportChat()" data-i18n-title="ttExport" title="Chat als HTML exportieren">${_SVG.download}<span data-i18n="actExport">Chat exportieren</span></button>
+    <hr>
+    <button id="delete-mode-btn" class="danger" onclick="enterDeleteMode()">${_SVG.listChecks}<span data-i18n="actSelect">Nachrichten zum Löschen auswählen</span></button>
+    <button id="spam-delete-btn" class="danger" onclick="deleteSpam()">${_SVG.trash}<span data-i18n="ttSpamDelete">Häufig weitergeleitete Nachrichten löschen</span></button>
+  </div>
 
-        <div class="ms-tabs">
+  <div id="attach-menu" class="menu" popover>
+    <button onclick="document.getElementById('file-input').click()">${_SVG.paperclip}<span data-i18n="btnAttach">Datei anhängen</span></button>
+    <button onclick="openLocationModal()">${_SVG.pin}<span data-i18n="btnLocation">Standort senden</span></button>
+  </div>
+
+  <dialog id="ask" class="dlg" aria-labelledby="ask-text">
+    <form method="dialog" class="dlg-box">
+      <div class="dlg-body"><p id="ask-text"></p></div>
+      <div class="dlg-foot">
+        <button class="btn" id="ask-no" value="" data-i18n="btnCancel">Abbrechen</button>
+        <button class="btn primary" id="ask-yes" value="ok"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="contact-modal" class="dlg" aria-labelledby="contact-modal-name" onclick="if(event.target===this)closeContactModal()">
+    <div class="dlg-box">
+      <div class="dlg-head">
+        <h2 id="contact-modal-name">…</h2>
+        <button class="icon-btn" onclick="closeContactModal()" data-i18n-title="btnClose" title="Schließen">${_SVG.x}</button>
+      </div>
+      <div class="dlg-body">
+        <div class="contact-top">
+          <div class="avatar" id="contact-modal-pic"></div>
+          <div>
+            <div class="contact-modal-number" id="contact-modal-number"></div>
+            <div class="contact-modal-pushname" id="contact-modal-pushname"></div>
+            <div class="contact-modal-presence" id="contact-modal-presence"></div>
+            <div class="contact-modal-devices" id="contact-modal-devices"></div>
+          </div>
+        </div>
+        <div class="contact-modal-blocked" id="contact-modal-blocked" data-i18n="blkBlocked">Du hast diesen Kontakt blockiert</div>
+        <div class="contact-modal-about" id="contact-modal-about"></div>
+        <div class="contact-modal-stats" id="contact-modal-stats"></div>
+        <div class="contact-modal-groups" id="contact-modal-groups"></div>
+        <div class="contact-modal-status" id="contact-modal-status"></div>
+        <div id="contact-modal-archive"></div>
+      </div>
+      <div class="dlg-foot">
+        <button class="btn" id="contact-modal-block" style="display:none"></button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="mystatus-modal" class="dlg" aria-labelledby="ms-title" onclick="if(event.target===this)closeMyStatus()">
+    <div class="dlg-box">
+      <div class="dlg-head">
+        <h2 id="ms-title" data-i18n="msTitle">Mein Status</h2>
+        <button class="icon-btn" onclick="closeMyStatus()" data-i18n-title="btnClose" title="Schließen">${_SVG.x}</button>
+      </div>
+      <div class="dlg-body">
+        <div class="tabs">
           <button id="ms-tab-text" class="active" onclick="msSetTab('text')" data-i18n="msTabText">Text</button>
           <button id="ms-tab-media" onclick="msSetTab('media')" data-i18n="msTabMedia">Bild / Video</button>
           <button id="ms-tab-tpl" onclick="msSetTab('tpl')" data-i18n="msTabTemplates">Vorlagen</button>
           <button id="ms-tab-profile" onclick="msSetTab('profile')" data-i18n="msTabProfile">Profil</button>
           <button id="ms-tab-priv" onclick="msSetTab('priv')" data-i18n="msTabPrivacy">Datenschutz</button>
         </div>
+        <div id="ms-msg" class="ms-msg" role="status"></div>
 
         <div id="ms-pane-text" class="ms-pane active">
           <div class="ms-preview" id="ms-preview"><div class="ms-preview-text ms-font-0" id="ms-preview-text"></div></div>
-          <textarea id="ms-text" class="ms-area" maxlength="700" data-i18n-pl="msTextPlaceholder" placeholder="Was möchtest du teilen?" oninput="msRenderPreview()"></textarea>
-          <div class="ms-label" data-i18n="msBackground">Hintergrund</div>
-          <div class="ms-colors" id="ms-colors"></div>
-          <div class="ms-label" data-i18n="msFont">Schrift</div>
-          <div class="ms-fonts" id="ms-fonts"></div>
+          <textarea id="ms-text" maxlength="700" data-i18n-pl="msTextPlaceholder" placeholder="Was möchtest du teilen?" oninput="msRenderPreview()"></textarea>
+          <div class="field"><div class="label" data-i18n="msBackground">Hintergrund</div><div class="ms-colors" id="ms-colors"></div></div>
+          <div class="field"><div class="label" data-i18n="msFont">Schrift</div><div class="ms-fonts" id="ms-fonts"></div></div>
         </div>
 
         <div id="ms-pane-media" class="ms-pane">
-          <input type="file" id="ms-file" accept="image/*,video/*" class="ms-input" onchange="msFilePicked()">
+          <input type="file" id="ms-file" accept="image/*,video/*" onchange="msFilePicked()">
           <img id="ms-media-preview" class="ms-media-preview" alt="">
-          <div id="ms-media-note" class="ms-hint"></div>
-          <button class="ms-btn ghost" id="ms-media-clear" style="display:none" onclick="msClearMedia()" data-i18n="msMediaClear">Auswahl entfernen</button>
-          <div class="ms-label" data-i18n="msCaption">Text zum Bild (optional)</div>
-          <textarea id="ms-caption" class="ms-area" maxlength="700" data-i18n-pl="msCaptionPlaceholder" placeholder="Bildunterschrift…"></textarea>
+          <div id="ms-media-note" class="note"></div>
+          <button class="btn" id="ms-media-clear" style="display:none" onclick="msClearMedia()" data-i18n="msMediaClear">Auswahl entfernen</button>
+          <label class="field"><span class="label" data-i18n="msCaption">Text zum Bild (optional)</span>
+            <textarea id="ms-caption" maxlength="700" data-i18n-pl="msCaptionPlaceholder" placeholder="Bildunterschrift…"></textarea></label>
         </div>
 
         <div id="ms-pane-tpl" class="ms-pane">
-          <div class="ms-label" data-i18n="msTemplatesSaved">Gespeicherte Vorlagen</div>
-          <div class="ms-tpl-list" id="ms-tpl-list"></div>
-          <div class="ms-label" data-i18n="msTemplateSaveLbl">Aktuellen Entwurf als Vorlage speichern</div>
-          <input type="text" id="ms-tpl-name" class="ms-input" maxlength="80" data-i18n-pl="msTemplateNamePlaceholder" placeholder="Name der Vorlage…">
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="ms-btn ghost" onclick="msSaveTemplate()" data-i18n="msTemplateSave">Vorlage speichern</button>
-            <button class="ms-btn ghost" id="ms-tpl-update" style="display:none" onclick="msSaveTemplate(true)" data-i18n="msTemplateUpdate">Vorlage aktualisieren</button>
+          <div class="field"><div class="label" data-i18n="msTemplatesSaved">Gespeicherte Vorlagen</div><div class="ms-tpl-list" id="ms-tpl-list"></div></div>
+          <label class="field"><span class="label" data-i18n="msTemplateSaveLbl">Aktuellen Entwurf als Vorlage speichern</span>
+            <input type="text" id="ms-tpl-name" maxlength="80" data-i18n-pl="msTemplateNamePlaceholder" placeholder="Name der Vorlage…"></label>
+          <div class="note" data-i18n="msTemplateHint">Die Vorlage übernimmt Text, Farbe, Schrift und – falls gewählt – das Bild aus dem Editor.</div>
+          <div class="field-row">
+            <button class="btn" onclick="msSaveTemplate()" data-i18n="msTemplateSave">Vorlage speichern</button>
+            <button class="btn" id="ms-tpl-update" style="display:none" onclick="msSaveTemplate(true)" data-i18n="msTemplateUpdate">Vorlage aktualisieren</button>
           </div>
-          <div class="ms-hint" data-i18n="msTemplateHint">Die Vorlage übernimmt Text, Farbe, Schrift und – falls gewählt – das Bild aus dem Editor.</div>
         </div>
 
         <div id="ms-pane-priv" class="ms-pane">
-          <div class="ms-label" data-i18n="privTitle">Wer darf was sehen</div>
+          <div class="label" data-i18n="privTitle">Wer darf was sehen</div>
           <div id="ms-priv-list"></div>
         </div>
 
         <div id="ms-pane-profile" class="ms-pane">
-          <div class="ms-label" data-i18n="msAboutLbl">Info-Text im Profil</div>
-          <input type="text" id="ms-about" class="ms-input" maxlength="139" data-i18n-pl="msAboutPlaceholder" placeholder="Hey! Ich benutze WhatsApp.">
-          <button class="ms-btn ghost" onclick="msSaveAbout()" data-i18n="msAboutSave">Info speichern</button>
-          <div class="ms-label" data-i18n="msLiveTitle">Meine laufenden Statusmeldungen</div>
-          <div class="ms-live" id="ms-live"></div>
+          <label class="field"><span class="label" data-i18n="msAboutLbl">Info-Text im Profil</span>
+            <input type="text" id="ms-about" maxlength="139" data-i18n-pl="msAboutPlaceholder" placeholder="Hey! Ich benutze WhatsApp."></label>
+          <div><button class="btn" onclick="msSaveAbout()" data-i18n="msAboutSave">Info speichern</button></div>
+          <div class="field"><div class="label" data-i18n="msLiveTitle">Meine laufenden Statusmeldungen</div><div class="ms-live" id="ms-live"></div></div>
         </div>
       </div>
-      <div class="ms-actions">
-        <span class="ms-hint" id="ms-foot"></span>
-        <button class="ms-btn ghost" onclick="closeMyStatus()" data-i18n="btnCancel">Abbrechen</button>
-        <button class="ms-btn primary" id="ms-send" onclick="msSend()" data-i18n="msSend">An Status senden</button>
+      <div class="dlg-foot">
+        <span class="note" id="ms-foot"></span>
+        <button class="btn primary" id="ms-send" onclick="msSend()" data-i18n="msSend">An Status senden</button>
       </div>
     </div>
-  </div>
-  <div id="archive-modal" onclick="if(event.target===this)closeArchiveModal()">
-    <div class="archive-modal-box">
-      <div class="archive-modal-header">
-        <h3 id="archive-modal-title" data-i18n="statusArchive">Archiv</h3>
-        <div style="display:flex;align-items:center;gap:14px">
-          <button class="status-archive-clear" id="archive-modal-export">⬇ <span data-i18n="archiveExport">Als ZIP exportieren</span></button>
-          <button class="status-archive-clear" id="archive-modal-cleanup">${_SVG.eraser} <span data-i18n="archiveCleanup">Fehlerhafte aufräumen</span></button>
-          <button class="status-archive-clear" id="archive-modal-clear">${_SVG.trashSm} <span data-i18n="archiveClear">Archiv leeren</span></button>
-          <button class="archive-modal-close" onclick="closeArchiveModal()">${_SVG.x}</button>
+  </dialog>
+
+  <dialog id="archive-overview-modal" class="dlg wide" aria-labelledby="archive-ov-title" onclick="if(event.target===this)closeArchiveOverview()">
+    <div class="dlg-box">
+      <div class="dlg-head">
+        <h2 id="archive-ov-title" data-i18n="archiveOverviewTitle">Status-Archiv</h2>
+        <button class="icon-btn" onclick="closeArchiveOverview()" data-i18n-title="btnClose" title="Schließen">${_SVG.x}</button>
+      </div>
+      <div class="dlg-body ov-body" id="archive-ov-body"></div>
+      <div class="dlg-foot">
+        <span class="note" id="archive-ov-total"></span>
+        <button class="btn danger-quiet" id="archive-ov-clear-all">${_SVG.trash}<span data-i18n="archiveClearAll">Alle Archive leeren</span></button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="archive-modal" class="dlg wide" aria-labelledby="archive-modal-title" onclick="if(event.target===this)closeArchiveModal()">
+    <div class="dlg-box">
+      <div class="dlg-head">
+        <h2 id="archive-modal-title" data-i18n="statusArchive">Archiv</h2>
+        <button class="icon-btn" onclick="closeArchiveModal()" data-i18n-title="btnClose" title="Schließen">${_SVG.x}</button>
+      </div>
+      <div class="dlg-body" id="archive-modal-body"></div>
+      <div class="dlg-foot">
+        <button class="btn danger-quiet push" id="archive-modal-clear">${_SVG.trash}<span data-i18n="archiveClear">Archiv leeren</span></button>
+        <button class="btn" id="archive-modal-cleanup">${_SVG.eraser}<span data-i18n="archiveCleanup">Fehlerhafte aufräumen</span></button>
+        <button class="btn" id="archive-modal-export">${_SVG.download}<span data-i18n="archiveExport">Als ZIP exportieren</span></button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="presence-modal" class="dlg wide" aria-labelledby="pres-ov-title" onclick="if(event.target===this)closePresenceOverview()">
+    <div class="dlg-box">
+      <div class="dlg-head">
+        <h2 id="pres-ov-title" data-i18n="presOvTitle">Zuletzt online</h2>
+        <button class="icon-btn" onclick="closePresenceOverview()" data-i18n-title="btnClose" title="Schließen">${_SVG.x}</button>
+      </div>
+      <div class="dlg-body ov-body" id="pres-ov-body"></div>
+      <div class="dlg-foot">
+        <span class="note" id="pres-ov-foot"></span>
+        <button class="btn" id="pres-ov-refresh">${_SVG.refresh}<span data-i18n="presOvRefresh">Jetzt aktualisieren</span></button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="priv-picker-modal" class="dlg" aria-labelledby="priv-picker-title" onclick="if(event.target===this)closePrivPicker()">
+    <div class="dlg-box">
+      <div class="dlg-head">
+        <h2 id="priv-picker-title">Ausnahmen</h2>
+        <button class="icon-btn" onclick="closePrivPicker()" data-i18n-title="btnClose" title="Schließen">${_SVG.x}</button>
+      </div>
+      <div class="dlg-body">
+        <input type="text" id="priv-picker-search" data-i18n-pl="privPickerSearch" placeholder="Kontakt suchen…" oninput="renderPrivPicker()">
+        <div id="priv-picker-list" class="scroll-list"></div>
+      </div>
+      <div class="dlg-foot">
+        <span class="note" id="priv-picker-count"></span>
+        <button class="btn" onclick="closePrivPicker()" data-i18n="btnCancel">Abbrechen</button>
+        <button class="btn primary" id="priv-picker-save" onclick="savePrivPicker()" data-i18n="privPickerSave">Übernehmen</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="numcheck-modal" class="dlg" aria-labelledby="nc-title" onclick="if(event.target===this)closeNumCheck()">
+    <div class="dlg-box">
+      <div class="dlg-head">
+        <h2 id="nc-title" data-i18n="ncTitle">Rufnummer bei WhatsApp prüfen</h2>
+        <button class="icon-btn" onclick="closeNumCheck()" data-i18n-title="btnClose" title="Schließen">${_SVG.x}</button>
+      </div>
+      <div class="dlg-body">
+        <div class="field-row">
+          <input type="text" id="nc-input" inputmode="tel" data-i18n-pl="ncPlaceholder" placeholder="+49 170 1234567">
+          <button class="btn primary" id="nc-go" onclick="runNumCheck()" data-i18n="ncCheck">Prüfen</button>
         </div>
+        <div class="nc-result" id="nc-result" role="status"></div>
+        <button class="btn primary" id="nc-open" style="display:none" data-i18n="ncOpenChat">Chat öffnen</button>
       </div>
-      <div id="archive-modal-body"></div>
     </div>
-  </div>
+  </dialog>
 
-  <div id="priv-picker-modal" onclick="if(event.target===this)closePrivPicker()">
-    <div class="priv-picker-box">
-      <div class="ms-head">
-        <h3 id="priv-picker-title">Ausnahmen</h3>
-        <button class="ms-close" onclick="closePrivPicker()">${_SVG.x}</button>
+  <dialog id="gsearch-modal" class="dlg wide" aria-labelledby="gs-title" onclick="if(event.target===this)closeGlobalSearch()">
+    <div class="dlg-box">
+      <div class="dlg-head">
+        <h2 id="gs-title" data-i18n="gsTitle">In allen Nachrichten suchen</h2>
+        <button class="icon-btn" onclick="closeGlobalSearch()" data-i18n-title="btnClose" title="Schließen">${_SVG.x}</button>
       </div>
-      <input type="text" id="priv-picker-search" class="ms-input" data-i18n-pl="privPickerSearch" placeholder="Kontakt suchen…" oninput="renderPrivPicker()">
-      <div id="priv-picker-list"></div>
-      <div class="ms-actions">
-        <span class="ms-hint" id="priv-picker-count"></span>
-        <button class="ms-btn ghost" onclick="closePrivPicker()" data-i18n="btnCancel">Abbrechen</button>
-        <button class="ms-btn primary" id="priv-picker-save" onclick="savePrivPicker()" data-i18n="privPickerSave">Übernehmen</button>
-      </div>
+      <div class="dlg-body" style="flex:none;padding-bottom:0"><input type="text" id="gs-input" data-i18n-pl="gsPlaceholder" placeholder="In allen Nachrichten suchen…"></div>
+      <div class="dlg-body" id="gs-body"></div>
+      <div class="dlg-foot"><span class="note" id="gs-foot" role="status"></span></div>
     </div>
-  </div>
+  </dialog>
 
-  <div id="numcheck-modal" onclick="if(event.target===this)closeNumCheck()">
-    <div class="nc-box">
-      <div class="nc-body">
-        <h3 data-i18n="ncTitle">Rufnummer bei WhatsApp prüfen</h3>
-        <div class="nc-row">
-          <input type="text" id="nc-input" data-i18n-pl="ncPlaceholder" placeholder="+49 170 1234567">
-          <button class="ms-btn primary" id="nc-go" onclick="runNumCheck()" data-i18n="ncCheck">Prüfen</button>
-        </div>
-        <div class="nc-result" id="nc-result"></div>
-        <div class="nc-actions">
-          <button class="ms-btn ghost" onclick="closeNumCheck()" data-i18n="btnClose">Schließen</button>
-          <button class="ms-btn primary" id="nc-open" style="display:none" data-i18n="ncOpenChat">Chat öffnen</button>
-        </div>
+  <dialog id="fwd-modal" class="dlg" aria-labelledby="fwd-title" onclick="if(event.target===this)closeFwdModal()">
+    <div class="dlg-box">
+      <div class="dlg-head">
+        <h2 id="fwd-title" data-i18n="fwdTitle">Weiterleiten an</h2>
+        <button class="icon-btn" onclick="closeFwdModal()" data-i18n-title="btnClose" title="Schließen">${_SVG.x}</button>
+      </div>
+      <div class="dlg-body">
+        <input type="text" id="fwd-search" data-i18n-pl="searchForward" placeholder="Chat suchen" oninput="filterFwdChats()">
+        <div id="fwd-chat-list" class="scroll-list"></div>
       </div>
     </div>
-  </div>
+  </dialog>
 
-  <div id="gsearch-modal" onclick="if(event.target===this)closeGlobalSearch()">
-    <div class="gs-box">
-      <div class="gs-head">
-        <input type="text" id="gs-input" data-i18n-pl="gsPlaceholder" placeholder="In allen Nachrichten suchen…">
-        <button onclick="closeGlobalSearch()">${_SVG.x}</button>
+  <dialog id="location-modal" class="dlg" aria-labelledby="loc-title" onclick="if(event.target===this)closeLocationModal()">
+    <div class="dlg-box">
+      <div class="dlg-head">
+        <h2 id="loc-title" data-i18n="locModalTitle">Standort senden</h2>
+        <button class="icon-btn" onclick="closeLocationModal()" data-i18n-title="btnClose" title="Schließen">${_SVG.x}</button>
       </div>
-      <div class="gs-body" id="gs-body"></div>
-      <div class="gs-foot" id="gs-foot"></div>
-    </div>
-  </div>
-
-  <div id="presence-modal" onclick="if(event.target===this)closePresenceOverview()">
-    <div class="archive-ov-box">
-      <div class="archive-modal-header">
-        <h3 data-i18n="presOvTitle">Zuletzt online — Übersicht</h3>
-        <div style="display:flex;align-items:center;gap:14px">
-          <button class="status-archive-clear" id="pres-ov-refresh">↻ <span data-i18n="presOvRefresh">Jetzt aktualisieren</span></button>
-          <button class="archive-modal-close" onclick="closePresenceOverview()">${_SVG.x}</button>
-        </div>
+      <div class="dlg-body">
+        <button class="btn" onclick="useGPSLocation()">${_SVG.pin}<span data-i18n="locUseGPS">Aktuelle Position</span></button>
+        <label class="field"><span class="label" data-i18n="locLat">Breitengrad</span><input id="loc-lat" type="number" step="any" placeholder="48.137"></label>
+        <label class="field"><span class="label" data-i18n="locLng">Längengrad</span><input id="loc-lng" type="number" step="any" placeholder="11.575"></label>
+        <label class="field"><span class="label" data-i18n="locNameLbl">Name (optional)</span><input id="loc-name" type="text"></label>
       </div>
-      <div class="archive-ov-body" id="pres-ov-body"></div>
-      <div class="archive-ov-foot">
-        <span id="pres-ov-foot"></span>
+      <div class="dlg-foot">
+        <button class="btn" style="margin-left:auto" onclick="closeLocationModal()" data-i18n="locCancel">Abbrechen</button>
+        <button class="btn primary" onclick="sendLocationMsg()" data-i18n="locSend">Senden</button>
       </div>
     </div>
-  </div>
-
-  <div id="archive-overview-modal" onclick="if(event.target===this)closeArchiveOverview()">
-    <div class="archive-ov-box">
-      <div class="archive-modal-header">
-        <h3 data-i18n="archiveOverviewTitle">Status-Archiv — Gesamtübersicht</h3>
-        <button class="archive-modal-close" onclick="closeArchiveOverview()">${_SVG.x}</button>
-      </div>
-      <div class="archive-ov-body" id="archive-ov-body"></div>
-      <div class="archive-ov-foot">
-        <span id="archive-ov-total"></span>
-        <button class="status-archive-clear" id="archive-ov-clear-all">${_SVG.trashSm} <span data-i18n="archiveClearAll">Alle Archive leeren</span></button>
-      </div>
-    </div>
-  </div>
-
-  <div id="fwd-modal">
-    <div class="fwd-modal-box">
-      <h3 data-i18n="fwdTitle">↪ Weiterleiten an…</h3>
-      <input type="text" id="fwd-search" data-i18n-pl="searchForward" placeholder="Chat suchen" oninput="filterFwdChats()">
-      <div id="fwd-chat-list"></div>
-      <button class="fwd-modal-cancel" data-i18n="btnCancel" onclick="closeFwdModal()">Abbrechen</button>
-    </div>
-  </div>
-
-  <div id="spam-modal">
-    <div class="spam-modal-box">
-      <p id="spam-modal-text"></p>
-      <div class="spam-modal-actions">
-        <button class="spam-modal-cancel" data-i18n="btnCancel" onclick="closeSpamModal()">Abbrechen</button>
-        <button class="spam-modal-confirm" data-i18n="btnDeleteYes" onclick="confirmDeleteSpam()">Ja, löschen</button>
-      </div>
-    </div>
-  </div>
-  <div id="location-modal" onclick="if(event.target===this)closeLocationModal()" style="display:none;position:fixed;inset:0;z-index:400;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;">
-    <div class="loc-box">
-      <h3 data-i18n="locModalTitle">Standort senden</h3>
-      <button class="loc-gps" onclick="useGPSLocation()" data-i18n="locUseGPS">Aktuelle Position</button>
-      <input id="loc-lat" type="number" step="any" placeholder="Breitengrad (z.B. 48.137)" class="loc-input" data-i18n-pl="locLat">
-      <input id="loc-lng" type="number" step="any" placeholder="Längengrad (z.B. 11.575)" class="loc-input" data-i18n-pl="locLng">
-      <input id="loc-name" type="text" placeholder="Name (optional)" class="loc-input" data-i18n-pl="locNameLbl">
-      <div style="display:flex;gap:8px;margin-top:4px;">
-        <button class="loc-cancel" onclick="closeLocationModal()" data-i18n="locCancel">Abbrechen</button>
-        <button class="loc-send" onclick="sendLocationMsg()" data-i18n="locSend">Senden</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="logout-modal">
-    <div class="spam-modal-box">
-      <p data-i18n="logoutConfirmMsg">Möchtest du dich wirklich abmelden?</p>
-      <div class="spam-modal-actions">
-        <button class="spam-modal-cancel" data-i18n="btnNo" onclick="closeLogoutModal()">Nein</button>
-        <button class="spam-modal-confirm" data-i18n="btnYes" onclick="logout()">Ja</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="offline-banner">
-    <div class="ob-icon">${_SVG.wifiOff}</div>
-    <div class="ob-title" data-i18n="offlineTitle">Verbindung unterbrochen</div>
-    <div class="ob-sub" data-i18n="offlineSub">Stelle Verbindung wieder her…</div>
-    <button class="ob-reload" onclick="window.location.reload()" data-i18n="offlineReload">Neu laden</button>
-  </div>
+  </dialog>
 
   <script>
     // Fix für Android WebViews: setzt --app-height auf die tatsächlich sichtbare Höhe
@@ -6079,10 +5948,10 @@ app.get('/', (req, res) => {
         spinnerConnecting:'Verbinde mit WhatsApp…', btnReset:'Session zurücksetzen',
         statusConnected:'Verbunden', statusQR:'QR scannen', statusAuth:'Authentifiziert…',
         statusInit:'Starte…', statusDisc:'Getrennt', statusAuthFail:'Auth-Fehler', statusError:'Fehler',
-        photosOn:'Medien AN', photosOff:'Medien AUS', btnCleanup:'Verwaiste Mediendateien löschen',
+        btnCleanup:'Verwaiste Mediendateien löschen',
         btnScrollUp:'Nach oben', btnScrollDown:'Nach unten', btnLogout:'Abmelden',
         filterAll:'Alle', filterPrivate:'Privat', filterGroups:'Gruppen',
-        searchChats:'Chats durchsuchen', loadingChats:'Lade Chats…',
+        searchChats:'Name oder Nachricht', loadingChats:'Lade Chats…',
         welcomeMsg:'Wähle einen Chat aus der Liste', noChats:'Keine Chats',
         btnBack:'Zurück',
         ttExport:'Chat als HTML exportieren', ttSpamDelete:'Häufig weitergeleitete Nachrichten löschen', btnSpamDelete:'Spam löschen',
@@ -6098,17 +5967,17 @@ app.get('/', (req, res) => {
         ttMuteOn:'Chat ist stummgeschaltet — Klick hebt die Stummschaltung auf',
         mutedSection:'Stummgeschaltet',
         ttMsgSearch:'Nachrichten durchsuchen', msgSearchPlaceholder:'Suchen…', msgSearchNoResult:'Keine Treffer',
-        deleteMode:'Nachrichten löschen', deleteModeCancel:'Abbrechen', deleteConfirm:(n)=>n+(n===1?' Nachricht':' Nachrichten')+' wirklich löschen?',
+        deleteConfirm:(n)=>n+(n===1?' Nachricht':' Nachrichten')+' wirklich löschen?',
         btnEmoji:'Emoji', btnAttach:'Datei anhängen', btnLocation:'Standort senden', msgInput:'Nachricht…', attachCaption:'Bildunterschrift (optional)…', btnSend:'Senden',
         emojiSearch:'Suchen…', emojiNone:'Keine Treffer', emojiRecent:'Zuletzt', emojiCatSmileys:'Smileys & Personen', emojiCatAnimals:'Tiere & Natur', emojiCatFood:'Essen & Trinken', emojiCatActivity:'Aktivitäten', emojiCatTravel:'Reisen & Orte', emojiCatObjects:'Objekte', emojiCatSymbols:'Symbole', emojiCatFlags:'Flaggen',
         locModalTitle:'Standort senden', locLat:'Breitengrad', locLng:'Längengrad', locNameLbl:'Name (optional)', locUseGPS:'Aktuelle Position', locSend:'Senden', locCancel:'Abbrechen', locGPSErr:'GPS nicht verfügbar', locLabel:'Standort',
         videoDownload:'Video herunterladen', docLoad:'Tippen zum Laden', docLoading:'Lädt…', docTooBig:'Zu groß zum Laden (max ${VIDEO_MAX_MB} MB)', videoTooBig:'Video — zu groß (max ${VIDEO_MAX_MB} MB)',
         fwdTitle:'Weiterleiten an', searchForward:'Chat suchen',
-        btnCancel:'Abbrechen', btnDeleteYes:'Ja, löschen',
-        logoutConfirmMsg:'Möchtest du dich wirklich abmelden?', btnYes:'Ja', btnNo:'Nein',
+        btnCancel:'Abbrechen',
+        logoutConfirmMsg:'Wirklich abmelden? Danach musst du den QR-Code neu scannen.',
         today:'Heute', yesterday:'Gestern',
         photo:'Foto', voiceMsg:'Sprachnachricht', mediaGeneric:'Anhang', media:'[Medien]', me:'Ich',
-        forwarded:'↪ Weitergeleitet', frequentForwarded:'↪↪ Häufig weitergeleitet',
+        forwarded:'Weitergeleitet', frequentForwarded:'Häufig weitergeleitet',
         msgDeleted:'Diese Nachricht wurde gelöscht',
         msgDeletedNotice:'Nachricht gelöscht',
         ttDelete:'Löschen', ttReact:'Reagieren', ttForward:'Weiterleiten', ttReply:'Antworten',
@@ -6116,11 +5985,11 @@ app.get('/', (req, res) => {
         cleanupConfirm:'Verwaiste Mediendateien löschen (nicht mehr referenzierte Fotos)?',
         cleanupDone:(d,m)=>d+' Datei(en) gelöscht, '+m+' MB freigegeben.',
         cleanupError:(e)=>'Fehler beim Cleanup: '+e,
-        spamModal:(n)=>'In diesem Chat wurden '+n+' Nachricht'+(n===1?'':'en')+' häufig weitergeleitet. Soll ich diese jetzt löschen?',
+        spamModal:(n)=>n===1?'In diesem Chat wurde 1 Nachricht häufig weitergeleitet. Soll ich sie jetzt löschen?':'In diesem Chat wurden '+n+' Nachrichten häufig weitergeleitet. Soll ich diese jetzt löschen?',
         spinnerRestart:'Starte neu…', spinnerLogout:'Abgemeldet — lade QR-Code…',
         spinnerReset:'Session gelöscht — lade QR-Code…', spinnerDisconnect:'Abgemeldet — starte neu…',
-        spamDeleting:'Lösche…', spamDeleted:(n)=>''+n+' gelöscht',
-        spamError:'Fehler', spamNone:'Kein Spam',
+        spamDeleted:(n)=>n+(n===1?' Nachricht':' Nachrichten')+' gelöscht.',
+        spamError:'Fehler', spamNone:'Unter den geladenen Nachrichten ist keine häufig weitergeleitete.',
         errSend:(e)=>'Fehler: '+e, errNetwork:'Netzwerkfehler', locale:'de-DE',
         statsMsg:'Nachrichten', statsSince:'seit',
         offlineTitle:'Verbindung unterbrochen', offlineSub:'Stelle Verbindung wieder her…', offlineReload:'Neu laden',
@@ -6129,7 +5998,7 @@ app.get('/', (req, res) => {
         archiveOpen:(n)=>n+' abgelaufene Statusmeldung'+(n===1?'':'en')+' ansehen', archiveExport:'Als ZIP exportieren',
         archiveMediaGone:'Medium nicht verfügbar', archiveCleanup:'Fehlerhafte aufräumen',
         archiveCleanupDone:(r,c)=>r+c===0?'Nichts zu tun':''+r+' entfernt'+(c?', '+c+' zu Text konvertiert':''),
-        archiveOverviewBtn:'Status-Archiv: Gesamtübersicht', archiveOverviewTitle:'Status-Archiv — Gesamtübersicht',
+        archiveOverviewTitle:'Status-Archiv',
         archiveOverviewLoading:'Lade Übersicht…', archiveOverviewEmpty:'Noch keine archivierten Statusmeldungen vorhanden.',
         archiveColContact:'Kontakt', archiveColCount:'Einträge', archiveColSize:'Speicher', archiveColPeriod:'Zeitraum', archiveColActions:'Aktionen',
         archiveRowExpired:(n)=>n+' abgelaufen', archiveRowMissing:(n)=>n+' ohne Medium',
@@ -6138,28 +6007,28 @@ app.get('/', (req, res) => {
         archiveRowClearConfirm:(name,size)=>'Archiv von '+name+' wirklich löschen? Gibt '+size+' frei.',
         archiveClearAll:'Alle Archive leeren',
         archiveClearAllConfirm:(c,size)=>'Wirklich die Archive aller '+c+' Kontakte löschen? Gibt '+size+' frei. Das lässt sich nicht rückgängig machen.',
-        archiveOvTotal:(c,n,size)=>c+' Kontakt'+(c===1?'':'e')+' · '+n+' Eintrag'+(n===1?'':'/Einträge')+' · '+size,
+        archiveOvTotal:(c,n,size)=>c+' Kontakt'+(c===1?'':'e')+' · '+n+(n===1?' Eintrag':' Einträge')+' · '+size,
         archiveOvNoFiles:'keine Datei',
         filterContacts:'Kontakte', contactsLoading:'Lade Adressbuch…',
         contactsEmpty:'Keine Kontakte gefunden.', contactsNoChat:'noch kein Chat',
         contactsError:'Adressbuch konnte nicht geladen werden.',
         contactsRefresh:'Adressbuch neu laden',
         searchClear:'Suche leeren',
-        loadOlder:'↑ Ältere Nachrichten laden', loadOlderBusy:'lädt…',
+        loadOlder:'Ältere Nachrichten laden', loadOlderBusy:'lädt…',
         loadOlderCount:(n,total)=>n+' von '+total+' geladen',
         presLoading:'zuletzt online wird geprüft…', presOnline:'online',
         presLastSeen:(w)=>'zuletzt online: '+w, presDenied:'zuletzt online: nicht sichtbar',
         presUnknown:'zuletzt online: keine Angabe',
         blkBlocked:'Du hast diesen Kontakt blockiert',
         blkBlock:'Kontakt blockieren', blkUnblock:'Blockierung aufheben',
-        blkConfirmBlock:(n)=>'„'+n+'" wirklich blockieren? Der Kontakt kann dir dann nicht mehr schreiben und sieht dein Profilbild und „zuletzt online" nicht mehr.',
-        blkConfirmUnblock:(n)=>'Blockierung von „'+n+'" wirklich aufheben?',
+        blkConfirmBlock:(n)=>'„'+n+'“ wirklich blockieren? Der Kontakt kann dir dann nicht mehr schreiben und sieht dein Profilbild und „zuletzt online“ nicht mehr.',
+        blkConfirmUnblock:(n)=>'Blockierung von „'+n+'“ wirklich aufheben?',
         blkDone:'Kontakt blockiert.', blkUndone:'Blockierung aufgehoben.',
         blkWorking:'Einen Moment…',
         cgDevices:(n)=>n+' verknüpfte Geräte', cgDevice:'1 verknüpftes Gerät',
         cgGroups:(n)=>n===1?'1 gemeinsame Gruppe':n+' gemeinsame Gruppen',
         gsTitle:'In allen Nachrichten suchen', gsPlaceholder:'In allen Nachrichten suchen…',
-        gsSearchAll:(q)=>'„'+q+'" in allen Nachrichten suchen',
+        gsSearchAll:(q)=>'„'+q+'“ in allen Nachrichten suchen',
         gsSearching:'Suche läuft…', gsNoResult:'Keine Nachricht gefunden.',
         gsTooShort:'Bitte mindestens zwei Zeichen eingeben.',
         gsNotStored:'nicht im lokalen Verlauf — öffnet nur den Chat',
@@ -6168,13 +6037,13 @@ app.get('/', (req, res) => {
         gsJumpFailed:'Die Nachricht steht nicht im geladenen Verlauf.',
         ncTitle:'Rufnummer bei WhatsApp prüfen', ncPlaceholder:'+49 170 1234567',
         ncCheck:'Prüfen', ncChecking:'Wird geprüft…', ncOpenChat:'Chat öffnen',
-        ncAsk:(n)=>'„'+n+'" bei WhatsApp prüfen', ncOpen:'Rufnummer prüfen',
+        ncAsk:(n)=>'„'+n+'“ bei WhatsApp prüfen', ncOpen:'Rufnummer prüfen',
         ncYes:'Diese Nummer ist bei WhatsApp.', ncNo:'Diese Nummer ist nicht bei WhatsApp.',
         ncKnown:(n)=>'Gespeichert als '+n, ncNotSaved:'nicht im Adressbuch',
         ncTooShort:'Bitte eine Rufnummer mit 7 bis 15 Ziffern eingeben.',
-        presOvTitle:'Zuletzt online — Übersicht', presOvOpen:'Zuletzt online — Übersicht',
+        presOvTitle:'Zuletzt online',
         presOvRefresh:'Jetzt aktualisieren', presOvScanning:'Rundlauf läuft…',
-        presOvEmpty:'Noch keine Daten. „Jetzt aktualisieren" startet einen Rundlauf.',
+        presOvEmpty:'Noch keine Daten. „Jetzt aktualisieren“ startet einen Rundlauf.',
         presOvColName:'Kontakt', presOvColState:'Zuletzt online', presOvColChecked:'Geprüft',
         presOvNever:'keine Angabe', presOvDenied:'nicht sichtbar', presOvOnline:'online',
         presOvFoot:(n,when,iv)=>n+' Kontakt'+(n===1?'':'e')+(when?' · Rundlauf '+when:'')
@@ -6187,8 +6056,8 @@ app.get('/', (req, res) => {
         priv_lastSeen:'Zuletzt online', priv_online:'Online', priv_profilePicture:'Profilbild', priv_about:'Info',
         priv_groupAdd:'Gruppen', priv_callAdd:'Anrufe', priv_readReceipts:'Lesebestätigungen',
         privVal_all:'Jeder', privVal_contacts:'Meine Kontakte', privVal_contact_blacklist:'Meine Kontakte, außer…',
-        privVal_none:'Niemand', privVal_match_last_seen:'Wie „Zuletzt online"', privVal_known:'Bekannte Kontakte',
-        privHint:'Bei „Meine Kontakte, außer…" wählst du die Ausnahmen direkt hier aus. Ohne Lesebestätigungen siehst du auch bei anderen keine mehr (in Gruppen bleiben sie an).',
+        privVal_none:'Niemand', privVal_match_last_seen:'Wie „Zuletzt online“', privVal_known:'Bekannte Kontakte',
+        privHint:'Bei „Meine Kontakte, außer…“ wählst du die Ausnahmen direkt hier aus. Ohne Lesebestätigungen siehst du auch bei anderen keine mehr (in Gruppen bleiben sie an).',
         privNoBlacklist:'Für diese Einstellung führt WhatsApp keine Ausnahmeliste.',
         healthTitle:'WhatsApp Web hat umgebaut.',
         healthTitleShape:'WhatsApp antwortet anders als bisher.',
@@ -6236,7 +6105,18 @@ app.get('/', (req, res) => {
         msVideoBig:(size)=>'Das Video ist '+size+' groß – große Uploads können unterwegs abgewiesen werden.',
         msTplFileNote:(n)=>'Bild aus Vorlage: '+n,
         msError:(e)=>'Fehler: '+e,
-        qrStep1:'Öffne WhatsApp auf deinem Handy', qrStep2:'Verknüpfte Geräte → Gerät hinzufügen', qrStep3:'und scanne den QR-Code',
+        qrStep1:'Öffne WhatsApp auf deinem Handy', qrStep2:'Verknüpfte Geräte → Gerät hinzufügen', qrStep3:'Scanne den QR-Code',
+        navChats:'Chats', navOnline:'Online', navMore:'Mehr', navLang:'Sprache', langName:'Deutsch', btnOk:'OK',
+        actSearch:'Suchen', actInfo:'Kontaktinfo', actExport:'Chat exportieren', actSelect:'Nachrichten zum Löschen auswählen',
+        actMute:'Stummschalten', actUnmute:'Stummschaltung aufheben', actWatchOn:'Melden, wenn online', actWatchOff:'Online-Meldung ausschalten',
+        actMediaHide:'Medien in diesem Chat ausblenden', actMediaShow:'Medien in diesem Chat anzeigen',
+        photosHide:'Medien überall ausblenden', photosShow:'Medien überall anzeigen', themeDark:'Dunkles Design', themeLight:'Helles Design',
+        qrTitle:'Mit dem Handy verbinden', resetConfirm:'Session wirklich zurücksetzen? Die Anmeldung wird gelöscht und du musst den QR-Code neu scannen.',
+        selectCount:(n)=>n===0?'Nachrichten antippen':n===1?'1 Nachricht ausgewählt':n+' Nachrichten ausgewählt',
+        ackSent:'Gesendet', ackDelivered:'Zugestellt', ackRead:'Gelesen', msgPending:'Wird gesendet',
+        statsLine:(s,r,p)=>s+' gesendet, '+r+' empfangen'+(p?', '+p+(p===1?' Foto':' Fotos'):''),
+        storageShort:(mb,media,at)=>mb+' MB belegt'+(at?', davon Medien '+media+' von '+at+' MB':''),
+        videoDeleteAsk:'Dieses Video vom Speicher löschen? Im Chat bleibt die Nachricht stehen.',
         consoleHint:'Doppelklick: Console', searchPrev:'Vorheriger', searchNext:'Nächster', consoleFilter:'Text filtern…', videoDeleteDisk:'Video von Disk löschen',
         storageTitle:(mb,mediaMb,at,pct,to)=>'Gesamt /config: '+mb+' MB\\nMedienordner: '+mediaMb+' MB von '+at+' MB ('+pct+'%)\\nAuto-Delete startet bei '+at+' MB, löscht auf '+to+' MB',
       },
@@ -6244,10 +6124,10 @@ app.get('/', (req, res) => {
         spinnerConnecting:'Connecting to WhatsApp…', btnReset:'Reset Session',
         statusConnected:'Connected', statusQR:'Scan QR', statusAuth:'Authenticating…',
         statusInit:'Starting…', statusDisc:'Disconnected', statusAuthFail:'Auth error', statusError:'Error',
-        photosOn:'Media ON', photosOff:'Media OFF', btnCleanup:'Delete orphaned media files',
+        btnCleanup:'Delete orphaned media files',
         btnScrollUp:'Scroll up', btnScrollDown:'Scroll down', btnLogout:'Logout',
         filterAll:'All', filterPrivate:'Private', filterGroups:'Groups',
-        searchChats:'Search chats', loadingChats:'Loading chats…',
+        searchChats:'Name or message', loadingChats:'Loading chats…',
         welcomeMsg:'Select a chat from the list', noChats:'No chats',
         btnBack:'Back',
         ttExport:'Export chat as HTML', ttSpamDelete:'Delete frequently forwarded messages', btnSpamDelete:'Delete Spam',
@@ -6263,17 +6143,17 @@ app.get('/', (req, res) => {
         ttMuteOn:'Chat is muted — click to unmute',
         mutedSection:'Muted',
         ttMsgSearch:'Search messages', msgSearchPlaceholder:'Search…', msgSearchNoResult:'No results',
-        deleteMode:'Delete messages', deleteModeCancel:'Cancel', deleteConfirm:(n)=>'Really delete '+n+' message'+(n===1?'':'s')+'?',
+        deleteConfirm:(n)=>'Really delete '+n+' message'+(n===1?'':'s')+'?',
         btnEmoji:'Emoji', btnAttach:'Attach file', btnLocation:'Send location', msgInput:'Message…', attachCaption:'Caption (optional)…', btnSend:'Send',
         emojiSearch:'Search…', emojiNone:'No results', emojiRecent:'Recent', emojiCatSmileys:'Smileys & People', emojiCatAnimals:'Animals & Nature', emojiCatFood:'Food & Drink', emojiCatActivity:'Activities', emojiCatTravel:'Travel & Places', emojiCatObjects:'Objects', emojiCatSymbols:'Symbols', emojiCatFlags:'Flags',
         locModalTitle:'Send Location', locLat:'Latitude', locLng:'Longitude', locNameLbl:'Name (optional)', locUseGPS:'Use current position', locSend:'Send', locCancel:'Cancel', locGPSErr:'GPS not available', locLabel:'Location',
         videoDownload:'Download video', docLoad:'Tap to load', docLoading:'Loading…', docTooBig:'Too large to load (max ${VIDEO_MAX_MB} MB)', videoTooBig:'Video — too large (max ${VIDEO_MAX_MB} MB)',
         fwdTitle:'Forward to', searchForward:'Search chat',
-        btnCancel:'Cancel', btnDeleteYes:'Yes, delete',
-        logoutConfirmMsg:'Do you really want to log out?', btnYes:'Yes', btnNo:'No',
+        btnCancel:'Cancel',
+        logoutConfirmMsg:'Really log out? You will have to scan the QR code again.',
         today:'Today', yesterday:'Yesterday',
         photo:'Photo', voiceMsg:'Voice message', mediaGeneric:'Attachment', media:'[Media]', me:'Me',
-        forwarded:'↪ Forwarded', frequentForwarded:'↪↪ Frequently forwarded',
+        forwarded:'Forwarded', frequentForwarded:'Frequently forwarded',
         msgDeleted:'This message was deleted',
         msgDeletedNotice:'Message deleted',
         ttDelete:'Delete', ttReact:'React', ttForward:'Forward', ttReply:'Reply',
@@ -6284,8 +6164,8 @@ app.get('/', (req, res) => {
         spamModal:(n)=>n+' message'+(n===1?'':'s')+' in this chat '+(n===1?'was':'were')+' frequently forwarded. Delete '+(n===1?'it':'them')+' now?',
         spinnerRestart:'Restarting…', spinnerLogout:'Logged out — loading QR code…',
         spinnerReset:'Session deleted — loading QR code…', spinnerDisconnect:'Disconnected — restarting…',
-        spamDeleting:'Deleting…', spamDeleted:(n)=>''+n+' deleted',
-        spamError:'Error', spamNone:'No spam',
+        spamDeleted:(n)=>n+(n===1?' message':' messages')+' deleted.',
+        spamError:'Error', spamNone:'None of the loaded messages has been frequently forwarded.',
         errSend:(e)=>'Error: '+e, errNetwork:'Network error', locale:'en-US',
         statsMsg:'messages', statsSince:'since',
         offlineTitle:'Connection lost', offlineSub:'Reconnecting…', offlineReload:'Reload',
@@ -6294,7 +6174,7 @@ app.get('/', (req, res) => {
         archiveOpen:(n)=>'View '+n+' expired status update'+(n===1?'':'s'), archiveExport:'Export as ZIP',
         archiveMediaGone:'Media unavailable', archiveCleanup:'Clean up broken',
         archiveCleanupDone:(r,c)=>r+c===0?'Nothing to do':''+r+' removed'+(c?', '+c+' converted to text':''),
-        archiveOverviewBtn:'Status archive: overview', archiveOverviewTitle:'Status archive — overview',
+        archiveOverviewTitle:'Status archive',
         archiveOverviewLoading:'Loading overview…', archiveOverviewEmpty:'No archived status updates yet.',
         archiveColContact:'Contact', archiveColCount:'Entries', archiveColSize:'Storage', archiveColPeriod:'Period', archiveColActions:'Actions',
         archiveRowExpired:(n)=>n+' expired', archiveRowMissing:(n)=>n+' without media',
@@ -6310,7 +6190,7 @@ app.get('/', (req, res) => {
         contactsError:'Could not load the address book.',
         contactsRefresh:'Reload address book',
         searchClear:'Clear search',
-        loadOlder:'↑ Load older messages', loadOlderBusy:'loading…',
+        loadOlder:'Load older messages', loadOlderBusy:'loading…',
         loadOlderCount:(n,total)=>n+' of '+total+' loaded',
         presLoading:'checking last seen…', presOnline:'online',
         presLastSeen:(w)=>'last seen: '+w, presDenied:'last seen: not visible',
@@ -6337,7 +6217,7 @@ app.get('/', (req, res) => {
         ncYes:'This number is on WhatsApp.', ncNo:'This number is not on WhatsApp.',
         ncKnown:(n)=>'Saved as '+n, ncNotSaved:'not in your address book',
         ncTooShort:'Please enter a number with 7 to 15 digits.',
-        presOvTitle:'Last seen — overview', presOvOpen:'Last seen — overview',
+        presOvTitle:'Last seen',
         presOvRefresh:'Refresh now', presOvScanning:'sweep running…',
         presOvEmpty:'No data yet. "Refresh now" starts a sweep.',
         presOvColName:'Contact', presOvColState:'Last seen', presOvColChecked:'Checked',
@@ -6401,7 +6281,18 @@ app.get('/', (req, res) => {
         msVideoBig:(size)=>'The video is '+size+' – large uploads may be rejected on the way.',
         msTplFileNote:(n)=>'Image from template: '+n,
         msError:(e)=>'Error: '+e,
-        qrStep1:'Open WhatsApp on your phone', qrStep2:'Linked devices → Link a device', qrStep3:'and scan the QR code',
+        qrStep1:'Open WhatsApp on your phone', qrStep2:'Linked devices → Link a device', qrStep3:'Scan the QR code',
+        navChats:'Chats', navOnline:'Online', navMore:'More', navLang:'Language', langName:'English', btnOk:'OK',
+        actSearch:'Search', actInfo:'Contact info', actExport:'Export chat', actSelect:'Select messages to delete',
+        actMute:'Mute', actUnmute:'Unmute', actWatchOn:'Tell me when online', actWatchOff:'Turn off online alert',
+        actMediaHide:'Hide media in this chat', actMediaShow:'Show media in this chat',
+        photosHide:'Hide media everywhere', photosShow:'Show media everywhere', themeDark:'Dark theme', themeLight:'Light theme',
+        qrTitle:'Connect your phone', resetConfirm:'Really reset the session? Your login is deleted and you will have to scan the QR code again.',
+        selectCount:(n)=>n===0?'Tap messages':n===1?'1 message selected':n+' messages selected',
+        ackSent:'Sent', ackDelivered:'Delivered', ackRead:'Read', msgPending:'Sending',
+        statsLine:(s,r,p)=>s+' sent, '+r+' received'+(p?', '+p+(p===1?' photo':' photos'):''),
+        storageShort:(mb,media,at)=>mb+' MB used'+(at?', media '+media+' of '+at+' MB':''),
+        videoDeleteAsk:'Delete this video from storage? The message stays in the chat.',
         consoleHint:'Double-click: console', searchPrev:'Previous', searchNext:'Next', consoleFilter:'Filter text…', videoDeleteDisk:'Delete video from disk',
         storageTitle:(mb,mediaMb,at,pct,to)=>'Total /config: '+mb+' MB\\nMedia folder: '+mediaMb+' MB of '+at+' MB ('+pct+'%)\\nAuto-delete starts at '+at+' MB, cleans to '+to+' MB',
       },
@@ -6409,10 +6300,10 @@ app.get('/', (req, res) => {
         spinnerConnecting:'Conectando con WhatsApp…', btnReset:'Restablecer sesión',
         statusConnected:'Conectado', statusQR:'Escanear QR', statusAuth:'Autenticando…',
         statusInit:'Iniciando…', statusDisc:'Desconectado', statusAuthFail:'Error de autenticación', statusError:'Error',
-        photosOn:'Multimedia ACTIVADO', photosOff:'Multimedia DESACTIVADO', btnCleanup:'Eliminar archivos multimedia huérfanos',
+        btnCleanup:'Eliminar archivos multimedia huérfanos',
         btnScrollUp:'Ir arriba', btnScrollDown:'Ir abajo', btnLogout:'Cerrar sesión',
         filterAll:'Todos', filterPrivate:'Privados', filterGroups:'Grupos',
-        searchChats:'Buscar chats', loadingChats:'Cargando chats…',
+        searchChats:'Nombre o mensaje', loadingChats:'Cargando chats…',
         welcomeMsg:'Selecciona un chat de la lista', noChats:'No hay chats',
         btnBack:'Atrás',
         ttExport:'Exportar chat como HTML', ttSpamDelete:'Eliminar mensajes reenviados con frecuencia', btnSpamDelete:'Eliminar spam',
@@ -6428,17 +6319,17 @@ app.get('/', (req, res) => {
         ttMuteOn:'Chat silenciado — haz clic para quitar el silencio',
         mutedSection:'Silenciados',
         ttMsgSearch:'Buscar mensajes', msgSearchPlaceholder:'Buscar…', msgSearchNoResult:'Sin resultados',
-        deleteMode:'Eliminar mensajes', deleteModeCancel:'Cancelar', deleteConfirm:(n)=>'¿Seguro que quieres eliminar '+n+(n===1?' mensaje':' mensajes')+'?',
+        deleteConfirm:(n)=>'¿Seguro que quieres eliminar '+n+(n===1?' mensaje':' mensajes')+'?',
         btnEmoji:'Emoji', btnAttach:'Adjuntar archivo', btnLocation:'Enviar ubicación', msgInput:'Mensaje…', attachCaption:'Pie de foto (opcional)…', btnSend:'Enviar',
         emojiSearch:'Buscar…', emojiNone:'Sin resultados', emojiRecent:'Recientes', emojiCatSmileys:'Emoticonos y personas', emojiCatAnimals:'Animales y naturaleza', emojiCatFood:'Comida y bebida', emojiCatActivity:'Actividades', emojiCatTravel:'Viajes y lugares', emojiCatObjects:'Objetos', emojiCatSymbols:'Símbolos', emojiCatFlags:'Banderas',
         locModalTitle:'Enviar ubicación', locLat:'Latitud', locLng:'Longitud', locNameLbl:'Nombre (opcional)', locUseGPS:'Usar la posición actual', locSend:'Enviar', locCancel:'Cancelar', locGPSErr:'GPS no disponible', locLabel:'Ubicación',
         videoDownload:'Descargar vídeo', docLoad:'Toca para cargar', docLoading:'Cargando…', docTooBig:'Demasiado grande (máx. ${VIDEO_MAX_MB} MB)', videoTooBig:'Vídeo — demasiado grande (máx. ${VIDEO_MAX_MB} MB)',
         fwdTitle:'Reenviar a', searchForward:'Buscar chat',
-        btnCancel:'Cancelar', btnDeleteYes:'Sí, eliminar',
-        logoutConfirmMsg:'¿Seguro que quieres cerrar sesión?', btnYes:'Sí', btnNo:'No',
+        btnCancel:'Cancelar',
+        logoutConfirmMsg:'¿Seguro que quieres cerrar sesión? Después tendrás que volver a escanear el código QR.',
         today:'Hoy', yesterday:'Ayer',
         photo:'Foto', voiceMsg:'Mensaje de voz', mediaGeneric:'Adjunto', media:'[Multimedia]', me:'Yo',
-        forwarded:'↪ Reenviado', frequentForwarded:'↪↪ Reenviado muchas veces',
+        forwarded:'Reenviado', frequentForwarded:'Reenviado muchas veces',
         msgDeleted:'Se eliminó este mensaje',
         msgDeletedNotice:'Mensaje eliminado',
         ttDelete:'Eliminar', ttReact:'Reaccionar', ttForward:'Reenviar', ttReply:'Responder',
@@ -6449,8 +6340,8 @@ app.get('/', (req, res) => {
         spamModal:(n)=>n===1?'1 mensaje de este chat se ha reenviado muchas veces. ¿Eliminarlo ahora?':n+' mensajes de este chat se han reenviado muchas veces. ¿Eliminarlos ahora?',
         spinnerRestart:'Reiniciando…', spinnerLogout:'Sesión cerrada — cargando código QR…',
         spinnerReset:'Sesión eliminada — cargando código QR…', spinnerDisconnect:'Desconectado — reiniciando…',
-        spamDeleting:'Eliminando…', spamDeleted:(n)=>''+n+(n===1?' eliminado':' eliminados'),
-        spamError:'Error', spamNone:'Sin spam',
+        spamDeleted:(n)=>n+(n===1?' mensaje eliminado.':' mensajes eliminados.'),
+        spamError:'Error', spamNone:'Ninguno de los mensajes cargados se ha reenviado muchas veces.',
         errSend:(e)=>'Error: '+e, errNetwork:'Error de red', locale:'es-ES',
         statsMsg:'mensajes', statsSince:'desde',
         offlineTitle:'Conexión perdida', offlineSub:'Reconectando…', offlineReload:'Recargar',
@@ -6459,7 +6350,7 @@ app.get('/', (req, res) => {
         archiveOpen:(n)=>n===1?'Ver 1 estado caducado':'Ver '+n+' estados caducados', archiveExport:'Exportar como ZIP',
         archiveMediaGone:'Archivo multimedia no disponible', archiveCleanup:'Limpiar entradas dañadas',
         archiveCleanupDone:(r,c)=>r+c===0?'Nada que hacer':''+r+' eliminado(s)'+(c?', '+c+' convertido(s) a texto':''),
-        archiveOverviewBtn:'Archivo de estados: resumen', archiveOverviewTitle:'Archivo de estados — resumen',
+        archiveOverviewTitle:'Archivo de estados',
         archiveOverviewLoading:'Cargando resumen…', archiveOverviewEmpty:'Aún no hay estados archivados.',
         archiveColContact:'Contacto', archiveColCount:'Entradas', archiveColSize:'Espacio', archiveColPeriod:'Periodo', archiveColActions:'Acciones',
         archiveRowExpired:(n)=>n+(n===1?' caducado':' caducados'), archiveRowMissing:(n)=>n+' sin multimedia',
@@ -6475,7 +6366,7 @@ app.get('/', (req, res) => {
         contactsError:'No se ha podido cargar la libreta de direcciones.',
         contactsRefresh:'Recargar la libreta de direcciones',
         searchClear:'Borrar búsqueda',
-        loadOlder:'↑ Cargar mensajes anteriores', loadOlderBusy:'cargando…',
+        loadOlder:'Cargar mensajes anteriores', loadOlderBusy:'cargando…',
         loadOlderCount:(n,total)=>n+' de '+total+' cargados',
         presLoading:'comprobando la última conexión…', presOnline:'en línea',
         presLastSeen:(w)=>'últ. vez: '+w, presDenied:'últ. vez: no visible',
@@ -6502,7 +6393,7 @@ app.get('/', (req, res) => {
         ncYes:'Este número está en WhatsApp.', ncNo:'Este número no está en WhatsApp.',
         ncKnown:(n)=>'Guardado como '+n, ncNotSaved:'no está en tu libreta de direcciones',
         ncTooShort:'Introduce un número de 7 a 15 dígitos.',
-        presOvTitle:'Última conexión — resumen', presOvOpen:'Última conexión — resumen',
+        presOvTitle:'Última conexión',
         presOvRefresh:'Actualizar ahora', presOvScanning:'comprobación en curso…',
         presOvEmpty:'Aún no hay datos. «Actualizar ahora» inicia una comprobación.',
         presOvColName:'Contacto', presOvColState:'Última conexión', presOvColChecked:'Comprobado',
@@ -6566,7 +6457,18 @@ app.get('/', (req, res) => {
         msVideoBig:(size)=>'El vídeo ocupa '+size+'; es posible que se rechacen las subidas grandes por el camino.',
         msTplFileNote:(n)=>'Imagen de la plantilla: '+n,
         msError:(e)=>'Error: '+e,
-        qrStep1:'Abre WhatsApp en tu móvil', qrStep2:'Dispositivos vinculados → Vincular un dispositivo', qrStep3:'y escanea el código QR',
+        qrStep1:'Abre WhatsApp en tu móvil', qrStep2:'Dispositivos vinculados → Vincular un dispositivo', qrStep3:'Escanea el código QR',
+        navChats:'Chats', navOnline:'En línea', navMore:'Más', navLang:'Idioma', langName:'Español', btnOk:'Aceptar',
+        actSearch:'Buscar', actInfo:'Info. del contacto', actExport:'Exportar chat', actSelect:'Seleccionar mensajes para eliminar',
+        actMute:'Silenciar', actUnmute:'Dejar de silenciar', actWatchOn:'Avisarme cuando esté en línea', actWatchOff:'Desactivar aviso de conexión',
+        actMediaHide:'Ocultar multimedia en este chat', actMediaShow:'Mostrar multimedia en este chat',
+        photosHide:'Ocultar multimedia en todas partes', photosShow:'Mostrar multimedia en todas partes', themeDark:'Tema oscuro', themeLight:'Tema claro',
+        qrTitle:'Conecta tu móvil', resetConfirm:'¿Seguro que quieres restablecer la sesión? Se elimina el inicio de sesión y tendrás que volver a escanear el código QR.',
+        selectCount:(n)=>n===0?'Toca los mensajes':n===1?'1 mensaje seleccionado':n+' mensajes seleccionados',
+        ackSent:'Enviado', ackDelivered:'Entregado', ackRead:'Leído', msgPending:'Enviando',
+        statsLine:(s,r,p)=>s+' enviados, '+r+' recibidos'+(p?', '+p+(p===1?' foto':' fotos'):''),
+        storageShort:(mb,media,at)=>mb+' MB ocupados'+(at?', multimedia '+media+' de '+at+' MB':''),
+        videoDeleteAsk:'¿Eliminar este vídeo del almacenamiento? El mensaje se queda en el chat.',
         consoleHint:'Doble clic: consola', searchPrev:'Anterior', searchNext:'Siguiente', consoleFilter:'Filtrar texto…', videoDeleteDisk:'Eliminar vídeo del disco',
         storageTitle:(mb,mediaMb,at,pct,to)=>'Total /config: '+mb+' MB\\nCarpeta multimedia: '+mediaMb+' MB de '+at+' MB ('+pct+'%)\\nEl borrado automático empieza en '+at+' MB y reduce a '+to+' MB',
       },
@@ -6578,24 +6480,34 @@ app.get('/', (req, res) => {
     function tf(key, ...args) { const v = LANG[lang][key]; return typeof v === 'function' ? v(...args) : (LANG.de[key] ? LANG.de[key](...args) : key); }
     function applyLang() {
       document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
-      document.querySelectorAll('[data-i18n-pl]').forEach(el => { el.placeholder = t(el.dataset.i18nPl); });
-      document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
-      const lb = document.getElementById('lang-btn');
-      if (lb) lb.textContent = lang.toUpperCase();
+      document.querySelectorAll('[data-i18n-pl]').forEach(el => { el.placeholder = t(el.dataset.i18nPl); el.setAttribute('aria-label', el.placeholder); });
+      document.querySelectorAll('[data-i18n-title]').forEach(el => {
+        el.title = t(el.dataset.i18nTitle);
+        if (!el.textContent.trim()) el.setAttribute('aria-label', el.title);
+      });
+      document.getElementById('lang-btn').textContent = t('langName');
       document.documentElement.lang = lang;
-      const ptb = document.getElementById('photo-toggle');
-      if (ptb) ptb.title = document.body.classList.contains('hide-photos') ? t('photosOff') : t('photosOn');
-      if (typeof applyChatMediaState === 'function') applyChatMediaState();
+      applyTheme();
+      applyPhotoState();
+      applyChatMediaState();
+      if (allChats.length || currentFilter === 'contacts') setFilter(currentFilter);
     }
     function switchLang() {
       lang = lang === 'de' ? 'en' : lang === 'en' ? 'es' : 'de';
       localStorage.setItem('wa_lang', lang);
       applyLang();
     }
+    // Menüpunkt mit wechselndem Zustand; der lange Hinweis bleibt als Tooltip
+    function menuItem(id, icon, label, title, on) {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.innerHTML = icon + '<span>' + esc(label) + '</span>';
+      btn.title = title || '';
+      btn.classList.toggle('on', !!on);
+    }
     function applyTheme() {
-      var isDark = document.documentElement.classList.contains('dark');
-      var btn = document.getElementById('theme-btn');
-      if (btn) btn.innerHTML = isDark ? '${_SVG.sun}' : '${_SVG.moon}';
+      const isDark = document.documentElement.classList.contains('dark');
+      menuItem('theme-btn', isDark ? '${_SVG.sun}' : '${_SVG.moon}', t(isDark ? 'themeLight' : 'themeDark'));
     }
     function toggleTheme() {
       var html = document.documentElement;
@@ -6611,8 +6523,53 @@ app.get('/', (req, res) => {
         document.documentElement.classList.remove('dark', 'light');
         document.documentElement.classList.add(saved);
       }
-      applyTheme();
     })();
+
+    // ── Dialoge ── showModal() übernimmt Fokus, Escape und Hintergrund
+    function openDlg(id) { const d = document.getElementById(id); if (!d.open) d.showModal(); }
+    function closeDlg(id) { document.getElementById(id).close(); }
+
+    // Rückfrage (Promise<boolean>); ohne yesLabel eine reine Meldung mit OK
+    let _askDone = null;
+    function ask(text, yesLabel, danger) {
+      const d = document.getElementById('ask'), yes = document.getElementById('ask-yes');
+      if (_askDone) _askDone(false); // eine ältere, offene Frage gilt als abgelehnt
+      document.getElementById('ask-text').textContent = text;
+      document.getElementById('ask-no').style.display = yesLabel ? '' : 'none';
+      yes.textContent = yesLabel || t('btnOk');
+      yes.className = 'btn ' + (danger ? 'danger' : 'primary');
+      d.returnValue = '';
+      openDlg('ask');
+      return new Promise(resolve => { _askDone = resolve; });
+    }
+    function say(text) { return ask(text); }
+    document.getElementById('ask').addEventListener('close', function() {
+      if (_askDone) _askDone(this.returnValue === 'ok');
+      _askDone = null;
+    });
+
+    // ── Menüs ── öffnen am auslösenden Knopf, zur Bildschirmmitte hin
+    document.querySelectorAll('.menu').forEach(menu => {
+      const btn = document.querySelector('[popovertarget="' + menu.id + '"]');
+      menu.addEventListener('beforetoggle', e => {
+        if (e.newState !== 'open') return;
+        const r = btn.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
+        const left = r.left < W / 2, below = r.top < H / 2;
+        menu.style.left = left ? r.left + 'px' : 'auto';
+        menu.style.right = left ? 'auto' : W - r.right + 'px';
+        menu.style.top = below ? r.bottom + 8 + 'px' : 'auto';
+        menu.style.bottom = below ? 'auto' : H - r.top + 8 + 'px';
+        menu.style.maxHeight = (below ? H - r.bottom : r.top) - 16 + 'px';
+      });
+      menu.addEventListener('click', e => { if (e.target.closest('button') && menu.matches(':popover-open')) menu.hidePopover(); });
+    });
+
+    // Klickbare Zeilen sind auch mit der Tastatur bedienbar
+    function asButton(el) { el.setAttribute('role', 'button'); el.tabIndex = 0; return el; }
+    document.addEventListener('keydown', e => {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.getAttribute('role') === 'button') { e.preventDefault(); e.target.click(); }
+    });
+
     // ── Avatar-System: nachgelagert, max 2 parallel ──────────────────────────────
     const _avatarState = new Map(); // chatId → 'loading'|'loaded'|'failed'
     const _avatarUrl   = new Map(); // chatId → resolved img.src (absolute URL)
@@ -6627,7 +6584,6 @@ app.get('/', (req, res) => {
       i.setAttribute('data-avatar', '1');
       i.src = src;
       avEl.textContent = '';
-      avEl.style.background = 'none';
       avEl.appendChild(i);
     }
 
@@ -6667,31 +6623,29 @@ app.get('/', (req, res) => {
     let selectedChatPhone = null;
     let isDeleteMode = false;
     const selectedMsgs = new Set();
-    function toggleDeleteMode() {
-      if (!isDeleteMode) { enterDeleteMode(); return; }
-      if (selectedMsgs.size > 0) confirmDeleteSelected(); else exitDeleteMode();
-    }
     function enterDeleteMode() {
-      isDeleteMode = true; selectedMsgs.clear(); updateDeleteBtn();
-      document.getElementById('messages').classList.add('delete-mode');
+      isDeleteMode = true; selectedMsgs.clear();
+      msgList.classList.add('delete-mode');
+      msgList.querySelectorAll('.bubble-wrap').forEach(w => { asButton(w).setAttribute('aria-pressed', 'false'); });
+      updateDeleteBtn();
     }
     function exitDeleteMode() {
       isDeleteMode = false; selectedMsgs.clear();
-      document.querySelectorAll('#messages .bubble-wrap.selected').forEach(function(w){ w.classList.remove('selected'); });
+      msgList.classList.remove('delete-mode');
+      msgList.querySelectorAll('.bubble-wrap').forEach(w => {
+        w.classList.remove('selected');
+        ['role', 'tabindex', 'aria-pressed'].forEach(a => w.removeAttribute(a));
+      });
       updateDeleteBtn();
-      document.getElementById('messages').classList.remove('delete-mode');
     }
     function updateDeleteBtn() {
-      var btn = document.getElementById('delete-mode-btn');
-      if (!btn) return;
-      var n = selectedMsgs.size;
-      if (!isDeleteMode) { btn.innerHTML = '${_SVG.x}'; btn.classList.remove('active'); btn.title = t('deleteMode'); }
-      else if (n === 0) { btn.innerHTML = '${_SVG.x}'; btn.classList.add('active'); btn.title = t('deleteModeCancel'); }
-      else { btn.innerHTML = n + ' ${_SVG.trash}'; btn.classList.add('active'); btn.title = tf('deleteConfirm', n); }
+      document.body.classList.toggle('selecting', isDeleteMode);
+      document.getElementById('select-count').textContent = tf('selectCount', selectedMsgs.size);
+      document.getElementById('select-delete').disabled = !selectedMsgs.size;
     }
     async function confirmDeleteSelected() {
       var n = selectedMsgs.size;
-      if (!confirm(tf('deleteConfirm', n))) return;
+      if (!await ask(tf('deleteConfirm', n), t('ttDelete'), true)) return;
       var chatId = selectedChatId;
       var ids = Array.from(selectedMsgs);
       exitDeleteMode();
@@ -6706,16 +6660,16 @@ app.get('/', (req, res) => {
       document.getElementById('loc-lat').value = '';
       document.getElementById('loc-lng').value = '';
       document.getElementById('loc-name').value = '';
-      document.getElementById('location-modal').style.display = 'flex';
+      openDlg('location-modal');
       document.getElementById('loc-lat').focus();
     }
-    function closeLocationModal() { document.getElementById('location-modal').style.display = 'none'; }
+    function closeLocationModal() { closeDlg('location-modal'); }
     function useGPSLocation() {
-      if (!navigator.geolocation) { alert(t('locGPSErr')); return; }
+      if (!navigator.geolocation) { say(t('locGPSErr')); return; }
       navigator.geolocation.getCurrentPosition(function(pos) {
         document.getElementById('loc-lat').value = pos.coords.latitude.toFixed(6);
         document.getElementById('loc-lng').value = pos.coords.longitude.toFixed(6);
-      }, function() { alert(t('locGPSErr')); });
+      }, function() { say(t('locGPSErr')); });
     }
     async function sendLocationMsg() {
       var lat = parseFloat(document.getElementById('loc-lat').value);
@@ -6744,6 +6698,7 @@ app.get('/', (req, res) => {
       } catch(e) { if (hint) hint.textContent = t('spamError'); el.style.pointerEvents = ''; }
     }
     async function deleteWAVideo(msgId) {
+      if (!await ask(t('videoDeleteAsk'), t('ttDelete'), true)) return;
       try {
         await fetch('api/delete-video', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ msgId, chatId: selectedChatId }) });
         await reloadMessages(selectedChatId);
@@ -6788,20 +6743,31 @@ app.get('/', (req, res) => {
         renderChatList(allChats);
       } catch(e) {}
     }
-    let atBottom = true;
+    let atBottom = true, _lastTop = 0;
 
     const msgList = document.getElementById('messages');
     msgList.addEventListener('scroll', () => {
-      atBottom = msgList.scrollTop + msgList.clientHeight >= msgList.scrollHeight - 30;
+      // Wächst der Inhalt, feuert das Ereignis auch; nur echtes Hochscrollen verlässt das Ende
+      if (msgList.scrollTop + msgList.clientHeight >= msgList.scrollHeight - 30) atBottom = true;
+      else if (msgList.scrollTop < _lastTop) atBottom = false;
+      _lastTop = msgList.scrollTop;
       // Oben angekommen: aeltere Nachrichten von selbst nachladen
       if (msgList.scrollTop < 60 && selectedChatId) loadOlderMessages(selectedChatId);
+      document.getElementById('scroll-down').classList.toggle('show', !atBottom);
     });
 
-    const COLORS = ['#e67e22','#d35400','#27ae60','#34b7f1','#00bcd4','#9c27b0','#ff5722','#607d8b','#e91e63','#3f51b5'];
+    // Nachgeladene Bilder, Reaktionen oder die Bildschirmtastatur ändern die Höhe;
+    // wer am Ende steht, bleibt am Ende
+    function stickToBottom() { if (atBottom) msgList.scrollTop = msgList.scrollHeight; }
+    msgList.addEventListener('load', stickToBottom, true);
+    msgList.addEventListener('loadedmetadata', stickToBottom, true);
+    new ResizeObserver(stickToBottom).observe(msgList);
+
+    // Jeder Name bekommt fest eine der acht Chatfarben (CSS: [data-c])
     function avatarColor(name) {
       let h = 0;
       for (let i = 0; i < name.length; i++) h = name.charCodeAt(i) + ((h << 5) - h);
-      return COLORS[Math.abs(h) % COLORS.length];
+      return 1 + Math.abs(h) % 8;
     }
     function avatarInitials(name) {
       const p = name.trim().split(/\\s+/);
@@ -6842,7 +6808,7 @@ app.get('/', (req, res) => {
         let url = m.replace(/[.,!?;:)]+$/, '');
         const trail = m.slice(url.length);
         const href = url.startsWith('www.') ? 'https://' + url : url;
-        return '<a href="' + href + '" target="_blank" rel="noopener noreferrer" style="color:#53bdeb;text-decoration:underline;">' + url + '</a>' + trail;
+        return '<a href="' + href + '" target="_blank" rel="noopener noreferrer">' + url + '</a>' + trail;
       });
       // Erwähnungen: @<nummer> → @Name (deckt eingehende wie eigene Nachrichten ab);
       // Lookbehind verhindert Treffer in URLs wie user@12345.com
@@ -6878,11 +6844,10 @@ app.get('/', (req, res) => {
       const btn = document.getElementById('online-watch-btn');
       if (!btn) return;
       const show = !!selectedChatId && !selectedChatId.endsWith('@g.us');
-      btn.style.display = show ? 'inline-flex' : 'none';
+      btn.style.display = show ? '' : 'none';
+      document.getElementById('chat-info-btn').style.display = show ? '' : 'none';
       const on = show && _watchIds.has(selectedChatId);
-      btn.classList.toggle('on', on);
-      btn.innerHTML = on ? '${_SVG.bellOn}' : '${_SVG.bell}';
-      btn.title = on ? t('ttWatchOn') : t('ttWatchOff');
+      menuItem('online-watch-btn', on ? '${_SVG.bellOn}' : '${_SVG.bell}', t(on ? 'actWatchOff' : 'actWatchOn'), t(on ? 'ttWatchOn' : 'ttWatchOff'), on);
     }
     async function toggleOnlineWatch() {
       if (!selectedChatId) return;
@@ -6898,15 +6863,15 @@ app.get('/', (req, res) => {
         });
         const d = await r.json().catch(() => ({}));
         if (!r.ok) {
-          alert(d.error === 'presence_off' ? t('watchPresenceOff') : d.error === 'too_many' ? t('watchTooMany') : tf('msError', d.error || r.status));
+          say(d.error === 'presence_off' ? t('watchPresenceOff') : d.error === 'too_many' ? t('watchTooMany') : tf('msError', d.error || r.status));
           return;
         }
         const first = on && _watchIds.size === 0;
         _watchIds = new Set(d.ids || []);
         applyOnlineWatchState();
-        if (on && d.denied) alert(t('watchHidden'));
-        else if (first) alert(d.live === false && d.minutes ? tf('watchVisibleInterval', d.minutes) : t('watchVisible'));
-      } catch (e) { alert(tf('msError', e.message || String(e))); }
+        if (on && d.denied) say(t('watchHidden'));
+        else if (first) say(d.live === false && d.minutes ? tf('watchVisibleInterval', d.minutes) : t('watchVisible'));
+      } catch (e) { say(tf('msError', e.message || String(e))); }
     }
     async function pollOnlineWatch() {
       try {
@@ -6932,14 +6897,9 @@ app.get('/', (req, res) => {
       return chats.sort((a, b) => (!!a.muted - !!b.muted) || ((b.lastTime || 0) - (a.lastTime || 0)));
     }
     function applyChatMuteState() {
-      const btn = document.getElementById('chat-mute-btn');
-      if (!btn) return;
       const chat = selectedChatId ? allChats.find(c => c.id === selectedChatId) : null;
-      btn.style.display = selectedChatId ? 'inline-flex' : 'none';
       const on = !!(chat && chat.muted);
-      btn.classList.toggle('on', on);
-      btn.innerHTML = on ? '${_SVG.volumeOff}' : '${_SVG.volume}';
-      btn.title = on ? t('ttMuteOn') : t('ttMuteOff');
+      menuItem('chat-mute-btn', on ? '${_SVG.volume}' : '${_SVG.volumeOff}', t(on ? 'actUnmute' : 'actMute'), t(on ? 'ttMuteOn' : 'ttMuteOff'));
     }
     async function toggleChatMute() {
       if (!selectedChatId) return;
@@ -6963,21 +6923,16 @@ app.get('/', (req, res) => {
       } catch (e) {
         // Server hat es nicht angenommen — Anzeige zurueckdrehen
         setLocal(!muted);
-        alert(tf('msError', e.message || String(e)));
+        say(tf('msError', e.message || String(e)));
       }
     }
 
     function applyChatMediaState() {
       applyOnlineWatchState();
       applyChatMuteState();
-      const btn = document.getElementById('chat-media-btn');
       const off = !!selectedChatId && _mediaOffChats.has(selectedChatId);
       document.body.classList.toggle('chat-media-off', off);
-      if (!btn) return;
-      btn.style.display = selectedChatId ? '' : 'none';
-      btn.classList.toggle('off', off);
-      btn.innerHTML = off ? '${_SVG.imageSlash}' : '${_SVG.imageOn}';
-      btn.title = off ? t('ttChatMediaOff') : t('ttChatMediaOn');
+      menuItem('chat-media-btn', off ? '${_SVG.imageOn}' : '${_SVG.imageSlash}', t(off ? 'actMediaShow' : 'actMediaHide'), t(off ? 'ttChatMediaOff' : 'ttChatMediaOn'));
     }
 
     async function toggleChatMedia() {
@@ -7008,7 +6963,7 @@ app.get('/', (req, res) => {
         const d = await fetch('api/storage').then(r => r.json());
         const el = document.getElementById('storage-info');
         if (!el) return;
-        el.innerHTML = '${_SVG.disk} ' + d.mb + ' MB';
+        el.innerHTML = '${_SVG.disk}' + esc(tf('storageShort', d.mb, d.mediaMb, d.limitMb));
         if (d.mediaMb !== undefined) {
           const autoAt = d.limitMb, autoTo = Math.round(d.limitMb * 0.8);
           el.title = tf('storageTitle', d.mb, d.mediaMb, autoAt, d.mediaPct, autoTo);
@@ -7018,26 +6973,13 @@ app.get('/', (req, res) => {
     loadStorage();
     setInterval(loadStorage, 60000);
 
-    // Mobil ist die Topbar horizontal scrollbar; Verlauf rechts nur zeigen,
-    // solange tatsaechlich noch etwas ausserhalb liegt
-    function updateTopbarFade() {
-      const bar = document.getElementById('topbar');
-      if (!bar) return;
-      const more = bar.scrollWidth - bar.clientWidth - bar.scrollLeft > 2;
-      bar.classList.toggle('has-more-right', more);
-    }
-    document.getElementById('topbar').addEventListener('scroll', updateTopbarFade, { passive: true });
-    window.addEventListener('resize', updateTopbarFade);
-    window.addEventListener('load', updateTopbarFade);
-    updateTopbarFade();
-
     async function cleanupMedia() {
-      if (!confirm(t('cleanupConfirm'))) return;
+      if (!await ask(t('cleanupConfirm'), t('ttDelete'), true)) return;
       try {
         const d = await fetch('api/cleanup-media', { method: 'POST' }).then(r => r.json());
-        alert(tf('cleanupDone', d.deleted, d.freedMb));
+        say(tf('cleanupDone', d.deleted, d.freedMb));
         loadStorage();
-      } catch(e) { alert(tf('cleanupError', e.message)); }
+      } catch(e) { say(tf('cleanupError', e.message)); }
     }
 
     function scrollMsgs(dir) {
@@ -7046,24 +6988,22 @@ app.get('/', (req, res) => {
       el.scrollTop = dir === 'top' ? 0 : el.scrollHeight;
     }
 
+    function applyPhotoState() {
+      const hidden = document.body.classList.contains('hide-photos');
+      menuItem('photo-toggle', hidden ? '${_SVG.imageOn}' : '${_SVG.imageSlash}', t(hidden ? 'photosShow' : 'photosHide'));
+    }
     function togglePhotos() {
-      const hiding = !document.body.classList.contains('hide-photos');
-      document.body.classList.toggle('hide-photos', hiding);
-      const btn = document.getElementById('photo-toggle');
-      if (btn) { btn.classList.toggle('active', !hiding); btn.innerHTML = hiding ? '${_SVG.imageOff}' : '${_SVG.imageOn}'; btn.title = hiding ? t('photosOff') : t('photosOn'); }
+      const hiding = document.body.classList.toggle('hide-photos');
       localStorage.setItem('wa-hide-photos', hiding ? '1' : '');
+      applyPhotoState();
     }
-    if (localStorage.getItem('wa-hide-photos')) {
-      document.body.classList.add('hide-photos');
-      const btn = document.getElementById('photo-toggle');
-      if (btn) { btn.classList.remove('active'); btn.innerHTML = '${_SVG.imageOff}'; btn.title = t('photosOff'); }
-    }
+    if (localStorage.getItem('wa-hide-photos')) document.body.classList.add('hide-photos');
 
     function ackMark(ack) {
-      if (ack >= 3) return '<span class="msg-ack ack-3">${_SVG.checks}</span>';
-      if (ack === 2) return '<span class="msg-ack ack-2">${_SVG.checks}</span>';
-      if (ack === 1) return '<span class="msg-ack ack-1">${_SVG.check}</span>';
-      return '';
+      if (!(ack >= 1)) return '';
+      const label = esc(t(ack >= 3 ? 'ackRead' : ack === 2 ? 'ackDelivered' : 'ackSent'));
+      return '<span class="msg-ack ack-' + Math.min(ack, 3) + '" role="img" aria-label="' + label + '" title="' + label + '">'
+        + (ack >= 2 ? '${_SVG.checks}' : '${_SVG.check}') + '</span>';
     }
     function autoResize(el) {
       el.style.height = 'auto';
@@ -7217,7 +7157,21 @@ app.get('/', (req, res) => {
     let _addressBook = null, _addressBookState = 'idle'; // idle | loading | ready | error
     function setFilter(f) {
       currentFilter = f;
-      document.querySelectorAll('.filter-tab').forEach(btn => btn.classList.toggle('active', btn.dataset.filter === f));
+      const contacts = f === 'contacts';
+      document.querySelectorAll('.filter-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.filter === f);
+        btn.setAttribute('aria-pressed', String(btn.dataset.filter === f));
+      });
+      document.querySelectorAll('.rail [data-view]').forEach(btn => {
+        const on = (btn.dataset.view === 'contacts') === contacts;
+        btn.classList.toggle('active', on);
+        if (on) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
+      });
+      document.getElementById('sidebar').classList.toggle('contacts', contacts);
+      document.getElementById('side-title').textContent = t(contacts ? 'filterContacts' : 'navChats');
+      const search = document.getElementById('search');
+      search.placeholder = t(contacts ? 'privPickerSearch' : 'searchChats');
+      search.setAttribute('aria-label', search.placeholder);
       if (f === 'contacts') {
         renderContactList();
         if (_addressBookState === 'idle') loadAddressBook();
@@ -7242,8 +7196,17 @@ app.get('/', (req, res) => {
       if (currentFilter === 'contacts') renderContactList();
     }
 
+    // Die Liste wird bei jeder Abfrage neu gebaut; der Tastaturfokus bleibt auf seinem Eintrag
+    function keepListFocus(list) {
+      const el = document.activeElement;
+      if (!el || !el.dataset.id || !list.contains(el)) return;
+      const id = el.dataset.id;
+      queueMicrotask(() => { [...list.children].find(x => x.dataset.id === id)?.focus({ preventScroll: true }); });
+    }
+
     function renderContactList() {
       const list = document.getElementById('chat-list');
+      keepListFocus(list);
       // Das eigene Profil haengt nicht am Adressbuch — es gehoert sofort hin,
       // auch waehrend das Adressbuch noch laedt oder gar nicht kommt
       if (_addressBookState === 'loading' || _addressBookState === 'idle') {
@@ -7253,7 +7216,7 @@ app.get('/', (req, res) => {
       }
       if (_addressBookState === 'error') {
         list.innerHTML = '<div class="no-chats">' + esc(t('contactsError')) + '</div>'
-          + '<div class="contact-list-foot"><button data-act="reload">↻ ' + esc(t('contactsRefresh')) + '</button></div>';
+          + '<div class="contact-list-foot"><button class="btn" data-act="reload">${_SVG.refresh}' + esc(t('contactsRefresh')) + '</button></div>';
         list.insertBefore(buildMeItem(), list.firstChild);
         bindContactFoot(list);
         return;
@@ -7270,7 +7233,8 @@ app.get('/', (req, res) => {
         for (const c of filtered) {
           const item = document.createElement('div');
           item.className = 'chat-item' + (c.id === selectedChatId ? ' active' : '');
-          item.dataset.id = c.id;
+          asButton(item).dataset.id = c.id;
+          item.dataset.c = avatarColor(c.name);
           // Existiert doch ein Chat, das echte Chat-Objekt oeffnen (Ungelesen-Status,
           // lastTime); sonst ein Minimal-Objekt — loadMessages() liefert dann eben nichts
           // c.chatId kommt vom Server (loest @lid-Chats zur Rufnummer auf); ohne das
@@ -7282,7 +7246,6 @@ app.get('/', (req, res) => {
           av.className = 'avatar' + (_statusChatIds.has(c.id) ? ' has-status' : '')
             + (isBlockedChat({ id: c.chatId || c.id, phone: c.number }) ? ' blocked' : '');
           av.setAttribute('data-avid', c.id);
-          av.style.background = avatarColor(c.name);
           av.textContent = avatarInitials(c.name);
           if (_avatarState.get(c.id) === 'loaded') applyAvatar(av, c.id);
 
@@ -7308,11 +7271,10 @@ app.get('/', (req, res) => {
       prependSearchAll(list);
       const foot = document.createElement('div');
       foot.className = 'contact-list-foot';
-      foot.innerHTML = '<div style="font-size:11px;color:#8696a0;margin-bottom:4px">'
+      foot.innerHTML = '<div>'
         + esc(tf('contactsFoot', (_addressBook && _addressBook.total) || 0, (_addressBook && _addressBook.withoutChat) || 0)) + '</div>'
-        + '<button data-act="reload">↻ ' + esc(t('contactsRefresh')) + '</button>'
-        + '<button data-act="presence">🕒 ' + esc(t('presOvOpen')) + '</button>'
-        + '<button data-act="checknum">' + esc(t('ncOpen')) + '</button>';
+        + '<button class="btn" data-act="reload">${_SVG.refresh}' + esc(t('contactsRefresh')) + '</button>'
+        + '<button class="btn" data-act="checknum">${_SVG.search}' + esc(t('ncOpen')) + '</button>';
       list.appendChild(foot);
       bindContactFoot(list);
     }
@@ -7320,8 +7282,6 @@ app.get('/', (req, res) => {
     function bindContactFoot(list) {
       const btn = list.querySelector('.contact-list-foot button[data-act="reload"]');
       if (btn) btn.addEventListener('click', () => loadAddressBook(true));
-      const pres = list.querySelector('.contact-list-foot button[data-act="presence"]');
-      if (pres) pres.addEventListener('click', () => openPresenceOverview());
       const num = list.querySelector('.contact-list-foot button[data-act="checknum"]');
       if (num) num.addEventListener('click', () => openNumCheck(''));
     }
@@ -7360,12 +7320,13 @@ app.get('/', (req, res) => {
     function buildMeItem() {
       const item = document.createElement('div');
       item.className = 'chat-item me-item';
+      asButton(item).dataset.id = 'me';
       item.onclick = () => openMyStatus();
 
       const name = (_myProfile && _myProfile.name) || t('meProfile');
       const av = document.createElement('div');
       av.className = 'avatar';
-      av.style.background = avatarColor(name);
+      item.dataset.c = avatarColor(name);
       av.textContent = avatarInitials(name);
       if (_myProfile && _myProfile.jid) {
         av.setAttribute('data-avid', _myProfile.jid);
@@ -7412,6 +7373,8 @@ app.get('/', (req, res) => {
         b.className = 'ms-swatch' + (c === _msColor ? ' active' : '');
         b.style.background = c;
         b.dataset.color = c;
+        b.setAttribute('aria-label', c);
+        b.setAttribute('aria-pressed', String(c === _msColor));
         b.onclick = () => { _msColor = c; msBuildPickers(); msRenderPreview(); };
         cw.appendChild(b);
       }
@@ -7427,6 +7390,8 @@ app.get('/', (req, res) => {
         const b = document.createElement('button');
         b.className = 'ms-font-' + f.i + (f.i === _msFont ? ' active' : '');
         b.textContent = f.label;
+        b.setAttribute('aria-label', t('msFont') + ' ' + (f.i + 1));
+        b.setAttribute('aria-pressed', String(f.i === _msFont));
         b.onclick = () => { _msFont = f.i; msBuildPickers(); msRenderPreview(); };
         fw.appendChild(b);
       }
@@ -7630,10 +7595,10 @@ app.get('/', (req, res) => {
       document.getElementById('priv-picker-title').textContent = tf('privPickerTitle', t('priv_' + cat));
       document.getElementById('priv-picker-search').value = '';
       renderPrivPicker();
-      document.getElementById('priv-picker-modal').classList.add('open');
+      openDlg('priv-picker-modal');
     }
     function closePrivPicker() {
-      document.getElementById('priv-picker-modal').classList.remove('open');
+      closeDlg('priv-picker-modal');
     }
 
     function renderPrivPicker() {
@@ -7656,7 +7621,7 @@ app.get('/', (req, res) => {
         '<label class="priv-pick-row"><input type="checkbox" data-id="' + esc(r.id) + '"'
         + (_privListSel.has(r.id) ? ' checked' : '') + '>'
         + '<span>' + esc(r.name) + (r.number ? ' <span class="priv-pick-num">+' + esc(r.number) + '</span>' : '') + '</span></label>'
-      ).join('') || '<div class="ms-hint">' + esc(t('contactsEmpty')) + '</div>';
+      ).join('') || '<div class="note">' + esc(t('contactsEmpty')) + '</div>';
       list.querySelectorAll('input[data-id]').forEach(cb => {
         cb.addEventListener('change', () => {
           if (cb.checked) _privListSel.add(cb.dataset.id); else _privListSel.delete(cb.dataset.id);
@@ -7723,11 +7688,11 @@ app.get('/', (req, res) => {
 
     async function msLoadPrivacy() {
       const box = document.getElementById('ms-priv-list');
-      box.innerHTML = '<div class="ms-hint">' + esc(t('privLoading')) + '</div>';
+      box.innerHTML = '<div class="note">' + esc(t('privLoading')) + '</div>';
       let d = null;
       try { d = await fetch('api/privacy').then(r => r.json()); } catch (e) {}
       if (!d || d.error || !d.settings || d.settings.error) {
-        box.innerHTML = '<div class="ms-hint">' + esc(t('privUnavailable')) + '</div>';
+        box.innerHTML = '<div class="note">' + esc(t('privUnavailable')) + '</div>';
         return;
       }
       _privSettings = d.settings;
@@ -7740,17 +7705,17 @@ app.get('/', (req, res) => {
           ? '<div class="priv-list" id="priv-list-' + row.key + '"></div>' : '';
         return '<div class="priv-row">'
           + '<label for="priv-' + row.key + '">' + esc(t('priv_' + row.key)) + '</label>'
-          + '<select id="priv-' + row.key + '" data-key="' + row.key + '" class="ms-input">' + opts + '</select>'
+          + '<select id="priv-' + row.key + '" data-key="' + row.key + '">' + opts + '</select>'
           + '</div>' + listLine;
       }).join('')
         + '<div class="priv-row">'
           + '<label for="priv-statusAudience">' + esc(t('priv_statusAudience')) + '</label>'
-          + '<select id="priv-statusAudience" class="ms-input">'
+          + '<select id="priv-statusAudience">'
             + ['contacts','deny','allow'].map(v => '<option value="' + v + '">' + esc(t('privStatus_' + v)) + '</option>').join('')
           + '</select>'
         + '</div>'
         + '<div class="priv-list" id="priv-list-statusAudience"></div>'
-        + '<div class="ms-hint">' + esc(t('privHint')) + '</div>';
+        + '<div class="note">' + esc(t('privHint')) + '</div>';
       box.querySelectorAll('select[data-key]').forEach(sel => {
         sel.addEventListener('change', () => msSavePrivacy(sel));
       });
@@ -7804,7 +7769,7 @@ app.get('/', (req, res) => {
 
     async function openMyStatus() {
       msClearMsg();
-      document.getElementById('mystatus-modal').classList.add('open');
+      openDlg('mystatus-modal');
       msResetEditor();
       msSetTab('text');
       msLoadTemplates();
@@ -7815,7 +7780,7 @@ app.get('/', (req, res) => {
     }
 
     function closeMyStatus() {
-      document.getElementById('mystatus-modal').classList.remove('open');
+      closeDlg('mystatus-modal');
     }
 
     // Antwortet nicht das Add-on, sondern etwas davor (MessengerPortal, Ingress),
@@ -7887,12 +7852,12 @@ app.get('/', (req, res) => {
       const box = document.getElementById('ms-tpl-list');
       box.innerHTML = '';
       if (!_msTemplates.length) {
-        box.innerHTML = '<div class="ms-hint">' + esc(t('msTemplatesEmpty')) + '</div>';
+        box.innerHTML = '<div class="note">' + esc(t('msTemplatesEmpty')) + '</div>';
         return;
       }
       for (const tpl of _msTemplates) {
         const row = document.createElement('div');
-        row.className = 'ms-tpl';
+        asButton(row).className = 'ms-tpl';
         row.onclick = () => msApplyTemplate(tpl.id);
 
         const thumb = document.createElement('div');
@@ -7914,8 +7879,10 @@ app.get('/', (req, res) => {
           + '<div class="ms-tpl-sub">' + esc(kind + (preview ? ' · ' + preview : '')) + '</div>';
 
         const del = document.createElement('button');
-        del.className = 'ms-tpl-del';
-        del.textContent = '🗑';
+        del.className = 'icon-btn ms-tpl-del';
+        del.innerHTML = '${_SVG.trash}';
+        del.title = t('ttDelete');
+        del.setAttribute('aria-label', t('ttDelete') + ': ' + tpl.name);
         del.onclick = (e) => { e.stopPropagation(); msDeleteTemplate(tpl.id); };
 
         row.appendChild(thumb); row.appendChild(info); row.appendChild(del);
@@ -7989,7 +7956,7 @@ app.get('/', (req, res) => {
     async function msDeleteTemplate(id) {
       const tpl = _msTemplates.find(x => x.id === id);
       if (!tpl) return;
-      if (!confirm(tf('msTemplateDeleteConfirm', tpl.name))) return;
+      if (!await ask(tf('msTemplateDeleteConfirm', tpl.name), t('ttDelete'), true)) return;
       try {
         const d = await fetch('api/status-templates/' + encodeURIComponent(id) + '/delete', { method: 'POST' }).then(r => r.json());
         if (d.error) throw new Error(d.error);
@@ -8021,19 +7988,19 @@ app.get('/', (req, res) => {
 
     async function msLoadLive() {
       const box = document.getElementById('ms-live');
-      box.innerHTML = '<div class="ms-hint">' + esc(t('msLiveLoading')) + '</div>';
+      box.innerHTML = '<div class="note">' + esc(t('msLiveLoading')) + '</div>';
       let msgs = [];
       try {
         const d = await fetch('api/my-status').then(apiJson);
         if (d.error) throw new Error(d.error);
         msgs = d.msgs || [];
       } catch (e) {
-        box.innerHTML = '<div class="ms-hint">' + esc(tf('msError', e.message || String(e))) + '</div>';
+        box.innerHTML = '<div class="note">' + esc(tf('msError', e.message || String(e))) + '</div>';
         return;
       }
       box.innerHTML = '';
       if (!msgs.length) {
-        box.innerHTML = '<div class="ms-hint">' + esc(t('msLiveEmpty')) + '</div>';
+        box.innerHTML = '<div class="note">' + esc(t('msLiveEmpty')) + '</div>';
         return;
       }
       for (const m of msgs) {
@@ -8042,7 +8009,8 @@ app.get('/', (req, res) => {
         if (m.mediaFile && m.type === 'photo') {
           const i = document.createElement('img');
           i.src = 'api/media/' + encodeURIComponent(m.mediaFile);
-          i.onclick = () => openLightbox(i.src);
+          i.alt = t('photo');
+          asButton(i).onclick = () => openLightbox(i.src);
           row.appendChild(i);
         } else if (m.mediaFile && m.type === 'video') {
           const v = document.createElement('video');
@@ -8051,12 +8019,13 @@ app.get('/', (req, res) => {
         }
         const body = document.createElement('div');
         body.className = 'ms-live-body';
-        body.innerHTML = (m.body ? esc(m.body) : '<span style="opacity:0.6">' + (m.type === 'photo' ? '${_SVG.camera}' : m.type === 'video' ? '${_SVG.video}' : '…') + '</span>')
+        body.innerHTML = (m.body ? esc(m.body) : '<span class="ico">' + (m.type === 'photo' ? '${_SVG.camera}' : m.type === 'video' ? '${_SVG.video}' : '…') + '</span>')
           + '<div class="ms-live-time">' + esc(fmtDate(m.timestamp) + ', ' + fmtTime(m.timestamp)) + '</div>';
         const del = document.createElement('button');
-        del.className = 'ms-tpl-del';
-        del.textContent = '🗑';
+        del.className = 'icon-btn ms-tpl-del';
+        del.innerHTML = '${_SVG.trash}';
         del.title = t('msLiveDelete');
+        del.setAttribute('aria-label', t('msLiveDelete'));
         del.onclick = () => msRevoke(m.id);
         row.appendChild(body); row.appendChild(del);
         box.appendChild(row);
@@ -8064,7 +8033,7 @@ app.get('/', (req, res) => {
     }
 
     async function msRevoke(id) {
-      if (!confirm(t('msLiveDeleteConfirm'))) return;
+      if (!await ask(t('msLiveDeleteConfirm'), t('msLiveDelete'), true)) return;
       try {
         const d = await fetch('api/my-status/revoke', {
           method: 'POST',
@@ -8087,7 +8056,7 @@ app.get('/', (req, res) => {
       const raw = (document.getElementById('search').value || '').trim();
       if (raw.length < 2) return;
       const row = document.createElement('div');
-      row.className = 'chat-list-search-all';
+      asButton(row).className = 'chat-list-search-all';
       row.textContent = tf('gsSearchAll', raw);
       row.onclick = () => openGlobalSearch(raw);
       list.insertBefore(row, list.firstChild);
@@ -8096,7 +8065,7 @@ app.get('/', (req, res) => {
       const digits = raw.replace(/\\D/g, '');
       if (/^[+0-9 ()\\/.-]+$/.test(raw) && digits.length >= 7 && digits.length <= 15) {
         const num = document.createElement('div');
-        num.className = 'chat-list-checknum';
+        asButton(num).className = 'chat-list-checknum';
         num.textContent = tf('ncAsk', raw);
         num.onclick = () => openNumCheck(raw);
         list.insertBefore(num, list.firstChild);
@@ -8108,6 +8077,7 @@ app.get('/', (req, res) => {
       // im Kontakte-Tab darf die Chatliste die Adressbuch-Ansicht nicht ueberschreiben
       if (currentFilter === 'contacts') { renderContactList(); return; }
       const list = document.getElementById('chat-list');
+      keepListFocus(list);
       const q = document.getElementById('search').value.toLowerCase();
       const filtered = chats.filter(c => {
         if (q && !c.name.toLowerCase().includes(q)) return false;
@@ -8133,8 +8103,10 @@ app.get('/', (req, res) => {
           sepDone = true;
         }
         const item = document.createElement('div');
-        item.className = 'chat-item' + (chat.id === selectedChatId ? ' active' : '') + (chat.muted ? ' muted' : '');
-        item.dataset.id = chat.id;
+        const unread = chat.id !== selectedChatId && chat.unread > 0;
+        item.className = 'chat-item' + (chat.id === selectedChatId ? ' active' : '') + (chat.muted ? ' muted' : '') + (unread ? ' unread' : '');
+        asButton(item).dataset.id = chat.id;
+        item.dataset.c = avatarColor(chat.name);
         item.onclick = () => openChat(chat);
 
         const av = document.createElement('div');
@@ -8145,7 +8117,6 @@ app.get('/', (req, res) => {
           av.className = 'avatar' + (_statusChatIds.has(chat.id) ? ' has-status' : '')
             + (isBlockedChat(chat) ? ' blocked' : '');
           av.setAttribute('data-avid', chat.id);
-          av.style.background = avatarColor(chat.name);
           av.textContent = avatarInitials(chat.name);
           if (_avatarState.get(chat.id) === 'loaded') applyAvatar(av, chat.id);
         }
@@ -8157,20 +8128,20 @@ app.get('/', (req, res) => {
           '<div class="chat-preview">' + esc(chat.lastMsg || '') + '</div>';
 
         const meta = document.createElement('div');
-        meta.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;';
+        meta.className = 'chat-meta';
         const time = document.createElement('div');
         time.className = 'chat-time';
         time.textContent = chat.lastTime ? fmtChatTime(chat.lastTime) : '';
         meta.appendChild(time);
         const badgeRow = document.createElement('div');
-        badgeRow.style.cssText = 'display:flex;align-items:center;gap:4px;';
+        badgeRow.className = 'chat-badges';
         if (chat.muted) {
           const mi = document.createElement('span');
           mi.className = 'chat-muted-icon';
           mi.innerHTML = '${_SVG.volumeOff}';
           badgeRow.appendChild(mi);
         }
-        if (chat.id !== selectedChatId && chat.unread > 0) {
+        if (unread) {
           const badge = document.createElement('div');
           badge.className = 'unread-badge' + (chat.muted ? ' muted' : '');
           badge.textContent = chat.unread > 99 ? '99+' : String(chat.unread);
@@ -8217,21 +8188,25 @@ app.get('/', (req, res) => {
       const av = document.getElementById('ch-avatar');
       av.onclick = null;
       av.style.cursor = '';
-      av.querySelectorAll('img[data-avatar]').forEach(i => i.remove());
+      document.getElementById('chat-panel').dataset.c = avatarColor(chat.name);
+      // Streifen bei jedem Chatwechsel neu einlaufen lassen
+      const stripes = document.getElementById('ch-stripes');
+      stripes.replaceWith(stripes.cloneNode(true));
+      msgList.classList.toggle('group', !!chat.isGroup);
+      document.getElementById('scroll-down').classList.remove('show');
       if (chat.isGroup) {
         av.className = 'avatar group-avatar';
         av.innerHTML = '${_SVG.users}';
-        av.style.background = '';
-        av.removeAttribute('data-avid');
+        ['data-avid', 'role', 'tabindex', 'title'].forEach(a => av.removeAttribute(a));
       } else {
         av.className = 'avatar';
         av.setAttribute('data-avid', chat.id);
-        av.style.background = avatarColor(chat.name);
         av.textContent = avatarInitials(chat.name);
         if (_avatarState.get(chat.id) === 'loaded') applyAvatar(av, chat.id);
         else queueAvatars([chat]);
-        av.onclick = () => openContactInfo(chat.id, chat.name);
+        av.onclick = openSelectedContact;
         av.style.cursor = 'pointer';
+        asButton(av).title = t('actInfo');
       }
       document.getElementById('ch-name').textContent = chat.name;
       const ph = chat.phone || '';
@@ -8249,6 +8224,8 @@ app.get('/', (req, res) => {
       await loadInitialMessages(chat.id);
     }
 
+    function openSelectedContact() { openContactInfo(selectedChatId, document.getElementById('ch-name').textContent); }
+
     // Gespraechs-Statistik. Stand frueher in der Chat-Kopfzeile und nahm dort viel
     // Platz weg — jetzt im Kontaktfenster, das man ueber das Profilbild oeffnet.
     async function loadChatStats(chatId) {
@@ -8259,16 +8236,16 @@ app.get('/', (req, res) => {
       let s = null;
       try { s = await fetch('api/stats?chat=' + encodeURIComponent(chatId)).then(apiJson); }
       catch (e) { return; }
-      if (!document.getElementById('contact-modal').classList.contains('open')) return;
+      if (!document.getElementById('contact-modal').open) return;
       if (!s || !s.total) return; // ohne Chatverlauf gibt es nichts zu zeigen
-      const parts = ['<b>' + s.total + '</b> ' + esc(t('statsMsg'))
-        + '  ↑ ' + s.sent + '  ↓ ' + s.received + (s.photos ? '  <span class="ico">${_SVG.camera}</span>' + s.photos : '')];
-      if (s.first) parts.push(esc(t('statsSince')) + ' ' + esc(fmtDate(s.first)));
-      el.innerHTML = parts.join('<br>');
+      el.innerHTML = '<b>' + s.total + ' ' + esc(t('statsMsg')) + '</b>'
+        + (s.first ? ' ' + esc(t('statsSince')) + ' ' + esc(fmtDate(s.first)) : '')
+        + '<br>' + esc(tf('statsLine', s.sent, s.received, s.photos));
       el.className = 'contact-modal-stats has-items';
     }
 
     function closeChat() {
+      exitDeleteMode();
       document.body.classList.remove('chat-open'); // mobile: back to chat list
       document.body.classList.remove('chat-media-off');
       selectedChatId = null;
@@ -8370,7 +8347,7 @@ app.get('/', (req, res) => {
       if (m.isForwarded) {
         const fwdEl = document.createElement('span');
         fwdEl.className = 'forwarded-label' + (m.forwardingScore >= 5 ? ' frequent' : '');
-        fwdEl.textContent = m.forwardingScore >= 5 ? t('frequentForwarded') : t('forwarded');
+        fwdEl.innerHTML = '${_SVG.forward}' + esc(m.forwardingScore >= 5 ? t('frequentForwarded') : t('forwarded'));
         bub.appendChild(fwdEl);
       }
       if (m.quotedMsg) bub.insertAdjacentHTML('beforeend', renderQuotedBlock(m.quotedMsg));
@@ -8380,7 +8357,8 @@ app.get('/', (req, res) => {
       const img = document.createElement('img');
       img.className = 'msg-img';
       img.src = 'api/media/' + encodeURIComponent(m.mediaFile);
-      img.style.cssText = 'width:100%;height:auto;max-height:360px;display:block;cursor:zoom-in;';
+      img.alt = t('photo');
+      asButton(img);
       img.loading = 'lazy';
       img.addEventListener('click', function(e) { e.stopPropagation(); openLightbox(this.src); });
       bub.appendChild(img);
@@ -8393,12 +8371,31 @@ app.get('/', (req, res) => {
     // zu warten. Nach Erfolg bekommt der Wrap die echte Message-ID — ab dann
     // greift die Dedupe-Prüfung in renderMessages und der Poll erzeugt keine
     // zweite Bubble. Bei Fehler wird der Platzhalter wieder entfernt.
+    function lastDateSep() { return [...msgList.querySelectorAll('.date-sep')].pop()?.textContent || null; }
+
+    // Aktionen neben einer Nachricht: reagieren, weiterleiten, antworten
+    function buildMsgActs(msgId, contact, preview, deleted) {
+      const acts = document.createElement('div');
+      acts.className = 'msg-acts' + (deleted ? ' off' : '');
+      for (const [cls, key, icon] of [['react-btn', 'ttReact', '${_SVG.smile}'], ['fwd-btn', 'ttForward', '${_SVG.forward}'], ['reply-btn', 'ttReply', '${_SVG.reply}']]) {
+        const b = document.createElement('button');
+        b.className = 'icon-btn ' + cls;
+        b.innerHTML = icon;
+        b.title = t(key);
+        b.setAttribute('aria-label', t(key));
+        if (msgId) b.dataset.msgid = msgId;
+        if (cls === 'reply-btn') { b.dataset.contact = contact; b.dataset.preview = preview; }
+        acts.appendChild(b);
+      }
+      return acts;
+    }
+
     function addPendingBubble(text, quoted) {
       const now = Date.now();
       const noMsg = msgList.querySelector('.empty-msg');
       if (noMsg) noMsg.remove();
       const date = fmtDate(now);
-      const lastDate = msgList.querySelector('.date-sep:last-of-type')?.textContent || null;
+      const lastDate = lastDateSep();
       if (date !== lastDate) {
         const sep = document.createElement('div');
         sep.className = 'date-sep';
@@ -8412,21 +8409,11 @@ app.get('/', (req, res) => {
       bub.className = 'bubble';
       bub.innerHTML = (quoted ? renderQuotedBlock(quoted) : '')
         + formatText(text)
-        + '<span class="time">' + fmtTime(now) + '<span class="msg-pending">🕓</span></span>';
+        + '<span class="time">' + fmtTime(now) + '<span class="msg-pending" title="' + esc(t('msgPending')) + '">${_SVG.clock}</span></span>';
       const bri = document.createElement('div');
       bri.className = 'bubble-row-inner';
       bri.appendChild(bub);
-      const reactBtn = document.createElement('button');
-      reactBtn.className = 'react-btn'; reactBtn.title = t('ttReact'); reactBtn.textContent = '😊';
-      bri.appendChild(reactBtn);
-      const fwdBtn = document.createElement('button');
-      fwdBtn.className = 'fwd-btn'; fwdBtn.title = t('ttForward'); fwdBtn.textContent = '↪';
-      bri.appendChild(fwdBtn);
-      const replyBtn = document.createElement('button');
-      replyBtn.className = 'reply-btn'; replyBtn.title = t('ttReply'); replyBtn.textContent = '↩';
-      replyBtn.dataset.contact = t('me');
-      replyBtn.dataset.preview = text.slice(0, 60);
-      bri.appendChild(replyBtn);
+      bri.appendChild(buildMsgActs('', t('me'), text.slice(0, 60)));
       wrap.appendChild(bri);
       msgList.appendChild(wrap);
       atBottom = true;
@@ -8455,7 +8442,7 @@ app.get('/', (req, res) => {
       const noMsg = msgList.querySelector('.empty-msg');
       if (noMsg) noMsg.remove();
 
-      let lastDate = msgList.querySelector('.date-sep:last-of-type')?.textContent || null;
+      let lastDate = lastDateSep();
 
       msgs.forEach(m => {
         // lastMsgTime mit deletedAt aktualisieren (deletedAt kann neuer sein als timestamp)
@@ -8500,7 +8487,7 @@ app.get('/', (req, res) => {
               } else {
                 bub.innerHTML = '<span class="bubble-deleted"><span class="del-icon ico">${_SVG.ban}</span>' + t('msgDeleted') + '</span><span class="time">' + fmtTime(m.timestamp) + '</span>';
               }
-              existingWrap.querySelectorAll('.del-btn,.react-btn,.fwd-btn,.reply-btn').forEach(b => b.style.display = 'none');
+              existingWrap.querySelector('.msg-acts')?.classList.add('off');
             }
             return;
           }
@@ -8536,19 +8523,19 @@ app.get('/', (req, res) => {
         } else if (m.type === 'video') {
           if (m.mediaFile) {
             const vSrc = 'api/media/' + encodeURIComponent(m.mediaFile);
-            bub.innerHTML = '<div style="display:inline-flex;align-items:flex-end;gap:6px"><video controls style="max-width:280px;max-height:360px;display:block;border-radius:8px" src="' + vSrc + '"></video><button data-msgid="' + esc(m.id) + '" onclick="deleteWAVideo(this.dataset.msgid)" style="background:none;border:none;cursor:pointer;font-size:15px;opacity:0.55;padding:4px;flex-shrink:0;line-height:1" title="' + t('videoDeleteDisk') + '">🗑️</button></div>' + (m.body ? '<div style="margin-top:4px;font-size:13px">' + esc(m.body) + '</div>' : '') + '<span class="time">' + fmtTime(m.timestamp) + ack + '</span>';
+            bub.innerHTML = '<div class="video-row"><video controls src="' + vSrc + '"></video><button class="icon-btn" data-msgid="' + esc(m.id) + '" onclick="deleteWAVideo(this.dataset.msgid)" title="' + esc(t('videoDeleteDisk')) + '" aria-label="' + esc(t('videoDeleteDisk')) + '">${_SVG.trash}</button></div>' + (m.body ? '<div>' + esc(m.body) + '</div>' : '') + '<span class="time">' + fmtTime(m.timestamp) + ack + '</span>';
           } else {
             const sz = m.videoSize || 0;
             const mb = sz ? ' · ' + (sz/1024/1024).toFixed(1) + ' MB' : '';
             const tooBig = sz > ${VIDEO_MAX_MB}*1024*1024;
             bub.innerHTML = tooBig
-              ? '<span style="opacity:0.5;cursor:default">' + t('videoTooBig') + mb + '</span><span class="time">' + fmtTime(m.timestamp) + ack + '</span>'
-              : '<span class="wa-video-placeholder" data-msgid="' + esc(m.id) + '" data-chatid="' + esc(m.fromMe ? selectedChatId : m.from || selectedChatId) + '" onclick="fetchWAVideo(this)" style="cursor:pointer;opacity:0.85;text-decoration:underline">' + t('videoDownload') + mb + '</span><span class="time">' + fmtTime(m.timestamp) + ack + '</span>';
+              ? '<span>' + t('videoTooBig') + mb + '</span><span class="time">' + fmtTime(m.timestamp) + ack + '</span>'
+              : '<button class="wa-video-placeholder bubble-text-btn" data-msgid="' + esc(m.id) + '" data-chatid="' + esc(m.fromMe ? selectedChatId : m.from || selectedChatId) + '" onclick="fetchWAVideo(this)">' + t('videoDownload') + mb + '</button><span class="time">' + fmtTime(m.timestamp) + ack + '</span>';
           }
         } else if (m.type === 'location' && m.locLat != null) {
           const mapsUrl = 'https://maps.google.com/?q=' + m.locLat + ',' + m.locLng;
           const label = m.locName || (m.locLat.toFixed(4) + ', ' + m.locLng.toFixed(4));
-          bub.innerHTML = '<a href="' + mapsUrl + '" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:8px;text-decoration:none;color:inherit;"><span style="display:flex;color:#00a884">${_SVG.mapPin}</span><span style="font-size:13px;text-decoration:underline;opacity:0.9">' + esc(label) + '</span></a><span class="time" style="float:right;margin-top:4px">' + fmtTime(m.timestamp) + ack + '</span>';
+          bub.innerHTML = '<a href="' + mapsUrl + '" target="_blank" rel="noopener" class="map-link">${_SVG.mapPin}<span>' + esc(label) + '</span></a><span class="time">' + fmtTime(m.timestamp) + ack + '</span>';
         } else if (m.type === 'document') {
           const docName = m.filename || 'Dokument';
           const docExt = (docName.match(/[.]([a-z0-9]+)$/i) || ['', ''])[1].toLowerCase();
@@ -8561,20 +8548,20 @@ app.get('/', (req, res) => {
                        : '<a class="bubble-document doc-link" href="' + docUrl + '" target="_blank" rel="noopener"' + (/^(pdf|txt|jpe?g|png|webp|gif|mp4|webm|mov)$/.test(docExt) ? '' : ' download="' + esc(docName) + '"') + '>' + docRow + '</a>')
             : '<div class="bubble-document doc-link" role="button" tabindex="0" data-msgid="' + esc(m.id) + '" data-chatid="' + esc(m.fromMe ? selectedChatId : m.from || selectedChatId) + '" data-kind="doc" onclick="fetchWAVideo(this)">' + docRow + '</div>';
           bub.innerHTML = docHead
-            + (docUrl && isAudio ? '<audio controls preload="none" style="min-width:220px;max-width:300px;width:100%;display:block;margin:0 8px 4px" src="' + docUrl + '"></audio>' : '')
-            + (m.body ? '<div class="doc-caption" style="padding:0 10px">' + esc(m.body) + '</div>' : '')
-            + '<span class="time" style="float:right;padding:0 0 4px;">' + fmtTime(m.timestamp) + ack + '</span>';
+            + (docUrl && isAudio ? '<audio controls preload="none" src="' + docUrl + '"></audio>' : '')
+            + (m.body ? '<div>' + esc(m.body) + '</div>' : '')
+            + '<span class="time">' + fmtTime(m.timestamp) + ack + '</span>';
         } else if (m.type === 'voice') {
           const audioSrc = m.mediaFile ? 'api/media/' + encodeURIComponent(m.mediaFile) : '';
           bub.innerHTML = (audioSrc
-            ? '<audio controls style="min-width:220px;max-width:300px;width:100%" src="' + audioSrc + '"></audio>'
-            : '<span style="opacity:0.6">' + t('voiceMsg') + '</span>')
+            ? '<audio controls src="' + audioSrc + '"></audio>'
+            : '<span>' + t('voiceMsg') + '</span>')
             + '<span class="time">' + fmtTime(m.timestamp) + ack + '</span>';
         } else if (m.type === 'photo' && m.mediaFile) {
           fillPhotoBubble(bub, m, ack);
         } else {
           const fwdHtml = m.isForwarded
-            ? '<span class="forwarded-label' + (m.forwardingScore >= 5 ? ' frequent' : '') + '">' + (m.forwardingScore >= 5 ? t('frequentForwarded') : t('forwarded')) + '</span>'
+            ? '<span class="forwarded-label' + (m.forwardingScore >= 5 ? ' frequent' : '') + '">${_SVG.forward}' + (m.forwardingScore >= 5 ? t('frequentForwarded') : t('forwarded')) + '</span>'
             : '';
           const quotedHtml = m.quotedMsg ? renderQuotedBlock(m.quotedMsg) : '';
           bub.innerHTML = fwdHtml + quotedHtml + formatText(m.body || (m.type === 'photo' ? t('photo') : '')) + '<span class="time">' + fmtTime(m.timestamp) + ack + '</span>';
@@ -8589,29 +8576,8 @@ app.get('/', (req, res) => {
         const bri = document.createElement('div');
         bri.className = 'bubble-row-inner';
         bri.appendChild(bub);
-        const reactBtn = document.createElement('button');
-        reactBtn.className = 'react-btn';
-        reactBtn.title = t('ttReact');
-        reactBtn.textContent = '😊';
-        reactBtn.dataset.msgid = m.id;
-        if (m.deleted) reactBtn.style.display = 'none';
-        bri.appendChild(reactBtn);
-        const fwdBtn = document.createElement('button');
-        fwdBtn.className = 'fwd-btn';
-        fwdBtn.title = t('ttForward');
-        fwdBtn.textContent = '↪';
-        fwdBtn.dataset.msgid = m.id;
-        if (m.deleted) fwdBtn.style.display = 'none';
-        bri.appendChild(fwdBtn);
-        const replyBtn = document.createElement('button');
-        replyBtn.className = 'reply-btn';
-        replyBtn.title = t('ttReply');
-        replyBtn.textContent = '↩';
-        replyBtn.dataset.msgid = m.id;
-        replyBtn.dataset.contact = m.fromMe ? t('me') : (m.contact || '');
-        replyBtn.dataset.preview = (m.body || (m.type === 'photo' ? t('photo') : t('mediaGeneric'))).slice(0, 60);
-        if (m.deleted) replyBtn.style.display = 'none';
-        bri.appendChild(replyBtn);
+        bri.appendChild(buildMsgActs(m.id, m.fromMe ? t('me') : (m.contact || ''),
+          (m.body || (m.type === 'photo' ? t('photo') : t('mediaGeneric'))).slice(0, 60), m.deleted));
         wrap.appendChild(bri);
         // Reaktions-Badges werden ausschließlich von updateReactionsInDOM gesetzt
         // (mit server-seitigem isOwn). Kein client-seitiger JID-Vergleich hier.
@@ -8736,54 +8702,24 @@ app.get('/', (req, res) => {
       document.getElementById('reply-bar').classList.remove('active');
     }
 
-    let _spamDeleteIds = [];
-    let _spamDeleteWraps = [];
-
-    function openSpamModal(count, wraps, ids) {
-      _spamDeleteIds = ids;
-      _spamDeleteWraps = wraps;
-      document.getElementById('spam-modal-text').textContent = tf('spamModal', count);
-      document.getElementById('spam-modal').classList.add('open');
-    }
-
-    function closeSpamModal() {
-      document.getElementById('spam-modal').classList.remove('open');
-      _spamDeleteIds = [];
-      _spamDeleteWraps = [];
-    }
-
-    async function confirmDeleteSpam() {
-      const ids = _spamDeleteIds.slice();
-      const wraps = _spamDeleteWraps.slice();
-      closeSpamModal();
-      const btn = document.getElementById('spam-delete-btn');
-      if (btn) { btn.disabled = true; btn.innerHTML = t('spamDeleting'); }
+    async function deleteSpam() {
+      if (!selectedChatId) return;
+      const chatId = selectedChatId;
+      const ids = [...msgList.querySelectorAll('.bubble-wrap')].filter(w => w.querySelector('.forwarded-label.frequent'))
+        .map(w => w.dataset.msgid).filter(Boolean);
+      if (!ids.length) { say(t('spamNone')); return; }
+      if (!await ask(tf('spamModal', ids.length), t('ttDelete'), true)) return;
       try {
-        const r = await fetch('api/delete-batch/' + encodeURIComponent(selectedChatId), {
+        const r = await fetch('api/delete-batch/' + encodeURIComponent(chatId), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ids }),
-        }).then(r => r.json());
-        for (const wrap of wraps) wrap.remove();
-        await pollChats();
-        if (btn) { btn.innerHTML = tf('spamDeleted', r.deleted); setTimeout(() => { btn.innerHTML = '${_SVG.trash}'; }, 3000); }
-      } catch(e) {
-        if (btn) { btn.innerHTML = t('spamError'); setTimeout(() => { btn.innerHTML = '${_SVG.trash}'; }, 3000); }
-      } finally {
-        if (btn) btn.disabled = false;
-      }
-    }
-
-    async function deleteSpam() {
-      if (!selectedChatId) return;
-      const spamWraps = [...msgList.querySelectorAll('.bubble-wrap')].filter(w => w.querySelector('.forwarded-label.frequent'));
-      const count = spamWraps.length;
-      if (!count) {
-        const btn = document.getElementById('spam-delete-btn');
-        if (btn) { const orig = btn.textContent; btn.textContent = t('spamNone'); setTimeout(() => { btn.textContent = orig; }, 2000); }
-        return;
-      }
-      openSpamModal(count, spamWraps, spamWraps.map(w => w.dataset.msgid).filter(Boolean));
+        }).then(apiJson);
+        if (r.error) throw new Error(r.error);
+        await reloadMessages(chatId);
+        pollChats();
+        say(tf('spamDeleted', r.deleted));
+      } catch(e) { say(tf('errSend', e.message || String(e))); }
     }
 
     let _fwdMsgId = null;
@@ -8793,14 +8729,12 @@ app.get('/', (req, res) => {
       list.innerHTML = '';
       for (const chat of chats) {
         const item = document.createElement('div');
-        item.className = 'fwd-chat-item';
+        asButton(item).className = 'fwd-chat-item';
+        item.dataset.c = avatarColor(chat.name);
         const av = document.createElement('div');
         av.className = 'avatar';
-        av.style.cssText = 'width:36px;height:36px;font-size:13px;flex-shrink:0;';
-        av.style.background = avatarColor(chat.name);
         av.textContent = avatarInitials(chat.name);
         const name = document.createElement('div');
-        name.style.cssText = 'font-size:14px;color:#e9edef;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
         name.textContent = chat.name;
         item.appendChild(av);
         item.appendChild(name);
@@ -8825,7 +8759,7 @@ app.get('/', (req, res) => {
       let d = null;
       try { d = await fetch('api/contact/' + encodeURIComponent(chatId) + '/extra').then(apiJson); }
       catch (e) { return; }
-      if (!document.getElementById('contact-modal').classList.contains('open')) return;
+      if (!document.getElementById('contact-modal').open) return;
       if (!d || d.error) return;
 
       if (d.deviceCount) {
@@ -8862,14 +8796,13 @@ app.get('/', (req, res) => {
       note.classList.toggle('show', !!blocked);
       btn.style.display = '';
       btn.disabled = false;
-      btn.className = 'contact-modal-block' + (blocked ? ' unblock' : '');
       btn.textContent = t(blocked ? 'blkUnblock' : 'blkBlock');
       btn.onclick = () => toggleBlock(chatId, name, !!blocked);
     }
 
     async function toggleBlock(chatId, name, blocked) {
       const msg = blocked ? tf('blkConfirmUnblock', name) : tf('blkConfirmBlock', name);
-      if (!confirm(msg)) return;
+      if (!await ask(msg, t(blocked ? 'blkUnblock' : 'blkBlock'))) return;
       const btn = document.getElementById('contact-modal-block');
       btn.disabled = true;
       btn.textContent = t('blkWorking');
@@ -8879,10 +8812,10 @@ app.get('/', (req, res) => {
         if (d.error) throw new Error(d.error);
         renderBlockState(chatId, name, !blocked);
         pollBlocked();
-        alert(t(blocked ? 'blkUndone' : 'blkDone'));
+        say(t(blocked ? 'blkUndone' : 'blkDone'));
       } catch (e) {
         renderBlockState(chatId, name, blocked);
-        alert(tf('msError', e.message || String(e)));
+        say(tf('msError', e.message || String(e)));
       }
     }
 
@@ -8897,7 +8830,7 @@ app.get('/', (req, res) => {
       try { d = await fetch('api/presence/' + encodeURIComponent(chatId)).then(apiJson); }
       catch (e) { d = null; }
       // Fenster wurde inzwischen geschlossen oder ein anderer Kontakt geoeffnet
-      if (!document.getElementById('contact-modal').classList.contains('open')) return;
+      if (!document.getElementById('contact-modal').open) return;
       if (!d || d.error || d.supported === false) { el.textContent = ''; return; }
       if (d.online) {
         el.className = 'contact-modal-presence online';
@@ -8921,7 +8854,8 @@ app.get('/', (req, res) => {
       const statusEl = document.getElementById('contact-modal-status');
       const archiveEl = document.getElementById('contact-modal-archive');
       // Reset
-      picEl.innerHTML = '…'; picEl.style.background = '#2a3942';
+      picEl.textContent = avatarInitials(fallbackName || chatId);
+      modal.dataset.c = avatarColor(fallbackName || chatId);
       nameEl.textContent = '…'; pushnameEl.textContent = ''; numberEl.textContent = ''; aboutEl.textContent = '';
       document.getElementById('contact-modal-blocked').classList.remove('show');
       document.getElementById('contact-modal-block').style.display = 'none';
@@ -8932,7 +8866,7 @@ app.get('/', (req, res) => {
       statusEl.innerHTML = ''; statusEl.classList.remove('has-items');
       document.getElementById('contact-modal-stats').className = 'contact-modal-stats';
       archiveEl.innerHTML = '';
-      modal.classList.add('open');
+      openDlg('contact-modal');
       fetch('api/status/' + encodeURIComponent(chatId)).then(r => r.json()).then(sd => {
         if (!sd.msgs || !sd.msgs.length) return;
         statusEl.innerHTML = '<div class="status-label">' + esc(t('statusUpdates')) + '</div>' +
@@ -8949,7 +8883,7 @@ app.get('/', (req, res) => {
         nameEl.textContent = name;
         // Zeige WhatsApp-Profilname (waName) nur wenn er vom Telefonbuch-Namen abweicht
         if (data.waName && data.waName !== data.savedName) {
-          pushnameEl.innerHTML = '<span style="font-size:11px;opacity:0.6">WhatsApp-Name</span><br>' + esc(data.waName);
+          pushnameEl.innerHTML = 'WhatsApp-Name: ' + esc(data.waName);
         } else {
           pushnameEl.textContent = '';
         }
@@ -8957,39 +8891,22 @@ app.get('/', (req, res) => {
         aboutEl.textContent = data.about || '';
         renderBlockState(chatId, data.name || fallbackName || chatId, data.isBlocked === true);
         picEl.classList.toggle('blocked', data.isBlocked === true);
-        picEl.textContent = '';
         picEl.removeAttribute('data-avid');
+        picEl.textContent = avatarInitials(name);
         if (data.hasProfilePic) {
-          const cached = _avatarState.get(chatId);
-          if (cached === 'loaded') {
-            picEl.style.background = 'none';
-            const img = document.createElement('img');
-            img.src = _avatarUrl.get(chatId);
-            picEl.appendChild(img);
-          } else if (cached !== 'failed') {
-            picEl.style.background = avatarColor(name);
-            picEl.textContent = avatarInitials(name);
-            picEl.setAttribute('data-avid', chatId);
-            loadAvatar(chatId, picEl);
-          } else {
-            picEl.style.background = avatarColor(name);
-            picEl.textContent = avatarInitials(name);
-          }
-        } else {
-          picEl.style.background = avatarColor(name);
-          picEl.textContent = avatarInitials(name);
+          picEl.setAttribute('data-avid', chatId);
+          if (_avatarState.get(chatId) === 'loaded') applyAvatar(picEl, chatId);
+          else queueAvatars([{ id: chatId, isGroup: false }]);
         }
       } catch(e) {
         nameEl.textContent = fallbackName || chatId;
-        picEl.style.background = avatarColor(fallbackName || chatId);
-        picEl.textContent = avatarInitials(fallbackName || chatId);
       }
     }
     function renderStatusItem(m) {
       const time = fmtDate(m.timestamp) + ', ' + fmtTime(m.timestamp);
       let inner;
       if (m.type === 'photo' && m.mediaFile) {
-        inner = '<img class="status-img" src="api/media/' + encodeURIComponent(m.mediaFile) + '" loading="lazy">';
+        inner = '<img class="status-img" role="button" tabindex="0" alt="' + esc(t('photo')) + '" src="api/media/' + encodeURIComponent(m.mediaFile) + '" loading="lazy">';
       } else if (m.type === 'video' && m.mediaFile) {
         inner = '<video controls src="api/media/' + encodeURIComponent(m.mediaFile) + '"></video>';
       } else if (m.body) {
@@ -9003,14 +8920,14 @@ app.get('/', (req, res) => {
       const time = fmtDate(m.timestamp) + ', ' + fmtTime(m.timestamp);
       let inner = '';
       if (m.type === 'photo' && m.mediaFile) {
-        inner = '<img class="status-img" src="api/media/' + encodeURIComponent(m.mediaFile) + '" loading="lazy">';
+        inner = '<img class="status-img" role="button" tabindex="0" alt="' + esc(t('photo')) + '" src="api/media/' + encodeURIComponent(m.mediaFile) + '" loading="lazy">';
       } else if (m.type === 'video' && m.mediaFile) {
         inner = '<video controls src="api/media/' + encodeURIComponent(m.mediaFile) + '"></video>';
       } else if (m.type === 'photo' || m.type === 'video') {
         // mediaFile fehlt (Download beim Erfassen fehlgeschlagen, z.B. Status schon
         // abgelaufen oder Netzwerkfehler) — Platzhalter statt stillem Drop, sonst
         // zeigt der Öffnen-Button mehr Einträge an als das Grid enthält
-        inner = '<div class="status-text" style="opacity:0.5">' + '<span class="ico">' + (m.type === 'photo' ? '${_SVG.camera}' : '${_SVG.video}') + '</span>' + esc(t('archiveMediaGone')) + '</div>';
+        inner = '<div class="status-text"><span class="ico">' + (m.type === 'photo' ? '${_SVG.camera}' : '${_SVG.video}') + '</span>' + esc(t('archiveMediaGone')) + '</div>';
       }
       if (m.body) inner += '<div class="status-text">' + formatText(m.body) + '</div>';
       if (!inner) return '';
@@ -9019,8 +8936,8 @@ app.get('/', (req, res) => {
     function refreshArchiveBadge(chatId, archiveEl, getName) {
       fetch('api/status-archive/' + encodeURIComponent(chatId)).then(r => r.json()).then(sd => {
         if (!sd.msgs || !sd.msgs.length) { archiveEl.innerHTML = ''; return; }
-        archiveEl.innerHTML = '<button class="archive-open-btn">🗄 ' + esc(tf('archiveOpen', sd.msgs.length)) + '</button>';
-        const openBtn = archiveEl.querySelector('.archive-open-btn');
+        archiveEl.innerHTML = '<button class="btn">${_SVG.archive}' + esc(tf('archiveOpen', sd.msgs.length)) + '</button>';
+        const openBtn = archiveEl.querySelector('button');
         if (openBtn) openBtn.addEventListener('click', () => openArchiveModal(chatId, getName()));
       }).catch(() => {});
     }
@@ -9029,10 +8946,10 @@ app.get('/', (req, res) => {
     async function openArchiveModal(chatId, contactName) {
       _archiveChatId = chatId;
       _archiveContactName = contactName;
-      document.getElementById('archive-modal-title').textContent = t('statusArchive') + ' — ' + contactName;
+      document.getElementById('archive-modal-title').textContent = t('statusArchive') + ': ' + contactName;
       const body = document.getElementById('archive-modal-body');
       body.innerHTML = '';
-      document.getElementById('archive-modal').classList.add('open');
+      openDlg('archive-modal');
       try {
         const sd = await fetch('api/status-archive/' + encodeURIComponent(chatId)).then(r => r.json());
         body.innerHTML = (sd.msgs || []).map(renderArchiveItem).join('');
@@ -9042,7 +8959,7 @@ app.get('/', (req, res) => {
       } catch(e) {}
     }
     function closeArchiveModal() {
-      document.getElementById('archive-modal').classList.remove('open');
+      closeDlg('archive-modal');
       _archiveChatId = null;
     }
     document.getElementById('archive-modal-export').addEventListener('click', () => {
@@ -9050,7 +8967,7 @@ app.get('/', (req, res) => {
       window.location.href = 'api/status-archive/' + encodeURIComponent(_archiveChatId) + '/export?lang=' + lang;
     });
     document.getElementById('archive-modal-clear').addEventListener('click', async () => {
-      if (!_archiveChatId || !confirm(t('archiveClearConfirm'))) return;
+      if (!_archiveChatId || !await ask(t('archiveClearConfirm'), t('ttDelete'), true)) return;
       try { await fetch('api/status-archive/' + encodeURIComponent(_archiveChatId) + '/clear', { method: 'POST' }); } catch(e) {}
       closeArchiveModal();
       const archiveEl = document.getElementById('contact-modal-archive');
@@ -9080,19 +8997,18 @@ app.get('/', (req, res) => {
     }
     // ── Rufnummer bei WhatsApp pruefen ──
     function openNumCheck(number) {
-      const modal = document.getElementById('numcheck-modal');
       const inp = document.getElementById('nc-input');
       const out = document.getElementById('nc-result');
       out.className = 'nc-result'; out.innerHTML = '';
       document.getElementById('nc-open').style.display = 'none';
-      modal.classList.add('open');
+      openDlg('numcheck-modal');
       if (number !== undefined) inp.value = number;
       inp.focus(); inp.select();
       if (number) runNumCheck();
     }
 
     function closeNumCheck() {
-      document.getElementById('numcheck-modal').classList.remove('open');
+      closeDlg('numcheck-modal');
     }
 
     async function runNumCheck() {
@@ -9145,9 +9061,8 @@ app.get('/', (req, res) => {
     let _gsTimer = null, _gsSeq = 0;
 
     function openGlobalSearch(query) {
-      const modal = document.getElementById('gsearch-modal');
       const input = document.getElementById('gs-input');
-      modal.classList.add('open');
+      openDlg('gsearch-modal');
       if (query !== undefined) input.value = query;
       input.focus();
       input.select();
@@ -9155,7 +9070,7 @@ app.get('/', (req, res) => {
     }
 
     function closeGlobalSearch() {
-      document.getElementById('gsearch-modal').classList.remove('open');
+      closeDlg('gsearch-modal');
     }
 
     // Ausschnitt um den Treffer herum, damit lange Nachrichten die Liste nicht sprengen
@@ -9175,22 +9090,22 @@ app.get('/', (req, res) => {
       const foot = document.getElementById('gs-foot');
       const seq = ++_gsSeq;
       if (q.length < 2) {
-        body.innerHTML = '<div class="gs-empty">' + esc(t('gsTooShort')) + '</div>';
+        body.innerHTML = '<div class="no-chats">' + esc(t('gsTooShort')) + '</div>';
         foot.textContent = '';
         return;
       }
-      body.innerHTML = '<div class="gs-empty">' + esc(t('gsSearching')) + '</div>';
+      body.innerHTML = '<div class="no-chats">' + esc(t('gsSearching')) + '</div>';
       let d = null;
       try { d = await fetch('api/search?q=' + encodeURIComponent(q)).then(apiJson); }
       catch (e) {
         if (seq !== _gsSeq) return;
-        body.innerHTML = '<div class="gs-empty">' + esc(tf('msError', e.message || String(e))) + '</div>';
+        body.innerHTML = '<div class="no-chats">' + esc(tf('msError', e.message || String(e))) + '</div>';
         return;
       }
       if (seq !== _gsSeq) return; // eine neuere Eingabe ist schon unterwegs
       const hits = (d && d.results) || [];
       if (!hits.length) {
-        body.innerHTML = '<div class="gs-empty">' + esc(t('gsNoResult')) + '</div>';
+        body.innerHTML = '<div class="no-chats">' + esc(t('gsNoResult')) + '</div>';
         foot.textContent = '';
         return;
       }
@@ -9245,7 +9160,7 @@ app.get('/', (req, res) => {
     let _presOvLoading = false;
 
     function presStateCell(c) {
-      if (c.online) return '<span class="pres-online"><span class="pres-dot"></span>' + esc(t('presOvOnline')) + '</span>';
+      if (c.online) return '<span class="pres-online"><span class="status-dot connected"></span>' + esc(t('presOvOnline')) + '</span>';
       if (c.lastSeen) return esc(fmtDate(c.lastSeen) + ', ' + fmtTime(c.lastSeen));
       if (c.denied) return '<span class="pres-none">' + esc(t('presOvDenied')) + '</span>';
       return '<span class="pres-none">' + esc(t('presOvNever')) + '</span>';
@@ -9271,7 +9186,7 @@ app.get('/', (req, res) => {
       if (!list.length) {
         body.innerHTML = '<div class="no-chats">' + esc(t('presOvEmpty')) + '</div>';
       } else {
-        body.innerHTML = '<table class="archive-ov-table"><thead><tr>'
+        body.innerHTML = '<table class="ov-table"><thead><tr>'
           + '<th>' + esc(t('presOvColName')) + '</th>'
           + '<th>' + esc(t('presOvColState')) + '</th>'
           + '<th class="num">' + esc(t('presOvColChecked')) + '</th>'
@@ -9312,29 +9227,29 @@ app.get('/', (req, res) => {
     })();
 
     function openPresenceOverview() {
-      document.getElementById('presence-modal').classList.add('open');
+      openDlg('presence-modal');
       loadPresenceOverview(false);
     }
 
     function closePresenceOverview() {
-      document.getElementById('presence-modal').classList.remove('open');
+      closeDlg('presence-modal');
     }
 
     async function openArchiveOverview() {
       const body = document.getElementById('archive-ov-body');
-      body.innerHTML = '<div class="archive-ov-empty">' + esc(t('archiveOverviewLoading')) + '</div>';
+      body.innerHTML = '<div class="no-chats">' + esc(t('archiveOverviewLoading')) + '</div>';
       document.getElementById('archive-ov-total').textContent = '';
-      document.getElementById('archive-overview-modal').classList.add('open');
+      openDlg('archive-overview-modal');
       try {
         _ovData = await fetch('api/status-archive-overview').then(r => r.json());
       } catch(e) { _ovData = null; }
       renderArchiveOverview();
     }
     function closeArchiveOverview() {
-      document.getElementById('archive-overview-modal').classList.remove('open');
+      closeDlg('archive-overview-modal');
     }
     function sortArchiveOverview(key) {
-      if (_ovSort === key) { _ovDesc = !_ovDesc; } else { _ovSort = key; _ovDesc = key !== 'name'; }
+      if (_ovSort === key) { _ovDesc = !_ovDesc; } else { _ovSort = key; _ovDesc = true; }
       renderArchiveOverview();
     }
     function renderArchiveOverview() {
@@ -9343,7 +9258,7 @@ app.get('/', (req, res) => {
       const clearAllBtn = document.getElementById('archive-ov-clear-all');
       const rows = (_ovData && _ovData.contacts) ? _ovData.contacts.slice() : [];
       if (!rows.length) {
-        body.innerHTML = '<div class="archive-ov-empty">' + esc(t('archiveOverviewEmpty')) + '</div>';
+        body.innerHTML = '<div class="no-chats">' + esc(t('archiveOverviewEmpty')) + '</div>';
         foot.textContent = '';
         clearAllBtn.style.display = 'none';
         return;
@@ -9356,40 +9271,40 @@ app.get('/', (req, res) => {
         if (_ovSort === 'newest') return dir * (b.newest - a.newest);
         return dir * (b.bytes - a.bytes);
       });
-      const mark = (key) => _ovSort === key ? '<span class="sort-mark">' + (_ovDesc ? '▼' : '▲') + '</span>' : '';
-      const head = '<tr>'
-        + '<th data-sort="name">' + esc(t('archiveColContact')) + mark('name') + '</th>'
-        + '<th data-sort="count" style="text-align:right">' + esc(t('archiveColCount')) + mark('count') + '</th>'
-        + '<th data-sort="bytes" style="text-align:right">' + esc(t('archiveColSize')) + mark('bytes') + '</th>'
-        + '<th data-sort="newest">' + esc(t('archiveColPeriod')) + mark('newest') + '</th>'
-        + '<th style="text-align:right;cursor:default">' + esc(t('archiveColActions')) + '</th>'
-        + '</tr>';
+      const th = (key, label, cls) => '<th' + (cls ? ' class="' + cls + '"' : '')
+        + (_ovSort === key ? ' aria-sort="' + ((key === 'name') === _ovDesc ? 'ascending' : 'descending') + '"' : '') + '><button data-sort="' + key + '">' + esc(t(label))
+        + (_ovSort === key ? ((key === 'name') === _ovDesc ? '${_SVG.chevUp}' : '${_SVG.chevDown}') : '') + '</button></th>';
+      const head = '<tr>' + th('name', 'archiveColContact') + th('count', 'archiveColCount', 'num') + th('bytes', 'archiveColSize', 'num')
+        + th('newest', 'archiveColPeriod') + '<th class="num">' + esc(t('archiveColActions')) + '</th></tr>';
       const trs = rows.map(c => {
         const sub = [];
         const number = c.chatId.split('@')[0];
         if (number && c.name !== number) sub.push('+' + esc(number));
         if (c.expired) sub.push(esc(tf('archiveRowExpired', c.expired)));
-        if (c.missing) sub.push('<span class="archive-ov-warn">' + esc(tf('archiveRowMissing', c.missing)) + '</span>');
+        if (c.missing) sub.push('<span class="ov-warn">' + esc(tf('archiveRowMissing', c.missing)) + '</span>');
         const period = c.oldest
           ? esc(fmtDate(c.oldest)) + (c.newest && fmtDate(c.newest) !== fmtDate(c.oldest) ? ' – ' + esc(fmtDate(c.newest)) : '')
           : '';
         const size = c.bytes ? fmtBytes(c.bytes) : esc(t('archiveOvNoFiles'));
         return '<tr data-chat="' + esc(c.chatId) + '">'
-          + '<td><div class="archive-ov-name">' + esc(c.name) + '</div>'
-            + (sub.length ? '<div class="archive-ov-sub">' + sub.join(' · ') + '</div>' : '') + '</td>'
-          + '<td class="num">' + c.count + '</td>'
+          + '<td><div class="ov-name">' + esc(c.name) + '</div>'
+            + (sub.length ? '<div class="ov-sub">' + sub.join(' · ') + '</div>' : '') + '</td>'
+          + '<td class="num" data-unit="' + esc(t('archiveColCount')) + '">' + c.count + '</td>'
           + '<td class="num">' + size + '</td>'
-          + '<td class="archive-ov-sub">' + period + '</td>'
-          + '<td><div class="archive-ov-acts">'
-            + '<button data-act="open" title="' + esc(c.expired ? t('archiveOpenTitle') : t('archiveOpenNone')) + '"' + (c.expired ? '' : ' disabled') + '>${_SVG.archive}</button>'
-            + '<button data-act="export" title="' + esc(t('archiveExportTitle')) + '">${_SVG.download}</button>'
-            + '<button data-act="clear" title="' + esc(t('archiveDeleteTitle')) + '">${_SVG.trash}</button>'
+          + '<td class="ov-sub">' + period + '</td>'
+          + '<td><div class="ov-acts">'
+            + '<button class="icon-btn" data-act="open" title="' + esc(c.expired ? t('archiveOpenTitle') : t('archiveOpenNone')) + '"' + (c.expired ? '' : ' disabled') + '>${_SVG.archive}</button>'
+            + '<button class="icon-btn" data-act="export" title="' + esc(t('archiveExportTitle')) + '" aria-label="' + esc(t('archiveExportTitle') + ': ' + c.name) + '">${_SVG.download}</button>'
+            + '<button class="icon-btn" data-act="clear" title="' + esc(t('archiveDeleteTitle')) + '" aria-label="' + esc(t('archiveDeleteTitle') + ': ' + c.name) + '">${_SVG.trash}</button>'
           + '</div></td>'
           + '</tr>';
       }).join('');
-      body.innerHTML = '<table class="archive-ov-table"><thead>' + head + '</thead><tbody>' + trs + '</tbody></table>';
-      body.querySelectorAll('th[data-sort]').forEach(th => {
-        th.addEventListener('click', () => sortArchiveOverview(th.dataset.sort));
+      body.innerHTML = '<table class="ov-table"><thead>' + head + '</thead><tbody>' + trs + '</tbody></table>';
+      body.querySelectorAll('button[data-sort]').forEach(b => {
+        b.addEventListener('click', () => {
+          sortArchiveOverview(b.dataset.sort);
+          body.querySelector('button[data-sort="' + b.dataset.sort + '"]').focus();
+        });
       });
       foot.textContent = tf('archiveOvTotal', _ovData.totalContacts, _ovData.totalEntries, fmtBytes(_ovData.totalBytes));
     }
@@ -9407,14 +9322,14 @@ app.get('/', (req, res) => {
       } else if (btn.dataset.act === 'export') {
         window.location.href = 'api/status-archive/' + encodeURIComponent(chatId) + '/export?lang=' + lang;
       } else if (btn.dataset.act === 'clear') {
-        if (!confirm(tf('archiveRowClearConfirm', name, fmtBytes(row ? row.bytes : 0)))) return;
+        if (!await ask(tf('archiveRowClearConfirm', name, fmtBytes(row ? row.bytes : 0)), t('ttDelete'), true)) return;
         try { await fetch('api/status-archive/' + encodeURIComponent(chatId) + '/clear', { method: 'POST' }); } catch(e) {}
         await refreshArchiveOverview();
       }
     });
     document.getElementById('archive-ov-clear-all').addEventListener('click', async () => {
       if (!_ovData || !_ovData.totalContacts) return;
-      if (!confirm(tf('archiveClearAllConfirm', _ovData.totalContacts, fmtBytes(_ovData.totalBytes)))) return;
+      if (!await ask(tf('archiveClearAllConfirm', _ovData.totalContacts, fmtBytes(_ovData.totalBytes)), t('archiveClearAll'), true)) return;
       try { await fetch('api/status-archive-clear-bulk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch(e) {}
       await refreshArchiveOverview();
     });
@@ -9429,19 +9344,19 @@ app.get('/', (req, res) => {
     }
 
     function closeContactModal() {
-      document.getElementById('contact-modal').classList.remove('open');
+      closeDlg('contact-modal');
     }
 
     function openFwdModal(msgId) {
       _fwdMsgId = msgId;
       document.getElementById('fwd-search').value = '';
       renderFwdChatList(allChats);
-      document.getElementById('fwd-modal').classList.add('open');
-      setTimeout(() => document.getElementById('fwd-search').focus(), 50);
+      openDlg('fwd-modal');
+      document.getElementById('fwd-search').focus();
     }
 
     function closeFwdModal() {
-      document.getElementById('fwd-modal').classList.remove('open');
+      closeDlg('fwd-modal');
       _fwdMsgId = null;
     }
 
@@ -9563,9 +9478,9 @@ app.get('/', (req, res) => {
         if (r.success) {
           await pollMessages();
         } else {
-          alert(tf('errSend', r.error));
+          say(tf('errSend', r.error));
         }
-      } catch(e) { alert(tf('errSend', e.message || String(e))); }
+      } catch(e) { say(tf('errSend', e.message || String(e))); }
     }
 
     // ── @-Erwähnungen in Gruppen ───────────────────────────────────────────────
@@ -9614,7 +9529,7 @@ app.get('/', (req, res) => {
       const d = getMentionDropdown();
       d.innerHTML = _mentionFiltered.map((p, i) =>
         '<div class="mention-item' + (i === _mentionSelIdx ? ' active' : '') + '" data-i="' + i + '">' +
-        '<span class="mention-av">' + esc((p.name || p.number || '?').charAt(0).toUpperCase()) + '</span>' +
+        '<span class="avatar" data-c="' + avatarColor(p.name || p.number || '?') + '">' + esc((p.name || p.number || '?').charAt(0).toUpperCase()) + '</span>' +
         '<span class="mention-name">' + esc(p.name || p.number) + '</span></div>').join('');
       d.querySelectorAll('.mention-item').forEach(el => {
         el.addEventListener('mousedown', ev => { ev.preventDefault(); pickMention(parseInt(el.dataset.i, 10)); });
@@ -9706,14 +9621,14 @@ app.get('/', (req, res) => {
           } else {
             dropPendingBubble(pendingWrap);
             input.value = txt;
-            alert(tf('errSend', r.error));
+            say(tf('errSend', r.error));
           }
         } catch(e) {
           dropPendingBubble(pendingWrap);
           input.value = txt;
           throw e;
         }
-      } catch(e) { alert(t('errNetwork')); }
+      } catch(e) { say(t('errNetwork')); }
       finally { _sending = false; }
     }
 
@@ -9739,8 +9654,10 @@ app.get('/', (req, res) => {
         var wrap = e.target.closest('.bubble-wrap');
         if (wrap && wrap.dataset.msgid) {
           var id = wrap.dataset.msgid;
-          if (selectedMsgs.has(id)) { selectedMsgs.delete(id); wrap.classList.remove('selected'); }
-          else { selectedMsgs.add(id); wrap.classList.add('selected'); }
+          const on = !selectedMsgs.has(id);
+          if (on) selectedMsgs.add(id); else selectedMsgs.delete(id);
+          wrap.classList.toggle('selected', on);
+          wrap.setAttribute('aria-pressed', String(on));
           updateDeleteBtn();
         }
         return;
@@ -9762,15 +9679,13 @@ app.get('/', (req, res) => {
       currentStatus = ''; // force refresh() to pick up new status
     }
 
-    function confirmLogout() {
-      document.getElementById('logout-modal').classList.add('open');
-      applyI18n();
+    async function confirmLogout() {
+      if (await ask(t('logoutConfirmMsg'), t('btnLogout'), true)) logout();
     }
-    function closeLogoutModal() {
-      document.getElementById('logout-modal').classList.remove('open');
+    async function askReset() {
+      if (await ask(t('resetConfirm'), t('btnReset'), true)) resetSession();
     }
     async function logout() {
-      closeLogoutModal();
       showSpinner(t('spinnerLogout'));
       await fetch('api/logout', { method: 'POST' }).catch(() => {});
     }
@@ -9800,13 +9715,13 @@ app.get('/', (req, res) => {
           s.status === 'waiting_for_scan' || s.status === 'authenticated' ? 'waiting' :
           s.status === 'initializing' ? 'initializing' : 'error'
         );
-        dot.title = dotLabel;
+        document.getElementById('status-text').textContent = dotLabel;
 
         if (s.phone && !myPhone) myPhone = s.phone;
         // Fassungen in der Kopfzeile der Konsole — dort sucht man Diagnosen
         if (s.waWeb || s.lib) {
           const el = document.getElementById('wa-console-title');
-          if (el) el.textContent = '⬛ CONSOLE — WhatsApp'
+          if (el) el.textContent = 'Console · WhatsApp'
             + (s.waWeb ? ' · WA Web ' + s.waWeb : '')
             + (s.lib ? ' · lib ' + s.lib : '');
         }
@@ -9822,12 +9737,12 @@ app.get('/', (req, res) => {
           document.getElementById('qr-overlay').style.display = qr ? 'flex' : 'none';
           document.getElementById('topbar').style.display = connected ? 'flex' : 'none';
           document.getElementById('main').style.display = connected ? 'flex' : 'none';
-          if (connected) updateTopbarFade(); // vorher war die Leiste display:none, also 0 breit
-          if (qr) {
-            const d = await fetch('api/qr').then(r => r.json()).catch(() => null);
-            if (d?.qr) document.getElementById('qr-img').innerHTML = '<img src="' + d.qr + '">';
-          }
           if (connected) { await pollChats(); pollStatuses(); pollBlocked(); }
+        }
+        // WhatsApp erneuert den Code alle paar Sekunden, ohne dass sich der Status ändert
+        if (s.status === 'waiting_for_scan') {
+          const d = await fetch('api/qr').then(r => r.json()).catch(() => null);
+          if (d?.qr) document.getElementById('qr-img').innerHTML = '<img alt="QR-Code" src="' + d.qr + '">';
         }
       } catch(e) {
         _offlineFails++;
@@ -9852,7 +9767,7 @@ app.get('/', (req, res) => {
       const nurForm = !(d.broken || []).length;
       bar.innerHTML = '<b>' + esc(t(nurForm ? 'healthTitleShape' : 'healthTitle')) + '</b> '
         + esc(tf(nurForm ? 'healthBodyShape' : 'healthBody', parts.join(', ')))
-        + (d.waWeb ? ' <span style="opacity:0.75">(WA Web ' + esc(d.waWeb) + ')</span>' : '');
+        + (d.waWeb ? ' (WA Web ' + esc(d.waWeb) + ')' : '');
       bar.style.display = 'block';
     }
     setTimeout(checkWaHealth, 4000);
@@ -9903,24 +9818,19 @@ app.get('/', (req, res) => {
     document.body.appendChild(reactionPicker);
 
     // Lightbox
-    const lightbox = document.createElement('div');
+    const lightbox = document.createElement('dialog');
     lightbox.id = 'lightbox';
     const lbImg = document.createElement('img');
+    lbImg.alt = '';
     lightbox.appendChild(lbImg);
     document.body.appendChild(lightbox);
-    function openLightbox(src) { lbImg.src = src; lightbox.classList.add('open'); }
-    lightbox.addEventListener('click', () => lightbox.classList.remove('open'));
-    lbImg.addEventListener('click', e => e.stopPropagation());
+    function openLightbox(src) { lbImg.src = src; openDlg('lightbox'); }
+    lightbox.addEventListener('click', () => lightbox.close());
     document.addEventListener('keydown', e => {
-      if (e.key === 'Escape') {
-        if (isDeleteMode) { exitDeleteMode(); return; }
-        lightbox.classList.remove('open');
-        document.getElementById('contact-modal')?.classList.remove('open');
-        document.getElementById('archive-overview-modal')?.classList.remove('open');
-        document.getElementById('presence-modal')?.classList.remove('open');
-        document.getElementById('gsearch-modal')?.classList.remove('open');
-        document.getElementById('numcheck-modal')?.classList.remove('open');
-      }
+      if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+      document.getElementById('emoji-picker').classList.remove('open');
+      reactionPicker.style.display = 'none';
+      if (isDeleteMode) exitDeleteMode();
     });
 
     document.getElementById('msg-input').addEventListener('paste', e => {
@@ -10004,7 +9914,7 @@ app.get('/', (req, res) => {
         if (!bar) { bar = document.createElement('div'); bar.className = 'reactions-bar'; wrap.appendChild(bar); }
         bar.innerHTML = '';
         for (const [emoji, { count, own }] of Object.entries(reactions)) {
-          const badge = document.createElement('span');
+          const badge = document.createElement('button');
           badge.className = 'reaction-badge' + (own ? ' own' : '');
           badge.title = own ? t('ttRemoveReaction') : t('ttAddReaction');
           badge.textContent = emoji + (count > 1 ? ' ' + count : '');
@@ -10012,6 +9922,7 @@ app.get('/', (req, res) => {
           bar.appendChild(badge);
         }
       }
+      stickToBottom();
     }
   </script>
   <style>
@@ -10038,8 +9949,8 @@ app.get('/', (req, res) => {
   </style>
   <div id="wa-console">
     <div id="wa-console-header">
-      <span id="wa-console-title">⬛ CONSOLE — WhatsApp</span>
-      <button id="wa-console-close" onclick="waConsoleToggle()">✕</button>
+      <span id="wa-console-title">Console · WhatsApp</span>
+      <button id="wa-console-close" onclick="waConsoleToggle()" aria-label="Console schließen">${_SVG.x}</button>
     </div>
     <div id="wa-console-filter">
       <button data-lvl="ERROR" class="on">ERROR</button>
@@ -10060,7 +9971,7 @@ app.get('/', (req, res) => {
       // Drag
       var _dx=0,_dy=0,_dragging=false;
       header.addEventListener('mousedown',function(e){
-        if(e.target===document.getElementById('wa-console-close'))return;
+        if(e.target.closest('#wa-console-close'))return;
         _dragging=true;
         _dx=e.clientX-panel.offsetLeft;
         _dy=e.clientY-panel.offsetTop;

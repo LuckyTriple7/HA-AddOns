@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.0.0.0] - 2027-01-01
+- Ganz neue Oberfläche, hell und dunkel: Jeder Chat hat eine eigene Farbe, der offene Chat trägt sie in der Kopfzeile, in der Liste und in den eigenen Nachrichten
+- Feste Leiste mit beschrifteten Zielen (Chats, Kontakte, Status, Archiv, Online, Mehr): am PC links, auf dem Handy unten. Design, Sprache, Medien, Speicheranzeige und Abmelden stehen unter **Mehr**
+- Im Chat gibt es nur noch **Suchen** und **Mehr**. Kontaktinfo, Medien, Stummschalten, Online-Meldung und Export stehen dort mit Text statt nur als Symbol
+- Löschen liegt nicht mehr neben Alltagsaktionen: Auswahl über das Chat-Menü, eigene Leiste mit Anzahl, rote Taste, danach eine Rückfrage. Auch „Session zurücksetzen“ und das Löschen eines Videos fragen jetzt nach
+- Alle Fenster (Kontaktinfo, Status, Archiv, Suche, Datenschutz, Weiterleiten und andere) haben denselben Aufbau. Browser-Meldungen sind durch eigene Fenster ersetzt
+- Bedienung per Tastatur: Chats, Listen und Nachrichtenauswahl sind mit Tab und Enter erreichbar, Escape schließt Menüs und Fenster
+- Schrift Figtree liegt dem Add-on bei (SIL Open Font License), es wird nichts aus dem Internet geladen
+- Fix: Die Ansicht bleibt am Ende des Chats, wenn Bilder oder Reaktionen nachladen
+- Fix: „Heute“ erschien bei neuen Nachrichten mehrfach
+- Fix: Der QR-Code wird laufend erneuert, statt nach kurzer Zeit abzulaufen
+- Fix: Kontaktinfo brach ab, wenn das Profilbild noch nicht geladen war
+- Fix: Das Archiv sortiert beim ersten Klick auf „Kontakt“ von A nach Z
+
 ## [1.8.83] - 2026-12-30
 - Sicherheit: `glob` per Override von 14.0.7 auf 15.0.10 angehoben (CVE-2026-162270, CVE-2026-162274, CVE-2026-162277). `archiver-utils` 5.0.2 verlangt noch glob 10
 
