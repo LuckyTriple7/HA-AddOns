@@ -1102,7 +1102,7 @@
       const chip = document.getElementById(chipId);
       if (chip) chip.classList.remove(_chipClsMap[chipId]);
     }
-    if (name === 'console') startConsole();
+    conSync();
     if (name === 'cherry') { cpInit(); bmInit(); }
   }
 
@@ -2193,6 +2193,7 @@
     confirm_disable_wf: {{ t.confirm_disable_wf|tojson }},
     ci_status_queued: {{ t.ci_status_queued|tojson }},
     ci_status_skipped: {{ t.ci_status_skipped|tojson }},
+    ci_page: {{ t.ci_page|tojson }},
     ci_page_prev: {{ t.ci_page_prev|tojson }},
     ci_page_next: {{ t.ci_page_next|tojson }},
     notif_comment_mine:     {{ t.notif_comment_mine|tojson }},
@@ -3048,7 +3049,7 @@
     const pagedRuns = filteredRuns.slice((_ciPage - 1) * CI_PAGE_SIZE, _ciPage * CI_PAGE_SIZE);
     const paginationBar = filteredRuns.length > CI_PAGE_SIZE ? `<div style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px;flex-wrap:wrap">
       <button class="ci-filter-btn${_ciPage===1?' active':''}" id="ci-prev" aria-label="${T.ci_page_prev}" onclick="_ciGotoPage(${_ciPage-1})" ${_ciPage===1?'disabled':''}>‹</button>
-      <span class="meta">Seite ${_ciPage} / ${_ciTotalPages} &middot; ${filteredRuns.length} Runs</span>
+      <span class="meta">${T.ci_page} ${_ciPage} / ${_ciTotalPages} &middot; ${filteredRuns.length} Runs</span>
       <button class="ci-filter-btn${_ciPage===_ciTotalPages?' active':''}" id="ci-next" aria-label="${T.ci_page_next}" onclick="_ciGotoPage(${_ciPage+1})" ${_ciPage===_ciTotalPages?'disabled':''}>›</button>
     </div>` : '';
     const filterBar = `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px">
@@ -3905,16 +3906,23 @@
     btn.setAttribute('aria-pressed', !!conLevels[btn.dataset.lvl]);
   });
 
-  function startConsole() {
-    if (conTimer) return;
+  // Nur abfragen, solange die Console wirklich zu sehen ist; Verpasstes holt conSince nach.
+  function conSync() {
+    const on = activeTab === 'console' && !document.hidden;
+    if (on === !!conTimer) return;
+    if (!on) { clearInterval(conTimer); conTimer = null; return; }
     conTimer = setInterval(fetchConsole, 2000);
     fetchConsole();
   }
+  document.addEventListener('visibilitychange', conSync);
 
   function fetchConsole() {
     fetch(u('/api/console?since=' + conSince))
       .then(r => r.json())
       .then(entries => {
+        // Zwei Antworten können sich überholen: schon Gezeigtes nicht doppelt anhängen
+        const last = conSince;
+        entries = entries.filter(e => e.ts > last);
         if (!entries.length) return;
         entries.forEach(e => { if (e.ts > conSince) conSince = e.ts; });
         conLines = conLines.concat(entries);

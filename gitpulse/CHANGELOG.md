@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.5] - 2027-01-01
+
+- **Console schont Akku und Daten:** Sie fragt nur noch ab, solange sie zu sehen ist. Bisher lief die Abfrage alle 2 Sekunden weiter, auch nach dem Wechsel auf einen anderen Reiter und im Hintergrund. Beim Zurückkehren sind alle Zeilen sofort da.
+- **Console ohne doppelte Zeilen:** Bei langsamer Verbindung konnten Zeilen zweimal erscheinen.
+- **Schneller beim direkten Zugriff über den Port:** Die Seite wird komprimiert übertragen, 71 statt 310 KB. Über die Home-Assistant-Seitenleiste ändert sich nichts, dort komprimiert Home Assistant schon selbst.
+- **Browser-Speicher wächst nicht mehr:** Jede Console-Abfrage mit neuen Zeilen blieb bisher dauerhaft gespeichert. Alte Einträge werden beim Update entfernt, der Offline-Start funktioniert weiter.
+- **Browser-Speicher anderer Apps bleibt unberührt:** Beim Aufräumen löscht GitPulse nur noch eigene Einträge, nicht mehr die von Home Assistant und anderen Add-ons.
+- **Englische Oberfläche:** Die Seitenzahl unter der CI-Liste war noch deutsch.
+
 ## [0.7.4] - 2027-01-01
 
 - **Fehler sind jetzt als Fehler erkennbar:** Schlägt ein Abruf fehl, steht der Grund da. Vorher hieß es zum Beispiel „Keine Kommentare“, „Keine Jobs gefunden“ oder „Kein Verlauf gefunden“, und ein nicht gespeicherter Favorit meldete „gespeichert“.

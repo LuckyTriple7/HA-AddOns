@@ -171,6 +171,7 @@
   "confirm_disable_wf": "Disable workflow \"{name}\"?\nIt will not run automatically or manually until you enable it again.",
   "ci_status_queued": "Queued",
   "ci_status_skipped": "Skipped",
+  "ci_page": "Page",
   "ci_page_prev": "Previous page",
   "ci_page_next": "Next page",
   "theme_toggle": "Toggle light/dark",

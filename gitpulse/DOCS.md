@@ -223,12 +223,12 @@ Existiert bereits ein offener PR dev → main, zeigt der Dialog nur den Link dar
 
 ### Console
 
-- Internes Live-Log des Add-ons mit Autoscroll
+- Internes Live-Log des Add-ons mit Autoscroll; es fragt nur ab, solange der Reiter zu sehen ist
 - Nützlich für Debugging, Rate-Limit-Status und Webhook-Empfangsbestätigungen
 
 ### Header
 
-- **Token-Badge**: grün (gültig) / gelb (<14 Tage bis Ablauf) / rot (<5 Tage); Mouseover zeigt Ablaufdatum
+- **Token-Badge**: grün (gültig) / gelb (läuft in höchstens 14 Tagen ab) / rot (ungültig); Mouseover zeigt Ablaufdatum
 - **Rate-Limit-Badge**: verbleibende GitHub API-Aufrufe; grün (>500) / gelb (<500) / rot (<200); Mouseover zeigt Reset-Zeit
 - **GitHub-Status-Badge**: Zustand von GitHub selbst — grün „GitHub OK", gelb bei
   Beeinträchtigung, rot bei Störung/Ausfall. Klick öffnet die Details: laufende

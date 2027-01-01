@@ -171,6 +171,7 @@
   "confirm_disable_wf": "Workflow „{name}“ deaktivieren?\nEr läuft dann weder automatisch noch von Hand, bis du ihn wieder aktivierst.",
   "ci_status_queued": "Wartend",
   "ci_status_skipped": "Übersprungen",
+  "ci_page": "Seite",
   "ci_page_prev": "Vorherige Seite",
   "ci_page_next": "Nächste Seite",
   "theme_toggle": "Hell/Dunkel umschalten",

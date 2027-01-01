@@ -2406,6 +2406,18 @@ def _auth_required(req):
     return None
 
 
+@app.after_request
+def _compress(resp):
+    """Packt HTML und JSON beim direkten Zugriff (Seite: 310 auf 71 KB).
+    Der Ingress reicht Accept-Encoding nicht durch, dort packt Home Assistant selbst."""
+    if (resp.mimetype in ('text/html', 'application/json') and not resp.is_streamed
+            and request.accept_encodings['gzip'] and len(resp.get_data()) > 1024):
+        resp.set_data(gzip.compress(resp.get_data(), compresslevel=5))
+        resp.headers['Content-Encoding'] = 'gzip'
+        resp.vary.add('Accept-Encoding')
+    return resp
+
+
 @app.route('/health')
 def health():
     return 'OK', 200
@@ -2536,14 +2548,7 @@ def api_data():
         return jsonify({'error': 'unauthorized'}), 401
     with _gh_lock:
         data = dict(_gh_cache)
-    resp = jsonify(data)
-    # Bis zu 500 Runs pro Repo plus PR-/Issue-Texte — gzip spart grob 90 %.
-    # Hinter dem Ingress entpackt der Supervisor-Proxy selbst, das bleibt korrekt.
-    if 'gzip' in (request.headers.get('Accept-Encoding') or '').lower():
-        resp.set_data(gzip.compress(resp.get_data(), compresslevel=5))
-        resp.headers['Content-Encoding'] = 'gzip'
-        resp.headers['Vary'] = 'Accept-Encoding'
-    return resp
+    return jsonify(data)
 
 
 @app.route('/api/console')

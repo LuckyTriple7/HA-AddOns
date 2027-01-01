@@ -1,5 +1,5 @@
 {% set BASE = base %}
-const CACHE = 'gp-v1';
+const CACHE = 'gp-v2';
 const BASE  = '{{ BASE }}';
 const PRECACHE = [BASE + '/', BASE + '/login'];
 
@@ -12,7 +12,8 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+      // Hinter dem Ingress teilt sich GitPulse den Speicher mit Home Assistant: nur eigene Caches löschen
+      Promise.all(keys.filter(k => k.startsWith('gp-') && k !== CACHE).map(k => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -23,7 +24,9 @@ self.addEventListener('fetch', e => {
     e.respondWith(fetch(e.request));
     return;
   }
-  if (e.request.method !== 'GET') return;
+  // Abfragen mit Parametern (Console alle 2 s) lägen sonst je als eigener Eintrag für immer
+  // im Speicher, und der Ereignisstrom endet nie. Für den Offline-Start braucht es beides nicht.
+  if (e.request.method !== 'GET' || url.includes('?') || url.endsWith('/events')) return;
   e.respondWith(
     fetch(e.request)
       .then(res => {
