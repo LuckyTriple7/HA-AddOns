@@ -1,6 +1,6 @@
 name: Open Grind
 description: Inoffizieller Grindr-Client Open Grind im Browser — eine Installation für alle Geräte, online nur solange die Seite offen ist
-version: "1.4.1"
+version: "1.5.0"
 slug: opengrind
 url: https://github.com/LuckyTriple7/HA-AddOns
 
@@ -21,7 +21,7 @@ map:
     read_only: false
     path: /fotos
 
-# Fuer die Meldung aufs Handy
+# Fuer die Meldung aufs Handy und den Standort
 homeassistant_api: true
 
 ingress: true
@@ -45,6 +45,7 @@ options:
   tap_times: ""
   notify_service: ""
   notify_privacy: true
+  location_entity: ""
   TZ: "Europe/Berlin"
 
 schema:
@@ -54,4 +55,5 @@ schema:
   tap_times: match(^(([01][0-9]|2[0-3]):[0-5][0-9](, *([01][0-9]|2[0-3]):[0-5][0-9])*)?$)?
   notify_service: match(^((notify\.)?[a-z0-9_]+)?$)?
   notify_privacy: bool
+  location_entity: match(^((person|device_tracker)\.[a-z0-9_]+)?$)?
   TZ: str

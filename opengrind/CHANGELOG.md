@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.5.0] - 2027-01-01
+- Standort aus Home Assistant übernehmen: `location_entity`, zum Beispiel `person.max`. Ab Werk aus, dann wählst du den Ort weiter in Open Grind
+
 ## [1.4.1] - 2027-01-01
 - Handy: Beim Tippen und Scrollen mit dem Finger erscheint kein Mauszeiger mehr
 

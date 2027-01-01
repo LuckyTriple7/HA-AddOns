@@ -1,4 +1,4 @@
-# Kleines Programm, das den Stand der ungelesenen Nachrichten abfragt
+# Kleine Programme: ungelesene Nachrichten abfragen, Standort eintragen
 FROM rust:1-slim-trixie AS unread
 RUN apt-get update && apt-get install -y --no-install-recommends clang cmake g++ git make perl pkg-config && rm -rf /var/lib/apt/lists/*
 COPY unread /src
@@ -69,7 +69,7 @@ RUN cd /opt/noVNC/core/util \
 RUN [ "$(grep -c "currentPath = '/';" /opt/noVNC/app/fileManager.js)" = 2 ] \
     && sed -i "s#currentPath = '/';#currentPath = '/fotos';#" /opt/noVNC/app/fileManager.js
 
-COPY --from=unread /src/target/release/unread /usr/local/bin/unread
+COPY --from=unread /src/target/release/unread /src/target/release/location /usr/local/bin/
 # Das MessengerPortal liest den Stand unter /api/last-received
 RUN mkdir -p /opt/noVNC/api && ln -s /tmp/last-received.json /opt/noVNC/api/last-received
 
@@ -81,6 +81,7 @@ RUN chmod +x /startapp.sh \
     /etc/cont-init.d/08-clear-tmp-dir.sh \
     /etc/cont-init.d/50-data.sh \
     /etc/cont-env.d/CHECK_INTERVAL_MINUTES \
+    /etc/cont-env.d/LOCATION_ENTITY \
     /etc/cont-env.d/NOTIFY_PRIVACY \
     /etc/cont-env.d/NOTIFY_SERVICE \
     /etc/cont-env.d/OFFLINE_AFTER_MINUTES \

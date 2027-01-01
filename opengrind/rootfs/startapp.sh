@@ -83,6 +83,15 @@ notify_new() {
         && echo "$at" > "$NOTIFIED" || echo "Meldung über ${NOTIFY_SERVICE} fehlgeschlagen"
 }
 
+# Standort aus Home Assistant übernehmen, bevor die App ihre Einstellungen liest
+set_location() {
+    [ -n "${LOCATION_ENTITY:-}" ] || return 0
+    printf 'Authorization: Bearer %s' "$SUPERVISOR_TOKEN" \
+        | curl -fsS -m 5 -H @- "http://supervisor/core/api/states/$LOCATION_ENTITY" \
+        | location "$XDG_DATA_HOME/org.opengrind/preferences.data" \
+        || echo "Standort von $LOCATION_ENTITY nicht übernommen, der bisherige bleibt"
+}
+
 # Im Hintergrund, damit eine langsame Antwort das Öffnen der App nicht aufhält
 check() {
     { if timeout 90 unread "$CREDENTIALS" /tmp/unread.json "$@"; then
@@ -125,6 +134,7 @@ while :; do
         idle=0
         if [ -z "$APP" ] || ! kill -0 "$APP" 2>/dev/null; then
             echo "Open Grind startet"
+            set_location
             (cd /fotos && exec env -u SUPERVISOR_TOKEN open-grind) &
             APP=$!
             echo true > "$ONLINE"

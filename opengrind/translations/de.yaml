@@ -17,6 +17,9 @@ configuration:
   notify_privacy:
     name: Meldung neutral halten
     description: "An: Es steht nur „Neue Nachricht“ da. Aus: mit Open Grind, Absender und Anzahl."
+  location_entity:
+    name: Standort übernehmen von
+    description: "Person oder Handy aus Home Assistant, zum Beispiel person.max. Der Standort wird bei jedem Start von Open Grind übernommen und ersetzt den von Hand gewählten. Leer = aus."
   TZ:
     name: Zeitzone
     description: "Zum Beispiel Europe/Berlin."

@@ -17,6 +17,9 @@ configuration:
   notify_privacy:
     name: Keep notifications neutral
     description: "On: only says “Neue Nachricht” (new message). Off: with Open Grind, sender and number."
+  location_entity:
+    name: Take location from
+    description: "Person or phone in Home Assistant, for example person.max. The location is applied each time Open Grind starts and replaces the one you picked. Empty = off."
   TZ:
     name: Time zone
     description: "For example Europe/Berlin."

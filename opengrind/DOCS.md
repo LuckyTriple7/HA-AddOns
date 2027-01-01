@@ -56,6 +56,17 @@ Mit der Home-Assistant-App bekommst du eine Meldung, wenn eine neue Nachricht da
 
 Die Meldung kommt mit der nächsten Abfrage, also bis zu `check_interval_minutes` später; in der Ruhezeit erst danach. Zu jeder Nachricht kommt nur eine Meldung. Solange Open Grind läuft, kommt keine, mit `offline_after_minutes: 0` also nie. Für neue Taps gibt es keine Meldung.
 
+## Standort
+
+Auf dem Server hat Open Grind kein GPS, deshalb wählst du den Ort dort auf der Karte oder über die Suche. Er bleibt, bis du ihn änderst.
+
+Meldet dein Handy seinen Standort an Home Assistant, kann das Add-on ihn übernehmen: bei `location_entity` deine Person oder dein Handy eintragen, zum Beispiel `person.max` oder `device_tracker.pixel`, und das Add-on neu starten.
+
+- Übernommen wird bei jedem Start von Open Grind, also wenn du die Seite öffnest. Solange es läuft, bleibt der Ort stehen.
+- Ein von Hand gewählter Ort wird beim nächsten Start ersetzt.
+- An Grindr geht der Standort erst durch Open Grind selbst, auf etwa 100 Meter gerundet.
+- Beim allerersten Mal wählst du den Ort noch selbst. Kennt Home Assistant gerade keinen Standort, bleibt der bisherige.
+
 ## Optionen
 
 | Option | Standard | Beschreibung |
@@ -66,6 +77,7 @@ Die Meldung kommt mit der nächsten Abfrage, also bis zu `check_interval_minutes
 | `tap_times` | leer | Uhrzeiten für die Abfrage neuer Taps. Zeigt dich jedes Mal rund 10 Minuten als online an |
 | `notify_service` | leer | Aktion für die Meldung bei neuer Nachricht, zum Beispiel `notify.mobile_app_pixel` |
 | `notify_privacy` | `true` | Meldung zeigt nur „Neue Nachricht“, ohne Absender und App |
+| `location_entity` | leer | Person oder Handy, dessen Standort bei jedem Start übernommen wird |
 | `TZ` | `Europe/Berlin` | Zeitzone, gilt auch für die Ruhezeiten |
 
 ## Bedienung am Handy
@@ -120,6 +132,10 @@ While Open Grind is closed, the add-on still checks the number of unread message
 
 With the Home Assistant app you can get a notification for new messages. Open the actions page in the developer tools, search for `notify.mobile_app`, enter that name as `notify_service` and restart the add-on. Notifications arrive with the next check; during quiet hours they wait until afterwards. There are none while Open Grind is running (so never with `offline_after_minutes: 0`) and none for taps.
 
+## Location
+
+Open Grind has no GPS on the server, so you pick the location on the map or by search. If your phone reports its location to Home Assistant, enter your person or phone as `location_entity`, for example `person.max`, and restart the add-on. The location is then applied each time Open Grind starts and replaces the one you picked. Open Grind rounds it to about 100 meters before sending it to Grindr. The very first time you still pick it yourself. If Home Assistant has no location, the previous one stays.
+
 ## Options
 
 | Option | Default | Description |
@@ -130,6 +146,7 @@ With the Home Assistant app you can get a notification for new messages. Open th
 | `tap_times` | empty | Times to check for new taps. Shows you as online for about 10 minutes each time |
 | `notify_service` | empty | Action for new message notifications, for example `notify.mobile_app_pixel` |
 | `notify_privacy` | `true` | The notification only says "Neue Nachricht" (new message), without sender and app |
+| `location_entity` | empty | Person or phone whose location is applied at each start |
 | `TZ` | `Europe/Berlin` | Time zone, also used for the quiet hours |
 
 ## On the phone
