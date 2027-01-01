@@ -43,9 +43,18 @@ Ist Open Grind beendet, fragt das Add-on trotzdem regelmäßig nach, wie viele N
 
 - `check_interval_minutes` bestimmt den Abstand, `0` schaltet die Abfrage ganz aus.
 - In den `quiet_hours` wird nicht nach Zeitplan abgefragt, die letzte Zahl bleibt stehen. Mehrere Zeiträume mit Komma trennen: `23:00-07:00, 12:00-13:00`. Leer = keine Ruhezeit.
-- `check_taps` zählt auch neue Taps seit deinem letzten Besuch. **Jede dieser Abfragen zeigt dich bei Grindr rund 10 Minuten als online an**, bei 15 Minuten Abstand also die meiste Zeit. Deshalb ab Werk aus.
+- `tap_times` fragt zu festen Uhrzeiten auch neue Taps seit deinem letzten Besuch ab, zum Beispiel `12:00, 20:00`. **Jede dieser Abfragen zeigt dich bei Grindr rund 10 Minuten als online an.** Sie läuft auch, wenn die Uhrzeit in der Ruhezeit liegt. Leer = aus.
 
 Die Abfrage der Nachrichten nutzt denselben Weg wie der Hintergrunddienst der Android-App von Open Grind. Nach allem, was bekannt ist, zeigt sie dich nicht als online an; zugesichert ist das von Grindr nicht.
+
+### Meldung aufs Handy
+
+Mit der Home-Assistant-App bekommst du eine Meldung, wenn eine neue Nachricht da ist:
+
+1. In Home Assistant **Einstellungen → Entwicklerwerkzeuge → Aktionen** öffnen und nach `notify.mobile_app` suchen. Dort steht dein Handy.
+2. Diesen Namen bei `notify_service` eintragen und das Add-on neu starten.
+
+Die Meldung kommt mit der nächsten Abfrage, also bis zu `check_interval_minutes` später; in der Ruhezeit erst danach. Zu jeder Nachricht kommt nur eine Meldung. Solange Open Grind läuft, kommt keine, mit `offline_after_minutes: 0` also nie. Für neue Taps gibt es keine Meldung.
 
 ## Optionen
 
@@ -54,7 +63,9 @@ Die Abfrage der Nachrichten nutzt denselben Weg wie der Hintergrunddienst der An
 | `offline_after_minutes` | `1` | Minuten nach dem Schließen der Seite, bis Open Grind beendet wird. `0` = läuft immer |
 | `check_interval_minutes` | `15` | Abstand der Abfrage ungelesener Nachrichten in Minuten. `0` = aus |
 | `quiet_hours` | `23:00-07:00` | In dieser Zeit wird nicht nach Zeitplan abgefragt |
-| `check_taps` | `false` | Auch neue Taps zählen. Zeigt dich bei jeder Abfrage als online an |
+| `tap_times` | leer | Uhrzeiten für die Abfrage neuer Taps. Zeigt dich jedes Mal rund 10 Minuten als online an |
+| `notify_service` | leer | Aktion für die Meldung bei neuer Nachricht, zum Beispiel `notify.mobile_app_pixel` |
+| `notify_privacy` | `true` | Meldung zeigt nur „Neue Nachricht“, ohne Absender und App |
 | `TZ` | `Europe/Berlin` | Zeitzone, gilt auch für die Ruhezeiten |
 
 ## Bedienung am Handy
@@ -63,9 +74,10 @@ Ein Finger scrollt, zwei Finger ziehen (zum Beispiel einen Regler).
 
 ## Fotos senden
 
-Open Grind läuft auf dem Server und sieht deshalb nur Fotos und Videos, die dort im Foto-Ordner liegen. Es gibt zwei Wege dorthin:
+Open Grind läuft auf dem Server und sieht deshalb nur Fotos und Videos, die dort im Foto-Ordner liegen. Es gibt drei Wege dorthin:
 
 - **Vom Handy oder PC im Browser:** Leiste am linken Rand öffnen, auf das Ordner-Symbol tippen, dann auf den blauen Knopf zum Hochladen.
+- **Vom Handy über „Teilen“** (ab MessengerPortal 2.1.0, als App installiert): in der Galerie Fotos auswählen, **Teilen → MessengerPortal → Open Grind**.
 - **Über das Netzwerk:** Dateien in den Ordner `app_configs/<…>_opengrind` der Home-Assistant-Freigabe legen. Auch Unterordner gehen.
 
 Danach in Open Grind wie gewohnt ein Foto hinzufügen. Die Auswahl öffnet direkt diesen Ordner, das Neueste steht oben: Foto antippen, dann **Open**. Angezeigt werden JPG, PNG und WebP, bei Videos MP4 und MOV, aber kein HEIC.
@@ -102,7 +114,11 @@ You can use the Open Grind app on your phone as well. What you read there disapp
 
 While Open Grind is closed, the add-on still checks the number of unread messages for MessengerPortal, every `check_interval_minutes` (`0` = off) and once right after you close the page. Muted chats are not counted. Open Grind itself only sends notifications while it is running. No scheduled checks run during `quiet_hours`; separate several ranges with commas, leave it empty for none.
 
-`check_taps` also counts new taps since your last visit. **Each of these checks makes Grindr show you as online for about 10 minutes**, so it is off by default. The message check uses the same request as the background service of Open Grind for Android. As far as is known it does not show you as online, but Grindr does not guarantee that.
+`tap_times` also checks for new taps since your last visit at fixed times, for example `12:00, 20:00`, even during quiet hours. **Each of these checks makes Grindr show you as online for about 10 minutes.** The message check uses the same request as the background service of Open Grind for Android. As far as is known it does not show you as online, but Grindr does not guarantee that.
+
+### Notification on your phone
+
+With the Home Assistant app you can get a notification for new messages. Open the actions page in the developer tools, search for `notify.mobile_app`, enter that name as `notify_service` and restart the add-on. Notifications arrive with the next check; during quiet hours they wait until afterwards. There are none while Open Grind is running (so never with `offline_after_minutes: 0`) and none for taps.
 
 ## Options
 
@@ -111,7 +127,9 @@ While Open Grind is closed, the add-on still checks the number of unread message
 | `offline_after_minutes` | `1` | Minutes after closing the page until Open Grind is closed. `0` = always running |
 | `check_interval_minutes` | `15` | Minutes between checks for unread messages. `0` = off |
 | `quiet_hours` | `23:00-07:00` | No scheduled checks during this time |
-| `check_taps` | `false` | Also count new taps. Shows you as online with every check |
+| `tap_times` | empty | Times to check for new taps. Shows you as online for about 10 minutes each time |
+| `notify_service` | empty | Action for new message notifications, for example `notify.mobile_app_pixel` |
+| `notify_privacy` | `true` | The notification only says "Neue Nachricht" (new message), without sender and app |
 | `TZ` | `Europe/Berlin` | Time zone, also used for the quiet hours |
 
 ## On the phone
@@ -120,7 +138,7 @@ One finger scrolls, two fingers drag (a slider, for example).
 
 ## Sending photos
 
-Open Grind runs on the server, so it only sees photos and videos in the photo folder there. Either open the bar on the left edge, tap the folder icon and then the blue upload button, or put files into `app_configs/<…>_opengrind` on the Home Assistant network share. Then add a photo in Open Grind as usual: the file picker opens that folder with the newest files first. Tap the photo, then **Open**. It lists JPG, PNG, WebP, MP4 and MOV, but not HEIC.
+Open Grind runs on the server, so it only sees photos and videos in the photo folder there. Share them from your phone to MessengerPortal (2.1.0 or later, installed as an app) and pick **Open Grind**, open the bar on the left edge, tap the folder icon and then the blue upload button, or put files into `app_configs/<…>_opengrind` on the Home Assistant network share. Then add a photo in Open Grind as usual: the file picker opens that folder with the newest files first. Tap the photo, then **Open**. It lists JPG, PNG, WebP, MP4 and MOV, but not HEIC.
 
 Anyone with access to the share can see this folder. The bar also opens the keyboard on phones.
 

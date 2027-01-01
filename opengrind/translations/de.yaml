@@ -8,9 +8,15 @@ configuration:
   quiet_hours:
     name: Ruhezeiten
     description: "In dieser Zeit wird nicht nach Zeitplan abgefragt, zum Beispiel 23:00-07:00. Mehrere mit Komma trennen, leer = keine."
-  check_taps:
-    name: Auch neue Taps zählen
-    description: "Achtung: Jede dieser Abfragen zeigt dich bei Grindr rund 10 Minuten als online an."
+  tap_times:
+    name: Neue Taps abfragen um
+    description: "Uhrzeiten mit Komma trennen, zum Beispiel 12:00, 20:00. Achtung: Jede Abfrage zeigt dich bei Grindr rund 10 Minuten als online an. Leer = aus."
+  notify_service:
+    name: Meldung aufs Handy
+    description: "Home-Assistant-Aktion für neue Nachrichten, zum Beispiel notify.mobile_app_pixel. Leer = aus."
+  notify_privacy:
+    name: Meldung neutral halten
+    description: "An: Es steht nur „Neue Nachricht“ da. Aus: mit Open Grind, Absender und Anzahl."
   TZ:
     name: Zeitzone
     description: "Zum Beispiel Europe/Berlin."

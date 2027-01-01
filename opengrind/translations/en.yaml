@@ -8,9 +8,15 @@ configuration:
   quiet_hours:
     name: Quiet hours
     description: "No scheduled checks during this time, for example 23:00-07:00. Separate several with commas, empty = none."
-  check_taps:
-    name: Also count new taps
-    description: "Note: each of these checks makes Grindr show you as online for about 10 minutes."
+  tap_times:
+    name: Check for new taps at
+    description: "Times separated by commas, for example 12:00, 20:00. Note: each check makes Grindr show you as online for about 10 minutes. Empty = off."
+  notify_service:
+    name: Notification on your phone
+    description: "Home Assistant action for new messages, for example notify.mobile_app_pixel. Empty = off."
+  notify_privacy:
+    name: Keep notifications neutral
+    description: "On: only says “Neue Nachricht” (new message). Off: with Open Grind, sender and number."
   TZ:
     name: Time zone
     description: "For example Europe/Berlin."

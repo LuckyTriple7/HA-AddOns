@@ -14,6 +14,8 @@ GRACE=$(( ${OFFLINE_AFTER_MINUTES:-1} * 60 ))
 INTERVAL=$(( ${CHECK_INTERVAL_MINUTES:-15} * 60 ))
 LAST_VISIT="$HOME/last-visit"
 ONLINE="$HOME/online"   # "true" = App offen, sonst Zeitpunkt (ms), bis zu dem Grindr das Konto noch online zeigt
+TAPS="$HOME/taps"       # neue Taps seit dem letzten Besuch, bleibt zwischen den Tap-Abfragen stehen
+NOTIFIED="$HOME/notified"   # Zeitpunkt (ms) der letzten gemeldeten Nachricht
 CREDENTIALS="$XDG_DATA_HOME/org.opengrind/credentials"
 APP=
 
@@ -46,14 +48,49 @@ publish() {
     [ -f "$CREDENTIALS/session" ] || { rm -f /tmp/last-received.json; return 0; }
     draft=$(mktemp /tmp/last-received.XXXXXX)
     { cat /tmp/unread.json 2>/dev/null || echo '{}'; } \
-        | jq -c --argjson online "$(cat "$ONLINE" 2>/dev/null || echo 0)" '. + {online: $online}' > "$draft" \
+        | jq -c --argjson online "$(cat "$ONLINE" 2>/dev/null || echo 0)" \
+              --argjson taps "$(cat "$TAPS" 2>/dev/null || echo 0)" '. + {online: $online, taps: $taps}' > "$draft" \
         && chmod 644 "$draft" && mv "$draft" /tmp/last-received.json || rm -f "$draft"
+}
+
+# TAP_TIMES: "12:00, 20:00", je Uhrzeit einmal am Tag
+tap_time() {
+    minute=$(date +%Y%m%d%H%M)
+    [ "$minute" = "$last_tap" ] && return 1
+    for at in $(printf '%s' "${TAP_TIMES:-}" | tr -d ':' | tr ',' ' '); do
+        [ "${minute#????????}" = "$at" ] && { last_tap=$minute; return 0; }
+    done
+    return 1
+}
+
+# Meldet eine Nachricht, die nach dem letzten Besuch kam, einmal über Home Assistant.
+# In der Ruhezeit nicht; die nächste Abfrage danach holt es nach
+notify_new() {
+    [ -n "${NOTIFY_SERVICE:-}" ] && [ -z "$APP" ] && [ -f /tmp/unread.json ] && ! quiet || return 0
+    at=$(jq -r 'select(.unread > 0) | .timestamp // empty' /tmp/unread.json)
+    [ -n "$at" ] && [ "$at" -gt "$(cat "$LAST_VISIT")" ] \
+        && [ "$at" -gt "$(cat "$NOTIFIED" 2>/dev/null || echo 0)" ] || return 0
+    if [ "${NOTIFY_PRIVACY:-true}" = true ]; then
+        text='{message: "Neue Nachricht"}'
+    else
+        text='{title: "Open Grind", message: ("Neue Nachricht" + (if (.contact // "") != "" then " von " + .contact else "" end)
+            + (if .unread > 1 then " (\(.unread) ungelesen)" else "" end))}'
+    fi
+    # tag: eine neue Meldung ersetzt die alte. Der Token kommt über stdin, damit er nicht in der Prozessliste steht
+    printf 'Authorization: Bearer %s' "$SUPERVISOR_TOKEN" | curl -fsS -m 20 -o /dev/null -H @- \
+        -H 'Content-Type: application/json' -d "$(jq -c "$text + {data: {tag: \"opengrind\"}}" /tmp/unread.json)" \
+        "http://supervisor/core/api/services/notify/${NOTIFY_SERVICE#notify.}" \
+        && echo "$at" > "$NOTIFIED" || echo "Meldung über ${NOTIFY_SERVICE} fehlgeschlagen"
 }
 
 # Im Hintergrund, damit eine langsame Antwort das Öffnen der App nicht aufhält
 check() {
-    { timeout 90 unread "$CREDENTIALS" /tmp/unread.json "$@" \
-        || echo "Abfrage der ungelesenen Nachrichten fehlgeschlagen"
+    { if timeout 90 unread "$CREDENTIALS" /tmp/unread.json "$@"; then
+          [ $# -gt 0 ] && [ -f /tmp/unread.json ] && jq '.taps // 0' /tmp/unread.json > "$TAPS"
+          notify_new
+      else
+          echo "Abfrage der ungelesenen Nachrichten fehlgeschlagen"
+      fi
       publish; } &
 }
 
@@ -67,7 +104,9 @@ stop_app() {
     kill -9 "$APP" 2>/dev/null
     wait "$APP" 2>/dev/null
     APP=
-    date +%s000 > "$LAST_VISIT"
+    # Ab dem Schließen der Seite: Was in der Wartezeit ankam, hat niemand gesehen
+    echo "$(( $(date +%s) - idle ))000" > "$LAST_VISIT"
+    rm -f "$TAPS"
     online_for_10min
     publish
 }
@@ -80,12 +119,13 @@ publish
 
 idle=0
 next=0
+last_tap=
 while :; do
     if watched; then
         idle=0
         if [ -z "$APP" ] || ! kill -0 "$APP" 2>/dev/null; then
             echo "Open Grind startet"
-            (cd /fotos && exec open-grind) &
+            (cd /fotos && exec env -u SUPERVISOR_TOKEN open-grind) &
             APP=$!
             echo true > "$ONLINE"
             publish
@@ -97,19 +137,18 @@ while :; do
             stop_app
             # Gelesenes soll gleich verschwinden. Ohne Taps: deren Abfrage
             # würde das Konto wieder als online anzeigen
-            if [ "$INTERVAL" -gt 0 ]; then
+            if [ "$INTERVAL" -gt 0 ] || [ -n "${TAP_TIMES:-}" ]; then
                 check
                 next=$(( $(date +%s) + INTERVAL ))
             fi
         fi
     fi
-    if [ "$INTERVAL" -gt 0 ] && [ "$(date +%s)" -ge "$next" ] && ! quiet; then
-        if [ "${CHECK_TAPS:-false}" = true ]; then
-            [ -n "$APP" ] || online_for_10min
-            check "$(cat "$LAST_VISIT")"
-        else
-            check
-        fi
+    if tap_time; then   # auch in der Ruhezeit: die Uhrzeit ist ausdrücklich gewählt
+        [ -n "$APP" ] || online_for_10min
+        check "$(cat "$LAST_VISIT")"
+        next=$(( $(date +%s) + INTERVAL ))
+    elif [ "$INTERVAL" -gt 0 ] && [ "$(date +%s)" -ge "$next" ] && ! quiet; then
+        check
         next=$(( $(date +%s) + INTERVAL ))
     fi
     sleep 2

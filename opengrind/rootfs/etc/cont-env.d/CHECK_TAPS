@@ -1,3 +1,0 @@
-#!/bin/sh
-# Nicht "// empty": jq behandelt false wie fehlend
-jq -j '.check_taps == true' /data/options.json 2>/dev/null || exit 100

@@ -75,7 +75,9 @@ RUN chmod +x /startapp.sh \
     /etc/cont-init.d/08-clear-tmp-dir.sh \
     /etc/cont-init.d/50-data.sh \
     /etc/cont-env.d/CHECK_INTERVAL_MINUTES \
-    /etc/cont-env.d/CHECK_TAPS \
+    /etc/cont-env.d/NOTIFY_PRIVACY \
+    /etc/cont-env.d/NOTIFY_SERVICE \
     /etc/cont-env.d/OFFLINE_AFTER_MINUTES \
     /etc/cont-env.d/OPTION_TZ \
-    /etc/cont-env.d/QUIET_HOURS
+    /etc/cont-env.d/QUIET_HOURS \
+    /etc/cont-env.d/TAP_TIMES
