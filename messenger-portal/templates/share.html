@@ -130,7 +130,7 @@
       </div>
 
       <section class="target" id="target" aria-label="{{ t.share_pick_chat }}">
-        <div class="note" id="queue-note" hidden>{{ t.share_queue_hint }}</div>
+        <div class="note" id="queue-note" hidden></div>
         <div class="chat-box" id="chat-box">
           <h2>{{ t.share_pick_chat }}</h2>
           <div class="search">{{ icon('search') }}<input type="search" id="search" placeholder="{{ t.share_search }}" aria-label="{{ t.share_search }}" autocomplete="off" disabled></div>
@@ -277,7 +277,7 @@
         box.appendChild(del);
         filesEl.appendChild(box);
       });
-      const big = queueMode ? null : files.find(f => f.size > MAX_BYTES);
+      const big = queueMode || messenger?.photos ? null : files.find(f => f.size > MAX_BYTES);
       if (big) { warn(T.share_file_too_big.replace('{name}', big.name)); sizeWarn = true; }
       else if (sizeWarn) { warn(''); sizeWarn = false; }
       updateSend();
@@ -311,6 +311,15 @@
         sendBtn.hidden = false;
         sendBtn.disabled = busy || !hasContent || bad;
         if (!busy) sendBtn.textContent = T.share_queue_send;
+        return;
+      }
+      if (messenger?.photos) {
+        const bad = files.find(f => !photoName(f));
+        $('status-note').textContent = bad ? T.share_photos_unsupported.replace('{name}', bad.name) : '';
+        $('status-note').hidden = !bad;
+        sendBtn.hidden = false;
+        sendBtn.disabled = busy || !files.length || !!bad;
+        if (!busy) sendBtn.textContent = T.share_photos_send;
         return;
       }
       const isStatus = !!(chat && chat.id === STATUS_ID);
@@ -404,6 +413,7 @@
       messenger = null; chat = null; chats = [];
       mark($('queue-tile'), null);
       $('chat-box').hidden = true;
+      $('queue-note').textContent = T.share_queue_hint;
       $('queue-note').hidden = false;
       renderFiles();
     }
@@ -451,11 +461,17 @@
       chat = null;
       chats = [];
       mark(document.querySelector('.messenger[data-m="' + m.icon + '"]'), m.icon);
+      $('chat-box').hidden = !!m.photos;
+      if (m.photos) {
+        $('queue-note').textContent = T.share_photos_hint.replace('{name}', m.name);
+        $('queue-note').hidden = false;
+        renderFiles();
+        return;
+      }
       searchEl.disabled = false;
-      $('chat-box').hidden = false;
       searchEl.value = '';
       chatsMessage(T.share_loading);
-      updateSend();
+      renderFiles();
       try {
         const res = await fetch(m.proxy + 'api/chats', { cache: 'no-store' });
         // Abgelaufene Anmeldung: nginx leitet auf die Login-Seite um
@@ -472,6 +488,66 @@
       } catch (e) {
         if (messenger === m) chatsMessage(T.share_err_load.replace('{name}', m.name));
       }
+    }
+
+    // Name im Foto-Ordner von Open Grind; null, wenn dessen Auswahl die Datei nicht zeigt
+    function photoName(f) {
+      const byType = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'video/mp4': '.mp4', 'video/quicktime': '.mov' };
+      const name = f.name.replace(/[\/\\]/g, '_');
+      if (/\.(jpe?g|png|webp|mp4|mov)$/i.test(name)) return name;
+      return byType[f.type] ? name + byType[f.type] : null;
+    }
+
+    // Open Grind hat keine Sende-API: Der Weg fuehrt ueber den Web-Dateimanager des
+    // Add-ons, im selben Ablauf wie dort in app/fileManager.js (upload, dann Bloecke)
+    async function sendPhotos() {
+      const offline = new Error(T.share_err_load.replace('{name}', messenger.name));
+      busy = true;
+      warn('');
+      sendBtn.disabled = true;
+      sendBtn.textContent = T.share_sending;
+      let ws;
+      try {
+        if (typeof msgpack === 'undefined') await new Promise((ok, no) => {
+          const s = document.createElement('script');
+          s.src = messenger.proxy + 'app/msgpack-ygoe.min.js';
+          s.onload = ok; s.onerror = () => no(offline);
+          document.head.append(s);
+        });
+        ws = new WebSocket(new URL(messenger.proxy + 'ws-filemanager', location.href).href.replace(/^http/, 'ws'));
+        ws.binaryType = 'arraybuffer';
+        const answer = event => new Promise((ok, no) => {
+          ws['on' + event] = e => {
+            const data = event === 'message' ? msgpack.decode(new Uint8Array(e.data)) : null;
+            data && data.type === 'error' ? no(new Error(data.error)) : ok();
+          };
+          ws.onclose = ws.onerror = () => no(offline);
+        });
+        const ask = msg => { const done = answer('message'); ws.send(msgpack.encode(msg)); return done; };
+        await answer('open');
+        // Zeitstempel davor: Kameras vergeben Namen mehrfach, ein Foto soll kein anderes ersetzen
+        const d = new Date(), stamp = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
+        for (let i = 0; i < files.length; i++) {
+          const path = '/fotos/' + stamp + '-' + (i + 1) + '-' + photoName(files[i]);
+          await ask({ type: 'upload', path, size: files[i].size });
+          for (let pos = 0; pos < files[i].size; pos += 524288) {
+            await ask({ type: 'uploadBlock', path, content: new Uint8Array(await files[i].slice(pos, pos + 524288).arrayBuffer()) });
+          }
+        }
+      } catch (e) {
+        busy = false;
+        warn(T.share_err_send + ': ' + e.message);
+        updateSend();
+        return;
+      } finally {
+        if (ws) { ws.onclose = ws.onerror = null; ws.close(); }
+      }
+      await clearPayload();
+      document.body.classList.add('done');
+      $('discard-btn').hidden = true;
+      $('done-note').textContent = T.share_photos_done.replace('{name}', messenger.name);
+      $('done-open').textContent = T.share_open_messenger.replace('{name}', messenger.name);
+      $('done-open').href = messenger.proxy;
     }
 
     async function postJson(res) {
@@ -547,7 +623,7 @@
     });
     searchEl.addEventListener('input', renderChats);
     msgEl.addEventListener('input', updateSend);
-    sendBtn.addEventListener('click', () => (queueMode ? sendToQueue() : send()));
+    sendBtn.addEventListener('click', () => (queueMode ? sendToQueue() : messenger?.photos ? sendPhotos() : send()));
     if ($('queue-tile')) $('queue-tile').addEventListener('click', pickQueue);
     $('add-btn').addEventListener('click', () => $('file-input').click());
     $('file-input').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });

@@ -1,5 +1,8 @@
 # Changelog – MessengerPortal
 
+## [2.1.0] - 2027-01-01
+- „Senden an …“ und „Teilen“ vom Handy: **Open Grind** (ab Add-on 1.2.0) steht jetzt auch zur Wahl. Fotos und Videos landen dort im Foto-Ordner und lassen sich in Open Grind auswählen
+
 ## [2.0.3] - 2027-01-01
 - Bei Open Grind (ab Add-on 1.3.0) steht statt „Online“, ob du bei Grindr gerade als online angezeigt wirst und bis wann ungefähr. Läuft das Add-on nicht, steht dort wie bisher „Offline“
 

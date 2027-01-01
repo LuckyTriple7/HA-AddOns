@@ -719,16 +719,19 @@ def _page(template: str, **extra):
                            ingress_mode=is_ingress(), **extra)
 
 
-def _share_messengers() -> list:
+def _share_messengers(photos: bool = False) -> list:
     """Eingeschaltete Messenger, die Nachrichten annehmen koennen, mit Symbol,
-    Farbe und Proxy-Pfad. Open Grind hat keine Sende-API und fehlt deshalb."""
+    Farbe und Proxy-Pfad. Open Grind hat keine Sende-API; mit photos=True steht
+    es dabei, nimmt aber nur Dateien fuer seinen Foto-Ordner an."""
+    wanted = status_queue.TARGETS + (('opengrind',) if photos else ())
     return [
         {'icon': m['icon'], 'name': m.get('name') or m['icon'], 'svg': m['svg'],
-         'proxy': f"{request.script_root}/proxy/{m['icon']}/"}
+         'proxy': f"{request.script_root}/proxy/{m['icon']}/",
+         'photos': m['icon'] == 'opengrind'}
         for m in enrich_messengers(
             [m for m in load_config().get('messengers', [])
              if m.get('enabled', True) and m.get('port')
-             and str(m.get('icon') or '').lower() in status_queue.TARGETS])
+             and str(m.get('icon') or '').lower() in wanted])
     ]
 
 
@@ -889,7 +892,7 @@ def share():
     ueber die ohnehin durchgereichten Messenger-APIs unter /proxy/<icon>/."""
     if not is_ingress() and not is_valid_session(request.cookies.get('mp_session')):
         return redirect(url_for('login'))
-    return _page('share.html', messengers=_share_messengers())
+    return _page('share.html', messengers=_share_messengers(photos=True))
 
 
 @app.route('/share-target', methods=['GET', 'POST'])
