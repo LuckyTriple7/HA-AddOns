@@ -34,7 +34,7 @@ Ein Zugang für drei Messenger auf dem eigenen Server. Der Ungelesen-Stand gilt 
 
 ## Capabilities and Constraints
 
-- Flask mit Jinja-Vorlagen, CSS und JavaScript stehen in der jeweiligen Vorlage. Kein Build-Schritt, kein Frontend-Framework.
+- Flask mit Jinja-Vorlagen. Gemeinsames CSS und JavaScript liegen in `static/portal.css` und `static/portal.js`, Seiteneigenes in der jeweiligen Vorlage. Kein Build-Schritt, kein Frontend-Framework.
 - Alle Links entstehen mit `url_for` oder relativ, sonst brechen sie unter Ingress.
 - Alle Texte gibt es auf Deutsch, Englisch und Spanisch (`locales/`).
 - Hell und Dunkel: Startwert vom System, im Browser umschaltbar (`mp-theme`).
