@@ -1,3 +1,9 @@
+## [2.0.29] - 2027-01-01
+
+### Aktualisiert
+
+- Claude Desktop: 3.3.27+claude20.10192.0 → 3.3.27+claude20.12914.0
+
 ## [2.0.28] - 2026-12-30
 
 ### Aktualisiert
