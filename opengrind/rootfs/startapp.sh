@@ -64,7 +64,7 @@ while :; do
         idle=0
         if [ -z "$APP" ] || ! kill -0 "$APP" 2>/dev/null; then
             echo "Open Grind startet"
-            open-grind &
+            (cd /fotos && exec open-grind) &
             APP=$!
         fi
     elif [ -n "$APP" ]; then

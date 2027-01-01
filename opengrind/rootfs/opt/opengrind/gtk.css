@@ -1,0 +1,7 @@
+/* Dateiauswahl schmal genug fürs Handy: Ohne das ist sie mindestens 543 px
+   breit, und der Knopf zum Öffnen liegt außerhalb des Bildschirms. */
+/* Seitenleiste (feste Breite 140 px) aus dem Fenster schieben; GTK bietet
+   dafür keinen Schalter. Die Auswahl öffnet ohnehin im Foto-Ordner. */
+filechooser paned { margin-left: -141px; }
+filechooser #pathbarbox entry { font-size: 9px; }
+filechooser treeview { -GtkTreeView-vertical-separator: 16; }

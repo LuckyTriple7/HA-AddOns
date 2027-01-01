@@ -1,0 +1,6 @@
+[org.gtk.Settings.FileChooser]
+startup-mode='cwd'
+sort-column='modified'
+sort-order='descending'
+show-size-column=false
+show-type-column=false

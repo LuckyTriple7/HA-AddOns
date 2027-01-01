@@ -57,7 +57,14 @@ Ein Finger scrollt, zwei Finger ziehen (zum Beispiel einen Regler).
 
 ## Fotos senden
 
-Leiste am linken Rand öffnen, im Dateimanager das Foto nach `/data/app/Fotos` hochladen und danach in Open Grind aus dem Ordner **Fotos** wählen. Über die Leiste öffnest du am Handy auch die Tastatur.
+Open Grind läuft auf dem Server und sieht deshalb nur Fotos und Videos, die dort im Foto-Ordner liegen. Es gibt zwei Wege dorthin:
+
+- **Vom Handy oder PC im Browser:** Leiste am linken Rand öffnen, auf das Ordner-Symbol tippen, dann auf den blauen Knopf zum Hochladen.
+- **Über das Netzwerk:** Dateien in den Ordner `app_configs/<…>_opengrind` der Home-Assistant-Freigabe legen. Auch Unterordner gehen.
+
+Danach in Open Grind wie gewohnt ein Foto hinzufügen. Die Auswahl öffnet direkt diesen Ordner, das Neueste steht oben: Foto antippen, dann **Open**. Angezeigt werden JPG, PNG und WebP, bei Videos MP4 und MOV, aber kein HEIC.
+
+Der Ordner ist für jeden sichtbar, der Zugriff auf die Freigabe hat. Was du nicht mehr brauchst, kannst du dort löschen. Über die Leiste öffnest du am Handy auch die Tastatur.
 
 ## Sicherheit
 
@@ -105,7 +112,9 @@ One finger scrolls, two fingers drag (a slider, for example).
 
 ## Sending photos
 
-Open the bar on the left edge, upload the photo to `/data/app/Fotos` in the file manager, then pick it from the **Fotos** folder in Open Grind. The bar also opens the keyboard on phones.
+Open Grind runs on the server, so it only sees photos and videos in the photo folder there. Either open the bar on the left edge, tap the folder icon and then the blue upload button, or put files into `app_configs/<…>_opengrind` on the Home Assistant network share. Then add a photo in Open Grind as usual: the file picker opens that folder with the newest files first. Tap the photo, then **Open**. It lists JPG, PNG, WebP, MP4 and MOV, but not HEIC.
+
+Anyone with access to the share can see this folder. The bar also opens the keyboard on phones.
 
 ## Security
 

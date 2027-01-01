@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.0] - 2027-01-01
+- Neuer Ordner für Fotos und Videos im Netzwerk: `app_configs/<…>_opengrind`. Was dort liegt, siehst du in Open Grind beim Auswählen, das Neueste zuerst. Fotos aus dem bisherigen Ordner ziehen automatisch um
+- Behoben: Am Handy war das Auswahlfenster breiter als der Bildschirm, der Knopf zum Öffnen war nicht erreichbar
+- Hochladen vom Handy über die Leiste links geht direkt, ohne erst den Ordner zu suchen
+
 ## [1.1.0] - 2027-01-01
 - Echte Zahl der ungelesenen Nachrichten für das MessengerPortal (ab 2.0.2), auch wenn Open Grind beendet ist. Wie oft abgefragt wird und wann Ruhe ist, stellst du mit `check_interval_minutes` und `quiet_hours` ein
 - Neue Taps zählen: `check_taps`, ab Werk aus, weil dich jede dieser Abfragen bei Grindr rund 10 Minuten als online anzeigt

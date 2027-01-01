@@ -15,7 +15,7 @@ ENV APP_NAME="Open Grind" \
     WEB_LISTENING_PORT=17779 \
     VNC_LISTENING_PORT=-1 \
     WEB_FILE_MANAGER=1 \
-    WEB_FILE_MANAGER_ALLOWED_PATHS=/data/app/Fotos
+    WEB_FILE_MANAGER_ALLOWED_PATHS=/fotos
 
 # Die GStreamer-Plugins braucht WebKitGTK für Videos und Sprachnachrichten.
 # dbus-x11 statt der Vorgabe dbus-user-session, die systemd nachzöge.
@@ -59,11 +59,17 @@ RUN cd /opt/noVNC/core/input \
     && grep -A1 'case GH_DRAG:' gesturehandler.js | grep -q "return 'twodrag'" \
     && grep -A1 'case GH_TWODRAG:' gesturehandler.js | grep -q "return 'drag'"
 
+# Dateimanager gleich im Foto-Ordner öffnen: In "/" schlägt das Hochladen fehl
+RUN [ "$(grep -c "currentPath = '/';" /opt/noVNC/app/fileManager.js)" = 2 ] \
+    && sed -i "s#currentPath = '/';#currentPath = '/fotos';#" /opt/noVNC/app/fileManager.js
+
 COPY --from=unread /src/target/release/unread /usr/local/bin/unread
 # Das MessengerPortal liest den Stand unter /api/last-received
 RUN mkdir -p /opt/noVNC/api && ln -s /tmp/unread.json /opt/noVNC/api/last-received
 
 COPY rootfs/ /
+# Dateiauswahl öffnet im Startordner der App (/fotos) statt bei "Zuletzt verwendet"
+RUN /usr/lib/*/glib-2.0/glib-compile-schemas /usr/share/glib-2.0/schemas
 # Nur die eigenen Dateien: nicht ausführbare in cont-env.d enthalten feste Werte
 RUN chmod +x /startapp.sh \
     /etc/cont-init.d/08-clear-tmp-dir.sh \
