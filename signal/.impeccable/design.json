@@ -1,0 +1,727 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2027-01-01T13:08:59+00:00",
+  "title": "Design System: Signal für Home Assistant",
+  "extensions": {
+    "colorMeta": {
+      "app-blue": {
+        "role": "primary",
+        "displayName": "app-blue",
+        "canonical": "#2c6bed",
+        "tonalRamp": [
+          "#101e3d",
+          "#0a2f7a",
+          "#0f45b3",
+          "#145aeb",
+          "#4c82f0",
+          "#85a9f5",
+          "#b9cef9",
+          "#ebf0fa"
+        ]
+      },
+      "app-blue-dark": {
+        "role": "primary",
+        "displayName": "app-blue-dark",
+        "canonical": "#1b3f87",
+        "tonalRamp": [
+          "#142038",
+          "#16346e",
+          "#204ba2",
+          "#2a63d4",
+          "#5e89df",
+          "#90aee9",
+          "#bfd0f2",
+          "#ecf0f8"
+        ]
+      },
+      "app-ink-dark": {
+        "role": "primary",
+        "displayName": "app-ink-dark",
+        "canonical": "#e8effd",
+        "tonalRamp": [
+          "#101f3d",
+          "#0b307a",
+          "#1046b2",
+          "#145ceb",
+          "#4d83ef",
+          "#85aaf4",
+          "#b9cef9",
+          "#ebf0fa"
+        ]
+      },
+      "app-on-dark": {
+        "role": "primary",
+        "displayName": "app-on-dark",
+        "canonical": "#d9e5fd",
+        "tonalRamp": [
+          "#0e1e3e",
+          "#072e7e",
+          "#0a44b8",
+          "#0d59f2",
+          "#4781f5",
+          "#81a9f8",
+          "#b6cdfb",
+          "#eaf0fa"
+        ]
+      },
+      "app-on-ink-dark": {
+        "role": "primary",
+        "displayName": "app-on-ink-dark",
+        "canonical": "#11295c",
+        "tonalRamp": [
+          "#142039",
+          "#153270",
+          "#1e49a4",
+          "#2860d7",
+          "#5b86e1",
+          "#8facea",
+          "#becff3",
+          "#ecf0f8"
+        ]
+      },
+      "app-hover": {
+        "role": "primary",
+        "displayName": "app-hover",
+        "canonical": "rgba(6,24,36,0.2)",
+        "tonalRamp": [
+          "#132a39",
+          "#134c72",
+          "#1c6fa6",
+          "#2492db",
+          "#59ace3",
+          "#8dc6ec",
+          "#bddef4",
+          "#ecf4f9"
+        ]
+      },
+      "app-hover-dark": {
+        "role": "primary",
+        "displayName": "app-hover-dark",
+        "canonical": "rgba(232,239,253,0.14)",
+        "tonalRamp": [
+          "#101f3d",
+          "#0b307a",
+          "#1046b2",
+          "#145ceb",
+          "#4d83ef",
+          "#85aaf4",
+          "#b9cef9",
+          "#ebf0fa"
+        ]
+      },
+      "cta-dark": {
+        "role": "primary",
+        "displayName": "cta-dark",
+        "canonical": "#82abf8",
+        "tonalRamp": [
+          "#0e1f3e",
+          "#07307e",
+          "#0a46b8",
+          "#0e5df1",
+          "#4784f5",
+          "#81abf8",
+          "#b7cefb",
+          "#eaf0fa"
+        ]
+      },
+      "cta-ink-dark": {
+        "role": "primary",
+        "displayName": "cta-ink-dark",
+        "canonical": "#06122e",
+        "tonalRamp": [
+          "#121e3b",
+          "#0f2e75",
+          "#1643ab",
+          "#1d58e2",
+          "#5480e9",
+          "#8aa8f0",
+          "#bbcdf6",
+          "#ebf0f9"
+        ]
+      },
+      "app-text": {
+        "role": "primary",
+        "displayName": "app-text",
+        "canonical": "#1f5bc4",
+        "tonalRamp": [
+          "#13213a",
+          "#123572",
+          "#1a4ea7",
+          "#2366dc",
+          "#588be5",
+          "#8db0ed",
+          "#bdd1f5",
+          "#ecf0f9"
+        ]
+      },
+      "app-text-dark": {
+        "role": "primary",
+        "displayName": "app-text-dark",
+        "canonical": "#a3c1fa",
+        "tonalRamp": [
+          "#0e1f3e",
+          "#07307e",
+          "#0a46b8",
+          "#0d5cf2",
+          "#4783f5",
+          "#81aaf8",
+          "#b6cefb",
+          "#eaf0fa"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "ground",
+        "canonical": "#eef2f4",
+        "tonalRamp": [
+          "#20282c",
+          "#344751",
+          "#4c6876",
+          "#64899b",
+          "#89a5b3",
+          "#aec1cb",
+          "#d1dbe1",
+          "#f0f3f4"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "surface",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#616161",
+          "#808080",
+          "#9e9e9e",
+          "#bdbdbd",
+          "#d9d9d9",
+          "#f2f2f2"
+        ]
+      },
+      "fill": {
+        "role": "neutral",
+        "displayName": "fill",
+        "canonical": "#eef2f4",
+        "tonalRamp": [
+          "#20282c",
+          "#344751",
+          "#4c6876",
+          "#64899b",
+          "#89a5b3",
+          "#aec1cb",
+          "#d1dbe1",
+          "#f0f3f4"
+        ]
+      },
+      "fill-strong": {
+        "role": "neutral",
+        "displayName": "fill-strong",
+        "canonical": "#dde5e9",
+        "tonalRamp": [
+          "#20282c",
+          "#344751",
+          "#4c6876",
+          "#64899b",
+          "#89a5b3",
+          "#aec1cb",
+          "#d1dbe1",
+          "#f0f3f4"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "line",
+        "canonical": "#d5dde2",
+        "tonalRamp": [
+          "#21272b",
+          "#36454e",
+          "#4f6573",
+          "#688597",
+          "#8ca2b0",
+          "#b1c0c9",
+          "#d2dae0",
+          "#f0f2f4"
+        ]
+      },
+      "edge": {
+        "role": "neutral",
+        "displayName": "edge",
+        "canonical": "#7c919e",
+        "tonalRamp": [
+          "#22272a",
+          "#38454c",
+          "#52646f",
+          "#6c8493",
+          "#90a1ad",
+          "#b3bfc7",
+          "#d3dade",
+          "#f1f2f3"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "ink",
+        "canonical": "#0b2a3f",
+        "tonalRamp": [
+          "#132a39",
+          "#144b71",
+          "#1d6ea5",
+          "#2691d9",
+          "#5aabe2",
+          "#8ec6eb",
+          "#bedef4",
+          "#ecf3f8"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "ink-soft",
+        "canonical": "#48606f",
+        "tonalRamp": [
+          "#20272c",
+          "#344650",
+          "#4c6676",
+          "#64869b",
+          "#89a3b3",
+          "#afc0cb",
+          "#d1dbe1",
+          "#f0f2f4"
+        ]
+      },
+      "ground-dark": {
+        "role": "neutral",
+        "displayName": "ground-dark",
+        "canonical": "#0d1a22",
+        "tonalRamp": [
+          "#1a2932",
+          "#254960",
+          "#366b8c",
+          "#478db8",
+          "#73a8c9",
+          "#9fc4da",
+          "#c8ddea",
+          "#eef3f6"
+        ]
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "surface-dark",
+        "canonical": "#13242f",
+        "tonalRamp": [
+          "#1b2932",
+          "#26485e",
+          "#386a8a",
+          "#498bb6",
+          "#75a7c7",
+          "#a1c3d9",
+          "#c9dce9",
+          "#eef3f6"
+        ]
+      },
+      "fill-dark": {
+        "role": "neutral",
+        "displayName": "fill-dark",
+        "canonical": "#1c3240",
+        "tonalRamp": [
+          "#1c2931",
+          "#28485c",
+          "#3b6987",
+          "#4e8bb1",
+          "#78a7c4",
+          "#a3c2d7",
+          "#cadce8",
+          "#eff3f6"
+        ]
+      },
+      "fill-strong-dark": {
+        "role": "neutral",
+        "displayName": "fill-strong-dark",
+        "canonical": "#274252",
+        "tonalRamp": [
+          "#1d2930",
+          "#2b485a",
+          "#3e6a83",
+          "#528bad",
+          "#7ca7c1",
+          "#a5c3d4",
+          "#cbdce6",
+          "#eff3f5"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "ink-dark",
+        "canonical": "#eaf1f4",
+        "tonalRamp": [
+          "#1e292e",
+          "#2e4b57",
+          "#436d7f",
+          "#588fa7",
+          "#80aabc",
+          "#a8c5d1",
+          "#cddee5",
+          "#eff3f5"
+        ]
+      },
+      "danger": {
+        "role": "danger",
+        "displayName": "danger",
+        "canonical": "#c2301c",
+        "tonalRamp": [
+          "#3a1712",
+          "#741d11",
+          "#a92a18",
+          "#df3720",
+          "#e76756",
+          "#ee978b",
+          "#f5c3bc",
+          "#f9edeb"
+        ]
+      },
+      "danger-dark": {
+        "role": "danger",
+        "displayName": "danger-dark",
+        "canonical": "#ff8a76",
+        "tonalRamp": [
+          "#41130b",
+          "#851300",
+          "#c21c00",
+          "#ff2500",
+          "#ff593d",
+          "#ff8e7a",
+          "#ffbeb2",
+          "#fbece9"
+        ]
+      },
+      "warn": {
+        "role": "neutral",
+        "displayName": "warn",
+        "canonical": "#ffe2ad",
+        "tonalRamp": [
+          "#412e0b",
+          "#855600",
+          "#c27d00",
+          "#ffa500",
+          "#ffba3d",
+          "#ffd07a",
+          "#ffe4b2",
+          "#fbf5e9"
+        ]
+      },
+      "mark": {
+        "role": "neutral",
+        "displayName": "mark",
+        "canonical": "#ffd23c",
+        "tonalRamp": [
+          "#41340b",
+          "#856600",
+          "#c29500",
+          "#ffc400",
+          "#ffd23d",
+          "#ffe07a",
+          "#ffedb2",
+          "#fbf7e9"
+        ]
+      },
+      "chat-1-lime": {
+        "role": "secondary",
+        "displayName": "chat-1-lime",
+        "canonical": "#a5cd39",
+        "tonalRamp": [
+          "#2e3616",
+          "#546a1b",
+          "#7b9b27",
+          "#a2cc33",
+          "#b9d864",
+          "#cfe495",
+          "#e3f0c2",
+          "#f5f8ed"
+        ]
+      },
+      "chat-2-orange": {
+        "role": "secondary",
+        "displayName": "chat-2-orange",
+        "canonical": "#f39a1f",
+        "tonalRamp": [
+          "#3e2a0e",
+          "#7e4c07",
+          "#b86f0a",
+          "#f2920d",
+          "#f5ac47",
+          "#f8c681",
+          "#fbdeb6",
+          "#faf4ea"
+        ]
+      },
+      "chat-3-sky": {
+        "role": "secondary",
+        "displayName": "chat-3-sky",
+        "canonical": "#5fb7e5",
+        "tonalRamp": [
+          "#132c3a",
+          "#135172",
+          "#1b77a7",
+          "#249cdb",
+          "#58b4e4",
+          "#8dccec",
+          "#bde1f4",
+          "#ecf4f9"
+        ]
+      },
+      "chat-4-yellow": {
+        "role": "secondary",
+        "displayName": "chat-4-yellow",
+        "canonical": "#ffd23c",
+        "tonalRamp": [
+          "#41340b",
+          "#856600",
+          "#c29500",
+          "#ffc400",
+          "#ffd23d",
+          "#ffe07a",
+          "#ffedb2",
+          "#fbf7e9"
+        ]
+      },
+      "chat-5-salmon": {
+        "role": "secondary",
+        "displayName": "chat-5-salmon",
+        "canonical": "#ee8a72",
+        "tonalRamp": [
+          "#3b1911",
+          "#76220e",
+          "#ad3215",
+          "#e4421b",
+          "#ea6f52",
+          "#f19d89",
+          "#f7c6bb",
+          "#f9eeeb"
+        ]
+      },
+      "chat-6-blue": {
+        "role": "secondary",
+        "displayName": "chat-6-blue",
+        "canonical": "#0072b1",
+        "tonalRamp": [
+          "#0b2e41",
+          "#005585",
+          "#007dc2",
+          "#00a4ff",
+          "#3dbaff",
+          "#7ad0ff",
+          "#b2e4ff",
+          "#e9f5fb"
+        ]
+      },
+      "chat-7-green": {
+        "role": "secondary",
+        "displayName": "chat-7-green",
+        "canonical": "#00804a",
+        "tonalRamp": [
+          "#0b412a",
+          "#00854d",
+          "#00c270",
+          "#00ff93",
+          "#3dffad",
+          "#7affc7",
+          "#b2ffdf",
+          "#e9fbf4"
+        ]
+      },
+      "chat-8-turquoise": {
+        "role": "secondary",
+        "displayName": "chat-8-turquoise",
+        "canonical": "#45b5a6",
+        "tonalRamp": [
+          "#1a322f",
+          "#256058",
+          "#358c81",
+          "#46b9a9",
+          "#73cabe",
+          "#9fdad2",
+          "#c8eae5",
+          "#eef6f5"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Titel der Liste, QR-Seite, Fehlerkarte"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Name im Chatkopf, Dialogtitel"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Nachrichten, Eingaben, Menüpunkte"
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Tasten, Filter, Vorschauzeile"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Leiste, Uhrzeit"
+      }
+    },
+    "shadows": [
+      {
+        "name": "layer",
+        "value": "0 8px 24px rgba(11,42,63,0.2)",
+        "purpose": "Menüs, Auswahlfenster, Taste „Nach unten“, Nachrichtenaktionen auf dem Handy"
+      },
+      {
+        "name": "layer-dark",
+        "value": "0 8px 24px rgba(0,0,0,0.45)",
+        "purpose": "Dieselbe Ebene im dunklen Design"
+      }
+    ],
+    "motion": [
+      {
+        "name": "stripe-in",
+        "value": "0.42s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Streifen beim Öffnen eines Chats"
+      },
+      {
+        "name": "stripe-run",
+        "value": "1.6s ease-in-out infinite",
+        "purpose": "Ladeanzeige"
+      },
+      {
+        "name": "hover",
+        "value": "0.15s ease",
+        "purpose": "Farbwechsel bei Tasten und Zeilen"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "kompakt",
+        "value": "1023px"
+      },
+      {
+        "name": "handy",
+        "value": "768px"
+      },
+      {
+        "name": "schmal",
+        "value": "400px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Haupttaste",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Eine je Ansicht: senden, übernehmen.",
+      "html": "<button class=\"ds-primary\">Senden</button>",
+      "css": ".ds-primary { font: 600 14px/1.45 Figtree, system-ui, sans-serif; border: 0; border-radius: 4px; min-height: 44px; padding: 0 16px; background: #2c6bed; color: #fff; cursor: pointer; transition: background-color 0.15s ease; } .ds-primary:hover { background: #2762d5; } .ds-primary:focus-visible { outline: 2px solid #0b2a3f; outline-offset: 2px; } .ds-primary:active { opacity: 0.85; }"
+    },
+    {
+      "name": "Taste",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Neutrale Aktion.",
+      "html": "<button class=\"ds-btn\">Abbrechen</button>",
+      "css": ".ds-btn { font: 600 14px/1.45 Figtree, system-ui, sans-serif; border: 0; border-radius: 4px; min-height: 44px; padding: 0 16px; background: #eef2f4; color: #0b2a3f; cursor: pointer; transition: background-color 0.15s ease; } .ds-btn:hover { background: #dde5e9; } .ds-btn:focus-visible { outline: 2px solid #0b2a3f; outline-offset: 2px; } .ds-btn:active { opacity: 0.85; }"
+    },
+    {
+      "name": "Löschtaste",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Nur nach Auswahl oder in der Rückfrage.",
+      "html": "<button class=\"ds-danger\">Löschen</button>",
+      "css": ".ds-danger { font: 600 14px/1.45 Figtree, system-ui, sans-serif; border: 0; border-radius: 4px; min-height: 44px; padding: 0 16px; background: #c2301c; color: #fff; cursor: pointer; transition: background-color 0.15s ease; } .ds-danger:hover { background: #a92f21; } .ds-danger:focus-visible { outline: 2px solid #0b2a3f; outline-offset: 2px; } .ds-danger:active { opacity: 0.85; }"
+    },
+    {
+      "name": "Leistenpunkt",
+      "kind": "nav",
+      "refersTo": "rail-item-active",
+      "description": "Aktives Ziel und ein ruhendes Ziel in der Leiste.",
+      "html": "<div class=\"ds-rail\"><button class=\"ds-rail-item ds-rail-active\">Chats</button><button class=\"ds-rail-item\">Story</button></div>",
+      "css": ".ds-rail { display: flex; flex-direction: column; gap: 8px; width: 88px; box-sizing: border-box; padding: 16px 8px; background: #2c6bed; } .ds-rail-item { width: 100%; min-height: 60px; border: 0; border-radius: 4px; background: none; color: #fff; font: 500 13px/1.2 Figtree, system-ui, sans-serif; cursor: pointer; transition: background-color 0.15s ease; } .ds-rail-item:hover { background: rgba(6,24,36,0.2); } .ds-rail-active, .ds-rail-active:hover { background: #fff; color: #1f5bc4; font-weight: 600; } .ds-rail-item:focus-visible { outline: 2px solid #fff; outline-offset: -3px; } .ds-rail-active:focus-visible { outline-color: #1f5bc4; }"
+    },
+    {
+      "name": "Eingabe",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Gefülltes Feld ohne Rahmen.",
+      "html": "<input class=\"ds-input\" placeholder=\"Name oder Nummer\" aria-label=\"Suche\">",
+      "css": ".ds-input { min-height: 44px; padding: 10px 14px; border: 0; border-radius: 4px; background: #eef2f4; color: #0b2a3f; font: 400 16px/1.45 Figtree, system-ui, sans-serif; } .ds-input:focus { outline: 2px solid #0b2a3f; outline-offset: -2px; }"
+    },
+    {
+      "name": "Filter",
+      "kind": "chip",
+      "refersTo": "button",
+      "description": "Aktiver Filter in Tinte.",
+      "html": "<button class=\"ds-tab\">Alle</button>",
+      "css": ".ds-tab { min-height: 36px; padding: 0 14px; border: 0; border-radius: 4px; background: #0b2a3f; color: #fff; font: 500 14px/1.45 Figtree, system-ui, sans-serif; } .ds-tab:focus-visible { outline: 2px solid #0b2a3f; outline-offset: 2px; }"
+    },
+    {
+      "name": "Chatkopf mit Streifen",
+      "kind": "custom",
+      "refersTo": "avatar",
+      "description": "Signatur: Chatfarbe mit vier Abstufungen.",
+      "html": "<div class=\"ds-head\"><b>Lena Beispiel</b><i></i><i></i><i></i><i></i></div>",
+      "css": ".ds-head { display: flex; height: 80px; background: #a5cd39; color: #0b2a3f; font: 700 20px/80px Figtree, system-ui, sans-serif; } .ds-head b { flex: 1; min-width: 0; padding: 0 12px 0 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-head i { width: 36px; background: #b7d761; } .ds-head i:nth-of-type(2) { background: #c7e084; } .ds-head i:nth-of-type(3) { background: #d7e9a8; } .ds-head i:nth-of-type(4) { background: #e8f2cc; }"
+    },
+    {
+      "name": "Fehlerkarte",
+      "kind": "card",
+      "refersTo": "button",
+      "description": "Was los ist, was zu tun ist, Ursache in leiser Tinte. Nicht rot.",
+      "html": "<div class=\"ds-fail\"><h2>Signal antwortet nicht</h2><p>Das Add-on versucht es alle paar Sekunden erneut.</p><p class=\"ds-fail-note\">Fehler: Zeitüberschreitung</p><button class=\"ds-fail-btn\">Neu laden</button></div>",
+      "css": ".ds-fail { max-width: 560px; box-sizing: border-box; padding: 32px; border-radius: 4px; background: #fff; color: #0b2a3f; font: 400 16px/1.45 Figtree, system-ui, sans-serif; } .ds-fail h2 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.2; } .ds-fail p { margin: 12px 0 0; } .ds-fail .ds-fail-note { font-size: 14px; color: #48606f; } .ds-fail-btn { margin-top: 24px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 4px; background: #eef2f4; color: #0b2a3f; font: 600 14px/1.45 Figtree, system-ui, sans-serif; cursor: pointer; transition: background-color 0.15s ease; } .ds-fail-btn:hover { background: #dde5e9; } .ds-fail-btn:focus-visible { outline: 2px solid #0b2a3f; outline-offset: 2px; } .ds-fail-btn:active { opacity: 0.85; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Das Leitsystem von München 1972",
+    "overview": "Flache Farbfelder zeigen, wo man ist, bevor man liest. Jeder Chat bekommt aus seinem Namen fest eine von acht Farben. Der offene Chat trägt sie im Kopf, in der markierten Listenzeile und in den eigenen Nachrichten. Alles andere bleibt ruhig: helle Flächen, dunkelblaue Tinte, eine Schrift.\n\nHell und Dunkel sind gleichwertig. Im Dunkeln wird die Chatfarbe mit der Fläche gemischt, statt leuchtend auf Schwarz zu stehen.\n\nDer Aufbau ist der des WhatsApp-Add-ons (Messenger-Familie WhatsApp, Telegram, Signal). Von WhatsApp unterscheidet sich Signal in den Farben nur durch den Block „Add-on-Farbe“ im Style. Grundfarben und Chatfarben sind gleich.",
+    "keyCharacteristics": [
+      "Farbe ist Orientierung, kein Schmuck",
+      "Flach, ohne Schatten, außer bei Ebenen über der Seite",
+      "Beschriftete Aktionen, selten benutzte im Menü",
+      "Ein Aufbau für alle Dialoge"
+    ],
+    "rules": [
+      {
+        "name": "Ein-Block-Regel",
+        "body": "Die Farbe des Add-ons steht nur im Block „Add-on-Farbe“. Wer Signal-Blau ändert, ändert nur diesen Block.",
+        "section": "colors"
+      },
+      {
+        "name": "Rot-Regel",
+        "body": "Rot steht nur für Löschen und Abmelden. Kein Zähler, kein Hinweis und keine Warnung ist rot; Warnungen sind gelb (`--warn`).",
+        "section": "colors"
+      },
+      {
+        "name": "Eine-Farbe-Regel",
+        "body": "Im Chatbereich gibt es nur die Farbe dieses Chats. Signal-Blau erscheint dort nur an „Senden“.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "**Do** eine neue Aktion zuerst ins Menü legen, mit Text und Lucide-Symbol (Strichstärke 1.75).",
+      "**Do** vor jedem Löschen mit `ask(text, label, true)` fragen; der Fokus liegt auf „Abbrechen“.",
+      "**Do** Farben nur über die Variablen setzen, damit Hell, Dunkel und die Schwester-Add-ons stimmen.",
+      "**Do** das Story-Fenster nur über den Block `#mys-modal` anpassen. Muss `mystatus.js` geändert werden, dann in Signal und Telegram gleich.",
+      "**Do** lange Namen vor den Streifen enden lassen.",
+      "**Do** jeden Text auf Deutsch, Englisch und Spanisch anlegen."
+    ],
+    "donts": [
+      "**Don't** Löschen neben Alltagsaktionen stellen oder wie Schließen aussehen lassen.",
+      "**Don't** Emoji als Bediensymbol verwenden; sie gehören nur in Nachrichten, Reaktionen und die Emoji-Auswahl.",
+      "**Don't** Beschriftungen auf Signal-Blau mit Weiß hinterlegen, um den Zeiger zu zeigen; dafür gibt es `--app-hover`.",
+      "**Don't** Schatten, Verläufe oder Pillenformen ergänzen.",
+      "**Don't** Schriften, Skripte oder Bilder aus dem Internet laden."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "684fb5a193e1272fbabaf0310c7f32a2b087564f3e3a7ae32e429eadc6bb488d"
+  }
+}

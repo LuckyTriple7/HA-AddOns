@@ -21,7 +21,7 @@ Verknüpfung und Nachrichtenverlauf liegen auf dem eigenen Home-Assistant-Server
 ## Operating Context
 
 - Zugang über HA-Ingress (Seitenleiste, HA-App) oder das MessengerPortal, also meist in einem iframe.
-- Erster Start: QR-Code mit dem Handy scannen (Signal → Verknüpfte Geräte).
+- Erster Start: QR-Code mit dem Handy scannen (Signal → Gekoppelte Geräte).
 - Nebenaufgaben: eigene Story samt Vorlagen und Profil, Kontaktinfo, Gruppenmitglieder, Chats stummschalten, Suche im Chat, Chat-Export, Medien nachladen und aufräumen, Konsole.
 
 ## Capabilities and Constraints
