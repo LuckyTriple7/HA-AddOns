@@ -6562,7 +6562,8 @@ app.get('/', (req, res) => {
         menu.style.bottom = below ? 'auto' : H - r.top + 8 + 'px';
         menu.style.maxHeight = (below ? H - r.bottom : r.top) - 16 + 'px';
       });
-      menu.addEventListener('click', e => { if (e.target.closest('button') && menu.matches(':popover-open')) menu.hidePopover(); });
+      // composedPath: der Knopf kann seine Beschriftung beim Klick schon ausgetauscht haben (menuItem)
+      menu.addEventListener('click', e => { if (e.composedPath().some(n => n.tagName === 'BUTTON') && menu.matches(':popover-open')) menu.hidePopover(); });
     });
 
     // Klickbare Zeilen sind auch mit der Tastatur bedienbar

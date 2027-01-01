@@ -1,5 +1,8 @@
 # Changelog
 
+## [2.0.3] - 2027-01-01
+- Fix: Das Menü **Mehr** blieb nach „Stummschalten“, „Medien ausblenden“ und dem Wechsel zwischen hell und dunkel offen, wenn man auf Symbol oder Text tippte
+
 ## [2.0.2] - 2027-01-01
 - Fix: Die Farbstreifen im Chatkopf verdeckten Namen, vor allem auf Tablets und in schmalen Fenstern
 
