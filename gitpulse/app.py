@@ -2564,7 +2564,7 @@ def api_poll_now():
     cfg   = load_config()
     token = cfg.get('github_token', '').strip()
     if not token:
-        return jsonify({'error': 'Kein Token konfiguriert'}), 400
+        return jsonify({'error': 'no_token'}), 400
     threading.Thread(target=_do_poll, args=(cfg, token), daemon=True).start()
     return jsonify({'status': 'polling'})
 
@@ -2595,7 +2595,7 @@ def api_pr_recent_closed():
     repo_full = request.args.get('repo', '').strip()
     addon_dir = request.args.get('addon_dir', '').strip()
     if not repo_full or '/' not in repo_full:
-        return jsonify({'error': 'invalid_params'}), 400
+        return jsonify({'error': 'missing_fields'}), 400
     token = load_config().get('github_token', '').strip()
     if not token:
         return jsonify({'error': 'no_token'}), 400
@@ -2608,7 +2608,7 @@ def api_pr_recent_closed():
         )
         _update_rate_limit(r.headers)
         if r.status_code != 200:
-            return jsonify({'error': f'github_{r.status_code}'}), 502
+            return jsonify({'error': f'HTTP {r.status_code}'}), 502
         prs = []
         needle = addon_dir.lower() if addon_dir else ''
         for pr in r.json():
@@ -2627,7 +2627,7 @@ def api_pr_recent_closed():
         return jsonify({'prs': prs})
     except Exception:
         log.exception("recent-closed PRs Fehler")
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'internal_error'}), 500
 
 
 @app.route('/api/pr/close', methods=['POST'])
@@ -2639,10 +2639,10 @@ def api_pr_close():
     repo   = body.get('repo', '').strip()
     pr_nr  = body.get('number')
     if not repo or not pr_nr:
-        return jsonify({'error': 'repo und number erforderlich'}), 400
+        return jsonify({'error': 'missing_fields'}), 400
     token = load_config().get('github_token', '').strip()
     if not token:
-        return jsonify({'error': 'Kein Token konfiguriert'}), 400
+        return jsonify({'error': 'no_token'}), 400
     try:
         r = http.patch(
             f'{GITHUB_API}/repos/{repo}/pulls/{pr_nr}',
@@ -2659,7 +2659,7 @@ def api_pr_close():
         return jsonify({'error': msg}), r.status_code
     except Exception:
         log.exception("PR-Close Fehler")
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'internal_error'}), 500
 
 
 @app.route('/api/pr/merge', methods=['POST'])
@@ -2672,12 +2672,12 @@ def api_pr_merge():
     pr_nr = body.get('number')
     method = body.get('method', 'merge')  # merge | squash | rebase
     if not repo or not pr_nr:
-        return jsonify({'error': 'repo und number erforderlich'}), 400
+        return jsonify({'error': 'missing_fields'}), 400
     if method not in ('merge', 'squash', 'rebase'):
-        return jsonify({'error': 'Ungültige Merge-Methode'}), 400
+        return jsonify({'error': 'invalid_merge_method'}), 400
     token = load_config().get('github_token', '').strip()
     if not token:
-        return jsonify({'error': 'Kein Token konfiguriert'}), 400
+        return jsonify({'error': 'no_token'}), 400
     try:
         r = http.put(
             f'{GITHUB_API}/repos/{repo}/pulls/{pr_nr}/merge',
@@ -2706,7 +2706,7 @@ def api_pr_merge():
         return jsonify({'error': msg}), r.status_code
     except Exception:
         log.exception("PR-Merge Fehler")
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'internal_error'}), 500
 
 
 @app.route('/api/branches')
@@ -2717,11 +2717,11 @@ def api_branches():
     repo    = request.args.get('repo', '').strip()
     do_info = request.args.get('info', '0') == '1'
     if not repo:
-        return jsonify({'error': 'repo fehlt'}), 400
+        return jsonify({'error': 'missing_fields'}), 400
     cfg   = load_config()
     token = cfg.get('github_token', '').strip()
     if not token:
-        return jsonify({'error': 'kein Token'}), 400
+        return jsonify({'error': 'no_token'}), 400
     hdrs = _gh_headers(token)
     try:
         raw = _gh_get_paginated(f'/repos/{repo}/branches', token)
@@ -2779,7 +2779,7 @@ def api_branches():
         return jsonify(result)
     except Exception:
         log.exception("Branches-Abfrage Fehler (%s)", repo)
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'internal_error'}), 500
 
 
 @app.route('/api/compare')
@@ -2791,10 +2791,10 @@ def api_compare():
     base = request.args.get('base', '').strip()
     head = request.args.get('head', '').strip()
     if not repo or not base or not head:
-        return jsonify({'error': 'repo, base und head erforderlich'}), 400
+        return jsonify({'error': 'missing_fields'}), 400
     token = load_config().get('github_token', '').strip()
     if not token:
-        return jsonify({'error': 'kein Token'}), 400
+        return jsonify({'error': 'no_token'}), 400
     try:
         r = http.get(
             f'{GITHUB_API}/repos/{repo}/compare/{base}...{head}',
@@ -2821,7 +2821,7 @@ def api_compare():
         return jsonify({'commits': commits, 'ahead_by': data.get('ahead_by', 0)})
     except Exception:
         log.exception("Compare-Fehler (%s %s...%s)", repo, base, head)
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'internal_error'}), 500
 
 
 @app.route('/api/cherry-pick', methods=['POST'])
@@ -2835,7 +2835,7 @@ def api_cherry_pick():
     target = data.get('target', '').strip()
     token  = load_config().get('github_token', '').strip()
     if not all([token, repo, shas, target]):
-        return jsonify({'error': 'Parameter fehlen'}), 400
+        return jsonify({'error': 'missing_fields'}), 400
     hdrs = _gh_headers(token)
     try:
         # 1. Ziel-Branch HEAD SHA ermitteln
@@ -2843,7 +2843,7 @@ def api_cherry_pick():
                      headers=hdrs, timeout=10)
         _update_rate_limit(r.headers)
         if r.status_code != 200:
-            return jsonify({'error': f'Branch "{target}" nicht gefunden'}), 404
+            return jsonify({'error': 'branch_not_found'}), 404
         base_sha = r.json()['object']['sha']
 
         # 2. Neuen Branch erstellen
@@ -2856,16 +2856,17 @@ def api_cherry_pick():
                        timeout=10)
         _update_rate_limit(r2.headers)
         if r2.status_code not in (201, 422):
-            return jsonify({'error': f'Branch konnte nicht erstellt werden: {r2.text[:200]}'}), 500
+            return jsonify({'error': 'branch_create_failed',
+                            'detail': r2.json().get('message', f'HTTP {r2.status_code}')}), 500
 
         # 3. Commits einzeln anwenden
-        errors: list[str] = []
+        errors: list[dict] = []
         for sha in shas:
             commit_r = http.get(f'{GITHUB_API}/repos/{repo}/commits/{sha}',
                                 headers=hdrs, timeout=15)
             _update_rate_limit(commit_r.headers)
             if commit_r.status_code != 200:
-                errors.append(f'Commit {sha[:7]}: nicht ladbar')
+                errors.append({'path': f'Commit {sha[:7]}', 'error': 'file_unreadable'})
                 continue
             for f in commit_r.json().get('files', []):
                 path   = f['filename']
@@ -2896,11 +2897,11 @@ def api_cherry_pick():
                                       headers=hdrs, params={'ref': sha}, timeout=10)
                         _update_rate_limit(cr.headers)
                         if cr.status_code != 200:
-                            errors.append(f'{path}: Inhalt nicht ladbar')
+                            errors.append({'path': path, 'error': 'file_unreadable'})
                             continue
                         cdata = cr.json()
                         if cdata.get('encoding') != 'base64':
-                            errors.append(f'{path}: unbekanntes Encoding (zu groß?)')
+                            errors.append({'path': path, 'error': 'file_too_large'})
                             continue
                         b64 = cdata['content'].replace('\n', '')
                         ex  = http.get(f'{GITHUB_API}/repos/{repo}/contents/{path}',
@@ -2913,10 +2914,10 @@ def api_cherry_pick():
                                          headers=hdrs, json=body, timeout=10)
                         _update_rate_limit(put_r.headers)
                         if put_r.status_code not in (200, 201):
-                            errors.append(f'{path}: Schreiben fehlgeschlagen ({put_r.status_code})')
+                            errors.append({'path': path, 'error': 'file_write_failed'})
                 except Exception as fe:
                     log.warning("Cherry-pick Datei-Fehler (%s %s): %s", repo, path, fe)
-                    errors.append(f'{path}: Verarbeitung fehlgeschlagen')
+                    errors.append({'path': path, 'error': 'internal_error'})
 
         # 4. PR erstellen
         msg_list = []
@@ -2939,10 +2940,10 @@ def api_cherry_pick():
             return jsonify({'pr_url': pr['html_url'], 'pr_number': pr['number'],
                             'branch': new_name, 'errors': errors})
         return jsonify({'branch': new_name, 'errors': errors,
-                        'error': f'PR nicht erstellt: {pr_r.json().get("message", pr_r.status_code)}'})
+                        'error': pr_r.json().get('message', f'HTTP {pr_r.status_code}')})
     except Exception:
         log.exception("Cherry-pick Fehler (%s)", repo)
-        return jsonify({'error': 'Interner Fehler'}), 500
+        return jsonify({'error': 'internal_error'}), 500
 
 
 @app.route('/api/security/autofix', methods=['POST'])
@@ -2955,7 +2956,7 @@ def api_security_autofix():
     alert_number = data.get('alert_number')
     token        = load_config().get('github_token', '').strip()
     if not all([token, repo, alert_number]):
-        return jsonify({'error': 'Parameter fehlen'}), 400
+        return jsonify({'error': 'missing_fields'}), 400
     force = data.get('force', False)
     hdrs  = _gh_headers(token)
     try:
@@ -2969,7 +2970,8 @@ def api_security_autofix():
             if cmp.status_code == 200:
                 ahead_by = cmp.json().get('ahead_by', 0)
                 if ahead_by > 0:
-                    return jsonify({'error_code': 'branch_ahead', 'ahead_by': ahead_by}), 409
+                    return jsonify({'error_code': 'branch_ahead', 'ahead_by': ahead_by,
+                                    'main': main_b, 'dev': dev_b}), 409
 
         # 1. Autofix-Generierung starten
         r = http.post(
@@ -2978,9 +2980,9 @@ def api_security_autofix():
         )
         _update_rate_limit(r.headers)
         if r.status_code == 403:
-            return jsonify({'error': 'Zugriff verweigert — Token benötigt Schreibrechte auf "Code scanning alerts" und "Code quality". GitHub Copilot muss für das Repo aktiviert sein.'}), 403
+            return jsonify({'error': 'autofix_forbidden'}), 403
         if r.status_code == 404:
-            return jsonify({'error': f'Alert #{alert_number} nicht gefunden oder Code Scanning nicht aktiviert.'}), 404
+            return jsonify({'error': 'alert_not_found'}), 404
         if r.status_code == 422:
             try:
                 detail = r.json().get('message', r.text[:300])
@@ -2992,7 +2994,7 @@ def api_security_autofix():
                 detail = r.json().get('message', r.text[:200])
             except Exception:
                 detail = r.text[:200]
-            return jsonify({'error': f'Autofix konnte nicht gestartet werden (HTTP {r.status_code}): {detail}'}), 500
+            return jsonify({'error': 'autofix_start_failed', 'detail': f'{detail} (HTTP {r.status_code})'}), 500
 
         # 2. Status aus POST-Response lesen (200 = bereits vorhanden, 202 = neu gestartet)
         try:
@@ -3010,7 +3012,7 @@ def api_security_autofix():
                 )
                 _update_rate_limit(poll.headers)
                 if poll.status_code != 200:
-                    return jsonify({'error': f'Status-Abfrage fehlgeschlagen (HTTP {poll.status_code})'}), 500
+                    return jsonify({'error': f'HTTP {poll.status_code}'}), 500
                 status = poll.json().get('status')
                 log.info("Autofix Status %s #%s: %s", repo, alert_number, status)
                 if status == 'success':
@@ -3033,7 +3035,7 @@ def api_security_autofix():
         ref_r = http.get(f'{GITHUB_API}/repos/{repo}/git/ref/heads/{default_branch}', headers=hdrs, timeout=10)
         _update_rate_limit(ref_r.headers)
         if ref_r.status_code != 200:
-            return jsonify({'error': f'Basis-Branch "{default_branch}" nicht gefunden'}), 500
+            return jsonify({'error': 'branch_not_found'}), 500
         base_sha = ref_r.json()['object']['sha']
 
         create_r = http.post(
@@ -3048,7 +3050,7 @@ def api_security_autofix():
                 detail = create_r.json().get('message', create_r.text[:200])
             except Exception:
                 detail = create_r.text[:200]
-            return jsonify({'error': f'Branch konnte nicht angelegt werden: {detail}'}), 500
+            return jsonify({'error': 'branch_create_failed', 'detail': detail}), 500
 
         # 4. Autofix in die neue Branch committen
         commit_r = http.post(
@@ -3069,10 +3071,10 @@ def api_security_autofix():
         except Exception:
             detail = commit_r.text[:300]
         log.error("Autofix Commit fehlgeschlagen (%s #%s): HTTP %s — %s", repo, alert_number, commit_r.status_code, detail)
-        return jsonify({'error': f'Autofix-Commit fehlgeschlagen (HTTP {commit_r.status_code}): {detail}'}), 500
+        return jsonify({'error': 'autofix_commit_failed', 'detail': f'{detail} (HTTP {commit_r.status_code})'}), 500
     except Exception:
         log.exception("Security-Autofix Fehler (%s #%s)", repo, alert_number)
-        return jsonify({'error': 'Interner Fehler'}), 500
+        return jsonify({'error': 'internal_error'}), 500
 
 
 @app.route('/api/branch', methods=['DELETE'])
@@ -3085,9 +3087,9 @@ def api_delete_branch():
     branch = data.get('branch', '').strip()
     token  = load_config().get('github_token', '').strip()
     if not all([token, repo, branch]):
-        return jsonify({'error': 'Parameter fehlen'}), 400
+        return jsonify({'error': 'missing_fields'}), 400
     if branch.lower() in ('main', 'master', 'dev', 'develop'):
-        return jsonify({'error': f'Branch "{branch}" ist geschützt'}), 403
+        return jsonify({'error': 'branch_protected'}), 403
     hdrs = _gh_headers(token)
     try:
         r = http.delete(f'{GITHUB_API}/repos/{repo}/git/refs/heads/{branch}',
@@ -3097,11 +3099,11 @@ def api_delete_branch():
             log.info("Branch gelöscht: %s/%s", repo, branch)
             return jsonify({'ok': True})
         if r.status_code in (404, 422):
-            return jsonify({'error': 'Branch nicht gefunden'}), 404
-        return jsonify({'error': f'GitHub Fehler {r.status_code}'}), 500
+            return jsonify({'error': 'branch_not_found'}), 404
+        return jsonify({'error': f'HTTP {r.status_code}'}), 500
     except Exception:
         log.exception("Branch-Delete Fehler (%s %s)", repo, branch)
-        return jsonify({'error': 'Interner Fehler'}), 500
+        return jsonify({'error': 'internal_error'}), 500
 
 
 @app.route('/api/gitpulse-settings', methods=['GET'])
@@ -3206,15 +3208,15 @@ def api_comments():
     number = request.args.get('number', '').strip()
     is_pr  = request.args.get('type', '').strip().lower() == 'pr'
     if not repo or '/' not in repo or not number or not number.isdigit():
-        return jsonify({'error': 'invalid params'}), 400
+        return jsonify({'error': 'missing_fields'}), 400
     token = load_config().get('github_token', '').strip()
     if not token:
-        return jsonify({'error': 'no token'}), 400
+        return jsonify({'error': 'no_token'}), 400
 
     try:
         merged = _fetch_comments_merged(repo, number, is_pr, token)
         if merged is None:
-            return jsonify({'error': 'HTTP error'}), 502
+            return jsonify({'error': 'github_unreadable'}), 502
         shown_list = merged[-_COMMENT_SHOW_MAX:]
 
         # Panel geöffnet = gelesen. Bei PRs zählt die Übersicht zusätzlich die
@@ -3228,7 +3230,7 @@ def api_comments():
         return jsonify({'total': len(merged), 'comments': shown_list})
     except Exception:
         log.exception("Comments-Abfrage Fehler")
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'internal_error'}), 500
 
 
 @app.route('/api/workflow/dispatch', methods=['POST'])
@@ -3241,10 +3243,10 @@ def api_workflow_dispatch():
     workflow_id = body.get('workflow_id')
     ref         = body.get('ref', 'main').strip() or 'main'
     if not repo or not workflow_id:
-        return jsonify({'error': 'repo und workflow_id erforderlich'}), 400
+        return jsonify({'error': 'missing_fields'}), 400
     token = load_config().get('github_token', '').strip()
     if not token:
-        return jsonify({'error': 'Kein Token konfiguriert'}), 400
+        return jsonify({'error': 'no_token'}), 400
     try:
         r = http.post(
             f'{GITHUB_API}/repos/{repo}/actions/workflows/{workflow_id}/dispatches',
@@ -3263,7 +3265,7 @@ def api_workflow_dispatch():
         return jsonify({'error': msg}), r.status_code
     except Exception:
         log.exception("Workflow-Dispatch Fehler")
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'internal_error'}), 500
 
 
 @app.route('/api/ci/jobs')
@@ -3274,10 +3276,10 @@ def api_ci_jobs():
     repo   = request.args.get('repo', '').strip()
     run_id = request.args.get('run_id', '')
     if not repo or not run_id:
-        return jsonify({'error': 'repo und run_id erforderlich'}), 400
+        return jsonify({'error': 'missing_fields'}), 400
     token = load_config().get('github_token', '').strip()
     if not token:
-        return jsonify({'error': 'Kein Token konfiguriert'}), 400
+        return jsonify({'error': 'no_token'}), 400
     data = _gh_get(f'/repos/{repo}/actions/runs/{run_id}/jobs', token) or {}
     jobs = []
     for job in (data.get('jobs') or []):
@@ -3443,7 +3445,7 @@ def api_webhooks_setup():
     else:
         repo = (body.get('repo') or '').strip()
         if not repo:
-            return jsonify({'error': 'repo erforderlich'}), 400
+            return jsonify({'error': 'missing_fields'}), 400
         repos = [repo]
 
     hook_config = {'url': webhook_url, 'content_type': 'json', 'secret': secret, 'insecure_ssl': '0'}
@@ -3487,7 +3489,7 @@ def api_test_email():
         return jsonify({'error': 'unauthorized'}), 401
     cfg = load_config()
     if not cfg.get('smtp_host', '').strip() or not cfg.get('smtp_to', '').strip():
-        return jsonify({'error': 'SMTP nicht konfiguriert (smtp_host / smtp_to fehlen)'}), 400
+        return jsonify({'error': 'smtp_missing'}), 400
     try:
         _send_email(cfg, 'GitPulse Test-E-Mail',
                     _email_html('GitPulse Test-E-Mail',
@@ -3496,7 +3498,7 @@ def api_test_email():
         return jsonify({'status': 'ok'})
     except Exception:
         log.exception("Test-E-Mail Fehler")
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'smtp_failed'}), 500
 
 
 @app.route('/api/issue/close', methods=['POST'])
@@ -3508,10 +3510,10 @@ def api_issue_close():
     repo     = body.get('repo', '').strip()
     issue_nr = body.get('number')
     if not repo or not issue_nr:
-        return jsonify({'error': 'repo und number erforderlich'}), 400
+        return jsonify({'error': 'missing_fields'}), 400
     token = load_config().get('github_token', '').strip()
     if not token:
-        return jsonify({'error': 'Kein Token konfiguriert'}), 400
+        return jsonify({'error': 'no_token'}), 400
     try:
         r = http.patch(
             f'{GITHUB_API}/repos/{repo}/issues/{issue_nr}',
@@ -3528,7 +3530,7 @@ def api_issue_close():
         return jsonify({'error': msg}), r.status_code
     except Exception:
         log.exception("Issue-Close Fehler")
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'internal_error'}), 500
 
 
 @app.route('/api/issue/reopen', methods=['POST'])
@@ -3540,10 +3542,10 @@ def api_issue_reopen():
     repo     = body.get('repo', '').strip()
     issue_nr = body.get('number')
     if not repo or not issue_nr:
-        return jsonify({'error': 'repo und number erforderlich'}), 400
+        return jsonify({'error': 'missing_fields'}), 400
     token = load_config().get('github_token', '').strip()
     if not token:
-        return jsonify({'error': 'Kein Token konfiguriert'}), 400
+        return jsonify({'error': 'no_token'}), 400
     try:
         r = http.patch(
             f'{GITHUB_API}/repos/{repo}/issues/{issue_nr}',
@@ -3560,7 +3562,7 @@ def api_issue_reopen():
         return jsonify({'error': msg}), r.status_code
     except Exception:
         log.exception("Issue-Reopen Fehler")
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'internal_error'}), 500
 
 
 @app.route('/api/issue/comment', methods=['POST'])
@@ -3573,10 +3575,10 @@ def api_issue_comment():
     issue_nr = body.get('number')
     comment  = body.get('body', '').strip()
     if not repo or not issue_nr or not comment:
-        return jsonify({'error': 'repo, number und body erforderlich'}), 400
+        return jsonify({'error': 'missing_fields'}), 400
     token = load_config().get('github_token', '').strip()
     if not token:
-        return jsonify({'error': 'Kein Token konfiguriert'}), 400
+        return jsonify({'error': 'no_token'}), 400
     try:
         r = http.post(
             f'{GITHUB_API}/repos/{repo}/issues/{issue_nr}/comments',
@@ -3593,7 +3595,7 @@ def api_issue_comment():
         return jsonify({'error': msg}), r.status_code
     except Exception:
         log.exception("Issue-Comment Fehler")
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'internal_error'}), 500
 
 
 @app.route('/api/workflow/cancel', methods=['POST'])
@@ -3605,10 +3607,10 @@ def api_workflow_cancel():
     repo   = body.get('repo', '').strip()
     run_id = body.get('run_id')
     if not repo or not run_id:
-        return jsonify({'error': 'repo und run_id erforderlich'}), 400
+        return jsonify({'error': 'missing_fields'}), 400
     token = load_config().get('github_token', '').strip()
     if not token:
-        return jsonify({'error': 'Kein Token konfiguriert'}), 400
+        return jsonify({'error': 'no_token'}), 400
     try:
         r = http.post(
             f'{GITHUB_API}/repos/{repo}/actions/runs/{run_id}/cancel',
@@ -3627,7 +3629,7 @@ def api_workflow_cancel():
         return jsonify({'error': msg}), r.status_code
     except Exception:
         log.exception("Workflow-Cancel Fehler")
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'internal_error'}), 500
 
 
 @app.route('/api/workflow/rerun', methods=['POST'])
@@ -3639,10 +3641,10 @@ def api_workflow_rerun():
     repo   = body.get('repo', '').strip()
     run_id = body.get('run_id')
     if not repo or not run_id:
-        return jsonify({'error': 'repo und run_id erforderlich'}), 400
+        return jsonify({'error': 'missing_fields'}), 400
     token = load_config().get('github_token', '').strip()
     if not token:
-        return jsonify({'error': 'Kein Token konfiguriert'}), 400
+        return jsonify({'error': 'no_token'}), 400
     try:
         r = http.post(
             f'{GITHUB_API}/repos/{repo}/actions/runs/{run_id}/rerun',
@@ -3661,7 +3663,7 @@ def api_workflow_rerun():
         return jsonify({'error': msg}), r.status_code
     except Exception:
         log.exception("Workflow-Rerun Fehler")
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'internal_error'}), 500
 
 
 @app.route('/api/workflow/delete', methods=['POST'])
@@ -3673,10 +3675,10 @@ def api_workflow_delete():
     repo   = body.get('repo', '').strip()
     run_id = body.get('run_id')
     if not repo or not run_id:
-        return jsonify({'error': 'repo und run_id erforderlich'}), 400
+        return jsonify({'error': 'missing_fields'}), 400
     token = load_config().get('github_token', '').strip()
     if not token:
-        return jsonify({'error': 'Kein Token konfiguriert'}), 400
+        return jsonify({'error': 'no_token'}), 400
     try:
         r = http.delete(
             f'{GITHUB_API}/repos/{repo}/actions/runs/{run_id}',
@@ -3749,7 +3751,7 @@ def api_workflow_toggle():
         return jsonify({'error': msg}), r.status_code
     except Exception:
         log.exception("Workflow-Toggle Fehler")
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'internal_error'}), 500
 
 
 @app.route('/webhook', methods=['POST'])
@@ -4146,7 +4148,7 @@ def api_favorites_add():
     workflow_name = body.get('workflow_name', '').strip()
     ref           = body.get('ref', '').strip()
     if not repo or not workflow_id or not workflow_name or not ref:
-        return jsonify({'error': 'repo, workflow_id, workflow_name und ref erforderlich'}), 400
+        return jsonify({'error': 'missing_fields'}), 400
     favs = load_favorites()
     for fav in favs:
         if (fav['repo'] == repo and
@@ -4174,7 +4176,7 @@ def api_favorites_delete(fav_id: str):
     favs     = load_favorites()
     new_favs = [f for f in favs if f['id'] != fav_id]
     if len(new_favs) == len(favs):
-        return jsonify({'error': 'Favorit nicht gefunden'}), 404
+        return jsonify({'error': 'favorite_not_found'}), 404
     save_favorites(new_favs)
     log.info("Workflow-Favorit gelöscht: %s", fav_id)
     return jsonify({'status': 'deleted'})
@@ -4428,7 +4430,7 @@ def api_addon_version_check():
         return jsonify({'error': 'github_unreadable'}), 502
     except Exception:
         log.exception("version-check fehlgeschlagen")
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'internal_error'}), 500
     report.pop('commits', None)
     return jsonify({**report, 'main': main_b, 'branch': branch})
 
@@ -4473,7 +4475,7 @@ def api_dev_to_main_prepare():
         return jsonify({'error': 'github_unreadable'}), 502
     except Exception:
         log.exception("dev-to-main prepare fehlgeschlagen")
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'internal_error'}), 500
 
     changed = [a for a in report['addons'] if a['changed']]
     parts   = []
@@ -4524,7 +4526,7 @@ def api_dev_to_main_create():
     title     = str(body_in.get('title', '')).strip()[:250]
     text      = str(body_in.get('body', ''))[:65000]
     if not _valid_repo_name(repo_full) or not title:
-        return jsonify({'error': 'repo und title erforderlich'}), 400
+        return jsonify({'error': 'missing_fields'}), 400
     main_b, dev_b = _dev_main_branches()
     try:
         r = http.post(f'{GITHUB_API}/repos/{repo_full}/pulls', headers=_gh_headers(token),
@@ -4546,7 +4548,7 @@ def api_dev_to_main_create():
         return jsonify({'error': msg}), r.status_code
     except Exception:
         log.exception("dev-to-main: PR-Anlage Fehler")
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'internal_error'}), 500
 
 
 @app.route('/api/addon-manager/addons')
@@ -4569,11 +4571,11 @@ def api_addon_manager_addons():
         if r.status_code == 404:
             return jsonify({'error': 'branch_not_found', 'branch': branch}), 404
         if r.status_code != 200:
-            return jsonify({'error': 'api_error', 'status': r.status_code}), 502
+            return jsonify({'error': f'HTTP {r.status_code}'}), 502
         entries = r.json()
     except Exception:
         log.exception("addon-manager: Repo-Inhalt konnte nicht geladen werden")
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'internal_error'}), 500
     dirs = sorted(e['name'] for e in entries if e['type'] == 'dir' and not e['name'].startswith('.'))
     addons = []
     for dir_name in dirs:
@@ -4665,7 +4667,7 @@ def api_addon_manager_commit():
             ]}, timeout=15
         )
         if tree_r.status_code != 201:
-            return jsonify({'error': 'tree_failed'}), 502
+            return jsonify({'error': 'commit_failed'}), 502
         new_tree_sha = tree_r.json()['sha']
         commit_r2 = http.post(
             f'{GITHUB_API}/repos/{owner}/{repo}/git/commits',
@@ -4694,7 +4696,7 @@ def api_addon_manager_commit():
         })
     except Exception:
         log.exception("addon-manager: Commit fehlgeschlagen")
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'internal_error'}), 500
 
 
 @app.route('/api/addon-manager/image-check')
@@ -4707,7 +4709,7 @@ def api_addon_manager_image_check():
     image   = request.args.get('image', '').strip()   # ghcr.io/owner/name
     version = request.args.get('version', '').strip()
     if not image or not version or not token:
-        return jsonify({'error': 'missing_params'}), 400
+        return jsonify({'error': 'missing_fields'}), 400
     # image = ghcr.io/luckytriple7/claudecode → owner/name = luckytriple7/claudecode
     if len(image) > 300:
         return jsonify({'error': 'invalid_image'}), 400
@@ -4755,7 +4757,7 @@ def api_addon_manager_image_check():
             return jsonify({'status': 'unknown', 'http': sc})
     except Exception:
         log.exception("image-check fehlgeschlagen")
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'internal_error'}), 500
 
 
 @app.route('/api/addon-manager/history')
@@ -4771,7 +4773,7 @@ def api_addon_manager_history():
     branch    = request.args.get('branch', 'dev').strip() or 'dev'
     addon_dir = request.args.get('addon_dir', '').strip()
     if not repo_full or '/' not in repo_full or not addon_dir:
-        return jsonify({'error': 'invalid_params'}), 400
+        return jsonify({'error': 'missing_fields'}), 400
     if '/' in addon_dir or '..' in addon_dir:
         return jsonify({'error': 'invalid_addon_dir'}), 400
     owner, repo = repo_full.split('/', 1)
@@ -4784,11 +4786,11 @@ def api_addon_manager_history():
             timeout=15
         )
         if r.status_code != 200:
-            return jsonify({'error': 'api_error', 'status': r.status_code}), 502
+            return jsonify({'error': f'HTTP {r.status_code}'}), 502
         commits = r.json()
     except Exception:
         log.exception("addon-manager: history laden fehlgeschlagen")
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'internal_error'}), 500
     history = []
     for c in commits:
         sha  = c['sha']
@@ -4849,7 +4851,7 @@ def api_addon_manager_revert():
         target_root_r = http.get(f'{GITHUB_API}/repos/{owner}/{repo}/git/trees/{target_sha}',
                                   headers=_gh_headers(token), timeout=15)
         if target_root_r.status_code != 200:
-            return jsonify({'error': 'target_tree_failed'}), 502
+            return jsonify({'error': 'github_unreadable'}), 502
         target_entry = next((e for e in target_root_r.json().get('tree', [])
                               if e.get('path') == addon_dir and e.get('type') == 'tree'), None)
         if not target_entry:
@@ -4874,7 +4876,7 @@ def api_addon_manager_revert():
             ]}, timeout=15
         )
         if tree_r.status_code != 201:
-            return jsonify({'error': 'tree_failed'}), 502
+            return jsonify({'error': 'commit_failed'}), 502
         new_tree_sha = tree_r.json()['sha']
         commit_r2 = http.post(
             f'{GITHUB_API}/repos/{owner}/{repo}/git/commits',
@@ -4902,7 +4904,7 @@ def api_addon_manager_revert():
         })
     except Exception:
         log.exception("addon-manager: Revert fehlgeschlagen")
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'internal_error'}), 500
 
 
 # ── Release-Manager ───────────────────────────────────────────────────────────
@@ -4925,7 +4927,7 @@ def _gh_commit_files(owner: str, repo: str, branch: str, files: list[tuple[str, 
     commit_r = http.get(f'{GITHUB_API}/repos/{owner}/{repo}/git/commits/{head_sha}',
                         headers=_gh_headers(token), timeout=15)
     if commit_r.status_code != 200:
-        return None, 'commit_lookup_failed'
+        return None, 'github_unreadable'
     base_tree_sha = commit_r.json()['tree']['sha']
     tree_r = http.post(
         f'{GITHUB_API}/repos/{owner}/{repo}/git/trees',
@@ -4936,7 +4938,7 @@ def _gh_commit_files(owner: str, repo: str, branch: str, files: list[tuple[str, 
         ]}, timeout=15
     )
     if tree_r.status_code != 201:
-        return None, 'tree_failed'
+        return None, 'commit_failed'
     commit_r2 = http.post(
         f'{GITHUB_API}/repos/{owner}/{repo}/git/commits',
         headers=_gh_headers(token),
@@ -5065,7 +5067,7 @@ def api_release_prepare():
         })
     except Exception:
         log.exception("release: prepare fehlgeschlagen")
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'internal_error'}), 500
 
 
 @app.route('/api/release/notes', methods=['POST'])
@@ -5100,7 +5102,7 @@ def api_release_notes():
         return jsonify({'name': data.get('name', ''), 'body': data.get('body', '')})
     except Exception:
         log.exception("release: generate-notes fehlgeschlagen")
-        return jsonify({'error': 'internal error'}), 500
+        return jsonify({'error': 'internal_error'}), 500
 
 
 @app.route('/api/release/create', methods=['POST'])
@@ -5202,7 +5204,7 @@ def api_release_create():
         })
     except Exception:
         log.exception("release: Anlegen fehlgeschlagen")
-        return jsonify({'error': 'internal error', 'commit_sha': (commit_sha or '')[:7]}), 500
+        return jsonify({'error': 'internal_error', 'commit_sha': (commit_sha or '')[:7]}), 500
 
 
 # ── Startup ───────────────────────────────────────────────────────────────────

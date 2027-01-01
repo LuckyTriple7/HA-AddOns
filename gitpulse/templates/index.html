@@ -74,6 +74,7 @@
     .token-ok   { color:var(--text2); }
     .token-ok::before { background:var(--green); }
     .token-err  { color:var(--red); }
+    .token-warn { color:var(--yellow); }
     .gh-status-badge { font-size:12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border-radius:var(--r-sm); color:var(--text2); }
     .gh-status-badge:hover { background:var(--surf2); }
     .gh-status-badge .dot { width:6px; height:6px; border-radius:50%; background:var(--muted); }
@@ -1181,13 +1182,30 @@
     return d.returnValue === 'ok';
   }
 
+  // GET-Antwort lesen: ein Fehlschlag ist eine Ausnahme und nie eine leere Liste
+  async function okJson(r) {
+    const d = await r.json();
+    if (!r.ok || d.error) throw new Error(d.error || '');
+    return d;
+  }
+
+  // Fehler in Worten. app.py schickt Kürzel (Texte: err_* in locales), alles andere stammt von GitHub.
+  const ERR = { {% for k, v in t.items() if k.startswith('err_') %}{{ k[4:]|tojson }}: {{ v|tojson }}, {% endfor %} };
+  function errText(e) {
+    if (e instanceof TypeError || e instanceof SyntaxError) return T.error_network;   // keine oder keine lesbare Antwort
+    const s = (e && (e.error || e.message)) || '';
+    if (!s) return T.error_unknown;
+    if (ERR[s]) return ERR[s].replace('{detail}', () => e.detail || '?');
+    return (/^[a-z_]+$/.test(s) ? T.error_code : T.error_github).replace('{detail}', () => s);
+  }
+
   // Ersetzt die Browser-Meldung. Außerhalb eines offenen Dialogs ist die Seite gesperrt, also zieht die Meldung mit hinein.
-  function showErr(e) {
+  function showErr(msg) {
     const t = document.getElementById('toast');
     t._from = document.activeElement;
     ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(t);
     t.classList.add('show');
-    document.getElementById('toast-msg').textContent = e instanceof TypeError ? T.sec_af_network : String(e);
+    document.getElementById('toast-msg').textContent = msg;
   }
   function hideErr() {
     const t = document.getElementById('toast');
@@ -1241,13 +1259,13 @@
         triggerRefresh(5);
       } else {
         if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = T.btn_merge; }
-        errEl.textContent = data.error || '{{ t.error_unknown }}';
+        errEl.textContent = errText(data);
         errEl.style.display = 'block';
       }
     })
     .catch(e => {
       if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = T.btn_merge; }
-      errEl.textContent = String(e); errEl.style.display = 'block';
+      errEl.textContent = errText(e); errEl.style.display = 'block';
     });
   }
 
@@ -1263,7 +1281,7 @@
       : '<option value="">{{ t.no_workflows }}</option>';
     const defaultBranch = repoData?.default_branch || 'main';
     const refSel = document.getElementById('dispatch-ref-select');
-    refSel.innerHTML = `<option value="${defaultBranch}">${defaultBranch} (wird geladen…)</option>`;
+    refSel.innerHTML = `<option value="${defaultBranch}">${defaultBranch} · ${T.cp_loading}</option>`;
     document.getElementById('dispatch-err').style.display = 'none';
     openModal('dispatch-modal');
     fetch(u('/api/branches?repo=' + encodeURIComponent(repo)))
@@ -1295,11 +1313,11 @@
         closeModal('dispatch-modal');
         triggerRefresh(5);
       } else {
-        errEl.textContent = data.error || '{{ t.error_unknown }}';
+        errEl.textContent = errText(data);
         errEl.style.display = 'block';
       }
     })
-    .catch(e => { errEl.textContent = String(e); errEl.style.display = 'block'; });
+    .catch(e => { errEl.textContent = errText(e); errEl.style.display = 'block'; });
   }
 
   // ── Settings: Repo-Verwaltung ─────────────────────────────────────
@@ -1420,7 +1438,7 @@
         _sTab('repos');
         openModal('settings-modal');
       })
-      .catch(e => showErr(String(e)));
+      .catch(e => showErr(errText(e)));
   }
 
   async function saveAdvSettings(btn) {
@@ -1437,10 +1455,10 @@
         }),
       });
       const data = await r.json();
-      result.innerHTML = data.ok ? '{{ ic('check') }}' : ('{{ ic('x') }} ' + escHtml(data.error || '?'));
+      result.innerHTML = data.ok ? '{{ ic('check') }} {{ t.saved }}' : ('{{ ic('x') }} ' + escHtml(errText(data)));
       result.style.color = data.ok ? 'var(--green)' : 'var(--red)';
-    } catch {
-      result.innerHTML = '{{ ic('x') }}';
+    } catch (e) {
+      result.innerHTML = '{{ ic('x') }} ' + escHtml(errText(e));
       result.style.color = 'var(--red)';
     }
     btn.disabled = false;
@@ -1467,11 +1485,11 @@
         body: JSON.stringify({webhook_url: document.getElementById('wh-url-input').value.trim()}),
       });
       const data = await r.json();
-      result.innerHTML = data.ok ? '{{ ic('check') }}' : ('{{ ic('x') }} ' + escHtml(data.error || '?'));
+      result.innerHTML = data.ok ? '{{ ic('check') }} {{ t.saved }}' : ('{{ ic('x') }} ' + escHtml(errText(data)));
       result.style.color = data.ok ? 'var(--green)' : 'var(--red)';
       if (data.ok) loadWebhookStatus();
-    } catch {
-      result.innerHTML = '{{ ic('x') }}';
+    } catch (e) {
+      result.innerHTML = '{{ ic('x') }} ' + escHtml(errText(e));
       result.style.color = 'var(--red)';
     }
     btn.disabled = false;
@@ -1479,11 +1497,11 @@
 
   function loadWebhookStatus() {
     const list = document.getElementById('wh-repo-list');
-    list.innerHTML = `<div style="font-size:13px;color:var(--muted);padding:8px 0">…</div>`;
+    list.innerHTML = `<div style="font-size:13px;color:var(--muted);padding:8px 0">${T.cp_loading}</div>`;
     fetch(u('/api/webhooks/status'))
-      .then(r => r.json())
+      .then(okJson)
       .then(data => renderWebhookList(data))
-      .catch(e => { list.innerHTML = `<div style="font-size:13px;color:var(--red)">${escHtml(String(e))}</div>`; });
+      .catch(e => { list.innerHTML = `<div style="font-size:13px;color:var(--red)">${escHtml(errText(e))}</div>`; });
   }
 
   function renderWebhookList(data) {
@@ -1526,10 +1544,10 @@
       });
       const data = await r.json();
       const res = (data.results || [])[0];
-      if (!r.ok || !res || !res.ok) { showErr((res && res.error) || data.error || '{{ t.error_unknown }}'); btn.textContent = orig; btn.disabled = false; return; }
+      if (!r.ok || !res || !res.ok) { showErr(errText(res || data)); btn.textContent = orig; btn.disabled = false; return; }
       loadWebhookStatus();
     } catch (e) {
-      showErr(String(e));
+      showErr(errText(e));
       btn.textContent = orig;
       btn.disabled = false;
     }
@@ -1545,14 +1563,14 @@
         body: JSON.stringify({all: true}),
       });
       const data = await r.json();
-      if (!r.ok) { showErr(data.error || '{{ t.error_unknown }}'); }
+      if (!r.ok) { showErr(errText(data)); }
       else {
         const failed = (data.results || []).filter(x => !x.ok);
-        if (failed.length) showErr(failed.map(x => x.repo + ': ' + x.error).join('\n'));
+        if (failed.length) showErr(failed.map(x => x.repo + ': ' + errText(x)).join('\n'));
       }
       loadWebhookStatus();
     } catch (e) {
-      showErr(String(e));
+      showErr(errText(e));
     }
     btn.textContent = orig;
     btn.disabled = false;
@@ -1605,7 +1623,7 @@
     .then(data => {
       if (data.status === 'saved') { closeModal('settings-modal'); triggerRefresh(3); }
     })
-    .catch(e => showErr(String(e)));
+    .catch(e => showErr(errText(e)));
   }
 
   function sendTestEmail(btn) {
@@ -1617,9 +1635,9 @@
       .then(({ok, d}) => {
         _btnRestore(btn);
         resEl.style.color = ok ? 'var(--green)' : 'var(--red)';
-        resEl.innerHTML = ok ? '{{ ic('check') }} {{ t.settings_em_test_ok }}' : ('{{ ic('x') }} ' + escHtml(d.error || '{{ t.error_unknown }}'));
+        resEl.innerHTML = ok ? '{{ ic('check') }} {{ t.settings_em_test_ok }}' : ('{{ ic('x') }} ' + escHtml(errText(d)));
       })
-      .catch(e => { _btnRestore(btn); resEl.style.color='var(--red)'; resEl.innerHTML='{{ ic('x') }} '+escHtml(String(e)); });
+      .catch(e => { _btnRestore(btn); resEl.style.color='var(--red)'; resEl.innerHTML='{{ ic('x') }} '+escHtml(errText(e)); });
   }
 
   // ── Issue schließen ───────────────────────────────────────────────
@@ -1637,9 +1655,9 @@
     .then(r => r.json().then(d => ({ok: r.ok, data: d})))
     .then(({ok, data}) => {
       if (ok) triggerRefresh(3);
-      else { _btnRestore(btn); showErr(data.error || T.error_unknown); }
+      else { _btnRestore(btn); showErr(errText(data)); }
     })
-    .catch(e => { _btnRestore(btn); showErr(String(e)); });
+    .catch(e => { _btnRestore(btn); showErr(errText(e)); });
   }
 
   async function reopenIssue(btn, repo, number) {
@@ -1653,9 +1671,9 @@
     .then(r => r.json().then(d => ({ok: r.ok, data: d})))
     .then(({ok, data}) => {
       if (ok) triggerRefresh(3);
-      else { _btnRestore(btn); showErr(data.error || T.error_unknown); }
+      else { _btnRestore(btn); showErr(errText(data)); }
     })
-    .catch(e => { _btnRestore(btn); showErr(String(e)); });
+    .catch(e => { _btnRestore(btn); showErr(errText(e)); });
   }
 
   async function closePR(btn, repo, number) {
@@ -1669,9 +1687,9 @@
     .then(r => r.json().then(d => ({ok: r.ok, data: d})))
     .then(({ok, data}) => {
       if (ok) triggerRefresh(3);
-      else { _btnRestore(btn); showErr(data.error || T.error_unknown); }
+      else { _btnRestore(btn); showErr(errText(data)); }
     })
-    .catch(e => { _btnRestore(btn); showErr(String(e)); });
+    .catch(e => { _btnRestore(btn); showErr(errText(e)); });
   }
 
   async function dependabotRebase(btn, repo, number) {
@@ -1687,9 +1705,9 @@
       // Dependabot braucht Minuten für den Rebase → Button bleibt gesperrt,
       // bis der nächste Poll den neuen mergeable_state liefert.
       if (ok) { if (btn) btn.innerHTML = '{{ ic('check') }}'; triggerRefresh(5); }
-      else { _btnRestore(btn); showErr(data.error || T.error_unknown); }
+      else { _btnRestore(btn); showErr(errText(data)); }
     })
-    .catch(e => { _btnRestore(btn); showErr(String(e)); });
+    .catch(e => { _btnRestore(btn); showErr(errText(e)); });
   }
 
   // ── Comment Modal ─────────────────────────────────────────────────
@@ -1714,9 +1732,9 @@
     .then(r => r.json().then(d => ({ok: r.ok, data: d})))
     .then(({ok, data}) => {
       if (ok) { closeModal('comment-modal'); triggerRefresh(3); }
-      else { errEl.textContent = data.error || T.error_unknown; errEl.style.display = 'block'; }
+      else { errEl.textContent = errText(data); errEl.style.display = 'block'; }
     })
-    .catch(e => { errEl.textContent = String(e); errEl.style.display = 'block'; });
+    .catch(e => { errEl.textContent = errText(e); errEl.style.display = 'block'; });
   }
 
   // ── Release Modal ─────────────────────────────────────────────────
@@ -1749,13 +1767,13 @@
       .then(r => r.json().then(d => ({ok: r.ok, data: d})))
       .then(({ok, data}) => {
         document.getElementById('rel-loading').style.display = 'none';
-        if (!ok) { relErr(data.error || T.error_unknown); return; }
+        if (!ok) { relErr(errText(data)); return; }
         _relPrep = data;
         relFill(data);
       })
       .catch(e => {
         document.getElementById('rel-loading').style.display = 'none';
-        relErr(String(e));
+        relErr(errText(e));
       });
   }
 
@@ -1843,12 +1861,12 @@
     .then(r => r.json().then(d => ({ok: r.ok, data: d})))
     .then(({ok, data}) => {
       _btnRestore(btn);
-      if (!ok) { relErr(data.error || T.error_unknown); return; }
+      if (!ok) { relErr(errText(data)); return; }
       const ta  = document.getElementById('rel-notes');
       const cur = ta.value.trim();
       ta.value = cur ? cur + '\n\n' + (data.body || '') : (data.body || '');
     })
-    .catch(e => { _btnRestore(btn); relErr(String(e)); });
+    .catch(e => { _btnRestore(btn); relErr(errText(e)); });
   }
 
   async function confirmRelease(btn) {
@@ -1886,7 +1904,7 @@
     .then(({ok, data}) => {
       _btnRestore(btn);
       if (!ok) {
-        relErr((data.error || T.error_unknown) + (data.commit_sha ? ` (${T.rel_commit_done}: ${data.commit_sha})` : ''));
+        relErr(errText(data) + (data.commit_sha ? ` ${T.rel_commit_done}: ${data.commit_sha}` : ''));
         return;
       }
       okEl.innerHTML = `{{ ic('check') }} ${escHtml(data.tag)} — <a href="${escHtml(data.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">${T.link_view}</a>`;
@@ -1894,7 +1912,7 @@
       triggerRefresh(3);
       setTimeout(() => closeModal('release-modal'), 2500);
     })
-    .catch(e => { _btnRestore(btn); relErr(String(e)); });
+    .catch(e => { _btnRestore(btn); relErr(errText(e)); });
   }
 
   // ── Cancel Workflow ───────────────────────────────────────────────
@@ -1909,9 +1927,9 @@
     .then(r => r.json().then(d => ({ok: r.ok, data: d})))
     .then(({ok, data}) => {
       if (ok) triggerRefresh(5);
-      else { _btnRestore(btn); showErr(data.error || T.error_unknown); }
+      else { _btnRestore(btn); showErr(errText(data)); }
     })
-    .catch(e => { _btnRestore(btn); showErr(String(e)); });
+    .catch(e => { _btnRestore(btn); showErr(errText(e)); });
   }
 
   // ── Rerun Workflow ────────────────────────────────────────────────
@@ -1925,9 +1943,9 @@
     .then(r => r.json().then(d => ({ok: r.ok, data: d})))
     .then(({ok, data}) => {
       if (ok) triggerRefresh(5);
-      else { _btnRestore(btn); showErr(data.error || '{{ t.error_unknown }}'); }
+      else { _btnRestore(btn); showErr(errText(data)); }
     })
-    .catch(e => { _btnRestore(btn); showErr(String(e)); });
+    .catch(e => { _btnRestore(btn); showErr(errText(e)); });
   }
 
   // ── Workflow-Favoriten ────────────────────────────────────────────
@@ -2012,8 +2030,9 @@
       headers: {'Content-Type':'application/json'},
       body: JSON.stringify({repo: _dispatchRepo, workflow_id: wfId, workflow_name: wfName, ref}),
     })
-    .then(r => r.json())
+    .then(okJson)
     .then(data => {
+      msgEl.lastChild.textContent = ' ' + (data.status === 'exists' ? T.fav_already : T.fav_saved);
       msgEl.style.display = '';
       setTimeout(() => {
         msgEl.style.display = 'none';
@@ -2021,7 +2040,7 @@
         loadFavorites();
       }, 900);
     })
-    .catch(e => showErr(String(e)));
+    .catch(e => showErr(errText(e)));
   }
 
   function triggerFavorite(repo, workflowId, ref) {
@@ -2033,15 +2052,15 @@
     .then(r => r.json().then(d => ({ok: r.ok, data: d})))
     .then(({ok, data}) => {
       if (ok) triggerRefresh(5);
-      else showErr(data.error || T.error_unknown);
+      else showErr(errText(data));
     })
-    .catch(e => showErr(String(e)));
+    .catch(e => showErr(errText(e)));
   }
 
   function deleteFavorite(favId) {
     fetch(u('/api/workflow/favorites/' + favId), {method: 'DELETE'})
       .then(() => loadFavorites())
-      .catch(e => showErr(String(e)));
+      .catch(e => showErr(errText(e)));
   }
 
   async function deleteWorkflowRun(repo, runId) {
@@ -2054,15 +2073,16 @@
     .then(r => r.json().then(d => ({ok: r.ok, data: d})))
     .then(({ok, data}) => {
       if (ok) loadData();
-      else showErr(data.error || '{{ t.error_unknown }}');
+      else showErr(errText(data));
     })
-    .catch(e => showErr(String(e)));
+    .catch(e => showErr(errText(e)));
   }
 
   async function toggleWorkflowState(repo, workflowId, enable, btnId) {
-    if (!enable && !await askConfirm(T.confirm_disable_wf, T.ci_wf_disable)) return;
+    const name = (ghData?.my_repos || []).find(rd => rd.repo === repo)?.workflows?.find(w => w.id === workflowId)?.name || workflowId;
+    if (!enable && !await askConfirm(T.confirm_disable_wf.replace('{name}', () => name), T.ci_wf_disable)) return;
     const btn = document.getElementById(btnId);
-    if (btn) { btn.disabled = true; btn.textContent = '{{ t.ci_wf_toggling }}'; }
+    _btnWait(btn);
     try {
       const r = await fetch(u('/api/workflow/toggle'), {
         method: 'POST',
@@ -2071,7 +2091,8 @@
       });
       const d = await r.json();
       if (!r.ok || d.error) {
-        if (btn) { btn.disabled = false; btn.textContent = '{{ t.ci_wf_toggle_err }}'; }
+        _btnRestore(btn);
+        showErr(errText(d));
         return;
       }
       // State lokal aktualisieren damit kein Full-Reload nötig
@@ -2082,7 +2103,8 @@
       }
       renderCI(ghData);
     } catch(e) {
-      if (btn) { btn.disabled = false; btn.textContent = '{{ t.ci_wf_toggle_err }}'; }
+      _btnRestore(btn);
+      showErr(errText(e));
     }
   }
 
@@ -2147,7 +2169,6 @@
     token_invalid:     '{{ t.token_invalid }}',
     token_expires:     '{{ t.token_expires }}',
     token_expires_on:  '{{ t.token_expires_on }}',
-    token_days:        '{{ t.token_days }}',
     new_release:  '{{ t.notif_new_release }}',
     btn_merge:    '{{ t.btn_merge }}',
     btn_rerun:    '{{ t.btn_rerun }}',
@@ -2170,7 +2191,6 @@
     confirm_cancel_run: {{ t.confirm_cancel_run|tojson }},
     confirm_delete_run: {{ t.confirm_delete_run|tojson }},
     confirm_disable_wf: {{ t.confirm_disable_wf|tojson }},
-    btn_continue: {{ t.btn_continue|tojson }},
     ci_status_queued: {{ t.ci_status_queued|tojson }},
     ci_status_skipped: {{ t.ci_status_skipped|tojson }},
     ci_page_prev: {{ t.ci_page_prev|tojson }},
@@ -2179,7 +2199,6 @@
     notif_comment_other:    {{ t.notif_comment_other|tojson }},
     notif_comment_count:    {{ t.notif_comment_count|tojson }},
     comments_new_hint:      {{ t.comments_new_hint|tojson }},
-    comments_unread_all:    {{ t.comments_unread_all|tojson }},
     comments_mark_all_read: {{ t.comments_mark_all_read|tojson }},
     review_approved:   '{{ t.review_approved }}',
     review_changes:    '{{ t.review_changes }}',
@@ -2226,8 +2245,6 @@
     ci_wf_state_inactive:'{{ t.ci_wf_state_inactive }}',
     ci_wf_enable:        '{{ t.ci_wf_enable }}',
     ci_wf_disable:       '{{ t.ci_wf_disable }}',
-    ci_wf_toggling:      '{{ t.ci_wf_toggling }}',
-    ci_wf_toggle_err:    '{{ t.ci_wf_toggle_err }}',
     pr_body_show:        '{{ t.pr_body_show }}',
     pr_body_hide:        '{{ t.pr_body_hide }}',
     no_activity:         '{{ t.no_activity }}',
@@ -2279,7 +2296,20 @@
       bn_timed_out: {{ t.bn_timed_out|tojson }},
       bn_skipped: {{ t.bn_skipped|tojson }},
     },
-    sec_af_network:             '{{ t.sec_af_network }}',
+    error_network: {{ t.error_network|tojson }},
+    error_code: {{ t.error_code|tojson }},
+    error_github: {{ t.error_github|tojson }},
+    sec_af_create: {{ t.sec_af_create|tojson }},
+    token_badge_soon: {{ t.token_badge_soon|tojson }},
+    token_badge_invalid: {{ t.token_badge_invalid|tojson }},
+    fav_saved: {{ t.fav_saved|tojson }},
+    ci_no_jobs: {{ t.ci_no_jobs|tojson }},
+    ev_manual: {{ t.ev_manual|tojson }},
+    ev_schedule: {{ t.ev_schedule|tojson }},
+    ev_delete: {{ t.ev_delete|tojson }},
+    cp_timeout: {{ t.cp_timeout|tojson }},
+    cp_not_applied: {{ t.cp_not_applied|tojson }},
+    cp_branch_left: {{ t.cp_branch_left|tojson }},
     sec_af_branch_ahead:        {{ t.sec_af_branch_ahead | tojson }},
     sec_af_branch_ahead_confirm: {{ t.sec_af_branch_ahead_confirm | tojson }},
   };
@@ -2291,7 +2321,8 @@
     if (diff < 60) return '{{ t.just_now }}';
     if (diff < 3600) return Math.floor(diff/60) + '{{ t.min_ago }}';
     if (diff < 86400) return Math.floor(diff/3600) + '{{ t.hr_ago }}';
-    return Math.floor(diff/86400) + '{{ t.day_ago }}';
+    const days = Math.floor(diff/86400);
+    return days + (days === 1 ? '{{ t.day_one }}' : '{{ t.day_ago }}');
   }
 
   function labelColor(name) {
@@ -2550,7 +2581,7 @@
       const d = document.getElementById(id);
       if (!d) return;
       d.style.display = n ? '' : 'none';
-      d.title = n ? `${n} ${T.comments_unread_all}` : '';
+      d.title = n ? `${T.iss_cmt_count}: ${n}` : '';
     });
     _updateIssueAlerts(data);
   }
@@ -2609,7 +2640,7 @@
     const badge = document.getElementById('token-badge');
     if (data.token_ok === false) {
       el.innerHTML = `<div class="token-error">${T.token_invalid}</div>`;
-      badge.className = 'token-badge token-err'; badge.textContent = 'Token ERROR';
+      badge.className = 'token-badge token-err'; badge.textContent = T.token_badge_invalid;
       badge.title = ''; badge.style.display = '';
       return;
     }
@@ -2620,9 +2651,10 @@
         days = Math.ceil((exp - Date.now()) / 86400000);
         const fmt = exp.toLocaleDateString(undefined, {day:'2-digit', month:'2-digit', year:'numeric'})
                   + ' ' + exp.toLocaleTimeString(undefined, {hour:'2-digit', minute:'2-digit'});
-        tooltip = `${T.token_expires_on} ${fmt} (${days} ${T.token_days})`;
+        const when = new Intl.RelativeTimeFormat(document.documentElement.lang, { numeric:'auto' }).format(Math.max(days, 0), 'day');
+        tooltip = `${T.token_expires_on} ${fmt} (${when})`;
         if (days <= 14) {
-          el.innerHTML = `<div class="token-warning">${T.token_expires.replace('{days}', days)}</div>`;
+          el.innerHTML = `<div class="token-warning">${T.token_expires.replace('{when}', when)}</div>`;
         } else {
           el.innerHTML = '';
         }
@@ -2630,8 +2662,8 @@
         el.innerHTML = '';
       }
       const expiringSoon = days !== null && days <= 14;
-      badge.className = 'token-badge ' + (expiringSoon ? 'token-err' : 'token-ok');
-      badge.textContent = 'Token OK';
+      badge.className = 'token-badge ' + (expiringSoon ? 'token-warn' : 'token-ok');
+      badge.textContent = expiringSoon ? T.token_badge_soon : 'Token OK';
       badge.title = tooltip;
       badge.style.display = '';
     }
@@ -2649,8 +2681,8 @@
     if (!ghData) return '';
     const c = _issCounts(ghData, repoFull);
     return (c.open ? `<span class="rt-count">${c.open}</span>` : '')
-         + (c.nw ? `<span class="new-dot" title="${escHtml(c.nw + ' ' + T.iss_new_count)}"></span>` : '')
-         + (c.cm ? `<span class="cmt-dot" title="${escHtml(c.cm + ' ' + T.iss_cmt_count)}"></span>` : '');
+         + (c.nw ? `<span class="new-dot" title="${escHtml(T.iss_new_count + ': ' + c.nw)}"></span>` : '')
+         + (c.cm ? `<span class="cmt-dot" title="${escHtml(T.iss_cmt_count + ': ' + c.cm)}"></span>` : '');
   }
 
   function _fillRepoSelector(id, repos) {
@@ -2903,7 +2935,7 @@
     const cls = ciStatusClass(c), label = escHtml(ciLabel(c));
     return `<span class="run-dot ${cls}" role="img" aria-label="${label}" title="${label}">${_ciIcons[cls]}</span>`;
   }
-  const ciEventLabel  = e => ({ push:'Push', pull_request:'PR', workflow_dispatch:'Manuell', schedule:'Zeitplan', release:'Release', create:'Branch', delete:'Delete' })[e] || e;
+  const ciEventLabel  = e => ({ push:'Push', pull_request:'PR', workflow_dispatch:T.ev_manual, schedule:T.ev_schedule, release:'Release', create:'Branch', delete:T.ev_delete })[e] || e;
 
   function ciDuration(started, completed) {
     if (!started) return '';
@@ -2930,13 +2962,13 @@
       el.style.display = '';
       if (btn) { btn.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); }
       if (!el.dataset.loaded) {
-        el.innerHTML = '<div style="padding:8px 32px;font-size:12px;color:var(--muted)">Lade…</div>';
+        el.innerHTML = `<div style="padding:8px 32px;font-size:12px;color:var(--muted)">${T.cp_loading}</div>`;
         fetch(u('/api/ci/jobs?repo=' + encodeURIComponent(repo) + '&run_id=' + runId))
-          .then(r => r.json())
+          .then(okJson)
           .then(jobs => {
             el.dataset.loaded = '1';
             if (!Array.isArray(jobs) || !jobs.length) {
-              el.innerHTML = '<div style="padding:8px 32px;font-size:12px;color:var(--muted)">Keine Jobs gefunden</div>';
+              el.innerHTML = `<div style="padding:8px 32px;font-size:12px;color:var(--muted)">${T.ci_no_jobs}</div>`;
               return;
             }
             el.innerHTML = jobs.map(job => {
@@ -2958,8 +2990,8 @@
               </div>${steps}`;
             }).join('');
           })
-          .catch(() => {
-            el.innerHTML = '<div style="padding:8px 32px;font-size:12px;color:var(--red)">Fehler beim Laden</div>';
+          .catch(e => {
+            el.innerHTML = `<div style="padding:8px 32px;font-size:12px;color:var(--red)">${escHtml(errText(e))}</div>`;
           });
       }
     } else {
@@ -3263,8 +3295,8 @@
     const mode  = nw && cm ? 'both' : nw ? 'issue' : cm ? 'cmt' : '';
     const blink = mode && activeTab !== 'issues';
     const parts = [];
-    if (nw) parts.push(`${nw} ${T.iss_new_count}`);
-    if (cm) parts.push(`${cm} ${T.iss_cmt_count}`);
+    if (nw) parts.push(`${T.iss_new_count}: ${nw}`);
+    if (cm) parts.push(`${T.iss_cmt_count}: ${cm}`);
     const tip = parts.join(' · ');
     const tab = document.querySelector('[data-tab="issues"]');
     if (tab) {
@@ -3279,7 +3311,7 @@
       chip.title = tip;
     }
     const dot = document.getElementById('newdot-issues');
-    if (dot) { dot.style.display = nw ? '' : 'none'; dot.title = nw ? `${nw} ${T.iss_new_count}` : ''; }
+    if (dot) { dot.style.display = nw ? '' : 'none'; dot.title = nw ? `${T.iss_new_count}: ${nw}` : ''; }
   }
 
   document.addEventListener('visibilitychange', () => { if (document.hidden) _issCommitSeen(); });
@@ -3304,7 +3336,7 @@
     if (!n) return '';
     const nw = cmtUnread(item, repoFull);
     if (!nw) return `<span class="cmt-badge">{{ ic('message') }} ${n}</span>`;
-    return `<span class="cmt-badge cmt-badge-new" title="${escHtml(nw + ' ' + T.comments_unread_all + ' — ' + T.comments_new_hint)}">`
+    return `<span class="cmt-badge cmt-badge-new" title="${escHtml(T.comments_new_hint)}">`
          + `{{ ic('message') }} ${n}<span class="cmt-count-new">+${nw}</span></span>`;
   }
 
@@ -3376,14 +3408,14 @@
     const shown = _cmtShownCount(repo, number);
     fetch(u('/api/comments?repo=' + encodeURIComponent(repo) + '&number=' + number
             + '&shown=' + shown + '&type=' + (type === 'issue' ? 'issue' : 'pr')))
-      .then(r => r.json())
+      .then(okJson)
       .then(d => {
         _commentsCache[ckey] = d;
         _renderComments(el, d);
         _markCmtReadUI(repo, number);
       })
-      .catch(() => {
-        el.innerHTML = `<div style="font-size:12px;color:var(--red);padding:8px 0">Fehler</div>`;
+      .catch(e => {
+        el.innerHTML = `<div style="font-size:12px;color:var(--red);padding:8px 0">${escHtml(errText(e))}</div>`;
         el.dataset.open = '0';
         _commentsOpenKeys.delete(ckey);
       });
@@ -3467,7 +3499,7 @@
             <div class="item-title">
               <span style="font-size:12px;color:var(--muted);margin-right:4px">${escHtml(item.repo)}</span>
               <a href="${item.url}" target="_blank" rel="noopener noreferrer">#${item.number} ${escHtml(item.title)}</a>
-              ${item.draft ? `<span style="font-size:11px;color:var(--muted);border:1px solid var(--border);border-radius:var(--r-sm);padding:0 4px">Draft</span>` : ''}
+              ${item.draft ? `<span style="font-size:11px;color:var(--muted);border:1px solid var(--border);border-radius:var(--r-sm);padding:0 4px">{{ t.pr_draft }}</span>` : ''}
               ${cmtNew ? `<span class="cmt-dot" title="${escHtml(T.comments_new_hint)}"></span>` : ''}
             </div>
             <div class="item-meta">
@@ -4256,8 +4288,7 @@
       if (!r.ok || d.error) {
         let msg;
         if (d.error === 'branch_not_found' || r.status === 404) msg = {{ t.am_error_branch|tojson }}.replace('{branch}', branch);
-        else if (d.error === 'no_token') msg = {{ t.am_error_no_token|tojson }};
-        else msg = `${ {{ t.am_error_load|tojson }} } (HTTP ${d.status || r.status})`;
+        else msg = {{ t.am_error_load|tojson }} + ': ' + errText(d.error ? d : { error: 'HTTP ' + r.status });
         list.innerHTML = `<div style="color:var(--red)">${escHtml(msg)}</div>`;
         document.getElementById('am-count-chip').style.display = 'none';
         return;
@@ -4273,7 +4304,7 @@
       d.addons.forEach(a => { if (a.image) amCheckImage(a.image, a.version, `am-${a.dir}-imgbadge`); });
       amVersionCheck(repo, branch);
     } catch(e) {
-      list.innerHTML = `<div style="color:var(--red)">{{ t.am_error_load }}</div>`;
+      list.innerHTML = `<div style="color:var(--red)">{{ t.am_error_load }}: ${escHtml(errText(e))}</div>`;
     } finally {
       btn.disabled = false;
       btn.textContent = '{{ t.am_load }}';
@@ -4412,22 +4443,22 @@
     if (!cl) { document.getElementById(`am-${dir}-status`).textContent = '{{ t.am_err_no_changelog }}'; return; }
     const pending = { repo, branch, addon_dir: dir, new_version: ver, changelog_entry: cl, name };
     const html = `<b>${escHtml(name)}</b> → <b>v${escHtml(ver)}</b><br><span class="muted fs13">Branch: ${escHtml(branch)} · Repo: ${escHtml(repo)}</span>`;
-    if (!await askConfirm('{{ t.am_confirm_title }}', '{{ t.am_confirm_yes }}', { html })) return;
+    if (!await askConfirm({{ t.am_confirm_title|tojson }}, {{ t.am_commit_btn|tojson }}, { html })) return;
     const statusEl = document.getElementById(`am-${dir}-status`);
-    if (statusEl) statusEl.textContent = '{{ t.am_loading }}';
+    if (statusEl) statusEl.textContent = '{{ t.am_committing }}';
     try {
       const r = await fetch(u('/api/addon-manager/commit'), {
         method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(pending)
       });
       const d = await r.json();
       if (!r.ok || d.error) {
-        if (statusEl) statusEl.innerHTML = `<span style="color:var(--red)">{{ t.am_commit_err }}: ${escHtml(d.error||'')}</span>`;
+        if (statusEl) statusEl.innerHTML = `<span style="color:var(--red)">{{ t.am_commit_err }}: ${escHtml(errText(d))}</span>`;
       } else {
         if (statusEl) statusEl.innerHTML = `<span style="color:var(--green)">{{ ic('check') }} {{ t.am_commit_ok }} <a href="${escHtml(d.commit_url)}" target="_blank" rel="noopener noreferrer">${escHtml(d.commit_sha)}</a></span>`;
         setTimeout(() => amLoad(), 1500);
       }
     } catch(e) {
-      if (statusEl) statusEl.innerHTML = `<span style="color:var(--red)">{{ t.am_commit_err }}</span>`;
+      if (statusEl) statusEl.innerHTML = `<span style="color:var(--red)">{{ t.am_commit_err }}: ${escHtml(errText(e))}</span>`;
     }
   }
 
@@ -4439,8 +4470,8 @@
     openModal('am-history-overlay');
     try {
       const r = await fetch(u(`/api/addon-manager/history?repo=${encodeURIComponent(repo)}&branch=${encodeURIComponent(branch)}&addon_dir=${encodeURIComponent(addonDir)}`));
-      const d = await r.json();
-      if (!r.ok || d.error || !d.history?.length) {
+      const d = await okJson(r);
+      if (!d.history?.length) {
         list.innerHTML = `<div class="loading">{{ t.am_revert_no_history }}</div>`;
         return;
       }
@@ -4458,7 +4489,7 @@
         </div>`;
       }).join('');
     } catch(e) {
-      list.innerHTML = `<div style="color:var(--red);font-size:14px;padding:16px 0">{{ t.am_revert_error }}</div>`;
+      list.innerHTML = `<div style="color:var(--red);font-size:14px;padding:16px 0">${escHtml(errText(e))}</div>`;
     }
   }
 
@@ -4475,12 +4506,11 @@
     _amPrItems = [];
     const list = document.getElementById('am-pr-list');
     document.getElementById('am-pr-title').textContent = `{{ t.am_pick_pr_title }} — ${addonName}`;
-    list.innerHTML = `<div class="loading">{{ t.am_revert_loading }}</div>`;
+    list.innerHTML = `<div class="loading">{{ t.am_loading }}</div>`;
     openModal('am-pr-overlay');
     try {
       const r = await fetch(u(`/api/pr/recent-closed?repo=${encodeURIComponent(repo)}&addon_dir=${encodeURIComponent(addonDir)}`));
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error);
+      const d = await okJson(r);
       const prs = d.prs || [];
       const matches = prs.filter(p => p.matches);
       const show = matches.length >= 2 ? matches : prs;
@@ -4509,7 +4539,7 @@
           </div>`;
         }).join('');
     } catch(e) {
-      list.innerHTML = `<div style="color:var(--red);font-size:14px;padding:16px 0">{{ t.am_revert_error }}</div>`;
+      list.innerHTML = `<div style="color:var(--red);font-size:14px;padding:16px 0">${escHtml(errText(e))}</div>`;
     }
   }
 
@@ -4535,9 +4565,9 @@
   async function amAskRevert(addonDir, addonName, repo, branch, sha, version) {
     amCloseHistory();
     const html = `<b>${escHtml(addonName)}</b> → <b>v${escHtml(version)}</b><br><span class="muted fs13">SHA: ${escHtml(sha.slice(0,7))} · Branch: ${escHtml(branch)}</span>`;
-    if (!await askConfirm('{{ t.am_revert_title }}', '{{ t.am_confirm_yes }}', { html })) return;
+    if (!await askConfirm({{ t.am_revert_confirm|tojson }}, {{ t.am_revert_restore|tojson }}, { html })) return;
     const statusEl = document.getElementById(`am-${addonDir}-status`);
-    if (statusEl) statusEl.textContent = '{{ t.am_loading }}';
+    if (statusEl) statusEl.textContent = '{{ t.am_committing }}';
     try {
       const r = await fetch(u('/api/addon-manager/revert'), {
         method: 'POST', headers: {'Content-Type':'application/json'},
@@ -4545,13 +4575,13 @@
       });
       const d = await r.json();
       if (!r.ok || d.error) {
-        if (statusEl) statusEl.innerHTML = `<span style="color:var(--red)">{{ t.am_revert_err }}: ${escHtml(d.error||'')}</span>`;
+        if (statusEl) statusEl.innerHTML = `<span style="color:var(--red)">{{ t.am_revert_err }}: ${escHtml(errText(d))}</span>`;
       } else {
         if (statusEl) statusEl.innerHTML = `<span style="color:var(--green)">{{ ic('check') }} {{ t.am_revert_ok }} v${escHtml(d.target_version)} <a href="${escHtml(d.commit_url)}" target="_blank" rel="noopener noreferrer">${escHtml(d.commit_sha)}</a></span>`;
         setTimeout(() => amLoad(), 1500);
       }
     } catch(e) {
-      if (statusEl) statusEl.innerHTML = `<span style="color:var(--red)">{{ t.am_revert_err }}</span>`;
+      if (statusEl) statusEl.innerHTML = `<span style="color:var(--red)">{{ t.am_revert_err }}: ${escHtml(errText(e))}</span>`;
     }
   }
 
@@ -4591,17 +4621,17 @@
     if (!repo) return;
     src.innerHTML = `<option value="">{{ t.cp_loading }}</option>`;
     fetch(u('/api/branches?repo=' + encodeURIComponent(repo)))
-      .then(r => r.json())
-      .then(names => {
-        const branches = Array.isArray(names) ? names : [];
+      .then(okJson)
+      .then(branches => {
         src.innerHTML = `<option value="">{{ t.cp_source_branch }}</option>` +
           branches.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join('');
         tgt.innerHTML = `<option value="">{{ t.cp_target_branch }}</option>` +
           branches.map(n => `<option value="${escHtml(n)}"${n === 'dev' || n === 'develop' ? ' selected' : ''}>${escHtml(n)}</option>`).join('');
       })
-      .catch(() => {
+      .catch(e => {
         src.innerHTML = `<option value="">—</option>`;
         tgt.innerHTML = `<option value="">—</option>`;
+        document.getElementById('cp-list').innerHTML = `<div style="color:var(--red);font-size:14px;padding:8px 0">${escHtml(errText(e))}</div>`;
       });
   }
 
@@ -4625,7 +4655,7 @@
       .then(r => r.json())
       .then(data => {
         if (data.error) {
-          list.innerHTML = `<div style="color:var(--red);font-size:14px;padding:8px 0">${T.cp_error} ${escHtml(data.error)}</div>`;
+          list.innerHTML = `<div style="color:var(--red);font-size:14px;padding:8px 0">${T.cp_error} ${escHtml(errText(data))}</div>`;
           return;
         }
         const commits = data.commits || [];
@@ -4651,7 +4681,7 @@
           </label>`;
         }).join('');
         list.innerHTML = `
-          <div style="font-size:12px;color:var(--muted);margin-bottom:8px">${commits.length} ${T.cp_ahead_by}</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px">${T.cp_ahead_by.replace('{n}', commits.length)}</div>
           <div style="border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:12px">${rows}</div>
           <div class="row">
             <button class="hdr-btn" onclick="cpSelectAll(true)">${T.cp_select_all}</button>
@@ -4661,8 +4691,8 @@
           </div>
           <div id="cp-result" style="margin-top:12px"></div>`;
       })
-      .catch(() => {
-        list.innerHTML = `<div style="color:var(--red);font-size:14px;padding:8px 0">${T.sec_af_network}</div>`;
+      .catch(e => {
+        list.innerHTML = `<div style="color:var(--red);font-size:14px;padding:8px 0">${escHtml(errText(e))}</div>`;
       });
   }
 
@@ -4693,29 +4723,23 @@
       .then(data => {
         btn.disabled  = false;
         btn.innerHTML = `{{ ic('cherry') }} ${T.cp_btn}`;
+        const left = data.errors && data.errors.length
+          ? `<div style="color:var(--yellow);font-size:12px;margin-top:8px">{{ ic('alert') }} ${T.cp_not_applied}<br>${data.errors.map(e => escHtml(e.path + ': ' + errText(e))).join('<br>')}</div>` : '';
         if (data.pr_url) {
           res.innerHTML = `
             <div style="color:var(--green);font-size:14px;margin-bottom:8px">{{ ic('check') }} ${T.cp_success}</div>
             <a href="${escHtml(data.pr_url)}" target="_blank" rel="noopener noreferrer"
-               style="font-size:14px;color:var(--accent)">PR #${data.pr_number} · ${T.link_view}</a>
-            ${data.errors && data.errors.length
-              ? `<div style="color:var(--yellow);font-size:12px;margin-top:8px">{{ ic('alert') }} ${data.errors.map(escHtml).join('<br>')}</div>`
-              : ''}`;
+               style="font-size:14px;color:var(--accent)">PR #${data.pr_number} · ${T.link_view}</a>${left}`;
         } else {
           res.innerHTML = `
-            <div style="color:var(--red);font-size:14px">${T.cp_error} ${escHtml(data.error || '?')}</div>
-            ${data.errors && data.errors.length
-              ? `<div style="font-size:12px;color:var(--muted);margin-top:4px">${data.errors.map(escHtml).join('<br>')}</div>`
-              : ''}`;
+            <div style="color:var(--red);font-size:14px">${T.cp_error} ${escHtml(errText(data))}${data.branch ? '<br>' + escHtml(T.cp_branch_left.replace('{branch}', data.branch)) : ''}</div>${left}`;
         }
       })
       .catch(err => {
         clearTimeout(cpTimeout);
         btn.disabled  = false;
         btn.innerHTML = `{{ ic('cherry') }} ${T.cp_btn}`;
-        const msg = err.name === 'AbortError'
-          ? 'Timeout — Branch wurde möglicherweise bereits erstellt, bitte GitHub prüfen'
-          : T.sec_af_network;
+        const msg = err.name === 'AbortError' ? T.cp_timeout : errText(err);
         res.innerHTML = `<div style="color:var(--yellow);font-size:14px">{{ ic('alert') }} ${msg}</div>`;
       });
   }
@@ -4743,9 +4767,9 @@
     }
     list.innerHTML = `<div style="color:var(--muted);font-size:14px">${T.cp_loading}</div>`;
     fetch(u('/api/branches?repo=' + encodeURIComponent(repo) + '&info=1'))
-      .then(r => r.json())
+      .then(okJson)
       .then(branches => {
-        if (!Array.isArray(branches) || !branches.length) {
+        if (!branches.length) {
           list.innerHTML = `<div style="color:var(--muted);font-size:14px">${T.bm_no_branches}</div>`;
           return;
         }
@@ -4788,8 +4812,8 @@
         bmUpdateBulkBtn();
         document.querySelectorAll('.bm-cb').forEach(cb => cb.addEventListener('change', bmUpdateBulkBtn));
       })
-      .catch(() => {
-        list.innerHTML = `<div style="color:var(--red);font-size:14px">${T.sec_af_network}</div>`;
+      .catch(e => {
+        list.innerHTML = `<div style="color:var(--red);font-size:14px">${escHtml(errText(e))}</div>`;
       });
   }
 
@@ -4845,10 +4869,10 @@
         if (row) { row.style.opacity = '.3'; row.style.pointerEvents = 'none'; }
         if (status) { status.innerHTML = '{{ ic('check') }}'; status.style.color = 'var(--green)'; }
       } else {
-        if (status) { status.innerHTML = '{{ ic('x') }} ' + escHtml(data.error || '?'); status.style.color = 'var(--red)'; }
+        if (status) { status.innerHTML = '{{ ic('x') }} ' + escHtml(errText(data)); status.style.color = 'var(--red)'; }
       }
-    } catch {
-      if (status) { status.innerHTML = '{{ ic('x') }} ' + T.sec_af_network; status.style.color = 'var(--red)'; }
+    } catch (e) {
+      if (status) { status.innerHTML = '{{ ic('x') }} ' + escHtml(errText(e)); status.style.color = 'var(--red)'; }
     }
   }
 
@@ -4916,7 +4940,7 @@
       const r = await fetch(u('/api/dev-to-main/prepare?repo=' + encodeURIComponent(repo)));
       const d = await r.json();
       if (_dmRepo !== repo) return;
-      if (!r.ok || d.error) throw new Error(d.error || T.error_unknown);
+      if (!r.ok || d.error) throw new Error(d.error || '');
       if (d.existing) {
         done();
         el('dm-status').innerHTML = `${escHtml(T.dm_existing)} <a href="${escHtml(d.existing.url)}" target="_blank" rel="noopener noreferrer">#${d.existing.number} ${escHtml(d.existing.title)}</a>`;
@@ -4939,7 +4963,7 @@
       if (_dmRepo !== repo) return;
       done();
       el('dm-status').textContent = '';
-      el('dm-err').textContent = String(e.message || e);
+      el('dm-err').textContent = errText(e);
       el('dm-err').style.display = 'block';
     }
   }
@@ -4956,14 +4980,14 @@
         body: JSON.stringify({repo, title: el('dm-title').value, body: el('dm-body').value}),
       });
       const d = await r.json();
-      if (!r.ok || d.error) throw new Error(d.error || T.error_unknown);
+      if (!r.ok || d.error) throw new Error(d.error || '');
       el('dm-form').style.display = 'none';
       btn.style.display = 'none';
       el('dm-close-btn').textContent = el('dm-close-btn').dataset.ok;
       el('dm-status').innerHTML = `{{ ic('check') }} ${escHtml(T.dm_created)} <a href="${escHtml(d.url)}" target="_blank" rel="noopener noreferrer">#${d.number}</a>`;
       refreshBranchSync();
     } catch (e) {
-      el('dm-err').textContent = String(e.message || e);
+      el('dm-err').textContent = errText(e);
       el('dm-err').style.display = 'block';
     } finally {
       btn.disabled = false;
@@ -5010,10 +5034,10 @@
       } else if (data.error_code === 'branch_ahead') {
         btn.disabled    = false;
         btn.innerHTML = '{{ ic('bot') }} Fix';
-        const msg = T.sec_af_branch_ahead.replace('{n}', data.ahead_by);
+        const msg = T.sec_af_branch_ahead.replace('{n}', data.ahead_by).replace('{dev}', data.dev).replace('{main}', data.main);
         resultEl.innerHTML = '{{ ic('alert') }} ' + escHtml(msg);
         resultEl.style.color = 'var(--yellow)';
-        if (await askConfirm(T.sec_af_branch_ahead_confirm + '\n' + msg, T.btn_continue, { danger: true })) {
+        if (await askConfirm(T.sec_af_branch_ahead_confirm + '\n' + msg, T.sec_af_create, { danger: true })) {
           resultEl.textContent = '';
           secAutofix(btn, repo, alertNumber, true);
         }
@@ -5022,14 +5046,14 @@
         btn.innerHTML = '{{ ic('bot') }} Fix';
         const msg = data.error_code === 'no_autofix' ? T.sec_af_no_fix
                   : data.error_code === 'timeout'    ? T.sec_af_timeout
-                  : (data.error || '?');
+                  : errText(data);
         resultEl.innerHTML = '{{ ic('x') }} ' + escHtml(msg);
         resultEl.style.color = 'var(--red)';
       }
-    } catch {
+    } catch (e) {
       btn.disabled    = false;
       btn.innerHTML = '{{ ic('bot') }} Fix';
-      resultEl.innerHTML = '{{ ic('x') }} ' + T.sec_af_network;
+      resultEl.innerHTML = '{{ ic('x') }} ' + escHtml(errText(e));
       resultEl.style.color = 'var(--red)';
     }
   }

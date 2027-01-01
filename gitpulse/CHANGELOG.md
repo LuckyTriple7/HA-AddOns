@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.7.4] - 2027-01-01
+
+- **Fehler sind jetzt als Fehler erkennbar:** Schlägt ein Abruf fehl, steht der Grund da. Vorher hieß es zum Beispiel „Keine Kommentare“, „Keine Jobs gefunden“ oder „Kein Verlauf gefunden“, und ein nicht gespeicherter Favorit meldete „gespeichert“.
+- **Verständliche Fehlermeldungen:** Statt `no_token` oder `internal error` steht dort, was los ist und was hilft. Meldungen von GitHub sind als solche gekennzeichnet.
+- **Englische Oberfläche ohne deutsche Reste:** Das gilt auch für alle Fehlermeldungen.
+- **Token-Anzeige:** Läuft der Token bald ab, steht oben „Token läuft ab“ in Gelb statt „Token OK“ in Rot. Rot gibt es nur noch bei einem ungültigen Token.
+- **Cherry-Pick:** Der Knopf heißt jetzt „PR aus Auswahl erstellen“. Nicht übernommene Dateien werden mit Grund aufgelistet.
+- **Rückfragen nennen Ziel und Folge**, zum Beispiel beim Deaktivieren eines Workflows, und der Knopf sagt, was passiert.
+- **Einheitliche Begriffe:** „Fehlgeschlagen“, „Gemergt“, „Watch-Repos“ und „Security-Alerts“ heißen überall gleich. Zeitangaben lauten „1 Tag“ und „6 Tage“ statt „6 T“.
+
 ## [0.7.3] - 2027-01-01
 
 - **Security übersichtlicher:** Schweregrad, Beschreibung und Knöpfe stehen in festen Spalten mit Trennlinien. Dateipfad und Branch stehen unter der Meldung, lange Texte werden umbrochen statt verschoben. Auf dem Handy braucht jede Meldung eine Zeile weniger.
