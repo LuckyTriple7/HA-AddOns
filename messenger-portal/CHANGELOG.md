@@ -1,5 +1,8 @@
 # Changelog – MessengerPortal
 
+## [2.0.3] - 2027-01-01
+- Bei Open Grind (ab Add-on 1.3.0) steht statt „Online“, ob du bei Grindr gerade als online angezeigt wirst und bis wann ungefähr. Läuft das Add-on nicht, steht dort wie bisher „Offline“
+
 ## [2.0.2] - 2027-01-01
 - Open Grind (ab Add-on 1.1.0) zeigt die echte Zahl der ungelesenen Nachrichten, auf Wunsch auch neue Taps. Liefert Open Grind keine Zahl, steht dort „–“ statt einer 0
 

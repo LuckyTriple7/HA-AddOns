@@ -237,6 +237,15 @@
       const st = band.querySelector('.state');
       st.className = 'state ' + state;
       st.textContent = STATE_TEXT[state];
+      // Open Grind: dass das Add-on laeuft, sagt nichts ueber die Anzeige bei Grindr.
+      // online ist true (App offen) oder der Zeitpunkt, bis zu dem Grindr sie noch zeigt
+      const grindr = m.last_received && m.last_received.online;
+      if (state === 'online' && grindr !== undefined && grindr !== null) {
+        const on = grindr === true || grindr > Date.now();
+        st.textContent = grindr === true ? T.grindr_online
+          : on ? T.grindr_online_until.replace('{time}', fmtClock(grindr)) : T.grindr_offline;
+        st.classList.toggle('offline', !on);
+      }
       // Online heisst hier mehr als "Port offen": der Selbsttest war sauber
       st.title = state === 'online' && m.health && m.health.ok
         ? T.status_health_ok.replace('{n}', m.health.checked || 0).replace('{s}', m.health.checked_shape || 0) : '';
