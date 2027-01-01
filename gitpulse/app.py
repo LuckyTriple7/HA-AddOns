@@ -2451,11 +2451,12 @@ def service_worker():
 @app.route('/set-lang/<lang>')
 def set_lang(lang: str):
     cookie_lang = 'en' if lang == 'en' else 'de'
-    next_url = request.args.get('next', '/')
+    home = url_for('index')  # enthält hinter HA-Ingress dessen Pfad, '/' wäre die HA-Startseite
+    next_url = request.args.get('next', home)
     next_url = next_url.replace('\\', '')
     parsed_next = urlparse(next_url)
     if parsed_next.scheme or parsed_next.netloc or not next_url.startswith('/'):
-        next_url = '/'
+        next_url = home
     resp = make_response(redirect(next_url))
     resp.set_cookie('lang', cookie_lang, max_age=365 * 86400, samesite='Lax')
     return resp

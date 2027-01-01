@@ -42,7 +42,8 @@
     }
     :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
     html,body { height:100%; overflow:hidden; }
-    body { font-family:var(--font); background:var(--bg); color:var(--text); font-size:14px; line-height:1.45; display:flex; flex-direction:column; -webkit-font-smoothing:antialiased; }
+    body { font-family:var(--font); background:var(--bg); color:var(--text); font-size:14px; line-height:1.45; display:flex; flex-direction:column; -webkit-font-smoothing:antialiased;
+      padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
     a { color:var(--accent); }
     svg.ic { width:16px; height:16px; fill:none !important; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; vertical-align:-3px; }
     svg.ic-sm { width:14px; height:14px; vertical-align:-2px; }
@@ -61,6 +62,7 @@
     .lang-btn { background:none; border:0; color:var(--muted); padding:4px 8px; border-radius:var(--r-sm); font-size:12px; font-weight:500; cursor:pointer; text-decoration:none; }
     .lang-btn:hover { color:var(--text); }
     .lang-btn.active { color:var(--text); background:var(--surf2); }
+    .lang-mobile { display:none; margin-left:auto; gap:4px; }
     .token-badge { font-size:12px; color:var(--muted); display:inline-flex; align-items:center; gap:4px; }
     .token-badge::before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
     .token-ok   { color:var(--text2); }
@@ -264,7 +266,7 @@
     /* ── Modal ──────────────────────────────────────────────── */
     .modal-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:500; align-items:center; justify-content:center; }
     .modal-backdrop.show { display:flex; }
-    .modal { background:var(--surf); border:1px solid var(--border2); border-radius:var(--r-lg); padding:24px; width:100%; max-width:400px; margin:16px; box-shadow:0 16px 48px rgba(0,0,0,.35); }
+    .modal { background:var(--surf); border:1px solid var(--border2); border-radius:var(--r-lg); padding:24px; width:100%; max-width:400px; max-height:calc(100dvh - 32px); overflow-y:auto; margin:16px; box-shadow:0 16px 48px rgba(0,0,0,.35); }
     .modal-backdrop.show .modal { animation:menu-in .22s var(--ease); }
     .modal h3 { font-size:16px; font-weight:500; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
     .modal label { display:block; font-size:12px; color:var(--text2); margin-bottom:4px; margin-top:12px; }
@@ -324,7 +326,7 @@
     .ro-lamp:last-child { width:12px; height:12px; }
     .ro-run { display:flex; align-items:baseline; gap:8px; min-width:0; font-size:13px; }
     .ro-run .nm { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .ro-run .meta { font-size:12px; font-family:var(--mono); color:var(--muted); white-space:nowrap; margin-left:auto; }
+    .ro-run .meta { font-size:12px; font-family:var(--mono); color:var(--muted); white-space:nowrap; margin-left:auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
     .ro-foot { display:flex; flex-wrap:wrap; gap:4px 16px; padding:12px 16px; margin-top:auto; font-size:12px; color:var(--muted); }
     .ro-foot span { display:inline-flex; align-items:center; gap:4px; font-variant-numeric:tabular-nums; }
     .ro-foot .ro-sec { color:var(--red); cursor:pointer; }
@@ -342,6 +344,7 @@
     .row.mb8 { flex-wrap:nowrap; }
     .loading { color:var(--muted); font-size:14px; padding:16px 0; }
     .btn-xs { padding:1px 8px; font-size:11px; }
+    .row-text { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .subtab { background:none; border:none; border-bottom:2px solid transparent; padding:8px 12px; font-size:13px; font-weight:500; color:var(--muted); cursor:pointer; white-space:nowrap; flex-shrink:0; }
     .search-wrap { position:relative; flex:1; }
     .search-ic { position:absolute; left:8px; top:50%; transform:translateY(-50%); fill:var(--muted); pointer-events:none; }
@@ -356,17 +359,59 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation:none !important; transition:none !important; }
     }
+    /* ── Touch: Ziele für Finger statt Maus ─────────────────── */
+    @media (pointer: coarse) {
+      button, select, input:not([type=checkbox]), .hdr-btn, .act-btn, .modal-btn { min-height:44px; }
+      .ci-filter-btn, .repo-tab, .con-btn, .con-lvl-btn, .item-meta .act-btn, .repo-chip button { min-height:36px; }
+      .act-btn-detail, .repo-chip button { min-width:44px; justify-content:center; }
+      .row-item > input { width:20px; height:20px; }
+      .lang-btn { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; }
+      header { padding-block:2px; }
+      /* Textlinks: Trefferfläche wächst, das Layout nicht */
+      .item-title { padding-block:8px; margin-block:-8px; }
+      .item-title a { padding-block:8px; }
+      .run-name-top a, .release-row > a, .ro-name, .ro-foot .ro-sec { padding-block:12px; margin-block:-12px; }
+    }
+    /* ── Niedrige oder schmale Anzeige: Dialogknöpfe bleiben sichtbar ── */
+    @media (max-height: 700px), (max-width: 600px) {
+      .modal-footer { position:sticky; bottom:-24px; margin:16px -24px -24px; padding:12px 24px; background:var(--surf); border-top:1px solid var(--border); }
+    }
     /* ── Mobile ─────────────────────────────────────────────── */
     @media (max-width: 600px) {
-      .lang-btn { display:none; }
+      header .lang-btn { display:none; }
+      .lang-mobile { display:flex; }
       #main-scroll { padding:16px; }
-      .ro-grid { grid-template-columns:1fr; }
-      header { padding:8px 12px; gap:4px; }
+      .ro-grid { grid-template-columns:minmax(0,1fr); }
+      .ro-run { flex-wrap:wrap; }
+      .ro-run .meta { margin-left:0; }
+      .run-row, .release-row, .console-toolbar, .card-header { flex-wrap:wrap; }
+      .card-header > span, #rel-repo-pick { min-width:0; }
+      .release-row .release-repo { order:-1; flex-basis:calc(100% - 20px); overflow-wrap:anywhere; }
+      .release-row > .new-dot { order:-2; }
+      .release-row > div:first-child:not(.new-dot) { display:none; }
+      .release-row .hdr-btn { margin-left:auto; }
+      .run-branch { flex-shrink:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+      .ci-run { position:relative; padding:12px 16px 12px 36px; gap:6px 8px; }
+      .ci-run > .run-dot { position:absolute; left:16px; top:18px; }
+      .ci-run .run-name { flex-basis:100%; padding-right:52px; }
+      /* Umbruch nach dem Branch: Zeit und Knöpfe stehen in jeder Zeile gleich */
+      .ci-run::after { content:''; flex-basis:100%; order:1; }
+      .ci-run > .run-branch ~ * { order:2; }
+      .ci-run > .act-btn-detail { position:absolute; right:16px; top:12px; }
+      .row-item { display:flex; flex-wrap:wrap; align-items:center; }
+      .row-item .row-text { flex-basis:100%; white-space:normal; overflow-wrap:anywhere; }
+      .row-item > input + .row-text { flex-basis:calc(100% - 32px); }
+      .row-item .meta { white-space:normal; overflow-wrap:anywhere; }
+      header { padding-inline:12px; gap:4px; }
       #rl-badge, #refresh-badge { display:none !important; }
       .token-badge { font-size:0; gap:0; }
       .item-row > div:first-child { flex-wrap:wrap; }
       .item-row .item-main { flex-basis:calc(100% - 40px); }
       .item-row .item-title { white-space:normal; }
+    }
+    @media (max-width: 400px) {
+      header { gap:2px; }
+      .logo { font-size:0; gap:0; margin-right:4px; }
     }
   </style>
 </head>
@@ -531,7 +576,7 @@
 
   <!-- ── dev → main Modal ─────────────────────────────────────────── -->
   <div id="devmain-modal" class="modal-backdrop">
-    <div class="modal" style="max-width:720px;max-height:90vh;overflow:auto">
+    <div class="modal" style="max-width:720px">
       <h3>⎇ <span id="dm-heading"></span></h3>
       <div id="dm-status" style="font-size:14px;color:var(--muted)"></div>
       <div id="dm-form" style="display:none">
@@ -555,6 +600,10 @@
       <h3>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--accent)"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
         {{ t.settings_title }}
+        <span class="lang-mobile">
+          <a href="{{ url_for('set_lang', lang='de') }}" class="lang-btn {% if lang == 'de' %}active{% endif %}">DE</a>
+          <a href="{{ url_for('set_lang', lang='en') }}" class="lang-btn {% if lang == 'en' %}active{% endif %}">EN</a>
+        </span>
       </h3>
       <!-- Tab-Bar -->
       <div style="display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:16px;overflow-x:auto">
@@ -2852,7 +2901,7 @@
         const stateColor = isActive ? 'var(--green)' : 'var(--muted)';
         const stateBg    = isActive ? 'color-mix(in srgb,var(--green) 10%,transparent)' : 'var(--bg)';
         const stateBorder= isActive ? 'color-mix(in srgb,var(--green) 40%,transparent)' : 'var(--border)';
-        return `<div class="run-row" style="padding:8px 0">
+        return `<div class="run-row">
           <span style="flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(wf.path)}">${escHtml(wf.name)}</span>
           <span style="font-size:12px;color:${stateColor};background:${stateBg};border:1px solid ${stateBorder};border-radius:var(--r-sm);padding:1px 8px;white-space:nowrap;flex-shrink:0">${stateLabel}</span>
           ${!isFork ? `<button id="wftoggle-${wf.id}" class="act-btn ${isActive ? 'act-btn-cancel' : 'act-btn-dispatch'}" style="font-size:12px;padding:2px 8px;flex-shrink:0" onclick="toggleWorkflowState(${safeJsArg(repo.repo)},${wf.id},${!isActive},'wftoggle-${wf.id}')">
@@ -2895,7 +2944,7 @@
       const dur       = ciDuration(run.created, liveRun ? null : run.updated);
       const timeDisp  = formatRunTime(run.created) + (dur ? ` · <span${liveRun ? ` class="run-dur-live" data-started="${escHtml(run.created)}"` : ''}>${dur}</span>` : '');
       return `
-        <div class="run-row">
+        <div class="run-row ci-run">
           <div class="run-dot ${ciStatusClass(status)}"></div>
           <div class="run-name">
             <div class="run-name-top">
@@ -3465,7 +3514,7 @@
             <div class="row-item" style="gap:8px;padding:8px 12px;font-size:13px">
               <span>${_sevIcon[sev]||'<span class="sev-dot"></span>'}</span>
               <span style="font-size:11px;font-weight:500;color:${_secSevColor[sev]||'var(--muted)'};min-width:54px">${_sevLabel[sev]||sev.toUpperCase()}</span>
-              <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(a.summary)}">
+              <span class="row-text" title="${escHtml(a.summary)}">
                 <b>${escHtml(a.package)}</b>${a.ecosystem?' <span class="muted">('+escHtml(a.ecosystem)+')</span>':''} — ${escHtml(a.summary)}
               </span>
               ${a.fixed_in ? `<span style="font-size:12px;color:var(--green);white-space:nowrap">→ ${escHtml(a.fixed_in)}</span>` : ''}
@@ -3486,7 +3535,7 @@
             <div class="row-item" style="gap:8px;padding:8px 12px;font-size:13px">
               <span>${_sevIcon[sev]||'<span class="sev-dot"></span>'}</span>
               <span style="font-size:11px;font-weight:500;color:${_secSevColor[sev]||'var(--muted)'};min-width:54px">${_sevLabel[sev]||sev.toUpperCase()}</span>
-              <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(a.description)}">
+              <span class="row-text" title="${escHtml(a.description)}">
                 <b>${escHtml(a.tool)}</b> — ${escHtml(a.description)}
               </span>
               ${a.path ? `<span class="meta nw">${escHtml(a.path)}${a.line?':'+a.line:''}</span>` : ''}
@@ -4597,7 +4646,7 @@
             <div class="row-item" style="gap:8px;padding:8px 12px;font-size:13px${prot ? ';opacity:.55' : ''}" data-bm-branch="${escHtml(name)}">
               <input type="checkbox" ${prot ? 'disabled' : `class="bm-cb" value="${escHtml(name)}"`}
                      style="flex-shrink:0;accent-color:var(--accent)">
-              <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(name)}</span>
+              <span class="row-text">${escHtml(name)}</span>
               ${badge}
               ${delBtn}
               <span class="bm-status" style="font-size:12px;min-width:16px;text-align:right;flex-shrink:0"></span>

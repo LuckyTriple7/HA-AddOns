@@ -42,6 +42,15 @@ def test_ingress_header_from_supervisor_passes(gp):
     assert r.status_code == 200
 
 
+@pytest.mark.parametrize('query', ['', '?next=https://example.com/', '?next=//example.com/'])
+def test_set_lang_stays_behind_ingress(gp, query):
+    mod, _ = gp
+    c = mod.app.test_client()
+    r = c.get('/set-lang/en' + query, headers={'X-Ingress-Path': '/api/hassio_ingress/abc'},
+              environ_base={'REMOTE_ADDR': '172.30.32.2'})
+    assert r.headers['Location'] == '/api/hassio_ingress/abc/'
+
+
 def test_forwarded_for_does_not_change_client_ip(gp):
     mod, _ = gp
     c = mod.app.test_client()

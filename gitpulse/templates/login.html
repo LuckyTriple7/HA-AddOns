@@ -44,6 +44,11 @@
     .theme-btn svg { width: 16px; height: 16px; fill: currentColor; }
     .icon-moon { display: block; } .icon-sun { display: none; }
     [data-theme="light"] .icon-moon { display: none; } [data-theme="light"] .icon-sun { display: block; }
+    @media (pointer: coarse) {
+      input, button, .lang-btn { min-height: 44px; min-width: 44px; }
+      .lang-btn { display: inline-flex; align-items: center; justify-content: center; }
+      button[type="submit"] { height: 44px; }
+    }
     footer { text-align: center; margin-top: 24px; font-size: 12px; color: var(--muted); }
   </style>
 </head>
