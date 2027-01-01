@@ -171,6 +171,10 @@ Flach. Tiefe entsteht durch Flächenstufen, nicht durch Schatten.
 
 Rechtecke mit 4px Radius, innenliegende Flächen 2px. Keine Pillen, keine Kreise außer dem Verbindungspunkt. Profilbilder sind Quadrate; ein Foto sitzt mit 3px Rand in der Chatfarbe.
 
+## Add-on-Symbol
+
+WhatsApp, Telegram, Signal und MessengerPortal teilen sich eine Form: flaches Quadrat in der Add-on-Farbe (Radius 24 von 256), weißes Zeichen, „777“ überall gleich groß an derselben Stelle, Streifen am unteren Rand, Ecken transparent. Quelle ist `icon.svg` im jeweiligen Add-on, daraus entsteht `icon.png` (256px). Das MessengerPortal hat für das App-Symbol zusätzlich `icon-maskable.svg` ohne runde Ecken, weil Android selbst zuschneidet.
+
 ## Components
 
 ### Buttons

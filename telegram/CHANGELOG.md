@@ -1,5 +1,8 @@
 # Changelog
 
+## [2.0.3] - 2027-01-01
+- Neues Symbol im gemeinsamen Stil von WhatsApp, Telegram, Signal und MessengerPortal, ohne weißen Kasten im dunklen Design
+
 ## [2.0.2] - 2027-01-01
 - Fix: Beim Weiterleiten eines Albums kam nur das erste Foto an. Jetzt gehen alle Fotos als Album mit
 

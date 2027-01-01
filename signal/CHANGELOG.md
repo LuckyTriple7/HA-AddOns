@@ -1,5 +1,8 @@
 # Changelog
 
+## [2.0.1] - 2027-01-01
+- Neues Symbol im gemeinsamen Stil von WhatsApp, Telegram, Signal und MessengerPortal, ohne weißen Kasten im dunklen Design
+
 ## [2.0.0] - 2027-01-01
 - Ganz neue Oberfläche in Signal-Blau, hell und dunkel, im gleichen Aufbau wie das WhatsApp- und das Telegram-Add-on: Jeder Chat hat eine eigene Farbe, der offene Chat trägt sie in der Kopfzeile, in der Liste und in den eigenen Nachrichten
 - Feste Leiste mit **Chats**, **Story** und **Mehr**: am PC links, auf dem Handy unten. Design, Sprache, Medien, Speicheranzeige und Abmelden stehen unter **Mehr**

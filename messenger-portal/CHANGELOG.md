@@ -1,5 +1,8 @@
 # Changelog – MessengerPortal
 
+## [1.5.23] - 2027-01-01
+- Neues Symbol im gemeinsamen Stil von WhatsApp, Telegram, Signal und MessengerPortal, ohne weißen Kasten im dunklen Design. Auch das App-Symbol auf dem Handy ist neu, der Name steht nicht mehr im Bild
+
 ## [1.5.22.1] - 2026-12-29
 - Abhängigkeit aktualisiert: pin dependencies
 
