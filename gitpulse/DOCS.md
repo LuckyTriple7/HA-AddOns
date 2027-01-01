@@ -36,7 +36,7 @@ GitPulse benötigt einen GitHub **Fine-Grained Personal Access Token (PAT)** mit
 5. Berechtigungen wie oben setzen → „Generate token"
 6. Token kopieren und in der Add-on-Konfiguration unter `github_token` eintragen
 
-**Empfohlene Ablaufzeit**: 90 Tage — GitPulse warnt 14 Tage vor Ablauf mit einem gelben Badge im Header. Zusätzlich kommt 7 Tage und 1 Tag vorher je eine Telegram-/E-Mail-Meldung (abschaltbar unter ⚙ → Benachrichtigungen).
+**Empfohlene Ablaufzeit**: 90 Tage — GitPulse warnt 14 Tage vor Ablauf auf der Übersicht und mit einem gelben Hinweis in der Leiste. Zusätzlich kommt 7 Tage und 1 Tag vorher je eine Telegram-/E-Mail-Meldung (abschaltbar unter ⚙ → Benachrichtigungen).
 
 **Checks (optional)**: Damit zeigt GitPulse am PR den Status aller Checks (auch externer). Ohne diese Berechtigung wertet GitPulse stattdessen die GitHub-Actions-Läufe des PR-Commits aus.
 
@@ -87,7 +87,20 @@ GitPulse benötigt einen GitHub **Fine-Grained Personal Access Token (PAT)** mit
 
 ## Tabs & Features
 
-### Repos (Startseite)
+### Übersicht (Startseite)
+
+Beantwortet zuerst die Frage: Was braucht mich jetzt?
+
+- **Kennzahlen**: offene PRs, offene Issues, Security-Alerts, fehlgeschlagene Workflows. Ein Klick öffnet den Bereich, bei Workflows gleich mit dem Filter „Fehlgeschlagen“
+- **Braucht Aufmerksamkeit**: Einträge aus allen Repos, das Dringendste oben, je Eintrag Repo, Grund, Alter und der passende Knopf. Die Farbe des Symbols zeigt die Dringlichkeit:
+  - **rot, jetzt** — fehlgeschlagener Workflow auf main oder dev · Security-Alerts der Stufe kritisch oder hoch · Repo nicht abrufbar
+  - **blau, heute** — PR bereit zum Mergen, mit Konflikt oder fehlgeschlagenen Checks · Review angefragt · neue Kommentare und Issues · Security-Alerts nicht abrufbar
+  - **grau, hat Zeit** — PR wartet auf Review oder Änderungen · Security-Alerts der Stufe mittel oder niedrig · dev ist main voraus und es gibt noch keinen PR · neue Releases
+- **Repos**: Zustand von main und dev, die letzten zehn Läufe (rot und höher = fehlgeschlagen) und der Abstand dev ↔ main. Ein Klick auf `dev ↑7 ↓0` öffnet den [PR dev → main](#pr-dev--main)
+
+Nicht gelistet werden Entwürfe und PRs, deren Checks noch laufen, solange es dort nichts Neues gibt. Läuft für einen roten Workflow schon ein neuer Versuch, verschwindet der Eintrag.
+
+### Repos
 
 Übersicht aller eigenen Repos auf einen Blick:
 
@@ -112,7 +125,7 @@ GitPulse benötigt einen GitHub **Fine-Grained Personal Access Token (PAT)** mit
 
 - Liste aller offenen Issues über alle eigenen Repos
 - **Repo-Wechsler** oben im Tab (synchron mit PRs, CI und Security); **Alle** zeigt die Issues aller Repos in einer Liste, jede Zeile mit Repo-Kennzeichnung
-- **Neu-Indikator**: Issues-Tab (Unterstrich) und Kachel „Offene Issues" (Punkt) werden markiert
+- **Neu-Indikator**: Der Eintrag „Issues" in der Leiste und die Kennzahl „Offene Issues" bekommen einen Punkt
   - **gelb** — neues Issue seit deinem letzten Blick in den Tab
   - **blau** — ungelesene Kommentare an einem Issue
   - **gelb und blau** — beides
@@ -178,10 +191,10 @@ Alle offenen Security-Alerts aller eigenen Repos auf einen Blick:
 
 Schweregrad-Icons: 🔴 CRITICAL · 🟠 HIGH · 🟡 MEDIUM · 🟢 LOW
 
-Die Zahl in der Stat-Leiste ist **rot** bei HIGH/CRITICAL oder Secret Scanning, **gelb** bei MEDIUM/LOW und neutral bei 0 Alerts. Neue Alerts markiert ein Punkt an der Kachel.
+Die Kennzahl auf der Übersicht ist **rot** bei HIGH/CRITICAL oder Secret Scanning, **gelb** bei MEDIUM/LOW und neutral bei 0 Alerts. Neue Alerts markiert ein Punkt an der Kennzahl.
 
 > Repos ohne Dependabot oder ohne Security-Features zeigen keinen Warn-Banner — GitPulse unterscheidet automatisch zwischen „Token fehlt Berechtigung" (🔒-Hinweis) und „Dependabot auf diesem Repo nicht aktiviert" (kein Hinweis).
-> Schlägt der Abruf selbst fehl (z. B. abgelaufenes Token, HTTP 5xx, Netzwerk), zeigt die Kachel ein rotes ⚠ und der Security-Tab einen Hinweis mit dem HTTP-Code; die Zahl der Alarme ist dann unbekannt, nicht 0.
+> Schlägt der Abruf selbst fehl (z. B. abgelaufenes Token, HTTP 5xx, Netzwerk), zeigt die Kennzahl „Abruf fehlgeschlagen" in Rot und der Security-Tab einen Hinweis mit dem HTTP-Code; die Zahl der Alarme ist dann unbekannt, nicht 0.
 
 **Voraussetzung**: PAT benötigt Dependabot-, Secret-Scanning- und Security-Events-Berechtigungen (siehe [GitHub Token](#github-token)).
 
@@ -213,7 +226,7 @@ Ermöglicht es, Versions-Bumps für HA Add-ons direkt aus der GitPulse-UI vorzun
 
 ### PR dev → main
 
-Die Branch-Sync-Kachel im Header ist klickbar, sobald der Dev-Branch Commits enthält, die noch nicht auf main sind. Der Dialog schlägt vor:
+In der Repo-Tabelle der Übersicht ist der Abstand `dev ↑n ↓n` klickbar, sobald der Dev-Branch Commits enthält, die noch nicht auf main sind. Der Dialog schlägt vor:
 
 - **Titel**: geänderte Add-ons mit neuer Version, z. B. `dev → main: GitPulse 0.5.2, Telegram 1.7.10`
 - **Beschreibung**: je geändertem Add-on alle CHANGELOG-Abschnitte seit dem Stand auf main, danach die Commit-Liste (ohne Merge-Commits)
@@ -226,11 +239,13 @@ Existiert bereits ein offener PR dev → main, zeigt der Dialog nur den Link dar
 - Internes Live-Log des Add-ons mit Autoscroll; es fragt nur ab, solange der Reiter zu sehen ist
 - Nützlich für Debugging, Rate-Limit-Status und Webhook-Empfangsbestätigungen
 
-### Header
+### Kopfzeile und Leiste
 
-- **Token-Badge**: grün (gültig) / gelb (läuft in höchstens 14 Tagen ab) / rot (ungültig oder nicht eingetragen); Mouseover zeigt Ablaufdatum
-- **Rate-Limit-Badge**: verbleibende GitHub API-Aufrufe; grün (>500) / gelb (<500) / rot (<200); Mouseover zeigt Reset-Zeit
-- **GitHub-Status-Badge**: Zustand von GitHub selbst — grün „GitHub OK", gelb bei
+Die Bereiche stehen am PC links in der Leiste. Am Handy liegt sie unten: Übersicht, Pull Requests, Issues und CI direkt, alles andere unter **Mehr** (roter Punkt = Security-Alerts offen).
+
+- **Token** (unten in der Leiste, am Handy unter **Mehr**): grün (gültig) / gelb (läuft in höchstens 14 Tagen ab) / rot (ungültig oder nicht eingetragen); Mouseover zeigt Ablaufdatum
+- **Rate-Limit** (daneben): verbleibende GitHub API-Aufrufe; grün (>500) / gelb (<500) / rot (<200); Mouseover zeigt Reset-Zeit
+- **GitHub-Status** (oben rechts, am Handy nur ein Punkt, solange alles läuft): grün „GitHub OK", gelb bei
   Beeinträchtigung, rot bei Störung/Ausfall. Klick öffnet die Details: laufende
   Vorfälle mit Kurzbeschreibung, geplante Wartungen und der Zustand jeder
   Komponente (Git Operations, API Requests, Actions, Webhooks, Pages …).
@@ -238,9 +253,9 @@ Existiert bereits ein offener PR dev → main, zeigt der Dialog nur den Link dar
   Quelle ist die öffentliche Statuspage `https://www.githubstatus.com/api/v2/summary.json`
   — kein Token nötig, zählt nicht aufs Rate-Limit, Abfrage alle 60 Sekunden.
   Ist die Statuspage selbst nicht erreichbar, zeigt das Badge „GitHub ?".
-- **↻ Jetzt abfragen**: manueller Poll aller Repos
+- **↻ Jetzt abfragen** (oben rechts): manueller Poll aller Repos
 - **⚙ Repos verwalten**: Repos direkt in der UI hinzufügen/entfernen (persistent)
-- **Dark / Light Mode** · **DE / EN Sprachwechsel**
+- **Hell / Dunkel** · **DE / EN** · **Abmelden** (unten in der Leiste). Ohne eigene Wahl gilt die Einstellung des Geräts
 
 ---
 

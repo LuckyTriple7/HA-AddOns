@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.0.0] - 2027-01-01
+
+- **Neue Oberfläche:** hell und aufgeräumt, mit Leiste links am PC und unten am Handy. Am Handy liegen Übersicht, Pull Requests, Issues und CI direkt in der Leiste, alles andere unter „Mehr“. Alle bisherigen Funktionen sind geblieben.
+- **Neue Startseite „Übersicht“:** Die Liste „Braucht Aufmerksamkeit“ zeigt aus allen Repos, was als Nächstes zu tun ist, das Dringendste zuerst und mit dem passenden Knopf: fehlgeschlagenen Workflow wiederholen, Pull Request mergen, Kommentar lesen, PR von dev nach main anlegen. Ist nichts offen, steht dort „Nichts zu tun“.
+- **Repos auf einen Blick:** Neben der Liste steht jedes Repo mit Zustand, den letzten zehn Läufen und dem Abstand zwischen dev und main. Die bisherigen Kacheln für den Branch-Abgleich entfallen dafür.
+- **Fehlgeschlagene Workflows statt Gesamtzahl:** Die Kennzahl zählt nur noch Workflows, die auf main oder dev gerade rot sind.
+- **Hell oder dunkel nach Gerät:** Ohne eigene Wahl richtet sich GitPulse nach der Einstellung des Geräts. Eine frühere Wahl bleibt erhalten.
+- **Filter am Handy** stehen in einer Zeile zum Wischen und verdecken nicht mehr die halbe Seite.
+- **Schrift Inter** wird mit dem Add-on ausgeliefert, es wird nichts von fremden Servern geladen.
+
 ## [0.7.6] - 2027-01-01
 
 - **Review-Kommentare lesbar:** Neben „Genehmigt“, „Änderungen angefordert“ und dem Dateinamen stand bisher Programmcode statt eines Symbols.

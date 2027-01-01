@@ -275,12 +275,13 @@ yt-dlp Web-GUI — Videos und Audio von YouTube, TikTok, Instagram, Vimeo, Sound
 
 GitHub Control Panel direkt in Home Assistant — PRs, Issues, CI-Status, Security-Alerts und Release-Tracker auf einen Blick.
 
+- Übersicht „Braucht Aufmerksamkeit“: das Dringendste aus allen Repos, jeweils mit dem passenden Knopf
 - Pull Requests und Issues aller eigenen Repos übersichten, kommentieren und mergen
 - CI / GitHub Actions: Status-Übersicht, Workflow starten/stoppen, Favoriten
 - Security-Alerts: Dependabot, CodeQL, Secret Scanning mit Autofix-Integration
 - Release-Tracker: neue Versionen von eigenen und beobachteten Repos mit Badge
 - Add-on Manager: Versions-Bump (+Major/+Minor/+Patch/+Dep) und Changelog direkt in der UI
-- Branch-Sync Kachel: zeigt ↑/↓ Commits zwischen Dev- und Main-Branch je Repo
+- Branch-Sync: zeigt ↑/↓ Commits zwischen Dev- und Main-Branch je Repo
 - Cherry-Pick: Commits zwischen Branches auswählen und PR erstellen
 - Telegram & E-Mail Benachrichtigungen für PRs, Issues, Workflows, Releases
 - Passwortschutz, PWA, Dark/Light Mode, DE/EN
@@ -669,12 +670,13 @@ yt-dlp web GUI — download videos and audio from YouTube, TikTok, Instagram, Vi
 
 GitHub Control Panel directly in Home Assistant — PRs, Issues, CI status, security alerts and release tracker at a glance.
 
+- "Needs attention" overview: the most urgent items from all repos, each with the right button
 - Overview of pull requests and issues across all your repos — comment and merge directly in the UI
 - CI / GitHub Actions: status overview, trigger/stop workflows, favorites
 - Security alerts: Dependabot, CodeQL, Secret Scanning with autofix integration
 - Release tracker: new versions of your own and watched repos with badge indicator
 - Add-on Manager: version bump (+Major/+Minor/+Patch/+Dep) and changelog entry directly in the UI
-- Branch-Sync tile: shows ↑/↓ commits between dev and main branch per repo
+- Branch sync: shows ↑/↓ commits between dev and main branch per repo
 - Cherry-Pick: select commits between branches and create a PR
 - Telegram & e-mail notifications for PRs, issues, workflows and releases
 - Password protection, PWA, Dark/Light mode, DE/EN

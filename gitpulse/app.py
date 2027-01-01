@@ -1036,6 +1036,7 @@ def _fetch_repo_data(repo: str, token: str, run_limit: int = 25) -> dict:
             'title':        pr['title'],
             'state':        pr['state'],
             'draft':        pr.get('draft', False),
+            'head':         (pr.get('head') or {}).get('ref', ''),
             'url':          pr['html_url'],
             'user':         pr['user']['login'],
             'avatar':       pr['user']['avatar_url'],
@@ -2438,8 +2439,8 @@ def manifest():
         'scope': base + '/',
         'display': 'standalone',
         'orientation': 'portrait-primary',
-        'background_color': '#141415',
-        'theme_color': '#141415',
+        'background_color': '#f6f7f9',
+        'theme_color': '#f6f7f9',
         'icons': [
             {'src': url_for('static', filename='icon-192.png'), 'sizes': '192x192',
              'type': 'image/png', 'purpose': 'any maskable'},

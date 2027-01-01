@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2027-01-01T18:57:19Z",
+  "title": "Design System: GitPulse",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Blau",
+        "canonical": "#1f5bd8",
+        "tonalRamp": [
+          "#0b2050",
+          "#12357f",
+          "#1746a8",
+          "#1f5bd8",
+          "#4b7ce3",
+          "#82adff",
+          "#b9d0fd",
+          "#e6eefc"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Kennzahlen"
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Titel des Bereichs"
+      }
+    },
+    "shadows": [
+      {
+        "name": "floating",
+        "value": "0 8px 24px rgba(31,41,55,.16)",
+        "purpose": "Dialog, Menü, Meldung, offenes „Mehr“"
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.22,1,.36,1)",
+        "purpose": "Zustandswechsel, 150 bis 180 ms"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "600px"
+      },
+      {
+        "name": "bottom-bar",
+        "value": "899px"
+      },
+      {
+        "name": "one-column",
+        "value": "1199px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Knopf",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Aktion in einer Zeile",
+      "html": "<button class=\"ds-btn\">Wiederholen</button>",
+      "css": ".ds-btn{font:500 13px Inter,system-ui,sans-serif;min-height:32px;padding:4px 12px;border:1px solid #d1d5db;border-radius:8px;background:#fff;color:#1f2937;cursor:pointer}.ds-btn:hover{background:#eceff3}.ds-btn:focus-visible{outline:2px solid #1f5bd8;outline-offset:2px}.ds-btn:active{background:#e5e7eb}"
+    },
+    {
+      "name": "Hauptaktion",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Höchstens einmal je Dialog oder leerem Zustand",
+      "html": "<button class=\"ds-primary\">Mergen</button>",
+      "css": ".ds-primary{font:500 13px Inter,system-ui,sans-serif;min-height:36px;padding:0 16px;border:1px solid #1f5bd8;border-radius:8px;background:#1f5bd8;color:#fff;cursor:pointer}.ds-primary:hover{filter:brightness(1.08)}.ds-primary:focus-visible{outline:2px solid #1f5bd8;outline-offset:2px}.ds-primary:active{filter:brightness(.95)}"
+    },
+    {
+      "name": "Bereich in der Leiste",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Gewählt: blaue Schrift auf 10 % Blau",
+      "html": "<button class=\"ds-nav\" aria-selected=\"true\"><span>Pull Requests</span><small>4</small></button>",
+      "css": ".ds-nav{display:flex;justify-content:space-between;align-items:center;width:208px;height:38px;padding:0 12px;border:0;border-radius:8px;font:500 14px Inter,system-ui,sans-serif;background:none;color:#4b5563;cursor:pointer}.ds-nav:hover{background:#eceff3}.ds-nav[aria-selected=true]{background:rgba(31,91,216,.1);color:#1f5bd8}.ds-nav:focus-visible{outline:2px solid #1f5bd8}"
+    },
+    {
+      "name": "Kennzahl",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Zahl und Wort, die Kachel ist der Knopf",
+      "html": "<button class=\"ds-kpi\"><b>4</b><span>Offene PRs</span></button>",
+      "css": ".ds-kpi{display:flex;flex-direction:column;align-items:flex-start;width:240px;padding:14px 16px;border:1px solid #e5e7eb;border-radius:10px;background:#fff;color:#4b5563;font:400 14px Inter,system-ui,sans-serif;cursor:pointer}.ds-kpi b{font-size:26px;line-height:32px;font-weight:600;color:#1f2937}.ds-kpi:hover{background:#eceff3;border-color:#d1d5db}.ds-kpi:focus-visible{outline:2px solid #1f5bd8}"
+    },
+    {
+      "name": "Aufgabenzeile",
+      "kind": "custom",
+      "description": "Symbol, Titel, Grund, Alter, ein Knopf",
+      "html": "<div class=\"ds-att\"><svg viewBox=\"0 0 24 24\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg><div><b>CodeQL fehlgeschlagen</b><span>ha-addons · dev</span></div><time>1 Std</time><button>Wiederholen</button></div>",
+      "css": ".ds-att{display:grid;grid-template-columns:20px 1fr auto 116px;gap:12px;align-items:center;min-height:68px;padding:12px 16px;background:#fff;color:#1f2937;font:400 14px Inter,system-ui,sans-serif}.ds-att svg{width:18px;fill:none;stroke:#c21a28;stroke-width:1.5}.ds-att b{display:block;font-weight:600}.ds-att span,.ds-att time{font-size:13px;color:#5b6472}.ds-att button{min-height:32px;border:1px solid #d1d5db;border-radius:8px;background:#fff;color:#1f2937;font:500 13px Inter,system-ui,sans-serif}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Der aufgeräumte Schreibtisch",
+    "overview": "GitPulse sieht aus wie ein vertrautes Werkzeug, nicht wie eine Werbeseite. Maßstab sind GitHub und Home Assistant: weiße Karten auf kühlem Hellgrau, feine Linien, eine Schrift, ein Blau. Wer die Seite öffnet, liest zuerst, was zu tun ist, und findet den Knopf dafür in derselben Zeile.\n\nQuelle aller Werte ist der Kopf von `templates/index.html`. `templates/login.html` führt dieselben Farben.",
+    "keyCharacteristics": [
+      "Leiste links am PC (232px), unten am Handy (fünf Felder)",
+      "Feste Spalten in Listen: Symbol, Text, Alter, Knopf",
+      "Farbe nur für Auswahl, Hauptaktion und Zustand",
+      "Hell und dunkel gleichwertig"
+    ],
+    "rules": [
+      {
+        "name": "Die 4,5-Regel",
+        "body": "Jede Textfarbe hält 4,5:1 auf Grund, Karte und ihrer eigenen 10-%-Tönung, in beiden Fassungen. Neue Farben vor dem Einbau nachrechnen.",
+        "section": "colors"
+      },
+      {
+        "name": "Die Zwei-Zeichen-Regel",
+        "body": "Ein Zustand ist nie nur Farbe. Dazu gehört ein Symbol, ein Wort oder eine Form, zum Beispiel der höhere Balken für einen roten Lauf.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do vorhandene Klassen und Variablen verwenden, bevor neue entstehen.",
+      "Do bei jeder Meldung Repo, Grund und nächsten Schritt nennen.",
+      "Do fehlgeschlagene Abrufe als Fehler zeigen, nie als „0“ oder „nichts zu tun“.",
+      "Do Texte in `locales/de.json` und `locales/en.json` zugleich anlegen."
+    ],
+    "donts": [
+      "Don't Farbe als Schmuck einsetzen.",
+      "Don't farbige Seitenstreifen oder Unterstriche an Zeilen und Bereichen ergänzen, sie lesen sich wie eine zweite Auswahl.",
+      "Don't Emojis oder Textzeichen als Symbole nehmen.",
+      "Don't Schriften, Skripte oder Bilder von fremden Servern laden."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "d7f894dba5731ac8207d908201f2c3bb357b27f24109c2c1643f3d72b2046654"
+  }
+}

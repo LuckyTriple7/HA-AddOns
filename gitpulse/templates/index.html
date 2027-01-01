@@ -8,62 +8,74 @@
   <link rel="manifest" href="{{ url_for('manifest') }}" crossorigin="use-credentials">
   <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='icon-192.png') }}">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png') }}">
-  <meta name="theme-color" content="#141415">
+  <meta name="theme-color" content="#f6f7f9">
   <meta name="app-base" content="{{ script_root }}" id="app-base">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <script>document.documentElement.dataset.theme = localStorage.getItem('gp-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
   <style>
-    /* ── Tokens: Graphit-Pult, Farbe nur als Signal ─────────── */
+    @font-face { font-family:Inter; font-weight:400 600; font-display:swap; src:url("{{ url_for('static', filename='fonts/inter-latin.woff2') }}") format('woff2'); }
+    /* ── Tokens: Farbe nur für Auswahl, Hauptaktion und Zustand ─ */
     /* Alle Textfarben halten 4,5:1 auf bg, surf, surf2, deep und auf ihrer eigenen 10-%-Tönung über bg und surf */
     :root {
-      --bg:#141415; --surf:#19191b; --surf2:#232325; --deep:#0f0f10;
-      --border:rgba(237,237,237,.08); --border2:rgba(237,237,237,.14);
-      --text:#ededed; --text2:#a1a1a6; --muted:#8d8d93;
-      --accent:#7ba4f7; --on-accent:#0f0f10; --on-red:#0f0f10;
-      --green:#4cc38a; --yellow:#d6a64a; --red:#f25457; --purple:#a78bfa; --orange:#e08a4f;
-      --r:8px; --r-sm:6px; --r-lg:12px;
+      --bg:#f6f7f9; --surf:#ffffff; --surf2:#eceff3; --deep:#f6f7f9;
+      --border:#e5e7eb; --border2:#d1d5db;
+      --text:#1f2937; --text2:#4b5563; --muted:#5b6472;
+      --accent:#1f5bd8; --on-accent:#ffffff; --on-red:#ffffff;
+      --green:#14713f; --yellow:#875300; --red:#c21a28; --purple:#6d3ad8; --orange:#a83c00;
+      --r:8px; --r-sm:6px; --r-lg:10px;
+      --shadow:0 8px 24px rgba(31,41,55,.16);
       --ease:cubic-bezier(.22,1,.36,1);
-      --font:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+      --font:Inter,system-ui,'Segoe UI',Roboto,sans-serif;
       --mono:ui-monospace,'Cascadia Mono',SFMono-Regular,Consolas,monospace;
-      color-scheme:dark; accent-color:var(--accent);
+      color-scheme:light; accent-color:var(--accent);
     }
-    [data-theme="light"] {
-      --bg:#fafafa; --surf:#ffffff; --surf2:#f4f4f5; --deep:#f4f4f5;
-      --border:rgba(23,23,23,.08); --border2:rgba(23,23,23,.14);
-      --text:#171717; --text2:#525252; --muted:#696969;
-      --accent:#2856c9; --on-accent:#ffffff; --on-red:#ffffff;
-      --green:#037933; --yellow:#975b00; --red:#cd0b17; --purple:#7c3aed; --orange:#bc3b00;
-      color-scheme:light;
+    [data-theme="dark"] {
+      --bg:#11151c; --surf:#191f29; --surf2:#252d3a; --deep:#11151c;
+      --border:#2a323f; --border2:#3c4656;
+      --text:#e6eaf0; --text2:#b6bfcc; --muted:#9aa5b5;
+      --accent:#82adff; --on-accent:#11151c; --on-red:#11151c;
+      --green:#4fc98e; --yellow:#deb055; --red:#ff7b7b; --purple:#b9a2ff; --orange:#f0a06a;
+      --shadow:0 8px 24px rgba(0,0,0,.45);
+      color-scheme:dark;
     }
     *,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
     button, input, select, textarea { font:inherit; }
-    .tab, .stat-chip, .ro-fig, .ro-signal, .ro-sec, .gh-status-badge, .wf-toggle { background:none; border:0; color:inherit; text-align:left; cursor:pointer; }
+    .tab, .ro-fig, .ro-signal, .ro-sec, .gh-status-badge, .wf-toggle, .rt-run, .rt-sync { background:none; border:0; color:inherit; text-align:left; cursor:pointer; }
     button, a, input, select, .tab, .stat-chip, .repo-tab, .ci-filter-btn {
       transition:background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease), opacity .15s var(--ease);
     }
     :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
     ::placeholder { color:var(--muted); opacity:1; }
     ::selection { background:color-mix(in srgb,var(--accent) 35%,transparent); }
-    .tab:focus-visible, .stat-chip:focus-visible, .wf-toggle:focus-visible { outline-offset:-2px; }
+    .tab:focus-visible, .wf-toggle:focus-visible { outline-offset:-2px; }
     html,body { height:100%; overflow:hidden; }
-    body { font-family:var(--font); background:var(--bg); color:var(--text); font-size:14px; line-height:1.45; display:flex; flex-direction:column; -webkit-font-smoothing:antialiased;
+    body { font-family:var(--font); background:var(--bg); color:var(--text); font-size:14px; line-height:1.45; display:flex; -webkit-font-smoothing:antialiased;
       padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
     a { color:var(--accent); }
     svg.ic { width:16px; height:16px; fill:none !important; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; vertical-align:-3px; }
     svg.ic-sm { width:14px; height:14px; vertical-align:-2px; }
+    .vh { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
     .spin { display:inline-flex; vertical-align:-3px; animation:spin 1s linear infinite; }
 
-    /* ── Header ─────────────────────────────────────────────── */
-    header { background:var(--surf); border-bottom:1px solid var(--border); padding:8px 24px; display:flex; align-items:center; gap:8px; flex-shrink:0; z-index:200; }
-    .logo { font-size:15px; font-weight:600; color:var(--text); white-space:nowrap; display:flex; align-items:center; gap:8px; margin-right:8px; }
-    .logo svg.ic { width:18px; height:18px; color:var(--accent); stroke-width:2; }
-    .hdr-spacer { flex:1; }
-    .hdr-btn { background:none; border:1px solid transparent; color:var(--text2); min-width:32px; height:32px; padding:0 8px; border-radius:var(--r); font-size:12px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:4px; text-decoration:none; }
+    /* ── Rahmen: Leiste links (am Handy unten), daneben Kopf und Inhalt ── */
+    .page { flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; }
+    .side { width:232px; flex-shrink:0; display:flex; flex-direction:column; background:var(--surf); border-right:1px solid var(--border); overflow-y:auto; z-index:200; }
+    .logo { font-size:18px; font-weight:600; display:flex; align-items:center; gap:10px; padding:20px 24px; }
+    .logo svg.ic { width:20px; height:20px; color:var(--accent); stroke-width:2; }
+    .side-foot { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-top:auto; padding:12px; }
+    .side-foot .token-badge, .side-foot .rl-badge { flex-basis:100%; padding:0 12px 4px; }
+    .side-foot .hdr-btn + .lang-btn { margin-left:auto; }
+    header { height:64px; padding:0 32px; display:flex; align-items:center; gap:8px; flex-shrink:0; z-index:100; }
+    #view-title { font-size:24px; line-height:32px; font-weight:600; letter-spacing:-.01em; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .hdr-btn { background:var(--surf); border:1px solid transparent; color:var(--text); min-width:36px; height:36px; padding:0 12px; border-radius:var(--r); font-size:13px; font-weight:500; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:4px; text-decoration:none; }
     .hdr-btn:hover { background:var(--surf2); color:var(--text); }
     .hdr-btn { border-color:var(--border2); }
-    select { min-height:32px; } /* so hoch wie .hdr-btn daneben */
-    header .hdr-btn { border-color:transparent; }
+    select { min-height:36px; } /* so hoch wie .hdr-btn daneben */
+    header .hdr-btn, .side-foot .hdr-btn { border-color:transparent; background:none; color:var(--text2); padding:0 8px; }
+    header .hdr-btn:hover, .side-foot .hdr-btn:hover { background:var(--surf2); color:var(--text); }
+    header svg.ic { width:18px; height:18px; }
     .hdr-btn.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:500; }
     .hdr-btn.primary:hover, .modal-btn-confirm:hover { filter:brightness(1.08); }
     button:disabled { opacity:.5; cursor:default; }
@@ -71,16 +83,15 @@
     .lang-btn { background:none; border:0; color:var(--muted); padding:4px 8px; border-radius:var(--r-sm); font-size:12px; font-weight:500; cursor:pointer; text-decoration:none; }
     .lang-btn:hover { color:var(--text); }
     .lang-btn.active { color:var(--text); background:var(--surf2); }
-    .lang-mobile { display:none; margin-left:auto; gap:4px; }
     .token-badge { font-size:12px; color:var(--muted); display:inline-flex; align-items:center; gap:4px; }
     .token-badge::before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
     .token-ok   { color:var(--text2); }
     .token-ok::before { background:var(--green); }
     .token-err  { color:var(--red); }
     .token-warn { color:var(--yellow); }
-    .gh-status-badge { font-size:12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border-radius:var(--r-sm); color:var(--text2); }
+    .gh-status-badge { font-size:13px; cursor:pointer; display:inline-flex; align-items:center; gap:8px; padding:8px; border-radius:var(--r-sm); color:var(--text2); }
     .gh-status-badge:hover { background:var(--surf2); }
-    .gh-status-badge .dot { width:6px; height:6px; border-radius:50%; background:var(--muted); }
+    .gh-status-badge .dot { width:8px; height:8px; border-radius:50%; background:var(--muted); }
     .ghs-ok   .dot { background:var(--green); }
     .ghs-warn { color:var(--yellow); } .ghs-warn .dot { background:var(--yellow); }
     .ghs-crit { color:var(--red); }    .ghs-crit .dot { background:var(--red); }
@@ -89,52 +100,86 @@
     .ghs-row:last-child { border-bottom:none; }
     .ghs-row .name { flex:1; }
     .ghs-state { font-size:12px; font-weight:500; }
-    .rl-badge   { font-size:12px; font-family:var(--mono); font-variant-numeric:tabular-nums; color:var(--muted); cursor:default; }
+    .rl-badge   { font-size:12px; font-family:var(--mono); font-variant-numeric:tabular-nums; color:var(--muted); }
     .rl-ok      { color:var(--muted); }
     .rl-warn    { color:var(--yellow); }
     .rl-crit    { color:var(--red); }
 
-    /* ── Tabs ───────────────────────────────────────────────── */
-    /* Logo, Kacheln, Reiter und Inhalt beginnen auf derselben Linie (24px, mobil 16px) */
-    .tabs { display:flex; gap:4px; padding:0 16px; border-bottom:1px solid var(--border); background:var(--surf); flex-shrink:0; overflow-x:auto; scrollbar-width:none; }
-    .tab { padding:12px 8px; margin-bottom:-1px; font-size:13px; cursor:pointer; color:var(--text2); border-bottom:2px solid transparent; white-space:nowrap; display:flex; align-items:center; gap:8px; }
-    .tab:hover { color:var(--text); }
-    .tab > svg { opacity:.8; }
-    .tab.active { color:var(--text); border-bottom-color:var(--accent); } /* nicht fetter: sonst springt die Leiste */
-    .badge { background:var(--surf2); color:var(--text2); border-radius:var(--r-sm); font-size:11px; padding:0 6px; line-height:18px; font-weight:500; min-width:20px; text-align:center; font-variant-numeric:tabular-nums; }
-    .badge-yellow { color:var(--yellow); }
+    /* ── Navigation ─────────────────────────────────────────── */
+    .tabs { display:flex; flex-direction:column; gap:2px; padding:0 12px; }
+    .tab { display:flex; align-items:center; gap:10px; width:100%; height:38px; flex-shrink:0; padding:0 12px; border-radius:var(--r); font-weight:500; color:var(--text2); white-space:nowrap; }
+    .tab:hover { background:var(--surf2); color:var(--text); }
+    .tab > svg.ic { width:18px; height:18px; }
+    .tab.more { display:none; }
+    .tab > .lbl { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+    .tab.active { background:color-mix(in srgb,var(--accent) 10%,transparent); color:var(--accent); }
+    .badge { font-size:12px; font-weight:500; font-variant-numeric:tabular-nums; }
     .badge-red    { color:var(--red); }
 
     /* ── Main scroll ────────────────────────────────────────── */
-    #main-scroll { flex:1; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; padding:24px; }
+    #main-scroll { flex:1; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; padding:8px 32px 32px; }
+    header { max-width:1584px; } #main-scroll > div { max-width:1520px; }
 
     /* ── Cards ──────────────────────────────────────────────── */
     .card { background:var(--surf); border:1px solid var(--border); border-radius:var(--r-lg); margin-bottom:16px; overflow:hidden; }
-    .card-header { padding:12px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:8px; font-weight:500; font-size:14px; }
+    .card-header { padding:12px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:8px; font-weight:600; font-size:16px; }
+    .card-header h2 { font:inherit; }
     .card-body { padding:0; }
+    .pad { padding:16px; }
+    #cp-list:not(:empty), #bm-list:not(:empty) { margin-top:16px; }
     .card-header:last-child { border-bottom:none; }
-    .card-header > svg, .card-header > .chev, .modal h3 > svg { color:var(--text2); fill:currentColor; }
+    .card-header > svg, .card-header > .chev, .modal h2 > svg { color:var(--text2); fill:currentColor; }
 
-    /* ── Lage-Zeile (Summary Bar) ───────────────────────────── */
-    .summary-bar { display:flex; gap:0; flex-wrap:nowrap; padding:0 8px; background:var(--surf); border-bottom:1px solid var(--border); flex-shrink:0; overflow-x:auto; scrollbar-width:none; }
-    .stat-chip { background:none; border:0; border-radius:var(--r); padding:12px 16px; display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-width:96px; flex-shrink:0; cursor:pointer; user-select:none; position:relative; }
-    .stat-chip:hover { background:var(--surf2); }
-    .stat-chip .num { font-size:20px; font-weight:500; line-height:1; font-variant-numeric:tabular-nums; display:flex; align-items:center; gap:8px; }
-    .stat-chip .lbl { font-size:12px; color:var(--muted); white-space:nowrap; }
-    .stat-chip.chip-new-prs::after, .stat-chip.chip-new-releases::after, .stat-chip.chip-new-security::after, .stat-chip.chip-new-activity::after,
+    /* ── Übersicht: Kennzahlen, Aufgaben, Repos ─────────────── */
+    .summary-bar { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:16px; }
+    .stat-chip { position:relative; display:flex; flex-direction:column; align-items:flex-start; padding:14px 16px; background:var(--surf); border:1px solid var(--border); border-radius:var(--r-lg); color:inherit; text-align:left; cursor:pointer; }
+    .stat-chip:hover { border-color:var(--border2); background:var(--surf2); }
+    .stat-chip .num { display:flex; align-items:baseline; gap:12px; font-size:26px; line-height:32px; font-weight:600; font-variant-numeric:tabular-nums; }
+    .stat-chip .num small { font-size:13px; line-height:1; font-weight:500; color:var(--text2); }
+    .stat-chip .lbl { color:var(--text2); }
+    .stat-chip.chip-new-prs::after, .stat-chip.chip-new-security::after,
     .stat-chip.chip-alert-issue::after, .stat-chip.chip-alert-cmt::after, .stat-chip.chip-alert-both::after {
-      content:''; position:absolute; top:12px; right:8px; width:6px; height:6px; border-radius:50%; background:var(--accent);
+      content:''; position:absolute; top:16px; right:16px; width:8px; height:8px; border-radius:50%; background:var(--accent);
     }
     .stat-chip.chip-alert-issue::after { background:var(--yellow); }
-    .stat-chip.chip-alert-both::after  { background:var(--yellow); box-shadow:-8px 0 0 var(--accent); }
-    .live-dot { width:8px; height:8px; border-radius:50%; background:var(--yellow); animation:pulse 1.6s var(--ease) infinite; }
+    .stat-chip.chip-alert-both::after  { background:var(--yellow); box-shadow:-12px 0 0 var(--accent); }
+    .home-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,432px); gap:16px; align-items:start; }
+    .home-grid .card { margin:0; }
+    .home-grid .card-header .meta { margin-left:auto; font-weight:400; }
+    .att-row { display:grid; grid-template-columns:20px minmax(0,1fr) auto 116px; gap:12px; align-items:center; min-height:68px; padding:12px 16px; }
+    .att-row + .att-row, .rt tr + tr > * { border-top:1px solid var(--border); }
+    .att-row > svg.ic { width:18px; height:18px; color:var(--muted); }
+    .att-3 > svg.ic { color:var(--red); }
+    .att-2 > svg.ic { color:var(--accent); }
+    .att-title { display:block; font-weight:600; color:var(--text); text-decoration:none; overflow-wrap:anywhere; }
+    a.att-title:hover { color:var(--accent); }
+    .att-why { font-size:13px; color:var(--muted); overflow-wrap:anywhere; }
+    .att-row time { font-size:13px; color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .att-row .act-btn { justify-content:center; }
+    .att-more { width:100%; padding:12px; background:none; border:0; border-top:1px solid var(--border); color:var(--accent); font-weight:500; cursor:pointer; }
+    .att-more:hover { background:var(--surf2); }
+    .att-done { display:flex; align-items:center; gap:12px; padding:24px 16px; }
+    .att-done > svg.ic { width:24px; height:24px; color:var(--green); }
+    .rt { width:100%; border-collapse:collapse; }
+    .rt th, .rt td { padding:12px 0 12px 16px; text-align:left; font-weight:400; vertical-align:middle; }
+    .rt tr > :last-child { padding-right:16px; }
+    .rt th { width:50%; }
+    .rt-name { display:block; font-weight:600; color:var(--text); text-decoration:none; overflow-wrap:anywhere; }
+    .rt-name:hover, .rt-sync:hover, .rt-run:hover { color:var(--accent); }
+    .rt-sync { display:block; font-size:13px; color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums; }
+    button.rt-sync, .rt-run { text-decoration:underline; text-decoration-color:var(--border2); text-underline-offset:3px; }
+    .rt-run { display:inline-flex; align-items:center; gap:6px; font-size:13px; }
+    .sk { height:68px; padding:18px 16px; }
+    .sk + .sk { border-top:1px solid var(--border); }
+    .sk::before, .sk::after { content:''; display:block; height:12px; width:46%; border-radius:4px; background:var(--surf2); }
+    .sk::after { width:28%; margin-top:8px; }
 
     /* ── PR / Issue rows ────────────────────────────────────── */
     .item-row { display:flex; align-items:flex-start; gap:12px; padding:12px 16px; border-bottom:1px solid var(--border); }
     .item-row:last-child { border-bottom:none; }
     .avatar { width:28px; height:28px; border-radius:50%; flex-shrink:0; }
     .item-main { flex:1; min-width:0; }
-    .item-title { font-weight:500; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .item-title { font-weight:600; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .item-title a { color:var(--text); text-decoration:none; }
     .item-title a:hover { color:var(--accent); }
     .item-meta { font-size:12px; color:var(--muted); margin-top:4px; display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; }
@@ -146,18 +191,18 @@
     .cmt-badge { font-size:12px; color:var(--muted); display:inline-flex; align-items:center; gap:4px; }
     .cmt-badge-new { color:var(--accent); font-weight:500; }
     .cmt-badge-new .cmt-count-new { color:var(--accent); font-family:var(--mono); font-size:11px; margin-left:2px; }
-    .item-row.cmt-unread { box-shadow:inset 2px 0 0 var(--accent); background:var(--surf2); }
+    .item-row:focus { outline:2px solid var(--accent); outline-offset:-2px; }
+    .item-row.cmt-unread { background:color-mix(in srgb,var(--accent) 6%,transparent); }
     .cmt-btn-new { border-color:var(--accent) !important; color:var(--accent) !important; }
-    .cmt-dot { display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--accent); }
+    .cmt-dot { display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--accent); flex-shrink:0; vertical-align:middle; }
+    .item-title .cmt-dot, .repo-tab > span { margin-left:6px; }
 
     /* ── Neu-Indikatoren: ruhige Markierung statt Blinken ───── */
-    .tab.tab-alert-issue { box-shadow:inset 0 -2px 0 var(--yellow); }
-    .tab.tab-alert-cmt   { box-shadow:inset 0 -2px 0 var(--accent); }
-    .tab.tab-alert-both  { box-shadow:inset 0 -2px 0 var(--yellow); }
-    .item-row.iss-new { box-shadow:inset 2px 0 0 var(--yellow); background:var(--surf2); }
+    #newdot-issues { background:var(--yellow); }
+    .item-row.iss-new { background:color-mix(in srgb,var(--yellow) 8%,transparent); }
     .iss-new-tag { color:var(--yellow); font-size:11px; font-weight:500; }
     .repo-chip-src { border:1px solid var(--border2); border-radius:var(--r-sm); padding:0 6px; font-size:11px; color:var(--muted); }
-    .repo-tab .rt-count { color:var(--muted); margin-left:4px; font-size:12px; font-variant-numeric:tabular-nums; }
+    .repo-tab .rt-count { color:inherit; font-size:12px; font-variant-numeric:tabular-nums; }
 
     /* ── CI Runs ────────────────────────────────────────────── */
     .run-row { display:flex; align-items:center; gap:12px; padding:8px 16px; border-bottom:1px solid var(--border); font-size:13px; }
@@ -174,9 +219,9 @@
     .run-name { flex:1; min-width:0; }
     .run-name-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
     .run-commit { font-size:12px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .ci-filter-btn { background:none; border:1px solid var(--border2); color:var(--text2); padding:4px 12px; border-radius:var(--r); font-size:12px; cursor:pointer; white-space:nowrap; }
+    .ci-filter-btn { background:var(--surf); border:1px solid var(--border2); color:var(--text2); min-height:32px; padding:4px 12px; border-radius:var(--r); font-size:13px; cursor:pointer; white-space:nowrap; }
     .ci-filter-btn:hover { color:var(--text); background:var(--surf2); }
-    .ci-filter-btn.active { border-color:var(--border2); color:var(--text); background:var(--surf2); }
+    .ci-filter-btn.active, .repo-tab.active { border-color:color-mix(in srgb,var(--accent) 40%,transparent); color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,var(--surf)); }
     .run-branch { font-size:12px; font-family:var(--mono); color:var(--text2); background:var(--surf2); padding:0 6px; line-height:20px; border-radius:var(--r-sm); white-space:nowrap; flex-shrink:0; }
     .run-event-badge { font-size:11px; color:var(--muted); white-space:nowrap; flex-shrink:0; }
     .run-jobs-wrap { background:var(--deep); border-bottom:1px solid var(--border); }
@@ -184,7 +229,7 @@
     .run-job-row:last-child { border-bottom:none; }
     .run-job-dur  { font-size:12px; font-family:var(--mono); color:var(--muted); margin-left:auto; white-space:nowrap; }
     .run-step-row { display:flex; align-items:center; gap:8px; padding:2px 16px 2px 56px; font-size:12px; color:var(--muted); }
-    .act-btn-detail { color:var(--text2); border-color:var(--border2); padding:2px 8px; font-size:12px; }
+    .act-btn.act-btn-detail { padding:2px 8px; }
     .chev { display:inline-flex; transition:transform .15s var(--ease); }
     [aria-expanded=true] > .chev { transform:rotate(180deg); }
     .btn-xs > .chev { margin-left:-4px; }
@@ -204,7 +249,7 @@
     .log-WARNING { color:var(--yellow); }
     .log-ERROR   { color:var(--red); }
     .log-DEBUG   { color:var(--muted); }
-    .console-wrap { background:var(--deep); border:1px solid var(--border); border-radius:var(--r-lg); height:calc(100vh - 208px); overflow:hidden; display:flex; flex-direction:column; }
+    .console-wrap { background:var(--deep); border:1px solid var(--border); border-radius:var(--r-lg); height:calc(100dvh - 104px); overflow:hidden; display:flex; flex-direction:column; }
     .console-toolbar { display:flex; gap:8px; padding:8px 12px; border-bottom:1px solid var(--border); background:var(--surf); }
     .con-btn { background:none; border:1px solid var(--border2); color:var(--text2); padding:4px 8px; border-radius:var(--r-sm); font-size:12px; cursor:pointer; display:inline-flex; align-items:center; gap:4px; }
     .con-btn:hover { color:var(--text); background:var(--surf2); }
@@ -218,7 +263,7 @@
     #con-search:focus { outline:none; border-color:var(--accent); }
 
     /* ── Offline Banner ─────────────────────────────────────── */
-    #offline-banner, #toast { display:none; position:fixed; bottom:16px; left:16px; right:16px; max-width:640px; margin:0 auto; background:var(--surf2); border:1px solid var(--border2); box-shadow:0 8px 24px rgba(0,0,0,.3); border-radius:var(--r-lg); color:var(--text); padding:12px 16px; z-index:9999; align-items:center; gap:12px; font-size:13px; }
+    #offline-banner, #toast { display:none; position:fixed; bottom:16px; left:16px; right:16px; max-width:640px; margin:0 auto; background:var(--surf2); border:1px solid var(--border2); box-shadow:var(--shadow); border-radius:var(--r-lg); color:var(--text); padding:12px 16px; z-index:9999; align-items:center; gap:12px; font-size:13px; }
     #offline-banner::before, #toast::before { content:''; width:8px; height:8px; border-radius:50%; background:var(--red); flex-shrink:0; }
     #offline-banner.show, #toast.show { display:flex; }
     #offline-banner.show ~ #toast { bottom:88px; }
@@ -227,12 +272,12 @@
     #offline-banner button, #toast button { background:none; color:var(--text); border:1px solid var(--border2); padding:4px 12px; border-radius:var(--r-sm); cursor:pointer; font-weight:500; font-size:13px; }
 
     /* ── Initial-Load Banner ────────────────────────────────── */
-    #loading-banner { display:none; flex-shrink:0; background:var(--surf); border-bottom:1px solid var(--border); color:var(--text2); padding:8px 16px; align-items:center; justify-content:center; gap:8px; font-size:13px; }
+    #loading-banner { display:none; color:var(--text2); align-items:center; gap:8px; margin-bottom:16px; }
     #loading-banner.show { display:flex; }
     @keyframes loading-spin { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
 
     /* ── Benachrichtigungs-Menü ─────────────────────────────── */
-    #bell-menu { display:none; position:absolute; top:calc(100% + 8px); right:0; background:var(--surf2); border:1px solid var(--border2); border-radius:var(--r-lg); padding:16px; min-width:240px; box-shadow:0 8px 24px rgba(0,0,0,.3); z-index:1000; }
+    #bell-menu { display:none; position:absolute; top:calc(100% + 8px); right:0; background:var(--surf2); border:1px solid var(--border2); border-radius:var(--r-lg); padding:16px; min-width:240px; box-shadow:var(--shadow); z-index:1000; }
     #bell-menu.show { display:block; animation:menu-in .18s var(--ease); }
     @keyframes menu-in { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
     #bell-menu .bm-title { font-size:12px; font-weight:500; color:var(--text2); margin-bottom:8px; }
@@ -252,9 +297,9 @@
 
     /* ── Repo selector ──────────────────────────────────────── */
     .repo-tabs { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:16px; }
-    .repo-tab { background:none; border:1px solid transparent; color:var(--text2); padding:4px 12px; border-radius:var(--r); font-size:13px; cursor:pointer; }
+    .filters { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:8px; }
+    .repo-tab { background:none; border:1px solid transparent; color:var(--text2); font-weight:500; min-height:32px; padding:4px 12px; border-radius:var(--r); font-size:13px; cursor:pointer; }
     .repo-tab:hover { color:var(--text); background:var(--surf2); }
-    .repo-tab.active { border-color:var(--border2); color:var(--text); background:var(--surf2); }
 
     /* ── Empty state ────────────────────────────────────────── */
     .empty { text-align:center; padding:32px 16px; color:var(--muted); font-size:13px; }
@@ -266,27 +311,23 @@
     @keyframes spin { to{transform:rotate(360deg)} }
 
     /* ── Action buttons (Merge / Rerun / Dispatch) ──────────── */
-    .act-btn { font-size:12px; padding:4px 8px; border-radius:var(--r-sm); border:1px solid var(--border2); cursor:pointer; font-weight:500; white-space:nowrap; background:none; color:var(--text2); display:inline-flex; align-items:center; gap:4px; }
+    .act-btn { font-size:13px; min-height:32px; padding:4px 12px; border-radius:var(--r); border:1px solid var(--border2); cursor:pointer; font-weight:500; white-space:nowrap; background:var(--surf); color:var(--text); display:inline-flex; align-items:center; gap:4px; }
     .act-btn:hover { background:var(--surf2); color:var(--text); }
     .act-btn:active { transform:scale(.97); }
-    .act-btn-merge    { color:var(--purple); }
-    .act-btn-rerun    { color:var(--text2); }
-    .act-btn-cancel   { color:var(--text2); }
+    .act-btn-merge    { color:var(--accent); }
     .act-btn-quiet    { color:var(--muted); }
     .act-btn-cancel:hover { color:var(--red); }
-    .act-btn-dispatch { color:var(--text2); }
-    .act-btn-reopen   { color:var(--text2); }
     .act-btn-merge:hover { color:var(--purple); }
-    #main-scroll select { background:var(--surf2); border:1px solid var(--border2); color:var(--text); padding:4px 8px; border-radius:var(--r); font-size:13px; }
+    #main-scroll select { background:var(--surf); border:1px solid var(--border2); color:var(--text); padding:4px 8px; border-radius:var(--r); font-size:13px; }
 
     /* ── Modal ──────────────────────────────────────────────── */
     .modal-backdrop { display:none; position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; border:0; color:inherit; overflow:hidden; background:rgba(0,0,0,.55); align-items:center; justify-content:center; }
     .modal-backdrop[open] { display:flex; }
     .modal-backdrop::backdrop { background:none; }
-    .modal { background:var(--surf); border:1px solid var(--border2); border-radius:var(--r-lg); padding:24px; width:100%; max-width:400px; max-height:calc(100dvh - 32px); overflow-y:auto; margin:16px; box-shadow:0 16px 48px rgba(0,0,0,.35); }
+    .modal { background:var(--surf); border:1px solid var(--border2); border-radius:var(--r-lg); padding:24px; width:100%; max-width:400px; max-height:calc(100dvh - 32px); overflow-y:auto; margin:16px; box-shadow:var(--shadow); }
     .modal-backdrop[open] .modal { animation:menu-in .22s var(--ease); }
-    .modal h3 { font-size:16px; font-weight:500; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
-    .modal label { display:block; font-size:12px; color:var(--text2); margin-bottom:4px; margin-top:12px; }
+    .modal h2 { font-size:18px; font-weight:600; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+    .modal label { display:block; font-size:12px; color:var(--text2); font-weight:500; margin-bottom:4px; margin-top:12px; }
     .modal input, .modal select, .modal textarea { width:100%; background:var(--bg); border:1px solid var(--border2); color:var(--text); padding:8px 12px; border-radius:var(--r); font-size:14px; font-family:inherit; }
     .modal input:focus, .modal select:focus, .modal textarea:focus { outline:none; border-color:var(--accent); }
     .modal-footer { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; margin-top:24px; }
@@ -322,29 +363,27 @@
     .ro-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); gap:16px; }
     .ro-card { background:var(--surf); border:1px solid var(--border); border-radius:var(--r-lg); display:flex; flex-direction:column; }
     .ro-head { display:flex; align-items:baseline; gap:8px; padding:16px 16px 0; min-width:0; }
-    .ro-name { color:var(--text); text-decoration:none; font-weight:500; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .ro-name { color:var(--text); text-decoration:none; font-weight:600; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .ro-name:hover { color:var(--accent); }
     .ro-owner { font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .ro-head .run-branch { margin-left:auto; }
     .ro-figs { display:flex; gap:24px; padding:16px; }
     .ro-fig { cursor:pointer; display:flex; flex-direction:column; gap:4px; }
-    .ro-fig .n { font-size:20px; font-weight:500; line-height:1; font-variant-numeric:tabular-nums; }
+    .ro-fig .n { font-size:20px; font-weight:600; line-height:1; font-variant-numeric:tabular-nums; }
     .ro-fig .l { font-size:12px; color:var(--muted); }
     .ro-fig:hover .n { color:var(--accent); }
     .ro-signal { margin:0 16px; padding:12px; background:var(--deep); border-radius:var(--r); cursor:pointer; display:flex; flex-direction:column; gap:8px; }
     .ro-signal:hover { background:var(--surf2); }
-    .ro-lamps { display:flex; gap:4px; align-items:center; }
-    .ro-lamp { width:10px; height:10px; border-radius:50%; background:var(--border2); }
+    .ro-lamps { display:flex; gap:3px; align-items:center; height:22px; }
+    .ro-lamp { width:7px; height:14px; border-radius:2px; background:var(--muted); }
     .ro-lamp.ci-success { background:var(--green); }
     .ro-lamp.ci-running { background:var(--yellow); animation:pulse 1.6s var(--ease) infinite; }
-    .ro-lamp.ci-failure { background:var(--red); border-radius:2px; box-shadow:0 0 0 2px color-mix(in srgb,var(--red) 25%,transparent); }
+    .ro-lamp.ci-failure { background:var(--red); height:22px; }
     .ro-lamp.ci-skipped { background:none; box-shadow:inset 0 0 0 1.5px var(--muted); }
-    .ro-lamp.ci-pending { background:var(--muted); }
-    .ro-lamp.ci-cancelled { background:var(--orange); }
-    .ro-lamp:last-child { width:12px; height:12px; }
-    .ro-run { display:flex; align-items:baseline; gap:8px; min-width:0; font-size:13px; }
+    .ro-lamp.ci-cancelled { background:var(--orange); height:8px; }
+    .ro-run { display:flex; flex-direction:column; gap:2px; min-width:0; font-size:13px; }
     .ro-run .nm { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .ro-run .meta { font-size:12px; font-family:var(--mono); color:var(--muted); white-space:nowrap; margin-left:auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+    .ro-run .meta { font-size:12px; color:var(--muted); white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis; }
     .ro-foot { display:flex; flex-wrap:wrap; gap:4px 16px; padding:12px 16px; margin-top:auto; font-size:12px; color:var(--muted); }
     .ro-foot span { display:inline-flex; align-items:center; gap:4px; font-variant-numeric:tabular-nums; }
     .ro-foot .ro-sec { color:var(--red); display:inline-flex; align-items:center; gap:4px; font-variant-numeric:tabular-nums; }
@@ -361,7 +400,7 @@
     .row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
     .row.mb8 { flex-wrap:nowrap; }
     .loading { color:var(--muted); font-size:14px; padding:16px 0; }
-    .btn-xs { padding:1px 8px; font-size:11px; }
+    .act-btn.btn-xs { min-height:24px; padding:1px 8px; font-size:12px; color:var(--text2); }
     .item-body { margin-top:8px; padding:8px 12px; font-size:12px; line-height:1.5; background:var(--deep); border-radius:var(--r); overflow-wrap:anywhere; }
     /* Listenzeile (Security, Branches): Status-Spalte, Text, Aktionen rechts */
     .row-item { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 16px; font-size:13px; }
@@ -376,10 +415,10 @@
     .subtab { background:none; border:none; border-bottom:2px solid transparent; padding:8px; font-size:13px; font-weight:500; color:var(--text2); cursor:pointer; white-space:nowrap; flex-shrink:0; }
     .subtab.off { color:var(--muted); }
     .subtab[aria-selected=true] { color:var(--text); border-bottom-color:var(--accent); }
-    .search-wrap { position:relative; flex:1; }
+    .search-wrap { position:relative; flex:1 1 240px; max-width:420px; }
     .search-wrap + .meta:empty { margin-left:-8px; } /* leerer Zähler: kein Abstand, bleibt aber Live-Region */
     .search-ic { position:absolute; left:8px; top:50%; transform:translateY(-50%); color:var(--muted); pointer-events:none; }
-    .search-in { width:100%; background:var(--bg); border:1px solid var(--border2); color:var(--text); padding:8px 12px 8px 32px; border-radius:var(--r); font-size:13px; }
+    .search-in { width:100%; min-height:36px; background:var(--surf); border:1px solid var(--border2); color:var(--text); padding:8px 12px 8px 32px; border-radius:var(--r); font-size:13px; }
     .search-in:focus { outline:none; border-color:var(--accent); }
 
     /* ── Scrollbar ──────────────────────────────────────────── */
@@ -393,14 +432,15 @@
     /* ── Touch: Ziele für Finger statt Maus ─────────────────── */
     @media (pointer: coarse) {
       button, select, input:not([type=checkbox]), .hdr-btn, .act-btn, .modal-btn { min-height:44px; }
-      .ci-filter-btn, .repo-tab, .con-btn, .con-lvl-btn, .item-meta .act-btn, .repo-chip button { min-height:36px; }
+      .ci-filter-btn, .repo-tab, .con-btn, .act-btn.btn-xs, .con-lvl-btn, .item-meta .act-btn, .repo-chip button { min-height:36px; }
       .act-btn-detail, .repo-chip button { min-width:44px; justify-content:center; }
       .row-item > input { width:20px; height:20px; }
       .lang-btn { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; }
-      header { padding-block:2px; }
       /* Textlinks: Trefferfläche wächst, das Layout nicht */
       .item-title { padding-block:8px; margin-block:-8px; }
       .item-title a { padding-block:8px; }
+      .rt-name, .rt-sync { min-height:0; padding-block:4px; }
+      .att-title { padding-block:8px 4px; margin-block:-8px -4px; }
       .run-name-top a, .release-row > a, .ro-name, .ro-foot .ro-sec { padding-block:12px; margin-block:-12px; min-height:0; }
     }
     /* ── Niedrige oder schmale Anzeige: Dialogknöpfe bleiben sichtbar ── */
@@ -420,14 +460,49 @@
       .ci-run > .act-btn-quiet { grid-column:7; }
       .ci-run > .act-btn-detail { grid-column:8; }
     }
+    @media (max-width: 1199px) { .home-grid { grid-template-columns:minmax(0,1fr); } }
+    /* ── Schmal: Leiste unten mit vier Zielen, „Mehr“ klappt alle Bereiche auf ── */
+    @media (max-width: 899px) {
+      body { flex-direction:column-reverse; }
+      .side { width:auto; display:grid; grid-template-columns:repeat(5,1fr); padding:4px; border:0; border-top:1px solid var(--border); overflow:visible; }
+      .logo, .side-foot { display:none; }
+      .tabs { display:contents; }
+      .tab { position:relative; flex-direction:column; justify-content:center; gap:4px; height:56px; padding:0 2px; font-size:11px; line-height:14px; }
+      .tab > .lbl { flex:none; max-width:100%; }
+      .tab > .badge { position:absolute; top:4px; left:calc(50% + 12px); font-size:11px; line-height:14px; }
+      .tab > .new-dot, .tab > .cmt-dot { position:absolute; top:8px; left:calc(50% - 20px); }
+      .tab > .cmt-dot { top:18px; }
+      .tab.more { display:flex; grid-column:5; }
+      .side:not(.open) .tabs > :not([data-tab=home],[data-tab=prs],[data-tab=issues],[data-tab=ci]) { display:none; }
+      .side:not(.open):has(.tabs > .active:not([data-tab=home],[data-tab=prs],[data-tab=issues],[data-tab=ci])) .more { color:var(--accent); }
+      .side:not(.open):has(#badge-security:not([style*=none])) .more::after { content:''; position:absolute; top:8px; left:calc(50% + 12px); width:8px; height:8px; border-radius:50%; background:var(--red); }
+      .side.open { box-shadow:var(--shadow); }
+      .side.open .tab > .lbl { white-space:normal; text-align:center; }
+      .side.open .side-foot { display:flex; order:-1; grid-column:1/-1; margin:0 0 4px; padding:8px; border-bottom:1px solid var(--border); }
+      .side-foot .token-badge, .side-foot .rl-badge { flex-basis:auto; padding:0 8px; }
+      .side-foot .rl-badge { flex-basis:calc(100% - 108px); }
+      header { height:56px; padding:0 8px 0 16px; gap:0; }
+      #view-title { font-size:20px; line-height:28px; }
+      .gh-status-badge.ghs-ok, .gh-status-badge.ghs-unk { font-size:0; gap:0; min-width:44px; justify-content:center; }
+      #offline-banner, #toast { bottom:calc(80px + env(safe-area-inset-bottom)); }
+      #offline-banner.show ~ #toast { bottom:152px; }
+      .console-wrap { height:calc(100dvh - 148px); }
+    }
     /* ── Mobile ─────────────────────────────────────────────── */
     @media (max-width: 600px) {
-      header .lang-btn { display:none; }
-      .lang-mobile { display:flex; }
-      #main-scroll { padding:16px; }
+      #main-scroll { padding:8px 16px 16px; }
+      .summary-bar { grid-template-columns:1fr 1fr; gap:8px; }
+      .stat-chip { padding:12px; }
+      .att-row { grid-template-columns:20px minmax(0,1fr) auto; row-gap:8px; align-items:start; }
+      .att-row > div { grid-column:2/-1; }
+      .att-row time { grid-column:2; align-self:center; }
+      .att-row .act-btn { grid-column:3; min-width:116px; }
+      /* Filter laufen in einer Zeile zur Seite, statt die halbe Seite zu füllen */
+      .filters, .repo-tabs { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-inline:-16px; padding-inline:16px; }
+      .filters > *, .repo-tabs > * { flex-shrink:0; }
       .ro-grid { grid-template-columns:minmax(0,1fr); }
-      .ro-run { flex-wrap:wrap; }
-      .ro-run .meta { margin-left:0; }
+      .search-wrap { max-width:none; }
+      .item-row .act-btn { padding-inline:8px; }
       .run-row, .release-row, .console-toolbar, .card-header { flex-wrap:wrap; }
       .card-header > span, #rel-repo-pick { min-width:0; }
       .release-row .release-repo { flex-basis:100%; }
@@ -449,45 +524,98 @@
       .row-item > input + .row-text { flex-basis:calc(100% - 32px); order:0; }
       .row-item > input + .row-text + span { margin-left:28px; }
       .row-item > input ~ .act-btn { margin-left:auto; }
-      .tabs { padding-inline:8px; }
-      .summary-bar { padding-inline:0; }
-      header { padding-inline:16px; gap:4px; }
-      #rl-badge, #refresh-badge { display:none !important; }
-      .token-badge { font-size:0; gap:0; }
+      #refresh-badge { display:none !important; }
       .item-row > div:first-child { flex-wrap:wrap; }
       .item-row .item-main { flex-basis:calc(100% - 40px); }
       .item-row .item-title { white-space:normal; }
     }
-    @media (max-width: 400px) {
-      header { gap:2px; }
-      .logo { font-size:0; gap:0; margin-right:4px; }
-    }
   </style>
 </head>
 <body>
-  <div id="loading-banner" class="show" role="status">
-    <span class="spin">{{ ic('loader') }}</span><span>{{ t.banner_loading }}</span>
-  </div>
-  <!-- ── Header ──────────────────────────────────────────────────── -->
+  <!-- ── Leiste: Bereiche, am Handy unten ────────────────────────── -->
+  <aside class="side">
+    <div class="logo">{{ ic('activity') }} GitPulse</div>
+    <div class="tabs" role="tablist" aria-orientation="vertical" aria-label="{{ t.nav_views }}">
+      <button class="tab active" id="tabbtn-home" data-tab="home" role="tab" aria-controls="tab-home" aria-selected="true" onclick="switchTab('home')">
+        {{ ic('house') }}
+        <span class="lbl">{{ t.nav_overview }}</span>
+      </button>
+      <button class="tab" id="tabbtn-repos" data-tab="repos" role="tab" aria-controls="tab-repos" aria-selected="false" tabindex="-1" onclick="switchTab('repos')">
+        {{ ic('folder-git-2') }}
+        <span class="lbl">{{ t.tab_repos_overview }}</span>
+      </button>
+      <button class="tab" id="tabbtn-prs" data-tab="prs" role="tab" aria-controls="tab-prs" aria-selected="false" tabindex="-1" onclick="switchTab('prs')">
+        {{ ic('git-pull-request') }}
+        <span class="lbl">{{ t.tab_repos }}</span>
+        <span id="cmtdot-prs" class="cmt-dot" style="display:none"></span>
+        <span id="badge-prs" class="badge" style="display:none">0</span>
+      </button>
+      <button class="tab" id="tabbtn-issues" data-tab="issues" role="tab" aria-controls="tab-issues" aria-selected="false" tabindex="-1" onclick="switchTab('issues')">
+        {{ ic('circle-dot') }}
+        <span class="lbl">{{ t.tab_issues }}</span>
+        <span id="newdot-issues" class="new-dot" style="display:none"></span>
+        <span id="cmtdot-issues" class="cmt-dot" style="display:none"></span>
+        <span id="badge-issues" class="badge" style="display:none">0</span>
+      </button>
+      <button class="tab" id="tabbtn-security" data-tab="security" role="tab" aria-controls="tab-security" aria-selected="false" tabindex="-1" onclick="switchTab('security')">
+        {{ ic('shield') }}
+        <span class="lbl">{{ t.tab_security }}</span>
+        <span id="badge-security" class="badge badge-red" style="display:none">0</span>
+      </button>
+      <button class="tab" id="tabbtn-ci" data-tab="ci" role="tab" aria-controls="tab-ci" aria-selected="false" tabindex="-1" onclick="switchTab('ci')">
+        {{ ic('circle-play') }}
+        <span class="lbl">{{ t.tab_ci }}</span>
+      </button>
+      <button class="tab" id="tabbtn-releases" data-tab="releases" role="tab" aria-controls="tab-releases" aria-selected="false" tabindex="-1" onclick="switchTab('releases')">
+        {{ ic('tag') }}
+        <span class="lbl">{{ t.tab_releases }}</span>
+        <span id="badge-releases" class="badge" style="display:none">0</span>
+      </button>
+      {% if addon_manager %}<button class="tab" id="tabbtn-addonmgr" data-tab="addonmgr" role="tab" aria-controls="tab-addonmgr" aria-selected="false" tabindex="-1" onclick="switchTab('addonmgr')">
+        {{ ic('package') }}
+        <span class="lbl">{{ t.tab_addon_manager }}</span>
+      </button>{% endif %}
+      <button class="tab" id="tabbtn-cherry" data-tab="cherry" role="tab" aria-controls="tab-cherry" aria-selected="false" tabindex="-1" onclick="switchTab('cherry')">
+        {{ ic('git-branch') }}
+        <span class="lbl">{{ t.bm_title }}</span>
+      </button>
+      <button class="tab" id="tabbtn-activity" data-tab="activity" role="tab" aria-controls="tab-activity" aria-selected="false" tabindex="-1" onclick="switchTab('activity')">
+        {{ ic('user') }}
+        <span class="lbl">{{ t.tab_activity }}</span>
+        <span id="cmtdot-activity" class="cmt-dot" style="display:none"></span>
+        <span id="badge-activity" class="badge" style="display:none">0</span>
+      </button>
+      <button class="tab" id="tabbtn-console" data-tab="console" role="tab" aria-controls="tab-console" aria-selected="false" tabindex="-1" onclick="switchTab('console')">
+        {{ ic('terminal') }}
+        <span class="lbl">{{ t.tab_console }}</span>
+      </button>
+    </div>
+    <button class="tab more" id="more-btn" aria-expanded="false" onclick="toggleMore()">{{ ic('menu') }} <span class="lbl">{{ t.nav_more }}</span></button>
+    <div class="side-foot">
+      <span id="token-badge" class="token-badge" style="display:none"></span>
+      <span id="rl-badge" class="rl-badge" style="display:none"></span>
+      <button class="hdr-btn" onclick="toggleTheme()" title="{{ t.theme_toggle }}">
+        {{ ic('moon', 'icon-moon') }}
+        {{ ic('sun', 'icon-sun') }}
+      </button>
+      <a href="{{ url_for('logout') }}" class="hdr-btn" title="{{ t.logout }}">
+        {{ ic('log-out') }}
+      </a>
+      <a href="{{ url_for('set_lang', lang='de') }}" class="lang-btn {% if lang == 'de' %}active" aria-current="true{% endif %}">DE</a>
+      <a href="{{ url_for('set_lang', lang='en') }}" class="lang-btn {% if lang == 'en' %}active" aria-current="true{% endif %}">EN</a>
+    </div>
+  </aside>
+
+  <div class="page">
+  <!-- ── Kopf ────────────────────────────────────────────────────── -->
   <header>
-    <h1 class="logo">
-      {{ ic('activity') }}
-      GitPulse
-    </h1>
-    <span id="token-badge" class="token-badge" style="display:none"></span>
-    <span id="rl-badge" style="font-size:11px;color:var(--muted);display:none"></span>
+    <h1 id="view-title">{{ t.nav_overview }}</h1>
+    <div id="refresh-badge"><div class="rb-dot"></div><span id="refresh-countdown"></span></div>
     <button id="gh-status-badge" class="gh-status-badge ghs-unk" style="display:none"
             onclick="openStatusModal()"></button>
-    <div id="refresh-badge"><div class="rb-dot"></div><span id="refresh-countdown"></span></div>
-    <div class="hdr-spacer"></div>
     <button class="hdr-btn" onclick="pollNow()" title="{{ t.btn_refresh }}">
       {{ ic('refresh') }}
     </button>
-    <button class="hdr-btn" onclick="openSettings()" title="{{ t.settings_title }}">
-      {{ ic('settings') }}
-    </button>
-    <a href="{{ url_for('set_lang', lang='de') }}" class="lang-btn {% if lang == 'de' %}active" aria-current="true{% endif %}">DE</a>
-    <a href="{{ url_for('set_lang', lang='en') }}" class="lang-btn {% if lang == 'en' %}active" aria-current="true{% endif %}">EN</a>
     <div class="bell-btn" id="bell-wrap">
       <button id="bell-btn" class="hdr-btn" onclick="toggleBellMenu(event)" title="{{ t.notif_title }}" aria-expanded="false">
         <span id="bell-icon" style="display:inline-flex">{{ ic('bell-off') }}</span>
@@ -509,70 +637,10 @@
         </div>
       </div>
     </div>
-    <button class="hdr-btn" onclick="toggleTheme()" title="{{ t.theme_toggle }}">
-      {{ ic('moon', 'icon-moon') }}
-      {{ ic('sun', 'icon-sun') }}
+    <button class="hdr-btn" onclick="openSettings()" title="{{ t.settings_title }}">
+      {{ ic('settings') }}
     </button>
-    <a href="{{ url_for('logout') }}" class="hdr-btn" title="{{ t.logout }}">
-      {{ ic('log-out') }}
-    </a>
   </header>
-
-  <!-- ── Summary Bar ──────────────────────────────────────────────── -->
-  <nav id="summary-bar" class="summary-bar" aria-label="{{ t.nav_overview }}"></nav>
-
-  <!-- ── Tabs ────────────────────────────────────────────────────── -->
-  <div class="tabs" role="tablist" aria-label="{{ t.nav_views }}">
-    <button class="tab active" id="tabbtn-repos" data-tab="repos" role="tab" aria-controls="tab-repos" aria-selected="true" onclick="switchTab('repos')">
-      {{ ic('folder-git-2') }}
-      {{ t.tab_repos_overview }}
-    </button>
-    <button class="tab" id="tabbtn-prs" data-tab="prs" role="tab" aria-controls="tab-prs" aria-selected="false" tabindex="-1" onclick="switchTab('prs')">
-      {{ ic('git-pull-request') }}
-      {{ t.tab_repos }}
-      <span id="badge-prs" class="badge" style="display:none">0</span>
-      <span id="cmtdot-prs" class="cmt-dot" style="display:none"></span>
-    </button>
-    <button class="tab" id="tabbtn-issues" data-tab="issues" role="tab" aria-controls="tab-issues" aria-selected="false" tabindex="-1" onclick="switchTab('issues')">
-      {{ ic('circle-dot') }}
-      {{ t.tab_issues }}
-      <span id="badge-issues" class="badge badge-yellow" style="display:none">0</span>
-      <span id="newdot-issues" class="new-dot" style="display:none"></span>
-      <span id="cmtdot-issues" class="cmt-dot" style="display:none"></span>
-    </button>
-    <button class="tab" id="tabbtn-security" data-tab="security" role="tab" aria-controls="tab-security" aria-selected="false" tabindex="-1" onclick="switchTab('security')">
-      {{ ic('shield') }}
-      {{ t.tab_security }}
-      <span id="badge-security" class="badge badge-red" style="display:none">0</span>
-    </button>
-    <button class="tab" id="tabbtn-ci" data-tab="ci" role="tab" aria-controls="tab-ci" aria-selected="false" tabindex="-1" onclick="switchTab('ci')">
-      {{ ic('circle-play') }}
-      {{ t.tab_ci }}
-    </button>
-    <button class="tab" id="tabbtn-releases" data-tab="releases" role="tab" aria-controls="tab-releases" aria-selected="false" tabindex="-1" onclick="switchTab('releases')">
-      {{ ic('tag') }}
-      {{ t.tab_releases }}
-      <span id="badge-releases" class="badge" style="display:none">0</span>
-    </button>
-    {% if addon_manager %}<button class="tab" id="tabbtn-addonmgr" data-tab="addonmgr" role="tab" aria-controls="tab-addonmgr" aria-selected="false" tabindex="-1" onclick="switchTab('addonmgr')">
-      {{ ic('package') }}
-      {{ t.tab_addon_manager }}
-    </button>{% endif %}
-    <button class="tab" id="tabbtn-cherry" data-tab="cherry" role="tab" aria-controls="tab-cherry" aria-selected="false" tabindex="-1" onclick="switchTab('cherry')">
-      {{ ic('git-branch') }}
-      {{ t.bm_title }}
-    </button>
-    <button class="tab" id="tabbtn-activity" data-tab="activity" role="tab" aria-controls="tab-activity" aria-selected="false" tabindex="-1" onclick="switchTab('activity')">
-      {{ ic('user') }}
-      {{ t.tab_activity }}
-      <span id="badge-activity" class="badge badge-yellow" style="display:none">0</span>
-      <span id="cmtdot-activity" class="cmt-dot" style="display:none"></span>
-    </button>
-    <button class="tab" id="tabbtn-console" data-tab="console" role="tab" aria-controls="tab-console" aria-selected="false" tabindex="-1" onclick="switchTab('console')">
-      {{ ic('terminal') }}
-      {{ t.tab_console }}
-    </button>
-  </div>
 
   <!-- ── Banners ─────────────────────────────────────────────────── -->
   <div id="offline-banner" role="status">
@@ -583,10 +651,10 @@
   <!-- ── Dispatch Modal ─────────────────────────────────────────── -->
   <dialog id="dispatch-modal" class="modal-backdrop" aria-label="{{ t.dispatch_title }}">
     <div class="modal">
-      <h3>
+      <h2>
         {{ ic('play') }}
         {{ t.dispatch_title }}
-      </h3>
+      </h2>
       <label for="dispatch-wf-select">{{ t.dispatch_workflow }}</label>
       <select id="dispatch-wf-select"></select>
       <label for="dispatch-ref-select">{{ t.dispatch_ref }}</label>
@@ -604,10 +672,10 @@
   <!-- ── Merge Modal ──────────────────────────────────────────────── -->
   <dialog id="merge-modal" class="modal-backdrop" aria-label="{{ t.merge_title }}">
     <div class="modal">
-      <h3>
+      <h2>
         {{ ic('git-merge') }}
         {{ t.merge_title }}
-      </h3>
+      </h2>
       <p id="merge-pr-title" style="font-size:14px;color:var(--muted);margin-bottom:4px"></p>
       <label for="merge-method-select">{{ t.merge_method }}</label>
       <select id="merge-method-select">
@@ -618,7 +686,7 @@
       <div id="merge-err" class="modal-err" role="alert" style="display:none"></div>
       <div class="modal-footer">
         <button class="modal-btn modal-btn-cancel" onclick="closeModal('merge-modal')">{{ t.btn_cancel }}</button>
-        <button class="modal-btn modal-btn-confirm danger" onclick="confirmMerge()">{{ t.btn_merge }}</button>
+        <button class="modal-btn modal-btn-confirm" onclick="confirmMerge()">{{ t.btn_merge }}</button>
       </div>
     </div>
   </dialog>
@@ -626,7 +694,7 @@
   <!-- ── dev → main Modal ─────────────────────────────────────────── -->
   <dialog id="devmain-modal" class="modal-backdrop" aria-labelledby="dm-heading">
     <div class="modal" style="max-width:720px">
-      <h3>{{ ic('git-pull-request') }} <span id="dm-heading"></span></h3>
+      <h2>{{ ic('git-pull-request') }} <span id="dm-heading"></span></h2>
       <div id="dm-status" role="status" style="font-size:14px;color:var(--muted)"></div>
       <div id="dm-form" style="display:none">
         <div id="dm-warn"></div>
@@ -646,14 +714,10 @@
   <!-- ── Settings Modal ───────────────────────────────────────────── -->
   <dialog id="settings-modal" class="modal-backdrop" aria-label="{{ t.settings_title }}">
     <div class="modal" style="max-width:480px">
-      <h3>
+      <h2>
         {{ ic('settings') }}
         {{ t.settings_title }}
-        <span class="lang-mobile">
-          <a href="{{ url_for('set_lang', lang='de') }}" class="lang-btn {% if lang == 'de' %}active" aria-current="true{% endif %}">DE</a>
-          <a href="{{ url_for('set_lang', lang='en') }}" class="lang-btn {% if lang == 'en' %}active" aria-current="true{% endif %}">EN</a>
-        </span>
-      </h3>
+      </h2>
       <!-- Tab-Bar -->
       <div role="tablist" aria-label="{{ t.settings_title }}" style="display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:16px;overflow-x:auto">
         <button id="stab-repos" autofocus role="tab" aria-controls="stab-panel-repos" onclick="_sTab('repos')"
@@ -770,10 +834,10 @@
   <!-- ── Comment Modal ─────────────────────────────────────────────── -->
   <dialog id="comment-modal" class="modal-backdrop" aria-label="{{ t.comment_title }}">
     <div class="modal">
-      <h3>
+      <h2>
         {{ ic('message') }}
         {{ t.comment_title }}
-      </h3>
+      </h2>
       <p id="comment-issue-title" style="font-size:14px;color:var(--muted);margin-bottom:4px"></p>
       <textarea id="comment-body-input" aria-label="{{ t.comment_placeholder }}" rows="4" placeholder="{{ t.comment_placeholder }}"
         style="width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:var(--r-sm);font-size:14px;resize:vertical;font-family:inherit"></textarea>
@@ -788,10 +852,10 @@
   <!-- ── Release Modal ─────────────────────────────────────────────── -->
   <dialog id="release-modal" class="modal-backdrop" aria-label="{{ t.rel_title }}">
     <div class="modal" style="max-width:560px">
-      <h3>
+      <h2>
         {{ ic('tag') }}
         {{ t.rel_title }}
-      </h3>
+      </h2>
       <p id="rel-repo-label" style="font-size:14px;color:var(--muted);margin-bottom:4px"></p>
       <div id="rel-loading" role="status" style="font-size:13px;color:var(--muted);padding:12px 0">{{ t.rel_loading }}</div>
 
@@ -854,10 +918,10 @@
   <!-- ── GitHub-Status Modal ───────────────────────────────────────── -->
   <dialog id="status-modal" class="modal-backdrop" aria-label="{{ t.ghs_title }}">
     <div class="modal" style="max-width:520px">
-      <h3>
+      <h2>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.28-.01-1.03-.02-2.03-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5.99.11-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 3-.4c1.02 0 2.04.14 3 .4 2.28-1.55 3.29-1.23 3.29-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22 0 1.6-.01 2.9-.01 3.29 0 .32.21.7.82.58C20.56 21.8 24 17.3 24 12c0-6.63-5.37-12-12-12z"/></svg>
         {{ t.ghs_title }}
-      </h3>
+      </h2>
       <div id="status-body" style="font-size:14px"></div>
       <div class="modal-footer">
         <a href="https://www.githubstatus.com" target="_blank" rel="noopener noreferrer"
@@ -870,7 +934,7 @@
   <!-- ── Rückfrage und Fehlermeldung (statt confirm/alert) ─────────── -->
   <dialog id="confirm-modal" class="modal-backdrop" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-detail">
     <div class="modal">
-      <h3 id="confirm-title" style="overflow-wrap:anywhere"></h3>
+      <h2 id="confirm-title" style="overflow-wrap:anywhere"></h2>
       <div id="confirm-detail" style="font-size:14px;color:var(--text2);line-height:1.5;white-space:pre-line"></div>
       <div class="modal-footer">
         <button class="modal-btn modal-btn-cancel" onclick="closeModal('confirm-modal')">{{ t.btn_cancel }}</button>
@@ -882,22 +946,29 @@
 
   <!-- ── Main ────────────────────────────────────────────────────── -->
   <main id="main-scroll">
+    <div id="loading-banner" class="show" role="status">
+      <span class="spin">{{ ic('loader') }}</span><span>{{ t.banner_loading }}</span>
+    </div>
     <div id="token-alert"></div>
 
-    <!-- ── Tab: Repos Übersicht ────────────────────────────────── -->
-    <div id="tab-repos" role="tabpanel" aria-labelledby="tabbtn-repos">
+    <!-- ── Tab: Übersicht ──────────────────────────────────────── -->
+    <div id="tab-home" role="tabpanel" aria-labelledby="tabbtn-home">
       <div id="token-warn"></div>
+      <div id="summary-bar" class="summary-bar"></div>
+      <div id="home"></div>
+    </div>
+
+    <!-- ── Tab: Repos ──────────────────────────────────────────── -->
+    <div id="tab-repos" role="tabpanel" aria-labelledby="tabbtn-repos" style="display:none">
       <div id="repo-overview-list"></div>
     </div>
 
     <!-- ── Tab: Pull Requests ──────────────────────────────────── -->
     <div id="tab-prs" role="tabpanel" aria-labelledby="tabbtn-prs" style="display:none">
       <div id="repo-selector" class="repo-tabs"></div>
-      <div class="row mb8">
+      <div class="row mb12">
         <button id="pr-btn-open"   class="ci-filter-btn active" aria-pressed="true" onclick="setPRState('open')">{{ t.filter_open }}</button>
         <button id="pr-btn-closed" class="ci-filter-btn" aria-pressed="false" onclick="setPRState('closed')">{{ t.filter_closed }}</button>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
         <div class="search-wrap">
           {{ ic('search', 'search-ic') }}
           <input id="pr-filter" aria-label="{{ t.tab_repos }}: {{ t.filter_placeholder }}" type="search" placeholder="{{ t.filter_placeholder }}"
@@ -912,11 +983,9 @@
     <!-- ── Tab: Issues ──────────────────────────────────────── -->
     <div id="tab-issues" role="tabpanel" aria-labelledby="tabbtn-issues" style="display:none">
       <div id="issue-repo-selector" class="repo-tabs"></div>
-      <div class="row mb8">
+      <div class="row mb12">
         <button id="iss-btn-open"   class="ci-filter-btn active" aria-pressed="true" onclick="setIssState('open')">{{ t.filter_open }}</button>
         <button id="iss-btn-closed" class="ci-filter-btn" aria-pressed="false" onclick="setIssState('closed')">{{ t.filter_closed }}</button>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
         <div class="search-wrap">
           {{ ic('search', 'search-ic') }}
           <input id="issue-filter" aria-label="{{ t.tab_issues }}: {{ t.filter_placeholder }}" type="search" placeholder="{{ t.filter_placeholder }}"
@@ -964,7 +1033,7 @@
         </div>
         <span id="sec-filter-count" role="status" class="meta nw"></span>
       </div>
-      <div id="security-filter-bar" class="row mb12"></div>
+      <div id="security-filter-bar" class="filters mb12"></div>
       <div id="security-list"></div>
     </div>
 
@@ -975,8 +1044,7 @@
 
     <!-- ── Tab: Branch-Manager ──────────────────────────────── -->
     <div id="tab-cherry" role="tabpanel" aria-labelledby="tabbtn-cherry" style="display:none">
-      <div>
-        <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:12px">{{ t.tab_cherry }}</div>
+      <section class="card"><div class="card-header">{{ ic('cherry') }} <h2>{{ t.tab_cherry }}</h2></div><div class="pad">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
           <select id="cp-repo" aria-label="{{ t.cp_select_repo }}" onchange="cpOnRepoChange()" style="min-width:180px">
             <option value="">{{ t.cp_select_repo }}</option>
@@ -990,19 +1058,18 @@
           </select>
           <button class="hdr-btn" onclick="cpLoad()">{{ t.cp_load }}</button>
         </div>
-        <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5">{{ t.cp_hint }}</div>
-      </div>
-      <div id="cp-list" style="padding-bottom:16px"></div>
-      <div style="border-top:1px solid var(--border);padding-top:16px">
-        <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:12px">{{ t.bm_title }}</div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <div class="meta">{{ t.cp_hint }}</div>
+        <div id="cp-list"></div>
+      </div></section>
+      <section class="card"><div class="card-header">{{ ic('git-branch') }} <h2>{{ t.bm_branches }}</h2></div><div class="pad">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <select id="bm-repo" aria-label="{{ t.cp_select_repo }}" style="min-width:180px">
             <option value="">{{ t.cp_select_repo }}</option>
           </select>
           <button class="hdr-btn" onclick="bmLoad()">{{ t.bm_load }}</button>
         </div>
         <div id="bm-list"></div>
-      </div>
+      </div></section>
     </div>
 
     <div id="tab-console" role="tabpanel" aria-labelledby="tabbtn-console" style="display:none">
@@ -1035,7 +1102,7 @@
           <span id="am-count-val">0</span> {{ t.am_count_label }}
         </div>
       </div>
-      <div id="am-list"></div>
+      <div id="am-list"><div class="empty">{{ ic('package') }}<div>{{ t.am_hint }}</div></div></div>
     </div>
 
     <!-- PR-Picker-Overlay Add-on Manager -->
@@ -1061,6 +1128,7 @@
     </dialog>
     {% endif %}
   </main>
+  </div>
 
   <script>
   // Externe Links: echter Klick auf echtes <a target="_blank"> —
@@ -1074,9 +1142,9 @@
   function _applyTheme(t) {
     document.documentElement.setAttribute('data-theme', t);
     // Statusleiste des Handys in der Farbe der Kopfzeile
-    document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--surf').trim();
+    document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
   }
-  _applyTheme(localStorage.getItem('gp-theme') || 'dark');
+  _applyTheme(document.documentElement.dataset.theme);
   function toggleTheme() {
     const n = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     localStorage.setItem('gp-theme', n);
@@ -1084,10 +1152,10 @@
   }
 
   // ── Tab switching ─────────────────────────────────────────────────
-  const TABS = ['repos','prs','issues','ci','releases','security',{% if addon_manager %}'addonmgr',{% endif %}'cherry','activity','console'];
-  let activeTab = 'repos';
-  const _tabChipMap = { prs: 'chip-prs', issues: 'chip-issues', releases: 'chip-releases', security: 'chip-security', activity: 'chip-activity' };
-  const _chipClsMap = { 'chip-prs': 'chip-new-prs', 'chip-issues': 'chip-new-issues', 'chip-releases': 'chip-new-releases', 'chip-security': 'chip-new-security', 'chip-activity': 'chip-new-activity' };
+  const TABS = ['home','repos','prs','issues','ci','releases','security',{% if addon_manager %}'addonmgr',{% endif %}'cherry','activity','console'];
+  let activeTab = 'home';
+  const _tabChipMap = { prs: 'chip-prs', issues: 'chip-issues', security: 'chip-security' };
+  const _chipClsMap = { 'chip-prs': 'chip-new-prs', 'chip-issues': 'chip-new-issues', 'chip-security': 'chip-new-security' };
 
   function _markTab(btn, on) {
     btn.setAttribute('aria-selected', on);
@@ -1103,7 +1171,11 @@
       btn.classList.toggle('active', t === name);
       _markTab(btn, t === name);
     });
-    document.getElementById('tabbtn-' + name).scrollIntoView({ block:'nearest', inline:'nearest' });
+    const btn = document.getElementById('tabbtn-' + name);
+    btn.scrollIntoView({ block:'nearest', inline:'nearest' });
+    document.getElementById('view-title').textContent = btn.querySelector('.lbl').textContent;
+    if (name !== activeTab) document.getElementById('main-scroll').scrollTop = 0;
+    toggleMore(false);
     // Issues-Tab verlassen: dort angezeigte neue Issues gelten jetzt als gesehen
     if (activeTab === 'issues' && name !== 'issues') _issCommitSeen();
     activeTab = name;
@@ -1114,6 +1186,7 @@
       } else {
         _updateIssueAlerts(ghData);
       }
+      if (name === 'home') renderHome(ghData);   // gerade angesehene Issues fallen aus der Liste
     }
     // Blink-Klasse entfernen wenn zugehöriger Tab geöffnet wird
     const chipId = _tabChipMap[name];
@@ -1125,10 +1198,19 @@
     if (name === 'cherry') { cpInit(); bmInit(); }
   }
 
+  // Handy: „Mehr“ klappt die übrigen Bereiche auf
+  function toggleMore(open) {
+    const side = document.querySelector('.side');
+    side.classList.toggle('open', open);
+    document.getElementById('more-btn').setAttribute('aria-expanded', side.classList.contains('open'));
+  }
+  document.addEventListener('click', e => { if (!e.target.closest('.side')) toggleMore(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleMore(false); });
+
   // Pfeiltasten wandern nur, Enter öffnet: sonst gälten neue Issues schon beim Vorbeilaufen als gesehen
   document.querySelectorAll('[role=tablist]').forEach(list => list.addEventListener('keydown', e => {
-    const tabs = [...list.querySelectorAll('[role=tab]')], i = tabs.indexOf(document.activeElement);
-    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: -1 }[e.key];
+    const tabs = [...list.querySelectorAll('[role=tab]')].filter(t => t.offsetParent), i = tabs.indexOf(document.activeElement);
+    const to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: -1 }[e.key];
     if (to === undefined) return;
     e.preventDefault();
     tabs.at(to % tabs.length).focus();
@@ -1137,6 +1219,7 @@
   // ── State ─────────────────────────────────────────────────────────
   let ghData = null;
   let ghFavorites = [];
+  let _sync = { dev: 'dev', main: 'main', repos: [] };   // Abstand dev ↔ main je Repo
   let activeRepo = null;
   let _repoAll = _loadFilter('gp_repo_all', '') === '1';   // „Alle"-Chip in PRs/Issues/Security
   let notifEnabled = false;
@@ -2132,6 +2215,33 @@
 
   // ── i18n helpers ──────────────────────────────────────────────────
   const T = {
+    home_asof: {{ t.home_asof|tojson }},
+    home_more: {{ t.home_more|tojson }},
+    home_less: {{ t.home_less|tojson }},
+    home_active: {{ t.home_active|tojson }},
+    att_view: {{ t.att_view|tojson }},
+    att_read: {{ t.att_read|tojson }},
+    att_settings: {{ t.att_settings|tojson }},
+    att_run_failed: {{ t.att_run_failed|tojson }},
+    att_repo_gone: {{ t.att_repo_gone|tojson }},
+    att_repo_gone_why: {{ t.att_repo_gone_why|tojson }},
+    att_sec_fetch: {{ t.att_sec_fetch|tojson }},
+    att_sec_many: {{ t.att_sec_many|tojson }},
+    att_ready: {{ t.att_ready|tojson }},
+    att_checks_failed: {{ t.att_checks_failed|tojson }},
+    att_blocked: {{ t.att_blocked|tojson }},
+    att_behind: {{ t.att_behind|tojson }},
+    att_cmt_one: {{ t.att_cmt_one|tojson }},
+    att_cmt_many: {{ t.att_cmt_many|tojson }},
+    att_new_issue: {{ t.att_new_issue|tojson }},
+    att_ahead_one: {{ t.att_ahead_one|tojson }},
+    att_ahead_many: {{ t.att_ahead_many|tojson }},
+    att_rel_one: {{ t.att_rel_one|tojson }},
+    att_rel_many: {{ t.att_rel_many|tojson }},
+    att_review: {{ t.tg_review_request|tojson }},
+    att_make_pr: {{ t.dm_create|tojson }},
+    att_sev: { critical: {{ t.att_sev_critical|tojson }}, high: {{ t.att_sev_high|tojson }}, medium: {{ t.att_sev_medium|tojson }}, low: {{ t.att_sev_low|tojson }}, unknown: {{ t.att_sev_unknown|tojson }} },
+    att_lvl: { 3: {{ t.att_now|tojson }}, 2: {{ t.att_today|tojson }}, 1: {{ t.att_later|tojson }} },
     no_prs:          '{{ t.no_prs }}',
     no_closed_prs:   '{{ t.no_closed_prs }}',
     no_issues:       '{{ t.no_issues }}',
@@ -2534,7 +2644,7 @@
 
   // ── Render: Summary Bar ───────────────────────────────────────────
   function renderSummary(data) {
-    let totalPRs = 0, totalIssues = 0, totalRuns = 0, hasActive = false, hasFailed = false;
+    let totalPRs = 0, totalIssues = 0, active = 0, failed = 0, ciRepo = '';
     let totalSec = 0, hasSecCritical = false, hasSecHigh = false;
     const secErrors = [];  // fehlgeschlagene Abrufe: nie als „0 Alarme“ zeigen
     const act = data.my_activity || {};
@@ -2542,11 +2652,10 @@
     (data.my_repos || []).forEach(r => {
       totalPRs    += r.open_prs    || 0;
       totalIssues += r.open_issues || 0;
-      (r.runs || []).forEach((run, i) => {
-        totalRuns++;
-        if (['in_progress','queued','waiting'].includes(run.status)) hasActive = true;
-        if (i < 10 && run.conclusion === 'failure') hasFailed = true;
-      });
+      const red = failingRuns(r).length;
+      failed += red;
+      if (red && !ciRepo) ciRepo = r.repo;
+      active += (r.runs || []).filter(run => _runActive(run)).length;
       const sec = r.security || {};
       if (sec.dependabot_error) secErrors.push(`${r.repo}: ${sec.dependabot_error}`);
       totalSec += (sec.dependabot || []).length + (sec.code_scanning || []).length + (sec.secret_scanning || []).length;
@@ -2556,29 +2665,20 @@
       });
       (sec.secret_scanning || []).forEach(() => hasSecHigh = true);
     });
-    const totalReleases = (data.releases || []).length;
-    const runsColor = hasFailed && !hasActive ? 'var(--red)' : '';
     const secColor  = totalSec === 0 ? '' : (hasSecCritical || hasSecHigh) ? 'var(--red)' : 'var(--yellow)';
     const el = document.getElementById('summary-bar');
     el.innerHTML = `
-      <button class="stat-chip" onclick="switchTab('repos')"><span class="num">${(data.my_repos||[]).length}</span> <span class="lbl">{{ t.stat_repos }}</span></button>
-      <button class="stat-chip" id="chip-prs"      onclick="switchTab('prs')"><span class="num">${totalPRs}</span> <span class="lbl">{{ t.stat_prs }}</span></button>
-      <button class="stat-chip" id="chip-issues"   onclick="switchTab('issues')"><span class="num">${totalIssues}</span> <span class="lbl">{{ t.stat_issues }}</span></button>
-      <button class="stat-chip" id="chip-activity" onclick="switchTab('activity')"><span class="num">${totalActivity}</span> <span class="lbl">{{ t.stat_activity }}</span></button>
-      <button class="stat-chip" id="chip-security" onclick="switchTab('security')"><span class="num" style="color:${secColor}">${totalSec}${secErrors.length ? ` <span style="color:var(--red)" title="${escHtml('{{ t.security_fetch_failed }}: ' + secErrors.join(', '))}">{{ ic('alert') }}</span>` : ''}</span> <span class="lbl">{{ t.stat_security }}</span></button>
-      <button class="stat-chip" onclick="switchTab('ci')"><span class="num" style="color:${runsColor}">${totalRuns}${hasActive ? '<span class="live-dot" role="img" aria-label="{{ t.ci_status_running }}" title="{{ t.ci_status_running }}"></span>' : ''}</span> <span class="lbl">{{ t.stat_workflows }}</span></button>
-      <button class="stat-chip" id="chip-releases" onclick="switchTab('releases')"><span class="num">${totalReleases}</span> <span class="lbl">{{ t.stat_releases }}</span></button>
-      <div id="chip-branch-sync" style="display:flex;gap:8px">${_branchSyncHtml}</div>
+      <button class="stat-chip" id="chip-prs" onclick="selectAllRepos();switchTab('prs')"><span class="num">${totalPRs}</span><span class="lbl">{{ t.stat_prs }}</span></button>
+      <button class="stat-chip" id="chip-issues" onclick="selectAllRepos();switchTab('issues')"><span class="num">${totalIssues}</span><span class="lbl">{{ t.stat_issues }}</span></button>
+      <button class="stat-chip" id="chip-security" onclick="selectAllRepos();switchTab('security')"><span class="num" style="color:${secColor}">${totalSec}${secErrors.length ? `<small style="color:var(--red)" title="${escHtml(secErrors.join(', '))}">{{ ic('alert') }} {{ t.security_fetch_failed }}</small>` : ''}</span><span class="lbl">{{ t.stat_security }}</span></button>
+      <button class="stat-chip" onclick="${ciRepo ? `selectRepo(${safeJsArg(ciRepo)});setCIStatusFilter('failed');` : ''}switchTab('ci')"><span class="num"${failed ? ' style="color:var(--red)"' : ''}>${failed}${active ? `<small>${T.home_active.replace('{n}', active)}</small>` : ''}</span><span class="lbl">{{ t.home_failing }}</span></button>
     `;
-    refreshBranchSync();
     // Blinken bei Anstieg (nicht beim ersten Render)
     if (_chipCounts !== null) {
       _applyChipBlink('chip-prs',      'chip-new-prs',      totalPRs      > _chipCounts.prs);
-      _applyChipBlink('chip-releases', 'chip-new-releases', totalReleases > _chipCounts.releases);
       _applyChipBlink('chip-security', 'chip-new-security', totalSec      > _chipCounts.security);
-      _applyChipBlink('chip-activity', 'chip-new-activity', totalActivity > _chipCounts.activity);
     }
-    _chipCounts = { prs: totalPRs, issues: totalIssues, releases: totalReleases, security: totalSec, activity: totalActivity };
+    _chipCounts = { prs: totalPRs, security: totalSec };
 
     const newRel   = (data.new_releases || []).length;
     const badgePR  = document.getElementById('badge-prs');
@@ -2610,6 +2710,185 @@
     _updateIssueAlerts(data);
   }
 
+  // ── Übersicht: Was braucht mich jetzt? ────────────────────────────
+  const _runActive = run => ['in_progress','queued','waiting'].includes(run.status);
+
+  // Rote Workflows: der neueste aussagekräftige Lauf auf main/dev ist fehlgeschlagen.
+  // Läuft schon ein neuer, zählt der alte Fehler nicht mehr.
+  function failingRuns(r) {
+    const live = new Set((r.workflows || []).filter(w => w.state === 'active').map(w => w.id));
+    const last = new Map();
+    (r.runs || []).forEach(run => {
+      const key = run.workflow_id + '|' + run.branch;
+      if (last.has(key) || ![r.default_branch, _sync.dev].includes(run.branch)) return;
+      if (live.size && !live.has(run.workflow_id)) return;
+      if (['skipped','cancelled','neutral','stale'].includes(run.conclusion)) return;
+      last.set(key, run);
+    });
+    return [...last.values()].filter(run => ['failure','timed_out','startup_failure'].includes(run.conclusion));
+  }
+
+  // Alles, was eine Entscheidung braucht, als flache Liste.
+  // lvl 3 = jetzt, 2 = heute, 1 = hat Zeit. act = [Beschriftung, onclick, Hauptaktion?]
+  function attention(data) {
+    const out   = [];
+    const repos = data.my_repos || [];
+    const mine  = new Set(repos.map(r => r.repo));
+    const act   = data.my_activity || {};
+    const asked = new Set((act.review_prs || []).map(p => p.repo + '#' + p.number));
+    const args  = (...a) => a.map(v => typeof v === 'string' ? safeJsArg(v) : v).join(',');
+    const cmts  = n => n === 1 ? T.att_cmt_one : T.att_cmt_many.replace('{n}', n);
+    const view  = (tab, repo, it, closed = false) => [cmtUnread(it, repo) ? T.att_read : T.att_view, `goItem(${args(tab, repo, it.number, closed)})`];
+    const add   = (lvl, icon, title, why, at, url, act) => out.push({ lvl, icon, title, why: why.filter(Boolean).join(' · '), at, url, act });
+
+    const addPR = (p, repo, name, own) => {
+      const nw    = cmtUnread(p, repo);
+      const ci    = (p.ci || {}).state;
+      const title = `#${p.number} ${p.title}`;
+      const go    = view(own ? 'prs' : 'activity', repo, p);
+      const put   = (lvl, icon, why, act = go) => add(lvl, icon, title, [name, why, nw ? cmts(nw) : ''], p.updated, p.url, act);
+      if (p.draft) { if (nw) put(2, 'message', T.pr_draft); return; }
+      if (p.mergeable === 'dirty')
+        return put(2, 'merge', T.pr_conflict, own && /^dependabot(\[bot\])?$/i.test(p.user || '')
+          ? [T.btn_dependabot_rebase, `dependabotRebase(this,${args(repo, p.number)})`] : go);
+      if (ci === 'failure') return put(2, 'x', T.att_checks_failed + ((p.ci.failed || []).length ? ': ' + p.ci.failed.join(', ') : ''));
+      if (asked.has(repo + '#' + p.number)) return put(2, 'eye', T.att_review);
+      if (ci === 'pending') { if (nw) put(2, 'message', T.ci_running); return; }
+      if (p.review_state === 'changes_requested') return put(nw ? 2 : 1, 'pr', T.review_changes);
+      if (own && ['clean','has_hooks'].includes(p.mergeable))
+        return put(2, 'merge', T.att_ready, nw ? go : [T.btn_merge, `openMergeModal(${args(repo, p.number, title)})`, true]);
+      if (own || nw) put(nw ? 2 : 1, 'pr', p.review_state === 'pending' ? T.review_pending : p.mergeable === 'behind' ? T.att_behind : p.mergeable === 'blocked' ? T.att_blocked : T.pr_open);
+    };
+    const addIssue = (iss, repo, name, own) => {
+      const nw = cmtUnread(iss, repo), fresh = own && _issIsNew(repo, iss);
+      if (nw || fresh) add(2, fresh ? 'issue' : 'message', `#${iss.number} ${iss.title}`,
+        [name, fresh ? T.att_new_issue.replace('{user}', iss.user) : '', nw ? cmts(nw) : ''], iss.updated, iss.url, view(own ? 'issues' : 'activity', repo, iss));
+    };
+
+    repos.forEach(r => {
+      const url = 'https://github.com/' + r.repo;
+      if (r.meta_ok === false) add(3, 'alert', T.att_repo_gone.replace('{repo}', r.name), [T.att_repo_gone_why], '', url, [T.att_settings, 'openSettings()']);
+      failingRuns(r).forEach(run => add(3, 'x', T.att_run_failed.replace('{name}', run.name), [r.name, run.branch, run.head_message], run.updated || run.created, run.url,
+        [T.btn_rerun, `rerunWorkflow(this,${args(r.repo, run.id)})`]));
+      const sec  = r.security || {};
+      const hits = ['dependabot','code_scanning','secret_scanning'].flatMap(k => (sec[k] || []).map(a => ({ sev: _secSevOf(a, k), text: a.summary || a.description || a.type })));
+      const goSec = [T.att_view, `selectRepo(${args(r.repo)});switchTab('security')`];
+      if (sec.dependabot_error) add(2, 'shield', T.att_sec_fetch, [r.name, sec.dependabot_error], '', '', goSec);
+      if (hits.length) {
+        const sev = _secSevOrder.find(s => hits.some(h => h.sev === s));
+        add(['critical','high'].includes(sev) ? 3 : 1, 'shield', hits.length === 1 && hits[0].text || T.att_sec_many.replace('{n}', hits.length),
+          [r.name, T.att_sev[sev]], '', '', goSec);
+      }
+      (r.pulls  || []).forEach(p => addPR(p, r.repo, r.name, true));
+      (r.issues || []).forEach(i => addIssue(i, r.repo, r.name, true));
+      // Geschlossenes meldet sich nur noch mit ungelesenen Kommentaren
+      [['prs', r.closed_pulls], ['issues', r.closed_issues]].forEach(([tab, list]) => (list || []).forEach(it => {
+        const nw = cmtUnread(it, r.repo);
+        if (nw) add(2, 'message', `#${it.number} ${it.title}`, [r.name, T.pr_closed, cmts(nw)], it.updated, it.url, view(tab, r.repo, it, true));
+      }));
+    });
+
+    (act.prs    || []).forEach(p => { if (!mine.has(p.repo)) addPR(p, p.repo, p.repo, false); });
+    (act.issues || []).forEach(i => { if (!mine.has(i.repo)) addIssue(i, i.repo, i.repo, false); });
+    (act.review_prs || []).forEach(p => { if (!mine.has(p.repo)) add(2, 'eye', `#${p.number} ${p.title}`, [p.repo, T.att_review], p.updated, p.url, view('activity', p.repo, p)); });
+
+    _sync.repos.forEach(s => {
+      const r = repos.find(r => r.repo === s.repo);
+      if (!r || !s.ahead_by || (r.pulls || []).some(p => p.head === _sync.dev)) return;
+      add(1, 'branch', (s.ahead_by === 1 ? T.att_ahead_one : T.att_ahead_many).replace('{n}', s.ahead_by).replace('{dev}', _sync.dev).replace('{main}', _sync.main),
+        [r.name], '', '', [T.att_make_pr, `openDevMainModal(${args(s.repo)})`]);
+    });
+    const rel = data.new_releases || [];
+    if (rel.length) add(1, 'tag', rel.length === 1 ? `${rel[0].repo} ${rel[0].tag}` : T.att_rel_many.replace('{n}', rel.length),
+      [rel.length === 1 ? T.att_rel_one : rel.slice(0, 3).map(x => x.repo.split('/')[1] + ' ' + x.tag).join(', ') + (rel.length > 3 ? ' …' : '')],
+      rel[0].date, rel.length === 1 ? rel[0].url : '', [T.att_view, "switchTab('releases')"]);
+
+    // Nach Dringlichkeit, darin das Neueste zuerst. Ohne Zeitpunkt: ganz oben, wenn es jetzt zählt, sonst unten
+    const key = x => x.at || (x.lvl === 3 ? '9' : '');
+    return out.sort((a, b) => b.lvl - a.lvl || key(b).localeCompare(key(a)));
+  }
+
+  // Von der Übersicht zum Eintrag in seiner Liste, ungelesene Kommentare gleich offen
+  function goItem(tab, repo, number, closed) {
+    const key = repo + '#' + number;
+    if (tab !== 'activity') {
+      if (!_isAllRepos(ghData.my_repos)) selectRepo(repo);
+      const box = document.getElementById(tab === 'prs' ? 'pr-filter' : 'issue-filter');
+      box.value = '';
+      (tab === 'prs' ? applyPRFilter : applyIssueFilter)();
+      (tab === 'prs' ? setPRState : setIssState)(closed ? 'closed' : 'open');
+    }
+    switchTab(tab);
+    const id  = (tab === 'activity' ? 'act-' : '') + mkId(key);
+    const row = document.getElementById('row-' + id);
+    if (!row) return;
+    row.focus();
+    if (row.classList.contains('cmt-unread') && !_commentsOpenKeys.has(key)) document.getElementById('btn-cmts-' + id)?.click();
+  }
+
+  const ATT_MAX = 10;
+  let _attAll = false;
+  const _attIcons = {
+    alert: '{{ ic('alert') }}', x: '{{ ic('x') }}', shield: '{{ ic('shield') }}', merge: '{{ ic('git-merge') }}', pr: '{{ ic('git-pull-request') }}',
+    eye: '{{ ic('eye') }}', issue: '{{ ic('circle-dot') }}', message: '{{ ic('message') }}', branch: '{{ ic('git-branch') }}', tag: '{{ ic('tag') }}',
+  };
+
+  function runLamps(runs) {
+    return runs.slice(0, 10).reverse().map(r => `<span class="ro-lamp ${ciStatusClass(_runSt(r))}" title="${escHtml(r.name)} #${r.run_number} · ${escHtml(ciLabel(_runSt(r)))}"></span>`).join('');
+  }
+  const _runSt = run => _runActive(run) ? 'in_progress' : (run.conclusion || run.status);
+
+  function _attRow(x) {
+    const title = x.url
+      ? `<a class="att-title" href="${escHtml(x.url)}" target="_blank" rel="noopener noreferrer">${escHtml(x.title)}</a>`
+      : `<span class="att-title">${escHtml(x.title)}</span>`;
+    return `<li class="att-row att-${x.lvl}">${_attIcons[x.icon]}<div><span class="vh">${T.att_lvl[x.lvl]}:</span>${title}<span class="att-why">${escHtml(x.why)}</span></div>
+      <time>${x.at ? relTime(x.at) : ''}</time><button class="act-btn${x.act[2] ? ' act-btn-merge' : ''}" onclick="${x.act[1]}">${escHtml(x.act[0])}</button></li>`;
+  }
+
+  function _homeRepoRow(r) {
+    const runs  = r.runs || [];
+    const red   = failingRuns(r).length;
+    // Zustand von main/dev; ein roter Lauf auf einem PR-Branch färbt nicht das ganze Repo
+    const last  = runs.find(x => [r.default_branch, _sync.dev].includes(x.branch) && x.conclusion !== 'skipped') || runs[0];
+    const state = red ? 'failure' : last ? _runSt(last) : '';
+    const s     = _sync.repos.find(s => s.repo === r.repo);
+    const diff  = s ? `${escHtml(_sync.dev)} ↑${s.ahead_by} ↓${s.behind_by}` : '';
+    const hint  = escHtml(T.dm_open_hint.replace('{dev}', _sync.dev).replace('{main}', _sync.main));
+    return `<tr><th scope="row"><a class="rt-name" href="https://github.com/${escHtml(r.repo)}" target="_blank" rel="noopener noreferrer">${escHtml(r.name)}</a>
+        ${!s ? '' : s.ahead_by ? `<button class="rt-sync" title="${hint}" onclick="openDevMainModal(${safeJsArg(r.repo)})">${diff}</button>` : `<span class="rt-sync">${diff}</span>`}</th>
+      <td>${state
+        ? `<button class="rt-run"${red ? ' style="color:var(--red)"' : ''} onclick="selectRepo(${safeJsArg(r.repo)});switchTab('ci')">${escHtml(ciLabel(state))}</button><span class="ro-lamps" aria-hidden="true">${runLamps(runs)}</span>`
+        : `<span class="meta">{{ t.insights_no_ci }}</span>`}</td></tr>`;
+  }
+
+  function renderHome(data) {
+    const el    = document.getElementById('home');
+    const repos = data.my_repos || [];
+    const bar   = document.getElementById('summary-bar');
+    bar.style.display = repos.length ? '' : 'none';
+    if (data.token_ok === false && !repos.length) { el.innerHTML = ''; return; }   // der Token-Hinweis steht schon darüber
+    const loading = !data.last_poll;
+    if (!repos.length && !loading) {
+      el.innerHTML = `<div class="empty">{{ ic('folder-git-2') }}<div>{{ t.ro_no_repos }}</div><button class="hdr-btn primary" onclick="openSettings()">{{ ic('plus') }} {{ t.ro_add_repos }}</button></div>`;
+      return;
+    }
+    const sk    = '<div class="sk"></div>'.repeat(4);
+    const list  = loading ? [] : attention(data);
+    const shown = _attAll ? list : list.slice(0, ATT_MAX);
+    const rest  = list.length - ATT_MAX;
+    const asof  = loading ? '' : T.home_asof.replace('{time}', new Date(data.last_poll * 1000).toLocaleTimeString(document.documentElement.lang, { hour:'2-digit', minute:'2-digit' }));
+    const todo  = shown.length ? `<ul>${shown.map(_attRow).join('')}</ul>`
+      : `<div class="att-done">{{ ic('check') }}<div><span class="att-title">{{ t.home_done }}</span><span class="att-why">{{ t.home_done_sub }}</span></div></div>`;
+    el.innerHTML = `<div class="home-grid">
+      <section class="card"><div class="card-header"><h2>{{ t.home_attention }}</h2><span class="meta">${asof}</span></div>
+        ${loading ? sk : todo}
+        ${rest > 0 ? `<button class="att-more" onclick="_attAll=!_attAll;renderHome(ghData)">${_attAll ? T.home_less : T.home_more.replace('{n}', rest)}</button>` : ''}</section>
+      <section class="card"><div class="card-header"><h2>{{ t.tab_repos_overview }}</h2></div>
+        ${loading ? sk : `<table class="rt">${repos.map(_homeRepoRow).join('')}</table>`}</section>
+    </div>`;
+  }
+
   // ── Render: Token alert ───────────────────────────────────────────
   // ── Render: Repos Übersicht ───────────────────────────────────────
   function renderReposOverview(data) {
@@ -2621,15 +2900,13 @@
       return;
     }
     el.className = 'ro-grid';
-    const runSt = run => ['in_progress','queued','waiting'].includes(run.status) ? 'in_progress' : (run.conclusion || run.status);
     el.innerHTML = repos.map(repo => {
       const rj      = safeJsArg(repo.repo);
       const runs    = repo.runs || [];
       const latest  = runs[0];
-      const lamps   = runs.slice(0, 10).reverse()
-        .map(r => `<span class="ro-lamp ${ciStatusClass(runSt(r))}" title="${escHtml(r.name)} #${r.run_number} · ${escHtml(ciLabel(runSt(r)))}"></span>`).join('');
+      const lamps   = runLamps(runs);
       const runLine = latest
-        ? `<span class="ro-run"><span class="nm">${escHtml(latest.name)}</span> <span class="meta">${escHtml(ciLabel(runSt(latest)))} · #${latest.run_number} · ${escHtml(latest.branch)}</span></span>`
+        ? `<span class="ro-run"><span class="nm">${escHtml(latest.name)}</span> <span class="meta">${escHtml(ciLabel(_runSt(latest)))} · #${latest.run_number} · ${escHtml(latest.branch)}</span></span>`
         : `<span class="ro-run" style="color:var(--muted)">{{ t.insights_no_ci }}</span>`;
       const ins = repo.insights || {};
       const sec = ins.security_count > 0
@@ -2797,7 +3074,7 @@
     }
     el.innerHTML = `<div class="card"><div class="card-header">
       {{ ic('git-pull-request') }}
-      Pull Requests — ${escHtml(all ? T.repos_all : repo.name)} (${filtered.length}${f && filtered.length !== allPRs.length ? ' / ' + allPRs.length : ''})
+      <h2>${escHtml(all ? T.repos_all : repo.name)}</h2><span class="meta">${filtered.length}</span>
     </div><div class="card-body">` +
     filtered.map(({ pr, r: repo }) => {
       const isMerged = !!pr.merged_at;
@@ -2814,7 +3091,7 @@
       const isDependabot = /^dependabot(\[bot\])?$/i.test(pr.user || '');
       const cmtNew = cmtUnread(pr, repo.repo);
       return `
-      <div class="item-row${cmtNew ? ' cmt-unread' : ''}" style="flex-direction:column;align-items:stretch;gap:0">
+      <div id="row-${bdomId}" tabindex="-1" class="item-row${cmtNew ? ' cmt-unread' : ''}" style="flex-direction:column;align-items:stretch;gap:0">
         <div style="display:flex;align-items:flex-start;gap:12px">
           <img class="avatar" src="${pr.avatar}" alt="${pr.user}" loading="lazy">
           <div class="item-main">
@@ -2889,7 +3166,7 @@
     }
     el.innerHTML = `<div class="card"><div class="card-header">
       {{ ic('circle-dot') }}
-      Issues — ${escHtml(all ? T.repos_all : repo.name)} (${filtered.length}${f && filtered.length !== allIssues.length ? ' / ' + allIssues.length : ''})
+      <h2>${escHtml(all ? T.repos_all : repo.name)}</h2><span class="meta">${filtered.length}</span>
     </div><div class="card-body">` +
     filtered.map(({ iss, r: repo, isNew }) => {
       const bkey   = repo.repo + '#' + iss.number;
@@ -2898,7 +3175,7 @@
       const bodyOpen = _actBodyVisible.has(bkey);
       const cmtNew = cmtUnread(iss, repo.repo);
       return `
-      <div class="item-row${isNew ? ' iss-new' : cmtNew ? ' cmt-unread' : ''}" style="flex-direction:column;align-items:stretch;gap:0">
+      <div id="row-${bdomId}" tabindex="-1" class="item-row${isNew ? ' iss-new' : ''}${cmtNew ? ' cmt-unread' : ''}" style="flex-direction:column;align-items:stretch;gap:0">
         <div style="display:flex;align-items:flex-start;gap:12px">
           <img class="avatar" src="${iss.avatar}" alt="${iss.user}" loading="lazy">
           <div class="item-main">
@@ -3079,11 +3356,11 @@
       <span class="meta">${T.ci_page} ${_ciPage} / ${_ciTotalPages} &middot; ${filteredRuns.length} Runs</span>
       <button class="ci-filter-btn" id="ci-next" aria-label="${T.ci_page_next}" onclick="_ciGotoPage(${_ciPage+1})" ${_ciPage===_ciTotalPages?'disabled':''}>{{ ic('chevron-right') }}</button>
     </div>` : '';
-    const filterBar = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+    const filterBar = `<div class="filters">
       ${[['all',T.ci_filter_all],['hour',T.ci_filter_1h],['6h',T.ci_filter_6h],['today',T.ci_filter_today],['yesterday',T.ci_filter_yesterday]]
         .map(([k,l])=>`<button class="ci-filter-btn${_ciTimeFilter===k?' active':''}" aria-pressed="${!!(_ciTimeFilter===k)}" onclick="setCIFilter('${k}')">${l}</button>`).join('')}
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
+    <div class="filters mb12">
       ${[['all',T.ci_status_all,null],['running',T.ci_status_running,'running'],['success',T.ci_status_success,'success'],['failed',T.ci_status_failed,'failed'],['cancelled',T.ci_status_cancelled,'cancelled']]
         .map(([k,l,dot])=>`<button class="ci-filter-btn${_ciStatusFilter===k?' active':''}" aria-pressed="${!!(_ciStatusFilter===k)}" onclick="setCIStatusFilter('${k}')" style="display:flex;align-items:center;gap:4px">${dot?`<span class="run-dot ${_ciStatusDots[dot]}">${_ciIcons[_ciStatusDots[dot]]}</span>`:''}${l}</button>`).join('')}
       ${(_ciTimeFilter!=='all'||_ciStatusFilter!=='all')?`<span style="font-size:12px;color:var(--muted);margin-left:4px">${filteredRuns.length} / ${repo.runs.length}</span>`:''}
@@ -3169,7 +3446,7 @@
     }).join('');
     el.innerHTML = filterBar + wfsPanelHtml + favsHtml + `<div class="card"><div class="card-header" style="display:flex;align-items:center;gap:8px">
       {{ ic('circle-play') }}
-      CI / Actions — ${repo.name}
+      <h2>${escHtml(repo.name)}</h2>
       ${dispatchBtn}
     </div><div class="card-body ci-rows">${rows || `<div class="empty">${T.no_matches}</div>`}</div></div>` + paginationBar;
     // Restore previously expanded job panels after re-render
@@ -3224,8 +3501,8 @@
     let html = '';
     if (myRepos.length) {
       html += `<div class="card" style="margin-bottom:12px">
-        <div class="card-header" style="font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:8px">
-          <span>{{ t.releases_my_repos }}</span>
+        <div class="card-header" style="justify-content:space-between">
+          <h2>{{ t.releases_my_repos }}</h2>
           <span style="display:flex;align-items:center;gap:8px">
             <select id="rel-repo-pick" aria-label="{{ t.releases_my_repos }}" onchange="_relPickRepo = this.value" style="max-width:200px">
               ${myRepos.map(r => `<option value="${escHtml(r.repo)}"${r.repo === _relPickRepo ? ' selected' : ''}>${escHtml(r.repo)}</option>`).join('')}
@@ -3237,7 +3514,7 @@
         myRepos.map(myRow).join('') + '</div></div>';
     }
     if (watchReleases.length) {
-      html += `<div class="card"><div class="card-header" style="font-size:12px;color:var(--muted)">{{ t.releases_watch_repos }}</div><div class="card-body">` +
+      html += `<div class="card"><div class="card-header"><h2>{{ t.releases_watch_repos }}</h2></div><div class="card-body">` +
         watchReleases.map(relRow).join('') + '</div></div>';
     }
     el.innerHTML = html;
@@ -3314,8 +3591,8 @@
     return { nw, cm, open };
   }
 
-  // Issues-Tab und Stat-Chip: gelb blinkend = neues Issue, blau = neuer Kommentar,
-  // abwechselnd gelb/blau = beides. Im geöffneten Tab blinkt nichts, dort sind die Zeilen markiert.
+  // Punkte an Navigation und Kennzahl: gelb = neues Issue, blau = neuer Kommentar.
+  // Im geöffneten Bereich sind stattdessen die Zeilen markiert.
   function _updateIssueAlerts(data) {
     if (!data) return;
     const { nw, cm } = _issCounts(data, null);
@@ -3326,11 +3603,7 @@
     if (cm) parts.push(`${T.iss_cmt_count}: ${cm}`);
     const tip = parts.join(' · ');
     const tab = document.querySelector('[data-tab="issues"]');
-    if (tab) {
-      tab.classList.remove('tab-alert-issue', 'tab-alert-cmt', 'tab-alert-both');
-      if (blink) tab.classList.add('tab-alert-' + mode);
-      tab.title = tip;
-    }
+    if (tab) tab.title = tip;
     const chip = document.getElementById('chip-issues');
     if (chip) {
       chip.classList.remove('chip-alert-issue', 'chip-alert-cmt', 'chip-alert-both');
@@ -3425,6 +3698,7 @@
     renderIssues(ghData);
     renderActivity(ghData);
     renderSummary(ghData);
+    renderHome(ghData);
     _restoreOpenComments();
   }
 
@@ -3528,7 +3802,7 @@
       const bodyOpen = _actBodyVisible.has(item.repo + '#' + item.number);
       const cmtNew = cmtUnread(item);
       return `
-      <div class="item-row${cmtNew ? ' cmt-unread' : ''}" style="flex-direction:column;align-items:stretch;gap:0">
+      <div id="row-${bdomId}" tabindex="-1" class="item-row${cmtNew ? ' cmt-unread' : ''}" style="flex-direction:column;align-items:stretch;gap:0">
         <div style="display:flex;align-items:flex-start;gap:12px">
           <div class="item-main">
             <div class="item-title">
@@ -3802,6 +4076,8 @@
     }
     _issSeenSync(data);
     renderSummary(data);
+    renderHome(data);
+    refreshBranchSync();
     renderTokenAlert(data);
     renderRateLimit(data);
     renderGithubStatus(data);
@@ -4919,38 +5195,6 @@
     }
   }
 
-  // ── Branch-Sync Kachel ───────────────────────────────────────────
-  let _branchSyncHtml = '';
-
-  function _buildBranchSyncHtml(data) {
-    if (!data.configured) return '';
-    return data.repos.map(rp => {
-      const a  = rp.ahead_by  || 0;
-      const b  = rp.behind_by || 0;
-      const ac = a === 0 ? 'var(--green)' : a <= 9 ? 'var(--yellow)' : a <= 29 ? 'var(--orange)' : 'var(--red)';
-      const bc = b === 0 ? 'var(--green)' : 'var(--red)';
-      const shortRepo = escHtml(rp.repo.split('/')[1] || rp.repo);
-      if (a > 0) {
-        const hint = T.dm_open_hint.replace('{dev}', data.dev).replace('{main}', data.main);
-        return `<button class="stat-chip" style="min-width:90px"
-          title="${escHtml(rp.repo + ' — ' + hint)}" onclick="openDevMainModal(${safeJsArg(rp.repo)})">
-        <span class="num">
-          <span style="color:${ac}">↑${a}</span>
-          <span style="color:${bc}">↓${b}</span>
-        </span>
-        <span class="lbl">${shortRepo}: ${escHtml(data.dev)}→${escHtml(data.main)} {{ ic('git-pull-request', 'ic-sm') }}</span>
-      </button>`;
-      }
-      return `<div class="stat-chip" style="min-width:90px" title="${escHtml(rp.repo)}">
-        <div class="num" style="display:flex;flex-direction:row;align-items:center;gap:8px">
-          <span style="color:${ac}">↑${a}</span>
-          <span style="color:${bc}">↓${b}</span>
-        </div>
-        <div class="lbl">${shortRepo}: ${escHtml(data.dev)}→${escHtml(data.main)}</div>
-      </div>`;
-    }).join('');
-  }
-
   // ── Versions-Hinweise (Add-on Manager + dev → main) ──────────────
   function vcIssueText(a, code) {
     switch (code) {
@@ -5039,14 +5283,11 @@
 
   async function refreshBranchSync() {
     try {
-      const r    = await fetch(u('/api/stat/branch-sync'));
-      const data = await r.json();
-      const html = _buildBranchSyncHtml(data);
-      if (html !== _branchSyncHtml) {
-        _branchSyncHtml = html;
-        const chip = document.getElementById('chip-branch-sync');
-        if (chip) chip.innerHTML = _branchSyncHtml;
-      }
+      const d    = await (await fetch(u('/api/stat/branch-sync'))).json();
+      const next = { dev: d.dev || 'dev', main: d.main || 'main', repos: d.repos || [] };
+      if (JSON.stringify(next) === JSON.stringify(_sync)) return;
+      _sync = next;
+      if (ghData) { renderSummary(ghData); renderHome(ghData); }
     } catch { /* ignorieren */ }
   }
 
