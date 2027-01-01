@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-{%- macro ic(n, cls="") -%}<svg class="ic {{ cls }}" viewBox="0 0 24 24" aria-hidden="true">{%- if n == "activity" -%}<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>{%- elif n == "star" -%}<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>{%- elif n == "fork" -%}<circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"/><path d="M12 12v3"/>{%- elif n == "eye" -%}<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>{%- elif n == "scale" -%}<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>{%- elif n == "workflow" -%}<rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/>{%- elif n == "lock" -%}<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>{%- elif n == "key" -%}<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>{%- elif n == "mail" -%}<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>{%- elif n == "alert" -%}<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>{%- elif n == "zap" -%}<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>{%- elif n == "refresh" -%}<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>{%- elif n == "check" -%}<path d="M20 6 9 17l-5-5"/>{%- elif n == "x" -%}<path d="M18 6 6 18"/><path d="m6 6 12 12"/>{%- elif n == "loader" -%}<path d="M21 12a9 9 0 1 1-6.219-8.56"/>{%- elif n == "message" -%}<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>{%- elif n == "trash" -%}<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>{%- elif n == "wrench" -%}<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>{%- elif n == "bot" -%}<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>{%- elif n == "search" -%}<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>{%- elif n == "shield" -%}<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/>{%- elif n == "bell" -%}<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>{%- elif n == "bell-off" -%}<path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/>{%- elif n == "ban" -%}<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>{%- elif n == "cherry" -%}<path d="M2 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"/><path d="M12 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"/><path d="M7 14c3.22-2.91 4.29-8.75 5-12 1.66 2.38 4.94 9 5 12"/><path d="M22 9c-4.29 0-7.14-2.33-10-7 5.71 0 10 4.67 10 7Z"/>{%- elif n == "square-check" -%}<rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/>{%- elif n == "square" -%}<rect width="18" height="18" x="3" y="3" rx="2"/>{%- endif -%}</svg>{%- endmacro -%}
+{%- macro ic(n, cls="") -%}<svg class="ic {{ cls }}" viewBox="0 0 24 24" aria-hidden="true">{%- if n == "activity" -%}<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>{%- elif n == "clock" -%}<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>{%- elif n == "minus" -%}<path d="M5 12h14"/>{%- elif n == "star" -%}<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>{%- elif n == "fork" -%}<circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"/><path d="M12 12v3"/>{%- elif n == "eye" -%}<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>{%- elif n == "scale" -%}<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>{%- elif n == "workflow" -%}<rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/>{%- elif n == "lock" -%}<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>{%- elif n == "key" -%}<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>{%- elif n == "mail" -%}<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>{%- elif n == "alert" -%}<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>{%- elif n == "zap" -%}<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>{%- elif n == "refresh" -%}<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>{%- elif n == "check" -%}<path d="M20 6 9 17l-5-5"/>{%- elif n == "x" -%}<path d="M18 6 6 18"/><path d="m6 6 12 12"/>{%- elif n == "loader" -%}<path d="M21 12a9 9 0 1 1-6.219-8.56"/>{%- elif n == "message" -%}<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>{%- elif n == "trash" -%}<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>{%- elif n == "wrench" -%}<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>{%- elif n == "bot" -%}<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>{%- elif n == "search" -%}<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>{%- elif n == "shield" -%}<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/>{%- elif n == "bell" -%}<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>{%- elif n == "bell-off" -%}<path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/>{%- elif n == "ban" -%}<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>{%- elif n == "cherry" -%}<path d="M2 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"/><path d="M12 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"/><path d="M7 14c3.22-2.91 4.29-8.75 5-12 1.66 2.38 4.94 9 5 12"/><path d="M22 9c-4.29 0-7.14-2.33-10-7 5.71 0 10 4.67 10 7Z"/>{%- elif n == "square-check" -%}<rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/>{%- elif n == "square" -%}<rect width="18" height="18" x="3" y="3" rx="2"/>{%- endif -%}</svg>{%- endmacro -%}
 <html lang="{{ lang }}">
 <head>
   <meta charset="UTF-8">
@@ -37,10 +37,12 @@
     }
     *,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
     button, input, select, textarea { font:inherit; }
+    .tab, .stat-chip, .ro-fig, .ro-signal, .ro-sec, .gh-status-badge, .wf-toggle { background:none; border:0; color:inherit; text-align:left; cursor:pointer; }
     button, a, input, select, .tab, .stat-chip, .repo-tab, .ci-filter-btn {
       transition:background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease), opacity .15s var(--ease);
     }
     :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    .tab:focus-visible, .stat-chip:focus-visible, .wf-toggle:focus-visible { outline-offset:-2px; }
     html,body { height:100%; overflow:hidden; }
     body { font-family:var(--font); background:var(--bg); color:var(--text); font-size:14px; line-height:1.45; display:flex; flex-direction:column; -webkit-font-smoothing:antialiased;
       padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
@@ -153,13 +155,13 @@
 
     /* ── CI Runs ────────────────────────────────────────────── */
     .run-row { display:flex; align-items:center; gap:12px; padding:8px 16px; border-bottom:1px solid var(--border); font-size:13px; }
-    .run-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
-    .ci-success  { background:var(--green); }
-    .ci-failure  { background:var(--red); }
-    .ci-running  { background:var(--yellow); animation:pulse 1.6s var(--ease) infinite; }
-    .ci-skipped  { background:var(--muted); opacity:.5; }
-    .ci-pending  { background:var(--muted); }
-    .ci-cancelled{ background:var(--orange); }
+    .run-dot { display:inline-flex; flex-shrink:0; }
+    .run-dot .ic { stroke-width:2.5; }
+    .ci-success  { color:var(--green); }
+    .ci-failure  { color:var(--red); }
+    .ci-running  { color:var(--yellow); }
+    .ci-skipped, .ci-pending { color:var(--muted); }
+    .ci-cancelled{ color:var(--orange); }
     @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
     .run-name { flex:1; min-width:0; }
     .run-name-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
@@ -207,11 +209,13 @@
     #con-search:focus { outline:none; border-color:var(--accent); }
 
     /* ── Offline Banner ─────────────────────────────────────── */
-    #offline-banner { display:none; position:fixed; bottom:16px; left:16px; right:16px; max-width:640px; margin:0 auto; background:var(--surf2); border:1px solid var(--border2); box-shadow:0 8px 24px rgba(0,0,0,.3); border-radius:var(--r-lg); color:var(--text); padding:12px 16px; z-index:9999; align-items:center; gap:12px; font-size:13px; }
-    #offline-banner::before { content:''; width:8px; height:8px; border-radius:50%; background:var(--red); flex-shrink:0; }
-    #offline-banner.show { display:flex; }
+    #offline-banner, #toast { display:none; position:fixed; bottom:16px; left:16px; right:16px; max-width:640px; margin:0 auto; background:var(--surf2); border:1px solid var(--border2); box-shadow:0 8px 24px rgba(0,0,0,.3); border-radius:var(--r-lg); color:var(--text); padding:12px 16px; z-index:9999; align-items:center; gap:12px; font-size:13px; }
+    #offline-banner::before, #toast::before { content:''; width:8px; height:8px; border-radius:50%; background:var(--red); flex-shrink:0; }
+    #offline-banner.show, #toast.show { display:flex; }
+    #offline-banner.show ~ #toast { bottom:88px; }
+    #toast span { flex:1; white-space:pre-line; overflow-wrap:anywhere; }
     #offline-banner strong { flex:1; font-weight:500; }
-    #offline-banner button { background:var(--text); color:var(--bg); border:none; padding:4px 12px; border-radius:var(--r-sm); cursor:pointer; font-weight:500; font-size:13px; }
+    #offline-banner button, #toast button { background:var(--text); color:var(--bg); border:none; padding:4px 12px; border-radius:var(--r-sm); cursor:pointer; font-weight:500; font-size:13px; }
 
     /* ── Initial-Load Banner ────────────────────────────────── */
     #loading-banner { display:none; flex-shrink:0; background:var(--surf); border-bottom:1px solid var(--border); color:var(--text2); padding:8px 16px; align-items:center; justify-content:center; gap:8px; font-size:13px; }
@@ -264,10 +268,11 @@
     .merge-select { font-size:12px; padding:4px 8px; border-radius:var(--r-sm); border:1px solid var(--border2); background:var(--surf2); color:var(--text); cursor:pointer; }
 
     /* ── Modal ──────────────────────────────────────────────── */
-    .modal-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:500; align-items:center; justify-content:center; }
-    .modal-backdrop.show { display:flex; }
+    .modal-backdrop { display:none; position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; border:0; color:inherit; overflow:hidden; background:rgba(0,0,0,.55); align-items:center; justify-content:center; }
+    .modal-backdrop[open] { display:flex; }
+    .modal-backdrop::backdrop { background:none; }
     .modal { background:var(--surf); border:1px solid var(--border2); border-radius:var(--r-lg); padding:24px; width:100%; max-width:400px; max-height:calc(100dvh - 32px); overflow-y:auto; margin:16px; box-shadow:0 16px 48px rgba(0,0,0,.35); }
-    .modal-backdrop.show .modal { animation:menu-in .22s var(--ease); }
+    .modal-backdrop[open] .modal { animation:menu-in .22s var(--ease); }
     .modal h3 { font-size:16px; font-weight:500; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
     .modal label { display:block; font-size:12px; color:var(--text2); margin-bottom:4px; margin-top:12px; }
     .modal input, .modal select, .modal textarea { width:100%; background:var(--bg); border:1px solid var(--border2); color:var(--text); padding:8px 12px; border-radius:var(--r); font-size:14px; font-family:inherit; }
@@ -329,7 +334,7 @@
     .ro-run .meta { font-size:12px; font-family:var(--mono); color:var(--muted); white-space:nowrap; margin-left:auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
     .ro-foot { display:flex; flex-wrap:wrap; gap:4px 16px; padding:12px 16px; margin-top:auto; font-size:12px; color:var(--muted); }
     .ro-foot span { display:inline-flex; align-items:center; gap:4px; font-variant-numeric:tabular-nums; }
-    .ro-foot .ro-sec { color:var(--red); cursor:pointer; }
+    .ro-foot .ro-sec { color:var(--red); display:inline-flex; align-items:center; gap:4px; font-variant-numeric:tabular-nums; }
     .sev-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--muted); flex-shrink:0; }
     .sev-critical { background:var(--red); } .sev-high { background:var(--orange); }
     .sev-medium { background:var(--yellow); } .sev-low { background:var(--green); }
@@ -345,6 +350,7 @@
     .loading { color:var(--muted); font-size:14px; padding:16px 0; }
     .btn-xs { padding:1px 8px; font-size:11px; }
     .row-text { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .subtab:focus-visible { outline-offset:-2px; }
     .subtab { background:none; border:none; border-bottom:2px solid transparent; padding:8px 12px; font-size:13px; font-weight:500; color:var(--muted); cursor:pointer; white-space:nowrap; flex-shrink:0; }
     .search-wrap { position:relative; flex:1; }
     .search-ic { position:absolute; left:8px; top:50%; transform:translateY(-50%); fill:var(--muted); pointer-events:none; }
@@ -370,7 +376,7 @@
       /* Textlinks: Trefferfläche wächst, das Layout nicht */
       .item-title { padding-block:8px; margin-block:-8px; }
       .item-title a { padding-block:8px; }
-      .run-name-top a, .release-row > a, .ro-name, .ro-foot .ro-sec { padding-block:12px; margin-block:-12px; }
+      .run-name-top a, .release-row > a, .ro-name, .ro-foot .ro-sec { padding-block:12px; margin-block:-12px; min-height:0; }
     }
     /* ── Niedrige oder schmale Anzeige: Dialogknöpfe bleiben sichtbar ── */
     @media (max-height: 700px), (max-width: 600px) {
@@ -392,7 +398,7 @@
       .release-row .hdr-btn { margin-left:auto; }
       .run-branch { flex-shrink:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
       .ci-run { position:relative; padding:12px 16px 12px 36px; gap:6px 8px; }
-      .ci-run > .run-dot { position:absolute; left:16px; top:18px; }
+      .ci-run > .run-dot { position:absolute; left:14px; top:15px; }
       .ci-run .run-name { flex-basis:100%; padding-right:52px; }
       /* Umbruch nach dem Branch: Zeit und Knöpfe stehen in jeder Zeile gleich */
       .ci-run::after { content:''; flex-basis:100%; order:1; }
@@ -416,19 +422,19 @@
   </style>
 </head>
 <body>
-  <div id="loading-banner" class="show">
+  <div id="loading-banner" class="show" role="status">
     <span class="spin">{{ ic('loader') }}</span><span>{{ t.banner_loading }}</span>
   </div>
   <!-- ── Header ──────────────────────────────────────────────────── -->
   <header>
-    <div class="logo">
+    <h1 class="logo">
       {{ ic('activity') }}
       GitPulse
-    </div>
+    </h1>
     <span id="token-badge" class="token-badge" style="display:none"></span>
     <span id="rl-badge" style="font-size:11px;color:var(--muted);display:none"></span>
-    <span id="gh-status-badge" class="gh-status-badge ghs-unk" style="display:none"
-          onclick="openStatusModal()"></span>
+    <button id="gh-status-badge" class="gh-status-badge ghs-unk" style="display:none"
+            onclick="openStatusModal()"></button>
     <div id="refresh-badge"><div class="rb-dot"></div><span id="refresh-countdown"></span></div>
     <div class="hdr-spacer"></div>
     <button class="hdr-btn" onclick="pollNow()" title="{{ t.btn_refresh }}">
@@ -437,10 +443,10 @@
     <button class="hdr-btn" onclick="openSettings()" title="{{ t.settings_title }}">
       <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
     </button>
-    <a href="{{ url_for('set_lang', lang='de') }}" class="lang-btn {% if lang == 'de' %}active{% endif %}">DE</a>
-    <a href="{{ url_for('set_lang', lang='en') }}" class="lang-btn {% if lang == 'en' %}active{% endif %}">EN</a>
+    <a href="{{ url_for('set_lang', lang='de') }}" class="lang-btn {% if lang == 'de' %}active" aria-current="true{% endif %}">DE</a>
+    <a href="{{ url_for('set_lang', lang='en') }}" class="lang-btn {% if lang == 'en' %}active" aria-current="true{% endif %}">EN</a>
     <div class="bell-btn" id="bell-wrap">
-      <button id="bell-btn" class="hdr-btn" onclick="toggleBellMenu(event)" title="{{ t.notif_title }}">
+      <button id="bell-btn" class="hdr-btn" onclick="toggleBellMenu(event)" title="{{ t.notif_title }}" aria-expanded="false">
         <svg id="bell-icon" viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
       </button>
       <div id="bell-menu">
@@ -460,7 +466,7 @@
         </div>
       </div>
     </div>
-    <button class="hdr-btn" onclick="toggleTheme()">
+    <button class="hdr-btn" onclick="toggleTheme()" title="{{ t.theme_toggle }}">
       <svg class="icon-moon" viewBox="0 0 24 24" style="display:block"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></svg>
       <svg class="icon-sun" viewBox="0 0 24 24" style="display:none"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2v-2H2v2zm18 0h2v-2h-2v2zM11 2v2h2V2h-2zm0 18v2h2v-2h-2zM5.99 4.58 4.58 5.99l1.41 1.41 1.41-1.41L5.99 4.58zm12.03 12.03-1.41 1.41 1.41 1.41 1.41-1.41-1.41-1.41zm1.41-12.44-1.41-1.41-1.41 1.41 1.41 1.41 1.41-1.41zM5.99 19.42l1.41 1.41 1.41-1.41-1.41-1.41-1.41 1.41z"/></svg>
     </button>
@@ -470,115 +476,115 @@
   </header>
 
   <!-- ── Summary Bar ──────────────────────────────────────────────── -->
-  <div id="summary-bar" class="summary-bar"></div>
+  <nav id="summary-bar" class="summary-bar" aria-label="{{ t.nav_overview }}"></nav>
 
   <!-- ── Tabs ────────────────────────────────────────────────────── -->
-  <div class="tabs">
-    <div class="tab active" data-tab="repos" onclick="switchTab('repos')">
+  <div class="tabs" role="tablist" aria-label="{{ t.nav_views }}">
+    <button class="tab active" id="tabbtn-repos" data-tab="repos" role="tab" aria-controls="tab-repos" aria-selected="true" onclick="switchTab('repos')">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg>
       {{ t.tab_repos_overview }}
-    </div>
-    <div class="tab" data-tab="prs" onclick="switchTab('prs')">
+    </button>
+    <button class="tab" id="tabbtn-prs" data-tab="prs" role="tab" aria-controls="tab-prs" aria-selected="false" tabindex="-1" onclick="switchTab('prs')">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
       {{ t.tab_repos }}
       <span id="badge-prs" class="badge" style="display:none">0</span>
       <span id="cmtdot-prs" class="cmt-dot" style="display:none"></span>
-    </div>
-    <div class="tab" data-tab="issues" onclick="switchTab('issues')">
+    </button>
+    <button class="tab" id="tabbtn-issues" data-tab="issues" role="tab" aria-controls="tab-issues" aria-selected="false" tabindex="-1" onclick="switchTab('issues')">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
       {{ t.tab_issues }}
       <span id="badge-issues" class="badge badge-yellow" style="display:none">0</span>
       <span id="newdot-issues" class="new-dot" style="display:none"></span>
       <span id="cmtdot-issues" class="cmt-dot" style="display:none"></span>
-    </div>
-    <div class="tab" data-tab="security" onclick="switchTab('security')">
+    </button>
+    <button class="tab" id="tabbtn-security" data-tab="security" role="tab" aria-controls="tab-security" aria-selected="false" tabindex="-1" onclick="switchTab('security')">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
       {{ t.tab_security }}
       <span id="badge-security" class="badge badge-red" style="display:none">0</span>
-    </div>
-    <div class="tab" data-tab="ci" onclick="switchTab('ci')">
+    </button>
+    <button class="tab" id="tabbtn-ci" data-tab="ci" role="tab" aria-controls="tab-ci" aria-selected="false" tabindex="-1" onclick="switchTab('ci')">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
       {{ t.tab_ci }}
-    </div>
-    <div class="tab" data-tab="releases" onclick="switchTab('releases')">
+    </button>
+    <button class="tab" id="tabbtn-releases" data-tab="releases" role="tab" aria-controls="tab-releases" aria-selected="false" tabindex="-1" onclick="switchTab('releases')">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
       {{ t.tab_releases }}
       <span id="badge-releases" class="badge" style="display:none">0</span>
-    </div>
-    {% if addon_manager %}<div class="tab" data-tab="addonmgr" onclick="switchTab('addonmgr')">
+    </button>
+    {% if addon_manager %}<button class="tab" id="tabbtn-addonmgr" data-tab="addonmgr" role="tab" aria-controls="tab-addonmgr" aria-selected="false" tabindex="-1" onclick="switchTab('addonmgr')">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14l-5-5 1.41-1.41L12 14.17l7.59-7.59L21 8l-9 9z"/></svg>
       {{ t.tab_addon_manager }}
-    </div>{% endif %}
-    <div class="tab" data-tab="cherry" onclick="switchTab('cherry')">
+    </button>{% endif %}
+    <button class="tab" id="tabbtn-cherry" data-tab="cherry" role="tab" aria-controls="tab-cherry" aria-selected="false" tabindex="-1" onclick="switchTab('cherry')">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17 5.17A3.001 3.001 0 0 0 14 2a3 3 0 0 0-1 5.83V9H9a3 3 0 0 0-3 3v.17A3.001 3.001 0 0 0 7 18a3 3 0 0 0 1-5.83V12a1 1 0 0 1 1-1h4v1.17A3.001 3.001 0 0 0 14 18a3 3 0 0 0 1-5.83V11h.17A3.001 3.001 0 0 0 17 5.17zM7 16a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm7 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm0-10a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>
       {{ t.bm_title }}
-    </div>
-    <div class="tab" data-tab="activity" onclick="switchTab('activity')">
+    </button>
+    <button class="tab" id="tabbtn-activity" data-tab="activity" role="tab" aria-controls="tab-activity" aria-selected="false" tabindex="-1" onclick="switchTab('activity')">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
       {{ t.tab_activity }}
       <span id="badge-activity" class="badge badge-yellow" style="display:none">0</span>
       <span id="cmtdot-activity" class="cmt-dot" style="display:none"></span>
-    </div>
-    <div class="tab" data-tab="console" onclick="switchTab('console')">
+    </button>
+    <button class="tab" id="tabbtn-console" data-tab="console" role="tab" aria-controls="tab-console" aria-selected="false" tabindex="-1" onclick="switchTab('console')">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V6h16v12zM6 10l1.41-1.41L10 11.17l-1.41 1.41L6 10zm4 4h6v2h-6v-2z"/></svg>
       {{ t.tab_console }}
-    </div>
+    </button>
   </div>
 
   <!-- ── Banners ─────────────────────────────────────────────────── -->
-  <div id="offline-banner">
+  <div id="offline-banner" role="status">
     <strong>{{ t.banner_offline_title }} — {{ t.banner_offline_sub }}</strong>
     <button onclick="location.reload()">{{ t.banner_offline_reload }}</button>
   </div>
 
   <!-- ── Dispatch Modal ─────────────────────────────────────────── -->
-  <div id="dispatch-modal" class="modal-backdrop">
+  <dialog id="dispatch-modal" class="modal-backdrop" aria-label="{{ t.dispatch_title }}">
     <div class="modal">
       <h3>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--accent)"><path d="M8 5v14l11-7z"/></svg>
         {{ t.dispatch_title }}
       </h3>
-      <label>{{ t.dispatch_workflow }}</label>
+      <label for="dispatch-wf-select">{{ t.dispatch_workflow }}</label>
       <select id="dispatch-wf-select"></select>
-      <label>{{ t.dispatch_ref }}</label>
+      <label for="dispatch-ref-select">{{ t.dispatch_ref }}</label>
       <select id="dispatch-ref-select"><option value="main">main</option></select>
-      <div id="dispatch-err" class="modal-err" style="display:none"></div>
-      <div id="dispatch-saved-msg" style="display:none;font-size:12px;color:var(--green);margin-top:8px">{{ ic('check') }} {{ t.fav_saved }}</div>
+      <div id="dispatch-err" class="modal-err" role="alert" style="display:none"></div>
+      <div id="dispatch-saved-msg" role="status" style="display:none;font-size:12px;color:var(--green);margin-top:8px">{{ ic('check') }} {{ t.fav_saved }}</div>
       <div class="modal-footer">
         <button class="modal-btn modal-btn-cancel" onclick="closeModal('dispatch-modal')">{{ t.btn_cancel }}</button>
         <button class="modal-btn modal-btn-cancel" onclick="saveFavorite()" style="color:var(--yellow);border-color:color-mix(in srgb,var(--yellow) 40%,transparent)">{{ ic('star') }} {{ t.btn_save_favorite }}</button>
         <button class="modal-btn modal-btn-confirm" onclick="confirmDispatch()">{{ t.btn_dispatch }}</button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- ── Merge Modal ──────────────────────────────────────────────── -->
-  <div id="merge-modal" class="modal-backdrop">
+  <dialog id="merge-modal" class="modal-backdrop" aria-label="{{ t.merge_title }}">
     <div class="modal">
       <h3>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--purple)"><path d="M17 3c-2.21 0-4 1.79-4 4 0 1.48.82 2.77 2 3.46V13c0 1.1-.9 2-2 2H9.46C8.77 13.82 7.48 13 6 13c-2.21 0-4 1.79-4 4s1.79 4 4 4c1.48 0 2.77-.82 3.46-2H13c2.21 0 4-1.79 4-4v-2.54c1.18-.69 2-1.98 2-3.46 0-2.21-1.79-4-4-4zm0 6c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM6 19c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg>
         {{ t.merge_title }}
       </h3>
       <p id="merge-pr-title" style="font-size:14px;color:var(--muted);margin-bottom:4px"></p>
-      <label>{{ t.merge_method }}</label>
+      <label for="merge-method-select">{{ t.merge_method }}</label>
       <select id="merge-method-select">
         <option value="merge">{{ t.merge_method_merge }}</option>
         <option value="squash">{{ t.merge_method_squash }}</option>
         <option value="rebase">{{ t.merge_method_rebase }}</option>
       </select>
-      <div id="merge-err" class="modal-err" style="display:none"></div>
+      <div id="merge-err" class="modal-err" role="alert" style="display:none"></div>
       <div class="modal-footer">
         <button class="modal-btn modal-btn-cancel" onclick="closeModal('merge-modal')">{{ t.btn_cancel }}</button>
         <button class="modal-btn modal-btn-confirm danger" onclick="confirmMerge()">{{ t.btn_merge }}</button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- ── dev → main Modal ─────────────────────────────────────────── -->
-  <div id="devmain-modal" class="modal-backdrop">
+  <dialog id="devmain-modal" class="modal-backdrop" aria-labelledby="dm-heading">
     <div class="modal" style="max-width:720px">
       <h3>⎇ <span id="dm-heading"></span></h3>
-      <div id="dm-status" style="font-size:14px;color:var(--muted)"></div>
+      <div id="dm-status" role="status" style="font-size:14px;color:var(--muted)"></div>
       <div id="dm-form" style="display:none">
         <div id="dm-warn"></div>
         <label for="dm-title">{{ t.dm_pr_title }}</label>
@@ -586,54 +592,54 @@
         <label for="dm-body">{{ t.dm_body }}</label>
         <textarea id="dm-body" rows="14" style="width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:var(--r-sm);font-size:13px;font-family:monospace;resize:vertical"></textarea>
       </div>
-      <div id="dm-err" class="modal-err" style="display:none"></div>
+      <div id="dm-err" class="modal-err" role="alert" style="display:none"></div>
       <div class="modal-footer">
         <button class="modal-btn modal-btn-cancel" id="dm-close-btn" data-cancel="{{ t.btn_cancel }}" data-ok="{{ t.btn_ok }}" onclick="closeModal('devmain-modal')">{{ t.btn_cancel }}</button>
         <button class="modal-btn modal-btn-confirm" id="dm-create-btn" style="display:none" onclick="confirmDevMain()">{{ t.dm_create }}</button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- ── Settings Modal ───────────────────────────────────────────── -->
-  <div id="settings-modal" class="modal-backdrop">
+  <dialog id="settings-modal" class="modal-backdrop" aria-label="{{ t.settings_title }}">
     <div class="modal" style="max-width:480px">
       <h3>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--accent)"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
         {{ t.settings_title }}
         <span class="lang-mobile">
-          <a href="{{ url_for('set_lang', lang='de') }}" class="lang-btn {% if lang == 'de' %}active{% endif %}">DE</a>
-          <a href="{{ url_for('set_lang', lang='en') }}" class="lang-btn {% if lang == 'en' %}active{% endif %}">EN</a>
+          <a href="{{ url_for('set_lang', lang='de') }}" class="lang-btn {% if lang == 'de' %}active" aria-current="true{% endif %}">DE</a>
+          <a href="{{ url_for('set_lang', lang='en') }}" class="lang-btn {% if lang == 'en' %}active" aria-current="true{% endif %}">EN</a>
         </span>
       </h3>
       <!-- Tab-Bar -->
-      <div style="display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:16px;overflow-x:auto">
-        <button id="stab-repos" onclick="_sTab('repos')"
+      <div role="tablist" aria-label="{{ t.settings_title }}" style="display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:16px;overflow-x:auto">
+        <button id="stab-repos" autofocus role="tab" aria-controls="stab-panel-repos" onclick="_sTab('repos')"
           class="subtab" style="border-bottom-color:var(--accent);color:var(--text)">{{ t.settings_tab_repos }}</button>
-        <button id="stab-tg" onclick="_sTab('tg')"
+        <button id="stab-tg" role="tab" aria-controls="stab-panel-tg" onclick="_sTab('tg')"
           class="subtab">{{ t.settings_tab_tg }}</button>
-        <button id="stab-email" onclick="_sTab('email')"
+        <button id="stab-email" role="tab" aria-controls="stab-panel-email" onclick="_sTab('email')"
           class="subtab">{{ t.settings_tab_email }}</button>
-        <button id="stab-browser" onclick="_sTab('browser')"
+        <button id="stab-browser" role="tab" aria-controls="stab-panel-browser" onclick="_sTab('browser')"
           class="subtab">{{ t.settings_tab_browser }}</button>
-        <button id="stab-advanced" onclick="_sTab('advanced')"
+        <button id="stab-advanced" role="tab" aria-controls="stab-panel-advanced" onclick="_sTab('advanced')"
           class="subtab">{{ t.settings_tab_advanced }}</button>
-        <button id="stab-webhooks" onclick="_sTab('webhooks')"
+        <button id="stab-webhooks" role="tab" aria-controls="stab-panel-webhooks" onclick="_sTab('webhooks')"
           class="subtab">{{ t.settings_tab_webhooks }}</button>
       </div>
       <!-- Tab: Repos -->
-      <div id="stab-panel-repos">
+      <div id="stab-panel-repos" role="tabpanel" aria-labelledby="stab-repos">
         <div id="settings-source" class="settings-source"></div>
         <div class="settings-section-label">{{ t.settings_my_repos }}</div>
         <div id="settings-my-list" class="repo-chips"></div>
         <div class="repo-add-row">
-          <input id="settings-my-input" type="text" placeholder="{{ t.settings_repo_placeholder }}"
+          <input id="settings-my-input" aria-label="{{ t.settings_my_repos }}" type="text" placeholder="{{ t.settings_repo_placeholder }}"
                  onkeydown="if(event.key==='Enter') settingsAdd('my')">
           <button onclick="settingsAdd('my')">{{ t.settings_add }}</button>
         </div>
         <div class="settings-section-label">{{ t.settings_watch_repos }}</div>
         <div id="settings-watch-list" class="repo-chips"></div>
         <div class="repo-add-row">
-          <input id="settings-watch-input" type="text" placeholder="{{ t.settings_repo_placeholder }}"
+          <input id="settings-watch-input" aria-label="{{ t.settings_watch_repos }}" type="text" placeholder="{{ t.settings_repo_placeholder }}"
                  onkeydown="if(event.key==='Enter') settingsAdd('watch')">
           <button onclick="settingsAdd('watch')">{{ t.settings_add }}</button>
         </div>
@@ -642,26 +648,26 @@
         </div>
       </div>
       <!-- Tab: Telegram -->
-      <div id="stab-panel-tg" style="display:none">
+      <div id="stab-panel-tg" role="tabpanel" aria-labelledby="stab-tg" style="display:none">
         <div id="settings-tg-hint" class="meta mb12">{{ t.settings_tg_hint }}</div>
         <div id="settings-tg-toggles" style="display:grid;grid-template-columns:1fr 1fr;gap:8px 16px"></div>
       </div>
       <!-- Tab: Browser -->
-      <div id="stab-panel-browser" style="display:none">
+      <div id="stab-panel-browser" role="tabpanel" aria-labelledby="stab-browser" style="display:none">
         <div id="settings-br-hint" class="meta mb12">{{ t.settings_br_hint }}</div>
         <div id="settings-br-toggles" style="display:grid;grid-template-columns:1fr 1fr;gap:8px 16px"></div>
       </div>
       <!-- Tab: Erweitert -->
-      <div id="stab-panel-advanced" style="display:none">
+      <div id="stab-panel-advanced" role="tabpanel" aria-labelledby="stab-advanced" style="display:none">
         <div style="font-size:12px;color:var(--muted);margin-bottom:16px">{{ t.settings_adv_hint }}</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
           <div>
-            <label style="font-size:12px;font-weight:500;display:block;margin-bottom:4px">{{ t.settings_adv_main_branch }}</label>
+            <label for="adv-main-branch" style="font-size:12px;font-weight:500;display:block;margin-bottom:4px">{{ t.settings_adv_main_branch }}</label>
             <input id="adv-main-branch" type="text" placeholder="main"
               style="width:100%;box-sizing:border-box;padding:4px 8px;font-size:13px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:var(--r-sm)">
           </div>
           <div>
-            <label style="font-size:12px;font-weight:500;display:block;margin-bottom:4px">{{ t.settings_adv_dev_branch }}</label>
+            <label for="adv-dev-branch" style="font-size:12px;font-weight:500;display:block;margin-bottom:4px">{{ t.settings_adv_dev_branch }}</label>
             <input id="adv-dev-branch" type="text" placeholder="dev"
               style="width:100%;box-sizing:border-box;padding:4px 8px;font-size:13px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:var(--r-sm)">
           </div>
@@ -675,26 +681,26 @@
             style="font-size:13px;padding:4px 16px;background:var(--accent);border:none;color:var(--on-accent);border-radius:var(--r-sm);cursor:pointer">
             {{ t.settings_save }}
           </button>
-          <span id="adv-save-result" style="font-size:12px"></span>
+          <span id="adv-save-result" role="status" style="font-size:12px"></span>
         </div>
       </div>
       <!-- Tab: E-Mail -->
-      <div id="stab-panel-email" style="display:none">
+      <div id="stab-panel-email" role="tabpanel" aria-labelledby="stab-email" style="display:none">
         <div id="settings-em-hint" class="meta mb12">{{ t.settings_em_hint }}</div>
         <div id="settings-em-toggles" style="display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin-bottom:12px"></div>
         <button id="btn-test-email" onclick="sendTestEmail(this)"
           style="font-size:13px;padding:4px 16px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:var(--r-sm);cursor:pointer">
           {{ ic('mail') }} {{ t.settings_em_test }}
         </button>
-        <span id="test-email-result" style="font-size:12px;margin-left:8px"></span>
+        <span id="test-email-result" role="status" style="font-size:12px;margin-left:8px"></span>
       </div>
       <!-- Tab: Webhooks -->
-      <div id="stab-panel-webhooks" style="display:none">
+      <div id="stab-panel-webhooks" role="tabpanel" aria-labelledby="stab-webhooks" style="display:none">
         <div class="meta mb12">{{ t.wh_hint }}</div>
         <div id="wh-secret-hint" style="font-size:12px;color:var(--yellow);margin-bottom:12px;display:none">{{ ic('alert') }} {{ t.wh_no_secret }}</div>
         <div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:8px">
           <div style="flex:1">
-            <label style="font-size:12px;font-weight:500;display:block;margin-bottom:4px">{{ t.wh_url_label }}</label>
+            <label for="wh-url-input" style="font-size:12px;font-weight:500;display:block;margin-bottom:4px">{{ t.wh_url_label }}</label>
             <input id="wh-url-input" type="text" placeholder="{{ t.wh_url_placeholder }}"
               style="width:100%;box-sizing:border-box;padding:4px 8px;font-size:13px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:var(--r-sm)">
           </div>
@@ -703,7 +709,7 @@
             {{ t.settings_save }}
           </button>
         </div>
-        <div style="margin-bottom:16px"><span id="wh-url-save-result" style="font-size:12px"></span></div>
+        <div style="margin-bottom:16px"><span id="wh-url-save-result" role="status" style="font-size:12px"></span></div>
         <div class="row mb8">
           <button class="con-btn" id="wh-setup-all-btn" onclick="setupAllWebhooks(this)">{{ ic('zap') }} {{ t.wh_setup_all }}</button>
           <button class="con-btn" onclick="loadWebhookStatus()">{{ ic('refresh') }} {{ t.wh_refresh }}</button>
@@ -716,38 +722,38 @@
         <button class="modal-btn modal-btn-confirm" onclick="saveRepoConfig()">{{ t.settings_save }}</button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- ── Comment Modal ─────────────────────────────────────────────── -->
-  <div id="comment-modal" class="modal-backdrop">
+  <dialog id="comment-modal" class="modal-backdrop" aria-label="{{ t.comment_title }}">
     <div class="modal">
       <h3>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--accent)"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/></svg>
         {{ t.comment_title }}
       </h3>
       <p id="comment-issue-title" style="font-size:14px;color:var(--muted);margin-bottom:4px"></p>
-      <textarea id="comment-body-input" rows="4" placeholder="{{ t.comment_placeholder }}"
+      <textarea id="comment-body-input" aria-label="{{ t.comment_placeholder }}" rows="4" placeholder="{{ t.comment_placeholder }}"
         style="width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:var(--r-sm);font-size:14px;resize:vertical;font-family:inherit"></textarea>
-      <div id="comment-err" class="modal-err" style="display:none"></div>
+      <div id="comment-err" class="modal-err" role="alert" style="display:none"></div>
       <div class="modal-footer">
         <button class="modal-btn modal-btn-cancel" onclick="closeModal('comment-modal')">{{ t.btn_cancel }}</button>
         <button class="modal-btn modal-btn-confirm" onclick="confirmComment()">{{ t.btn_comment }}</button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- ── Release Modal ─────────────────────────────────────────────── -->
-  <div id="release-modal" class="modal-backdrop">
+  <dialog id="release-modal" class="modal-backdrop" aria-label="{{ t.rel_title }}">
     <div class="modal" style="max-width:560px">
       <h3>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--purple)"><path d="M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z"/></svg>
         {{ t.rel_title }}
       </h3>
       <p id="rel-repo-label" style="font-size:14px;color:var(--muted);margin-bottom:4px"></p>
-      <div id="rel-loading" style="font-size:13px;color:var(--muted);padding:12px 0">{{ t.rel_loading }}</div>
+      <div id="rel-loading" role="status" style="font-size:13px;color:var(--muted);padding:12px 0">{{ t.rel_loading }}</div>
 
       <div id="rel-form" style="display:none">
-        <label>{{ t.rel_branch }}</label>
+        <label for="rel-branch">{{ t.rel_branch }}</label>
         <select id="rel-branch" onchange="relReload()"></select>
 
         <div id="rel-manifest-box" style="display:none;margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg)">
@@ -758,7 +764,7 @@
           <div style="display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap">
             <span class="muted fs13" id="rel-cur-version"></span>
             <span class="muted">→</span>
-            <input id="rel-version" style="width:auto;flex:1;min-width:110px;font-family:monospace" oninput="relSyncTag()">
+            <input id="rel-version" aria-label="{{ t.am_next_ver }}" style="width:auto;flex:1;min-width:110px;font-family:monospace" oninput="relSyncTag()">
             <button class="hdr-btn" style="font-size:12px;padding:4px 8px;color:var(--muted)" onclick="relBump('major')">{{ t.am_btn_major }}</button>
             <button class="hdr-btn" style="font-size:12px;padding:4px 8px;color:var(--muted)" onclick="relBump('minor')">{{ t.am_btn_minor }}</button>
             <button class="hdr-btn" style="font-size:12px;padding:4px 8px" onclick="relBump('patch')">{{ t.am_btn_patch }}</button>
@@ -769,15 +775,15 @@
           </label>
         </div>
 
-        <label>{{ t.rel_tag }}</label>
+        <label for="rel-tag">{{ t.rel_tag }}</label>
         <input id="rel-tag" style="font-family:monospace" oninput="relCheckTag()">
         <div id="rel-tag-warn" style="display:none;font-size:12px;color:var(--yellow);margin-top:4px"></div>
 
-        <label>{{ t.rel_name }}</label>
+        <label for="rel-name">{{ t.rel_name }}</label>
         <input id="rel-name">
 
         <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px">
-          <label style="margin:0">{{ t.rel_notes }}</label>
+          <label for="rel-notes" style="margin:0">{{ t.rel_notes }}</label>
           <button class="hdr-btn" style="font-size:12px;padding:4px 8px" onclick="relGenerateNotes(this)">{{ t.rel_auto_notes }}</button>
         </div>
         <textarea id="rel-notes" rows="7" placeholder="{{ t.rel_notes_placeholder }}"
@@ -793,17 +799,17 @@
         </div>
       </div>
 
-      <div id="rel-err" class="modal-err" style="display:none"></div>
-      <div id="rel-ok" style="display:none;font-size:13px;color:var(--green);margin-top:8px"></div>
+      <div id="rel-err" class="modal-err" role="alert" style="display:none"></div>
+      <div id="rel-ok" role="status" style="display:none;font-size:13px;color:var(--green);margin-top:8px"></div>
       <div class="modal-footer">
         <button class="modal-btn modal-btn-cancel" onclick="closeModal('release-modal')">{{ t.btn_cancel }}</button>
         <button class="modal-btn modal-btn-confirm" id="rel-submit" onclick="confirmRelease(this)">{{ t.rel_create }}</button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- ── GitHub-Status Modal ───────────────────────────────────────── -->
-  <div id="status-modal" class="modal-backdrop">
+  <dialog id="status-modal" class="modal-backdrop" aria-label="{{ t.ghs_title }}">
     <div class="modal" style="max-width:520px">
       <h3>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.28-.01-1.03-.02-2.03-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5.99.11-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 3-.4c1.02 0 2.04.14 3 .4 2.28-1.55 3.29-1.23 3.29-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22 0 1.6-.01 2.9-.01 3.29 0 .32.21.7.82.58C20.56 21.8 24 17.3 24 12c0-6.63-5.37-12-12-12z"/></svg>
@@ -816,72 +822,85 @@
         <button class="modal-btn modal-btn-confirm" onclick="closeModal('status-modal')">{{ t.ghs_close }}</button>
       </div>
     </div>
-  </div>
+  </dialog>
+
+  <!-- ── Rückfrage und Fehlermeldung (statt confirm/alert) ─────────── -->
+  <dialog id="confirm-modal" class="modal-backdrop" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-detail">
+    <div class="modal">
+      <h3 id="confirm-title" style="overflow-wrap:anywhere"></h3>
+      <div id="confirm-detail" style="font-size:14px;color:var(--text2);line-height:1.5;white-space:pre-line"></div>
+      <div class="modal-footer">
+        <button class="modal-btn modal-btn-cancel" onclick="closeModal('confirm-modal')">{{ t.btn_cancel }}</button>
+        <button class="modal-btn modal-btn-confirm" id="confirm-ok" onclick="this.closest('dialog').close('ok')"></button>
+      </div>
+    </div>
+  </dialog>
+  <div id="toast"><span id="toast-msg" role="alert"></span><button onclick="hideErr()">{{ t.ghs_close }}</button></div>
 
   <!-- ── Main ────────────────────────────────────────────────────── -->
-  <div id="main-scroll">
+  <main id="main-scroll">
 
     <!-- ── Tab: Repos Übersicht ────────────────────────────────── -->
-    <div id="tab-repos">
+    <div id="tab-repos" role="tabpanel" aria-labelledby="tabbtn-repos">
       <div id="repo-overview-list"></div>
     </div>
 
     <!-- ── Tab: Pull Requests ──────────────────────────────────── -->
-    <div id="tab-prs" style="display:none">
+    <div id="tab-prs" role="tabpanel" aria-labelledby="tabbtn-prs" style="display:none">
       <div id="token-alert"></div>
       <div id="repo-selector" class="repo-tabs"></div>
       <div class="row mb8">
-        <button id="pr-btn-open"   class="ci-filter-btn active" onclick="setPRState('open')">{{ t.filter_open }}</button>
-        <button id="pr-btn-closed" class="ci-filter-btn"        onclick="setPRState('closed')">{{ t.filter_closed }}</button>
+        <button id="pr-btn-open"   class="ci-filter-btn active" aria-pressed="true" onclick="setPRState('open')">{{ t.filter_open }}</button>
+        <button id="pr-btn-closed" class="ci-filter-btn" aria-pressed="false" onclick="setPRState('closed')">{{ t.filter_closed }}</button>
       </div>
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
         <div class="search-wrap">
           <svg class="search-ic" width="13" height="13" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-          <input id="pr-filter" type="search" placeholder="{{ t.filter_placeholder }}"
+          <input id="pr-filter" aria-label="{{ t.tab_repos }}: {{ t.filter_placeholder }}" type="search" placeholder="{{ t.filter_placeholder }}"
             class="search-in"
             oninput="applyPRFilter()">
         </div>
-        <span id="pr-filter-count" class="meta nw"></span>
+        <span id="pr-filter-count" role="status" class="meta nw"></span>
       </div>
       <div id="pr-list"></div>
     </div>
 
     <!-- ── Tab: Issues ──────────────────────────────────────── -->
-    <div id="tab-issues" style="display:none">
+    <div id="tab-issues" role="tabpanel" aria-labelledby="tabbtn-issues" style="display:none">
       <div id="issue-repo-selector" class="repo-tabs"></div>
       <div class="row mb8">
-        <button id="iss-btn-open"   class="ci-filter-btn active" onclick="setIssState('open')">{{ t.filter_open }}</button>
-        <button id="iss-btn-closed" class="ci-filter-btn"        onclick="setIssState('closed')">{{ t.filter_closed }}</button>
+        <button id="iss-btn-open"   class="ci-filter-btn active" aria-pressed="true" onclick="setIssState('open')">{{ t.filter_open }}</button>
+        <button id="iss-btn-closed" class="ci-filter-btn" aria-pressed="false" onclick="setIssState('closed')">{{ t.filter_closed }}</button>
       </div>
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
         <div class="search-wrap">
           <svg class="search-ic" width="13" height="13" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-          <input id="issue-filter" type="search" placeholder="{{ t.filter_placeholder }}"
+          <input id="issue-filter" aria-label="{{ t.tab_issues }}: {{ t.filter_placeholder }}" type="search" placeholder="{{ t.filter_placeholder }}"
             class="search-in"
             oninput="applyIssueFilter()">
         </div>
-        <span id="issue-filter-count" class="meta nw"></span>
+        <span id="issue-filter-count" role="status" class="meta nw"></span>
       </div>
       <div id="issue-list"></div>
     </div>
 
     <!-- ── Tab: CI ──────────────────────────────────────────── -->
-    <div id="tab-ci" style="display:none">
+    <div id="tab-ci" role="tabpanel" aria-labelledby="tabbtn-ci" style="display:none">
       <div id="ci-repo-selector" class="repo-tabs"></div>
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
         <div class="search-wrap">
           <svg class="search-ic" width="13" height="13" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-          <input id="ci-filter" type="search" placeholder="{{ t.filter_placeholder }}"
+          <input id="ci-filter" aria-label="{{ t.tab_ci }}: {{ t.filter_placeholder }}" type="search" placeholder="{{ t.filter_placeholder }}"
             class="search-in"
             oninput="applyCIFilter()">
         </div>
-        <span id="ci-filter-count" class="meta nw"></span>
+        <span id="ci-filter-count" role="status" class="meta nw"></span>
       </div>
       <div id="ci-list"></div>
     </div>
 
     <!-- ── Tab: Releases ────────────────────────────────────── -->
-    <div id="tab-releases" style="display:none">
+    <div id="tab-releases" role="tabpanel" aria-labelledby="tabbtn-releases" style="display:none">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
         <div class="meta">{{ t.releases_hint }}</div>
         <button class="hdr-btn" onclick="resetSeen()" style="font-size:12px;">{{ t.btn_reset_seen }}</button>
@@ -890,39 +909,39 @@
     </div>
 
     <!-- ── Tab: Security ──────────────────────────────────── -->
-    <div id="tab-security" style="display:none">
+    <div id="tab-security" role="tabpanel" aria-labelledby="tabbtn-security" style="display:none">
       <div id="security-repo-selector" class="repo-tabs"></div>
       <div class="row mb8">
         <div class="search-wrap">
           <svg class="search-ic" width="13" height="13" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-          <input id="sec-filter" type="search" placeholder="{{ t.filter_placeholder }}"
+          <input id="sec-filter" aria-label="{{ t.tab_security }}: {{ t.filter_placeholder }}" type="search" placeholder="{{ t.filter_placeholder }}"
             class="search-in"
             oninput="applySecFilter()">
         </div>
-        <span id="sec-filter-count" class="meta nw"></span>
+        <span id="sec-filter-count" role="status" class="meta nw"></span>
       </div>
       <div id="security-filter-bar" style="display:flex;flex-wrap:wrap;gap:8px;padding:8px 0 8px;border-bottom:1px solid var(--border)"></div>
       <div id="security-list"></div>
     </div>
 
     <!-- ── Tab: Meine Aktivität ───────────────────────────── -->
-    <div id="tab-activity" style="display:none">
+    <div id="tab-activity" role="tabpanel" aria-labelledby="tabbtn-activity" style="display:none">
       <div id="activity-list"></div>
     </div>
 
     <!-- ── Tab: Console ─────────────────────────────────────── -->
-    <div id="tab-cherry" style="display:none">
+    <div id="tab-cherry" role="tabpanel" aria-labelledby="tabbtn-cherry" style="display:none">
       <div style="padding:12px 16px 0">
         <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:12px">{{ t.tab_cherry }}</div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-          <select id="cp-repo" onchange="cpOnRepoChange()" style="background:var(--surf2);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:var(--r-sm);font-size:13px;min-width:180px">
+          <select id="cp-repo" aria-label="{{ t.cp_select_repo }}" onchange="cpOnRepoChange()" style="background:var(--surf2);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:var(--r-sm);font-size:13px;min-width:180px">
             <option value="">{{ t.cp_select_repo }}</option>
           </select>
-          <select id="cp-source" onchange="" style="background:var(--surf2);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:var(--r-sm);font-size:13px;min-width:160px">
+          <select id="cp-source" aria-label="{{ t.cp_source_branch }}" onchange="" style="background:var(--surf2);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:var(--r-sm);font-size:13px;min-width:160px">
             <option value="">{{ t.cp_source_branch }}</option>
           </select>
           <span style="color:var(--muted);font-size:16px">→</span>
-          <select id="cp-target" style="background:var(--surf2);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:var(--r-sm);font-size:13px;min-width:120px">
+          <select id="cp-target" aria-label="{{ t.cp_target_branch }}" style="background:var(--surf2);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:var(--r-sm);font-size:13px;min-width:120px">
             <option value="">{{ t.cp_target_branch }}</option>
           </select>
           <button class="hdr-btn" onclick="cpLoad()" style="margin-left:4px">{{ t.cp_load }}</button>
@@ -933,7 +952,7 @@
       <div style="margin:0 16px;border-top:1px solid var(--border);padding-top:16px;padding-bottom:16px">
         <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:12px">{{ t.bm_title }}</div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-          <select id="bm-repo" style="background:var(--surf2);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:var(--r-sm);font-size:13px;min-width:180px">
+          <select id="bm-repo" aria-label="{{ t.cp_select_repo }}" style="background:var(--surf2);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:var(--r-sm);font-size:13px;min-width:180px">
             <option value="">{{ t.cp_select_repo }}</option>
           </select>
           <button class="hdr-btn" onclick="bmLoad()">{{ t.bm_load }}</button>
@@ -942,7 +961,7 @@
       </div>
     </div>
 
-    <div id="tab-console" style="display:none">
+    <div id="tab-console" role="tabpanel" aria-labelledby="tabbtn-console" style="display:none">
       <div class="console-wrap">
         <div class="console-toolbar">
           <button class="con-btn" onclick="clearConsole()">{{ t.btn_clear }}</button>
@@ -951,7 +970,7 @@
           <button class="con-lvl-btn" data-lvl="WARNING" onclick="toggleConLevel('WARNING', this)">WARN</button>
           <button class="con-lvl-btn" data-lvl="INFO" onclick="toggleConLevel('INFO', this)">INFO</button>
           <button class="con-lvl-btn" data-lvl="DEBUG" onclick="toggleConLevel('DEBUG', this)">DEBUG</button>
-          <input id="con-search" type="text" placeholder="{{ t.con_filter_placeholder }}" oninput="conSearchInput(this.value)">
+          <input id="con-search" aria-label="{{ t.con_filter_placeholder }}" type="text" placeholder="{{ t.con_filter_placeholder }}" oninput="conSearchInput(this.value)">
           <span id="con-count" style="font-size:12px;color:var(--muted);margin-left:auto;align-self:center;"></span>
         </div>
         <div id="console-out"></div>
@@ -960,10 +979,10 @@
 
     {% if addon_manager %}
     <!-- ── Tab: Add-on Manager ────────────────────────────── -->
-    <div id="tab-addonmgr" style="display:none">
+    <div id="tab-addonmgr" role="tabpanel" aria-labelledby="tabbtn-addonmgr" style="display:none">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
-        <select id="am-repo" style="flex:1;min-width:180px;padding:4px 8px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surf);color:var(--text);font-size:14px"></select>
-        <select id="am-branch" style="width:90px;padding:4px 8px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surf);color:var(--text);font-size:14px">
+        <select id="am-repo" aria-label="{{ t.cp_select_repo }}" style="flex:1;min-width:180px;padding:4px 8px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surf);color:var(--text);font-size:14px"></select>
+        <select id="am-branch" aria-label="Branch" style="width:90px;padding:4px 8px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surf);color:var(--text);font-size:14px">
           <option value="dev">dev</option>
           <option value="main">main</option>
         </select>
@@ -975,41 +994,29 @@
       <div id="am-list"></div>
     </div>
 
-    <!-- Confirm-Dialog Add-on Manager -->
-    <div id="am-confirm-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;align-items:center;justify-content:center">
-      <div style="background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:24px;max-width:420px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,.4)">
-        <div id="am-confirm-title" style="font-weight:500;font-size:16px;margin-bottom:8px">{{ t.am_confirm_title }}</div>
-        <div id="am-confirm-msg" style="font-size:14px;color:var(--muted);margin-bottom:20px;line-height:1.5"></div>
-        <div style="display:flex;gap:12px;justify-content:flex-end">
-          <button class="hdr-btn" style="background:var(--surf)" onclick="amConfirmCancel()">{{ t.am_confirm_no }}</button>
-          <button class="hdr-btn" style="background:var(--text);color:var(--bg);border-color:var(--text)" onclick="amConfirmYes()">{{ t.am_confirm_yes }}</button>
-        </div>
-      </div>
-    </div>
-
     <!-- PR-Picker-Overlay Add-on Manager -->
-    <div id="am-pr-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9002;align-items:center;justify-content:center">
-      <div style="background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:24px;max-width:680px;width:95%;max-height:82vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.4)">
+    <dialog id="am-pr-overlay" class="modal-backdrop" aria-labelledby="am-pr-title">
+      <div class="modal" style="max-width:680px;max-height:82vh;display:flex;flex-direction:column">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px">
           <div id="am-pr-title" style="font-weight:500;font-size:16px;flex:1"></div>
           <button class="hdr-btn" onclick="amClosePrPicker()">{{ t.am_revert_close }}</button>
         </div>
         <div id="am-pr-list" style="overflow-y:auto;flex:1"></div>
       </div>
-    </div>
+    </dialog>
 
     <!-- History/Revert-Overlay Add-on Manager -->
-    <div id="am-history-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9001;align-items:center;justify-content:center">
-      <div style="background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:24px;max-width:620px;width:95%;max-height:78vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.4)">
+    <dialog id="am-history-overlay" class="modal-backdrop" aria-labelledby="am-history-title">
+      <div class="modal" style="max-width:620px;max-height:78vh;display:flex;flex-direction:column">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px">
           <div id="am-history-title" style="font-weight:500;font-size:16px;flex:1"></div>
           <button class="hdr-btn" onclick="amCloseHistory()">{{ t.am_revert_close }}</button>
         </div>
         <div id="am-history-list" style="overflow-y:auto;flex:1"></div>
       </div>
-    </div>
+    </dialog>
     {% endif %}
-  </div>
+  </main>
 
   <script>
   // Externe Links: echter Klick auf echtes <a target="_blank"> —
@@ -1043,10 +1050,19 @@
   const _tabChipMap = { prs: 'chip-prs', issues: 'chip-issues', releases: 'chip-releases', security: 'chip-security', activity: 'chip-activity' };
   const _chipClsMap = { 'chip-prs': 'chip-new-prs', 'chip-issues': 'chip-new-issues', 'chip-releases': 'chip-new-releases', 'chip-security': 'chip-new-security', 'chip-activity': 'chip-new-activity' };
 
+  function _markTab(btn, on) {
+    btn.setAttribute('aria-selected', on);
+    btn.tabIndex = on ? 0 : -1;
+  }
+
   function switchTab(name) {
+    // Sprung aus einer Karte: der Auslöser verschwindet gleich, der Fokus geht auf den Reiter
+    if (document.querySelector('#main-scroll :focus')) document.getElementById('tabbtn-' + name).focus();
     TABS.forEach(t => {
+      const btn = document.getElementById('tabbtn-' + t);
       document.getElementById('tab-' + t).style.display = t === name ? '' : 'none';
-      document.querySelector(`[data-tab="${t}"]`).classList.toggle('active', t === name);
+      btn.classList.toggle('active', t === name);
+      _markTab(btn, t === name);
     });
     // Issues-Tab verlassen: dort angezeigte neue Issues gelten jetzt als gesehen
     if (activeTab === 'issues' && name !== 'issues') _issCommitSeen();
@@ -1068,6 +1084,15 @@
     if (name === 'console') startConsole();
     if (name === 'cherry') { cpInit(); bmInit(); }
   }
+
+  // Pfeiltasten wandern nur, Enter öffnet: sonst gälten neue Issues schon beim Vorbeilaufen als gesehen
+  document.querySelectorAll('[role=tablist]').forEach(list => list.addEventListener('keydown', e => {
+    const tabs = [...list.querySelectorAll('[role=tab]')], i = tabs.indexOf(document.activeElement);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: -1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    tabs.at(to % tabs.length).focus();
+  }));
 
   // ── State ─────────────────────────────────────────────────────────
   let ghData = null;
@@ -1102,12 +1127,72 @@
   const CI_PAGE_SIZE = 50;
 
   // ── Modal helpers ─────────────────────────────────────────────────
-  function closeModal(id) {
-    document.getElementById(id).classList.remove('show');
+  function openModal(id) {
+    const d = document.getElementById(id);
+    if (d.open) return;
+    d._opener = document.activeElement;
+    d.showModal();
   }
-  document.querySelectorAll('.modal-backdrop').forEach(m =>
-    m.addEventListener('click', e => { if (e.target === m) m.classList.remove('show'); })
-  );
+  function closeModal(id) { document.getElementById(id).close(); }
+  document.querySelectorAll('dialog').forEach(d => {
+    d.addEventListener('click', e => { if (e.target === d) d.close(); });
+    d.addEventListener('close', () => {
+      const toast = document.getElementById('toast');
+      if (d.contains(toast)) document.body.append(toast);
+      if (!d._opener.isConnected) _refocus(d._opener);
+    });
+  });
+
+  // Ersetzt die Browser-Rückfrage: erste Zeile ist die Frage, der Rest erklärt die Folgen.
+  // Abbrechen, Escape und ein Klick daneben zählen als Nein.
+  async function askConfirm(text, ok, { danger = false, html = '' } = {}) {
+    const d = document.getElementById('confirm-modal');
+    const closed = () => new Promise(r => d.addEventListener('close', r, { once: true }));
+    while (d.open) await closed();   // eine zweite Frage darf die erste nicht überschreiben
+    const [title, ...rest] = text.split('\n');
+    document.getElementById('confirm-title').textContent = title;
+    document.getElementById('confirm-detail').innerHTML = html || escHtml(rest.join('\n'));
+    const btn = document.getElementById('confirm-ok');
+    btn.textContent = ok;
+    btn.classList.toggle('danger', danger);
+    d.returnValue = '';
+    openModal('confirm-modal');
+    await closed();
+    return d.returnValue === 'ok';
+  }
+
+  // Ersetzt die Browser-Meldung. Außerhalb eines offenen Dialogs ist die Seite gesperrt, also zieht die Meldung mit hinein.
+  function showErr(e) {
+    const t = document.getElementById('toast');
+    t._from = document.activeElement;
+    ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(t);
+    t.classList.add('show');
+    document.getElementById('toast-msg').textContent = e instanceof TypeError ? T.sec_af_network : String(e);
+  }
+  function hideErr() {
+    const t = document.getElementById('toast');
+    if (!t.classList.contains('show')) return;
+    t.classList.remove('show');
+    _refocus(t._from);
+  }
+
+  // Die Listen entstehen per innerHTML neu, auch bei jedem Live-Update. Ging dabei das
+  // fokussierte Element verloren, bekommt sein Nachfolger den Fokus zurück.
+  let _lastFocus = null;
+  function _refocus(el) {
+    const attr = ['id', 'onclick', 'href'].find(a => el && el.getAttribute(a));
+    if (!attr) return;
+    const same = document.querySelectorAll(`${el.localName}[${attr}="${CSS.escape(el.getAttribute(attr))}"]`);
+    [...same].find(e => e.getClientRects().length)?.focus({ preventScroll: true });
+  }
+  document.addEventListener('focusin', e => { _lastFocus = e.target; });
+  document.addEventListener('focusout', e => setTimeout(() => {
+    // Bewusst verlassen, nicht gelöscht: dann auch nicht zurückholen
+    if (e.target === _lastFocus && e.target.isConnected && document.activeElement !== e.target) _lastFocus = null;
+  }));
+  new MutationObserver(() => {
+    if (_lastFocus && !_lastFocus.isConnected && document.activeElement === document.body) _refocus(_lastFocus);
+  }).observe(document.body, { childList: true, subtree: true });
 
   // ── Merge Modal ───────────────────────────────────────────────────
   let _mergeRepo = null, _mergePRnr = null;
@@ -1115,7 +1200,7 @@
     _mergeRepo = repo; _mergePRnr = number;
     document.getElementById('merge-pr-title').textContent = title;
     document.getElementById('merge-err').style.display = 'none';
-    document.getElementById('merge-modal').classList.add('show');
+    openModal('merge-modal');
   }
   function confirmMerge() {
     const method    = document.getElementById('merge-method-select').value;
@@ -1160,7 +1245,7 @@
     const refSel = document.getElementById('dispatch-ref-select');
     refSel.innerHTML = `<option value="${defaultBranch}">${defaultBranch} (wird geladen…)</option>`;
     document.getElementById('dispatch-err').style.display = 'none';
-    document.getElementById('dispatch-modal').classList.add('show');
+    openModal('dispatch-modal');
     fetch(u('/api/branches?repo=' + encodeURIComponent(repo)))
       .then(r => r.json())
       .then(branches => {
@@ -1209,6 +1294,7 @@
       if (btn) {
         btn.style.borderBottomColor = active ? 'var(--accent)' : 'transparent';
         btn.style.color             = active ? 'var(--text)' : 'var(--muted)';
+        _markTab(btn, active);
       }
     });
     if (name === 'webhooks' && !_whLoaded) { _whLoaded = true; loadWebhookStatus(); }
@@ -1316,9 +1402,9 @@
           }).catch(() => {});
 
         _sTab('repos');
-        document.getElementById('settings-modal').classList.add('show');
+        openModal('settings-modal');
       })
-      .catch(e => alert(String(e)));
+      .catch(e => showErr(String(e)));
   }
 
   async function saveAdvSettings(btn) {
@@ -1424,10 +1510,10 @@
       });
       const data = await r.json();
       const res = (data.results || [])[0];
-      if (!r.ok || !res || !res.ok) { alert((res && res.error) || data.error || '{{ t.error_unknown }}'); btn.textContent = orig; btn.disabled = false; return; }
+      if (!r.ok || !res || !res.ok) { showErr((res && res.error) || data.error || '{{ t.error_unknown }}'); btn.textContent = orig; btn.disabled = false; return; }
       loadWebhookStatus();
     } catch (e) {
-      alert(String(e));
+      showErr(String(e));
       btn.textContent = orig;
       btn.disabled = false;
     }
@@ -1443,14 +1529,14 @@
         body: JSON.stringify({all: true}),
       });
       const data = await r.json();
-      if (!r.ok) { alert(data.error || '{{ t.error_unknown }}'); }
+      if (!r.ok) { showErr(data.error || '{{ t.error_unknown }}'); }
       else {
         const failed = (data.results || []).filter(x => !x.ok);
-        if (failed.length) alert(failed.map(x => x.repo + ': ' + x.error).join('\n'));
+        if (failed.length) showErr(failed.map(x => x.repo + ': ' + x.error).join('\n'));
       }
       loadWebhookStatus();
     } catch (e) {
-      alert(String(e));
+      showErr(String(e));
     }
     btn.textContent = orig;
     btn.disabled = false;
@@ -1460,7 +1546,7 @@
     const el = document.getElementById(elId);
     el.innerHTML = repos.length
       ? repos.map((r, i) =>
-          `<span class="repo-chip">${escHtml(r)}<button onclick="settingsRemove('${type}',${i})" title="Entfernen">×</button></span>`
+          `<span class="repo-chip">${escHtml(r)}<button onclick="settingsRemove('${type}',${i})" aria-label="${escHtml(T.btn_delete_run + ' ' + r)}">×</button></span>`
         ).join('')
       : `<span class="meta">—</span>`;
   }
@@ -1503,7 +1589,7 @@
     .then(data => {
       if (data.status === 'saved') { closeModal('settings-modal'); triggerRefresh(3); }
     })
-    .catch(e => alert(String(e)));
+    .catch(e => showErr(String(e)));
   }
 
   function sendTestEmail(btn) {
@@ -1521,11 +1607,11 @@
   }
 
   // ── Issue schließen ───────────────────────────────────────────────
-  function _btnWait(btn)    { if (btn) { btn.disabled = true;  btn._orig = btn.innerHTML; btn.innerHTML = '<span class="spin">{{ ic('loader') }}</span>'; } }
-  function _btnRestore(btn) { if (btn) { btn.disabled = false; btn.innerHTML = btn._orig || btn.innerHTML; } }
+  function _btnWait(btn)    { hideErr(); if (btn) { btn.disabled = true;  btn._orig = btn.innerHTML; btn.innerHTML = '<span class="spin">{{ ic('loader') }}</span>'; } }
+  function _btnRestore(btn) { if (btn) { btn.disabled = false; btn.innerHTML = btn._orig || btn.innerHTML; if (document.activeElement === document.body) btn.focus({ preventScroll: true }); } }
 
-  function closeIssue(btn, repo, number) {
-    if (!confirm('Issue #' + number + ' schließen?')) return;
+  async function closeIssue(btn, repo, number) {
+    if (!await askConfirm(T.confirm_close_issue.replace('{nr}', '#' + number), T.btn_close_issue)) return;
     _btnWait(btn);
     fetch(u('/api/issue/close'), {
       method: 'POST',
@@ -1535,13 +1621,13 @@
     .then(r => r.json().then(d => ({ok: r.ok, data: d})))
     .then(({ok, data}) => {
       if (ok) triggerRefresh(3);
-      else { _btnRestore(btn); alert(data.error || T.error_unknown); }
+      else { _btnRestore(btn); showErr(data.error || T.error_unknown); }
     })
-    .catch(e => { _btnRestore(btn); alert(String(e)); });
+    .catch(e => { _btnRestore(btn); showErr(String(e)); });
   }
 
-  function reopenIssue(btn, repo, number) {
-    if (!confirm('Issue #' + number + ' wieder öffnen?')) return;
+  async function reopenIssue(btn, repo, number) {
+    if (!await askConfirm(T.confirm_reopen_issue.replace('{nr}', '#' + number), T.btn_reopen_issue)) return;
     _btnWait(btn);
     fetch(u('/api/issue/reopen'), {
       method: 'POST',
@@ -1551,13 +1637,13 @@
     .then(r => r.json().then(d => ({ok: r.ok, data: d})))
     .then(({ok, data}) => {
       if (ok) triggerRefresh(3);
-      else { _btnRestore(btn); alert(data.error || T.error_unknown); }
+      else { _btnRestore(btn); showErr(data.error || T.error_unknown); }
     })
-    .catch(e => { _btnRestore(btn); alert(String(e)); });
+    .catch(e => { _btnRestore(btn); showErr(String(e)); });
   }
 
-  function closePR(btn, repo, number) {
-    if (!confirm(T.btn_close_pr + ' #' + number + '?')) return;
+  async function closePR(btn, repo, number) {
+    if (!await askConfirm(T.confirm_close_pr.replace('{nr}', '#' + number), T.btn_close_pr)) return;
     _btnWait(btn);
     fetch(u('/api/pr/close'), {
       method: 'POST',
@@ -1567,13 +1653,13 @@
     .then(r => r.json().then(d => ({ok: r.ok, data: d})))
     .then(({ok, data}) => {
       if (ok) triggerRefresh(3);
-      else { _btnRestore(btn); alert(data.error || T.error_unknown); }
+      else { _btnRestore(btn); showErr(data.error || T.error_unknown); }
     })
-    .catch(e => { _btnRestore(btn); alert(String(e)); });
+    .catch(e => { _btnRestore(btn); showErr(String(e)); });
   }
 
-  function dependabotRebase(btn, repo, number) {
-    if (!confirm(T.confirm_dependabot_rebase.replace('{nr}', '#' + number))) return;
+  async function dependabotRebase(btn, repo, number) {
+    if (!await askConfirm(T.confirm_dependabot_rebase.replace('{nr}', '#' + number), T.btn_dependabot_rebase)) return;
     _btnWait(btn);
     fetch(u('/api/issue/comment'), {
       method: 'POST',
@@ -1585,9 +1671,9 @@
       // Dependabot braucht Minuten für den Rebase → Button bleibt gesperrt,
       // bis der nächste Poll den neuen mergeable_state liefert.
       if (ok) { if (btn) btn.innerHTML = '{{ ic('check') }}'; triggerRefresh(5); }
-      else { _btnRestore(btn); alert(data.error || T.error_unknown); }
+      else { _btnRestore(btn); showErr(data.error || T.error_unknown); }
     })
-    .catch(e => { _btnRestore(btn); alert(String(e)); });
+    .catch(e => { _btnRestore(btn); showErr(String(e)); });
   }
 
   // ── Comment Modal ─────────────────────────────────────────────────
@@ -1597,7 +1683,7 @@
     document.getElementById('comment-issue-title').textContent = title;
     document.getElementById('comment-body-input').value = '';
     document.getElementById('comment-err').style.display = 'none';
-    document.getElementById('comment-modal').classList.add('show');
+    openModal('comment-modal');
   }
   function confirmComment() {
     const body  = document.getElementById('comment-body-input').value.trim();
@@ -1633,7 +1719,7 @@
     document.getElementById('rel-notes').value = '';
     document.getElementById('rel-draft').checked      = false;
     document.getElementById('rel-prerelease').checked = false;
-    document.getElementById('release-modal').classList.add('show');
+    openModal('release-modal');
     relLoad('');
   }
 
@@ -1749,7 +1835,7 @@
     .catch(e => { _btnRestore(btn); relErr(String(e)); });
   }
 
-  function confirmRelease(btn) {
+  async function confirmRelease(btn) {
     const errEl = document.getElementById('rel-err');
     const okEl  = document.getElementById('rel-ok');
     errEl.style.display = 'none'; okEl.style.display = 'none';
@@ -1773,7 +1859,7 @@
       manifest_path:    (_relPrep && _relPrep.manifest && _relPrep.manifest.path) || '',
       new_version:      version,
     };
-    if (!confirm(T.rel_confirm.replace('{tag}', tag).replace('{repo}', _relRepo))) return;
+    if (!await askConfirm(T.rel_confirm.replace('{tag}', tag).replace('{repo}', _relRepo), T.rel_create)) return;
     _btnWait(btn);
     fetch(u('/api/release/create'), {
       method: 'POST',
@@ -1796,8 +1882,8 @@
   }
 
   // ── Cancel Workflow ───────────────────────────────────────────────
-  function cancelWorkflow(btn, repo, runId) {
-    if (!confirm('Workflow-Run #' + runId + ' abbrechen?')) return;
+  async function cancelWorkflow(btn, repo, runId) {
+    if (!await askConfirm(T.confirm_cancel_run.replace('{nr}', '#' + runId), T.btn_cancel_run)) return;
     _btnWait(btn);
     fetch(u('/api/workflow/cancel'), {
       method: 'POST',
@@ -1807,9 +1893,9 @@
     .then(r => r.json().then(d => ({ok: r.ok, data: d})))
     .then(({ok, data}) => {
       if (ok) triggerRefresh(5);
-      else { _btnRestore(btn); alert(data.error || T.error_unknown); }
+      else { _btnRestore(btn); showErr(data.error || T.error_unknown); }
     })
-    .catch(e => { _btnRestore(btn); alert(String(e)); });
+    .catch(e => { _btnRestore(btn); showErr(String(e)); });
   }
 
   // ── Rerun Workflow ────────────────────────────────────────────────
@@ -1823,9 +1909,9 @@
     .then(r => r.json().then(d => ({ok: r.ok, data: d})))
     .then(({ok, data}) => {
       if (ok) triggerRefresh(5);
-      else { _btnRestore(btn); alert(data.error || '{{ t.error_unknown }}'); }
+      else { _btnRestore(btn); showErr(data.error || '{{ t.error_unknown }}'); }
     })
-    .catch(e => { _btnRestore(btn); alert(String(e)); });
+    .catch(e => { _btnRestore(btn); showErr(String(e)); });
   }
 
   // ── Workflow-Favoriten ────────────────────────────────────────────
@@ -1839,16 +1925,21 @@
     _secFilter = (document.getElementById('sec-filter')?.value || '').toLowerCase();
     if (ghData) renderSecurity(ghData);
   }
+  function _press(id, on) {
+    const b = document.getElementById(id);
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on);
+  }
   function setPRState(s) {
     _prStateFilter = s;
-    document.getElementById('pr-btn-open').classList.toggle('active', s === 'open');
-    document.getElementById('pr-btn-closed').classList.toggle('active', s === 'closed');
+    _press('pr-btn-open', s === 'open');
+    _press('pr-btn-closed', s === 'closed');
     if (ghData) renderPRs(ghData);
   }
   function setIssState(s) {
     _issStateFilter = s;
-    document.getElementById('iss-btn-open').classList.toggle('active', s === 'open');
-    document.getElementById('iss-btn-closed').classList.toggle('active', s === 'closed');
+    _press('iss-btn-open', s === 'open');
+    _press('iss-btn-closed', s === 'closed');
     if (ghData) renderIssues(ghData);
   }
   function applyPRFilter() {
@@ -1914,7 +2005,7 @@
         loadFavorites();
       }, 900);
     })
-    .catch(e => alert(String(e)));
+    .catch(e => showErr(String(e)));
   }
 
   function triggerFavorite(repo, workflowId, ref) {
@@ -1926,19 +2017,19 @@
     .then(r => r.json().then(d => ({ok: r.ok, data: d})))
     .then(({ok, data}) => {
       if (ok) triggerRefresh(5);
-      else alert(data.error || T.error_unknown);
+      else showErr(data.error || T.error_unknown);
     })
-    .catch(e => alert(String(e)));
+    .catch(e => showErr(String(e)));
   }
 
   function deleteFavorite(favId) {
     fetch(u('/api/workflow/favorites/' + favId), {method: 'DELETE'})
       .then(() => loadFavorites())
-      .catch(e => alert(String(e)));
+      .catch(e => showErr(String(e)));
   }
 
-  function deleteWorkflowRun(repo, runId) {
-    if (!confirm('Workflow-Run #' + runId + ' löschen?')) return;
+  async function deleteWorkflowRun(repo, runId) {
+    if (!await askConfirm(T.confirm_delete_run.replace('{nr}', '#' + runId), T.btn_delete_run, { danger: true })) return;
     fetch(u('/api/workflow/delete'), {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
@@ -1947,13 +2038,13 @@
     .then(r => r.json().then(d => ({ok: r.ok, data: d})))
     .then(({ok, data}) => {
       if (ok) loadData();
-      else alert(data.error || '{{ t.error_unknown }}');
+      else showErr(data.error || '{{ t.error_unknown }}');
     })
-    .catch(e => alert(String(e)));
+    .catch(e => showErr(String(e)));
   }
 
   async function toggleWorkflowState(repo, workflowId, enable, btnId) {
-    if (!enable && !confirm('Workflow deaktivieren?')) return;
+    if (!enable && !await askConfirm(T.confirm_disable_wf, T.ci_wf_disable)) return;
     const btn = document.getElementById(btnId);
     if (btn) { btn.disabled = true; btn.textContent = '{{ t.ci_wf_toggling }}'; }
     try {
@@ -2010,6 +2101,7 @@
     rel_err_no_tag:   {{ t.rel_err_no_tag|tojson }},
     rel_err_no_notes: {{ t.rel_err_no_notes|tojson }},
     rel_confirm:      {{ t.rel_confirm|tojson }},
+    rel_create:       {{ t.rel_create|tojson }},
     rel_commit_done:  {{ t.rel_commit_done|tojson }},
     link_view:        {{ t.link_view|tojson }},
     ghs_badge_ok:          {{ t.ghs_badge_ok|tojson }},
@@ -2056,6 +2148,17 @@
     btn_dependabot_rebase:      '{{ t.btn_dependabot_rebase }}',
     btn_dependabot_rebase_hint: '{{ t.btn_dependabot_rebase_hint }}',
     confirm_dependabot_rebase:  '{{ t.confirm_dependabot_rebase }}',
+    confirm_close_issue: {{ t.confirm_close_issue|tojson }},
+    confirm_reopen_issue: {{ t.confirm_reopen_issue|tojson }},
+    confirm_close_pr: {{ t.confirm_close_pr|tojson }},
+    confirm_cancel_run: {{ t.confirm_cancel_run|tojson }},
+    confirm_delete_run: {{ t.confirm_delete_run|tojson }},
+    confirm_disable_wf: {{ t.confirm_disable_wf|tojson }},
+    btn_continue: {{ t.btn_continue|tojson }},
+    ci_status_queued: {{ t.ci_status_queued|tojson }},
+    ci_status_skipped: {{ t.ci_status_skipped|tojson }},
+    ci_page_prev: {{ t.ci_page_prev|tojson }},
+    ci_page_next: {{ t.ci_page_next|tojson }},
     notif_comment_mine:     {{ t.notif_comment_mine|tojson }},
     notif_comment_other:    {{ t.notif_comment_other|tojson }},
     notif_comment_count:    {{ t.notif_comment_count|tojson }},
@@ -2232,11 +2335,11 @@
     el.title = (st.description || '') + (degraded ? ' — ' + degraded : '');
     el.style.display = '';
     // Modal live mitziehen, solange es offen ist
-    if (document.getElementById('status-modal').classList.contains('show')) renderStatusBody(st);
+    if (document.getElementById('status-modal').open) renderStatusBody(st);
   }
 
   function openStatusModal() {
-    document.getElementById('status-modal').classList.add('show');
+    openModal('status-modal');
     renderStatusBody((ghData && ghData.github_status) || null);
     fetch(u('/api/github-status'))
       .then(r => r.json())
@@ -2325,7 +2428,7 @@
       : ci.state === 'pending'
         ? `${T.ci_running} · ${T.ci_checks}: ${ci.passed}/${ci.total}`
         : `${T.ci_checks}: ${ci.passed}/${ci.total}`;
-    return `<span style="color:${look[0]};font-size:12px;font-weight:500" title="${escHtml(tip)}">${look[1]} CI</span>`;
+    return `<span role="img" aria-label="CI: ${escHtml(tip)}" style="color:${look[0]};font-size:12px;font-weight:500" title="${escHtml(tip)}">${look[1]} CI</span>`;
   }
 
   // ── Review Badge ──────────────────────────────────────────────────
@@ -2387,13 +2490,13 @@
     const secColor  = totalSec === 0 ? '' : (hasSecCritical || hasSecHigh) ? 'var(--red)' : 'var(--yellow)';
     const el = document.getElementById('summary-bar');
     el.innerHTML = `
-      <div class="stat-chip" onclick="switchTab('repos')"><div class="num">${(data.my_repos||[]).length}</div><div class="lbl">{{ t.stat_repos }}</div></div>
-      <div class="stat-chip" id="chip-prs"      onclick="switchTab('prs')"><div class="num">${totalPRs}</div><div class="lbl">{{ t.stat_prs }}</div></div>
-      <div class="stat-chip" id="chip-issues"   onclick="switchTab('issues')"><div class="num">${totalIssues}</div><div class="lbl">{{ t.stat_issues }}</div></div>
-      <div class="stat-chip" id="chip-activity" onclick="switchTab('activity')"><div class="num">${totalActivity}</div><div class="lbl">{{ t.stat_activity }}</div></div>
-      <div class="stat-chip" id="chip-security" onclick="switchTab('security')"><div class="num" style="color:${secColor}">${totalSec}${secErrors.length ? ` <span style="color:var(--red)" title="${escHtml('{{ t.security_fetch_failed }}: ' + secErrors.join(', '))}">⚠</span>` : ''}</div><div class="lbl">{{ t.stat_security }}</div></div>
-      <div class="stat-chip" onclick="switchTab('ci')"><div class="num" style="color:${runsColor}">${totalRuns}${hasActive ? '<span class="live-dot" title="{{ t.ci_status_running }}"></span>' : ''}</div><div class="lbl">{{ t.stat_workflows }}</div></div>
-      <div class="stat-chip" id="chip-releases" onclick="switchTab('releases')"><div class="num">${totalReleases}</div><div class="lbl">{{ t.stat_releases }}</div></div>
+      <button class="stat-chip" onclick="switchTab('repos')"><span class="num">${(data.my_repos||[]).length}</span> <span class="lbl">{{ t.stat_repos }}</span></button>
+      <button class="stat-chip" id="chip-prs"      onclick="switchTab('prs')"><span class="num">${totalPRs}</span> <span class="lbl">{{ t.stat_prs }}</span></button>
+      <button class="stat-chip" id="chip-issues"   onclick="switchTab('issues')"><span class="num">${totalIssues}</span> <span class="lbl">{{ t.stat_issues }}</span></button>
+      <button class="stat-chip" id="chip-activity" onclick="switchTab('activity')"><span class="num">${totalActivity}</span> <span class="lbl">{{ t.stat_activity }}</span></button>
+      <button class="stat-chip" id="chip-security" onclick="switchTab('security')"><span class="num" style="color:${secColor}">${totalSec}${secErrors.length ? ` <span style="color:var(--red)" title="${escHtml('{{ t.security_fetch_failed }}: ' + secErrors.join(', '))}">⚠</span>` : ''}</span> <span class="lbl">{{ t.stat_security }}</span></button>
+      <button class="stat-chip" onclick="switchTab('ci')"><span class="num" style="color:${runsColor}">${totalRuns}${hasActive ? '<span class="live-dot" role="img" aria-label="{{ t.ci_status_running }}" title="{{ t.ci_status_running }}"></span>' : ''}</span> <span class="lbl">{{ t.stat_workflows }}</span></button>
+      <button class="stat-chip" id="chip-releases" onclick="switchTab('releases')"><span class="num">${totalReleases}</span> <span class="lbl">{{ t.stat_releases }}</span></button>
       <div id="chip-branch-sync" style="display:flex;gap:8px">${_branchSyncHtml}</div>
     `;
     refreshBranchSync();
@@ -2447,19 +2550,19 @@
       return;
     }
     el.className = 'ro-grid';
-    const runCls = run => ciStatusClass(['in_progress','queued','waiting'].includes(run.status) ? 'in_progress' : (run.conclusion || run.status));
+    const runSt = run => ['in_progress','queued','waiting'].includes(run.status) ? 'in_progress' : (run.conclusion || run.status);
     el.innerHTML = repos.map(repo => {
       const rj      = safeJsArg(repo.repo);
       const runs    = repo.runs || [];
       const latest  = runs[0];
       const lamps   = runs.slice(0, 10).reverse()
-        .map(r => `<span class="ro-lamp ${runCls(r)}" title="${escHtml(r.name)} #${r.run_number} · ${escHtml(r.conclusion || r.status || '')}"></span>`).join('');
+        .map(r => `<span class="ro-lamp ${ciStatusClass(runSt(r))}" title="${escHtml(r.name)} #${r.run_number} · ${escHtml(ciLabel(runSt(r)))}"></span>`).join('');
       const runLine = latest
-        ? `<div class="ro-run"><span class="nm">${escHtml(latest.name)}</span><span class="meta">#${latest.run_number} · ${escHtml(latest.branch)}</span></div>`
-        : `<div class="ro-run" style="color:var(--muted)">{{ t.insights_no_ci }}</div>`;
+        ? `<span class="ro-run"><span class="nm">${escHtml(latest.name)}</span> <span class="meta">${escHtml(ciLabel(runSt(latest)))} · #${latest.run_number} · ${escHtml(latest.branch)}</span></span>`
+        : `<span class="ro-run" style="color:var(--muted)">{{ t.insights_no_ci }}</span>`;
       const ins = repo.insights || {};
       const sec = ins.security_count > 0
-        ? `<span class="ro-sec" title="{{ t.insights_security_alerts }}" onclick="selectRepo(${rj});switchTab('security')">{{ ic('shield', 'ic-sm') }} ${ins.security_count}</span>` : '';
+        ? `<button class="ro-sec" title="{{ t.insights_security_alerts }}" aria-label="{{ t.insights_security_alerts }}: ${ins.security_count}" onclick="selectRepo(${rj});switchTab('security')">{{ ic('shield', 'ic-sm') }} ${ins.security_count}</button>` : '';
       return `<div class="ro-card">
         <div class="ro-head">
           <a class="ro-name" href="https://github.com/${escHtml(repo.repo)}" target="_blank" rel="noopener noreferrer">${escHtml(repo.name)}</a>
@@ -2467,13 +2570,13 @@
           ${repo.default_branch ? `<span class="run-branch">${escHtml(repo.default_branch)}</span>` : ''}
         </div>
         <div class="ro-figs">
-          <div class="ro-fig" onclick="selectRepo(${rj});switchTab('prs')"><span class="n">${repo.open_prs || 0}</span><span class="l">{{ t.stat_prs }}</span></div>
-          <div class="ro-fig" onclick="selectRepo(${rj});switchTab('issues')"><span class="n">${repo.open_issues || 0}</span><span class="l">{{ t.stat_issues }}</span></div>
+          <button class="ro-fig" onclick="selectRepo(${rj});switchTab('prs')"><span class="n">${repo.open_prs || 0}</span> <span class="l">{{ t.stat_prs }}</span></button>
+          <button class="ro-fig" onclick="selectRepo(${rj});switchTab('issues')"><span class="n">${repo.open_issues || 0}</span> <span class="l">{{ t.stat_issues }}</span></button>
         </div>
-        <div class="ro-signal" onclick="selectRepo(${rj});switchTab('ci')">
-          ${lamps ? `<div class="ro-lamps">${lamps}</div>` : ''}
+        <button class="ro-signal" onclick="selectRepo(${rj});switchTab('ci')">
+          ${lamps ? `<span class="ro-lamps" aria-hidden="true">${lamps}</span>` : ''}
           ${runLine}
-        </div>
+        </button>
         <div class="ro-foot">
           <span title="{{ t.stat_stars }}">{{ ic('star', 'ic-sm') }} ${(repo.stars||0).toLocaleString()}</span>
           <span title="{{ t.stat_forks }}">{{ ic('fork', 'ic-sm') }} ${(repo.forks||0).toLocaleString()}</span>
@@ -2542,10 +2645,10 @@
     const isIss   = id === 'issue-repo-selector';
     const all     = withAll && _isAllRepos(repos);
     let html = withAll
-      ? `<button class="repo-tab${all ? ' active' : ''}" onclick="selectAllRepos()">${escHtml(T.repo_all)}${isIss ? _issRepoMarks(null) : ''}</button>`
+      ? `<button class="repo-tab${all?' active':''}" aria-pressed="${!!(all)}" onclick="selectAllRepos()">${escHtml(T.repo_all)}${isIss ? _issRepoMarks(null) : ''}</button>`
       : '';
     html += repos.map(r =>
-      `<button class="repo-tab${!all && activeRepo === r.repo ? ' active' : ''}" onclick="selectRepo(${safeJsArg(r.repo)})">${escHtml(r.name)}${isIss ? _issRepoMarks(r.repo) : ''}</button>`
+      `<button class="repo-tab${!all && activeRepo === r.repo?' active':''}" aria-pressed="${!!(!all && activeRepo === r.repo)}" onclick="selectRepo(${safeJsArg(r.repo)})">${escHtml(r.name)}${isIss ? _issRepoMarks(r.repo) : ''}</button>`
     ).join('');
     el.innerHTML = html;
   }
@@ -2760,6 +2863,30 @@
     skipped:     'ci-skipped',
     neutral:     'ci-skipped',
   }[c] || 'ci-pending');
+  const ciLabel = c => ({
+    success:     T.ci_status_success,
+    failure:     T.ci_status_failed,
+    timed_out:   T.ci_status_failed,
+    in_progress: T.ci_status_running,
+    queued:      T.ci_status_queued,
+    waiting:     T.ci_status_queued,
+    cancelled:   T.ci_status_cancelled,
+    skipped:     T.ci_status_skipped,
+    neutral:     T.ci_status_skipped,
+  }[c] || c || '');
+  const _ciIcons = {
+    'ci-success':   '{{ ic('check', 'ic-sm') }}',
+    'ci-failure':   '{{ ic('x', 'ic-sm') }}',
+    'ci-running':   '<span class="spin">{{ ic('loader', 'ic-sm') }}</span>',
+    'ci-pending':   '{{ ic('clock', 'ic-sm') }}',
+    'ci-cancelled': '{{ ic('ban', 'ic-sm') }}',
+    'ci-skipped':   '{{ ic('minus', 'ic-sm') }}',
+  };
+  // Ergebnis als Form und Text, nicht nur als Farbe
+  function ciMark(c) {
+    const cls = ciStatusClass(c), label = escHtml(ciLabel(c));
+    return `<span class="run-dot ${cls}" role="img" aria-label="${label}" title="${label}">${_ciIcons[cls]}</span>`;
+  }
   const ciEventLabel  = e => ({ push:'Push', pull_request:'PR', workflow_dispatch:'Manuell', schedule:'Zeitplan', release:'Release', create:'Branch', delete:'Delete' })[e] || e;
 
   function ciDuration(started, completed) {
@@ -2785,7 +2912,7 @@
     if (el.style.display === 'none') {
       _expandedRunIds.set(String(runId), repo);
       el.style.display = '';
-      if (btn) btn.classList.add('open');
+      if (btn) { btn.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); }
       if (!el.dataset.loaded) {
         el.innerHTML = '<div style="padding:8px 32px;font-size:12px;color:var(--muted)">Lade…</div>';
         fetch(u('/api/ci/jobs?repo=' + encodeURIComponent(repo) + '&run_id=' + runId))
@@ -2803,13 +2930,13 @@
                 const sStatus = s.status === 'in_progress' ? 'in_progress' : s.conclusion || s.status;
                 const sDur    = ciDuration(s.started, s.completed);
                 return `<div class="run-step-row">
-                  <div class="run-dot ${ciStatusClass(sStatus)}" style="width:7px;height:7px"></div>
+                  ${ciMark(sStatus)}
                   <span>${escHtml(s.name)}</span>
                   ${sDur ? `<span style="margin-left:auto;font-size:11px">${sDur}</span>` : ''}
                 </div>`;
               }).join('');
               return `<div class="run-job-row">
-                <div class="run-dot ${ciStatusClass(jStatus)}" style="flex-shrink:0"></div>
+                ${ciMark(jStatus)}
                 <span style="font-weight:500">${escHtml(job.name)}</span>
                 ${jDur ? `<span class="run-job-dur">${jDur}</span>` : ''}
               </div>${steps}`;
@@ -2821,7 +2948,7 @@
       }
     } else {
       _expandedRunIds.delete(String(runId));
-      if (btn) btn.classList.remove('open');
+      if (btn) { btn.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
       el.style.display = 'none';
     }
   }
@@ -2872,17 +2999,17 @@
     if (_ciPage > _ciTotalPages) _ciPage = _ciTotalPages;
     const pagedRuns = filteredRuns.slice((_ciPage - 1) * CI_PAGE_SIZE, _ciPage * CI_PAGE_SIZE);
     const paginationBar = filteredRuns.length > CI_PAGE_SIZE ? `<div style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px;flex-wrap:wrap">
-      <button class="ci-filter-btn${_ciPage===1?' active':''}" onclick="_ciGotoPage(${_ciPage-1})" ${_ciPage===1?'disabled':''}>‹</button>
+      <button class="ci-filter-btn${_ciPage===1?' active':''}" id="ci-prev" aria-label="${T.ci_page_prev}" onclick="_ciGotoPage(${_ciPage-1})" ${_ciPage===1?'disabled':''}>‹</button>
       <span class="meta">Seite ${_ciPage} / ${_ciTotalPages} &middot; ${filteredRuns.length} Runs</span>
-      <button class="ci-filter-btn${_ciPage===_ciTotalPages?' active':''}" onclick="_ciGotoPage(${_ciPage+1})" ${_ciPage===_ciTotalPages?'disabled':''}>›</button>
+      <button class="ci-filter-btn${_ciPage===_ciTotalPages?' active':''}" id="ci-next" aria-label="${T.ci_page_next}" onclick="_ciGotoPage(${_ciPage+1})" ${_ciPage===_ciTotalPages?'disabled':''}>›</button>
     </div>` : '';
     const filterBar = `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px">
       ${[['all',T.ci_filter_all],['hour',T.ci_filter_1h],['6h',T.ci_filter_6h],['today',T.ci_filter_today],['yesterday',T.ci_filter_yesterday]]
-        .map(([k,l])=>`<button class="ci-filter-btn${_ciTimeFilter===k?' active':''}" onclick="setCIFilter('${k}')">${l}</button>`).join('')}
+        .map(([k,l])=>`<button class="ci-filter-btn${_ciTimeFilter===k?' active':''}" aria-pressed="${!!(_ciTimeFilter===k)}" onclick="setCIFilter('${k}')">${l}</button>`).join('')}
     </div>
     <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;align-items:center">
       ${[['all',T.ci_status_all,null],['running',T.ci_status_running,'running'],['success',T.ci_status_success,'success'],['failed',T.ci_status_failed,'failed'],['cancelled',T.ci_status_cancelled,'cancelled']]
-        .map(([k,l,dot])=>`<button class="ci-filter-btn${_ciStatusFilter===k?' active':''}" onclick="setCIStatusFilter('${k}')" style="display:flex;align-items:center;gap:4px">${dot?`<div class="run-dot ${_ciStatusDots[dot]}" style="width:7px;height:7px;flex-shrink:0"></div>`:''}${l}</button>`).join('')}
+        .map(([k,l,dot])=>`<button class="ci-filter-btn${_ciStatusFilter===k?' active':''}" aria-pressed="${!!(_ciStatusFilter===k)}" onclick="setCIStatusFilter('${k}')" style="display:flex;align-items:center;gap:4px">${dot?`<span class="run-dot ${_ciStatusDots[dot]}">${_ciIcons[_ciStatusDots[dot]]}</span>`:''}${l}</button>`).join('')}
       ${(_ciTimeFilter!=='all'||_ciStatusFilter!=='all')?`<span style="font-size:12px;color:var(--muted);margin-left:4px">${filteredRuns.length} / ${repo.runs.length}</span>`:''}
     </div>`;
 
@@ -2910,12 +3037,12 @@
         </div>`;
       }).join('');
       return `<div class="card" style="margin-bottom:8px">
-        <div class="card-header" style="cursor:pointer;gap:8px;user-select:none" onclick="_ciWfExpanded=!_ciWfExpanded;renderCI(ghData)">
+        <button class="card-header wf-toggle" id="wf-toggle" style="width:100%" aria-expanded="${_ciWfExpanded}" onclick="_ciWfExpanded=!_ciWfExpanded;renderCI(ghData)">
           <span>{{ ic('workflow') }}</span>
           <span>${T.ci_wf_section}</span>
           <span class="meta">${summary}</span>
-          <span style="margin-left:auto">${_ciWfExpanded ? '▴' : '▾'}</span>
-        </div>
+          <span style="margin-left:auto" aria-hidden="true">${_ciWfExpanded ? '▴' : '▾'}</span>
+        </button>
         ${_ciWfExpanded ? `<div class="card-body">${wfRows}</div>` : ''}
       </div>`;
     })() : '';
@@ -2932,7 +3059,7 @@
           <span style="flex:1;font-size:13px;font-weight:500">${escHtml(fav.workflow_name)}</span>
           <span class="run-branch">${escHtml(fav.ref)}</span>
           <button class="act-btn act-btn-dispatch" onclick="triggerFavorite('${escHtml(fav.repo)}','${escHtml(String(fav.workflow_id))}','${escHtml(fav.ref)}')">▶ ${T.btn_dispatch}</button>
-          <button class="act-btn act-btn-cancel" style="opacity:.6" onclick="deleteFavorite('${escHtml(fav.id)}')">{{ ic('trash') }}</button>
+          <button class="act-btn act-btn-cancel" style="opacity:.6" aria-label="${escHtml(T.btn_delete_run + ' ' + fav.workflow_name)}" onclick="deleteFavorite('${escHtml(fav.id)}')">{{ ic('trash') }}</button>
         </div>`).join('') +
       `</div></div>` : '';
     const rows = pagedRuns.map(run => {
@@ -2945,7 +3072,7 @@
       const timeDisp  = formatRunTime(run.created) + (dur ? ` · <span${liveRun ? ` class="run-dur-live" data-started="${escHtml(run.created)}"` : ''}>${dur}</span>` : '');
       return `
         <div class="run-row ci-run">
-          <div class="run-dot ${ciStatusClass(status)}"></div>
+          ${ciMark(status)}
           <div class="run-name">
             <div class="run-name-top">
               <a href="${run.url}" target="_blank" rel="noopener noreferrer" style="color:var(--text);text-decoration:none;font-weight:500">${escHtml(run.name)}</a>
@@ -2960,7 +3087,7 @@
           ${canCancel ? `<button class="act-btn act-btn-cancel" onclick="cancelWorkflow(this,'${escHtml(repo.repo)}',${run.id})">■ ${T.btn_cancel_run}</button>` : ''}
           ${canRerun  ? `<button class="act-btn act-btn-rerun"  onclick="rerunWorkflow(this,'${escHtml(repo.repo)}',${run.id})">↺ ${T.btn_rerun}</button>`  : ''}
           ${canDelete ? `<button class="act-btn act-btn-cancel" style="opacity:.6" onclick="deleteWorkflowRun('${escHtml(repo.repo)}',${run.id})">{{ ic('trash') }} ${T.btn_delete_run}</button>` : ''}
-          <button class="act-btn act-btn-detail" id="jobsbtn-${run.id}" onclick="toggleJobs('${escHtml(repo.repo)}',${run.id})" title="Jobs"><span class="jobs-arrow">▾</span></button>
+          <button class="act-btn act-btn-detail" id="jobsbtn-${run.id}" onclick="toggleJobs('${escHtml(repo.repo)}',${run.id})" title="Jobs" aria-label="Jobs: ${escHtml(run.name)} #${run.run_number || run.id}" aria-expanded="false"><span class="jobs-arrow">▾</span></button>
         </div>
         <div id="jobs-${run.id}" class="run-jobs-wrap" style="display:none"></div>`;
     }).join('');
@@ -3028,7 +3155,7 @@
         <div class="card-header" style="font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:8px">
           <span>{{ t.releases_my_repos }}</span>
           <span style="display:flex;align-items:center;gap:8px">
-            <select id="rel-repo-pick" onchange="_relPickRepo = this.value"
+            <select id="rel-repo-pick" aria-label="{{ t.releases_my_repos }}" onchange="_relPickRepo = this.value"
               style="background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:var(--r-sm);padding:4px 8px;font-size:12px;max-width:200px">
               ${myRepos.map(r => `<option value="${escHtml(r.repo)}"${r.repo === _relPickRepo ? ' selected' : ''}>${escHtml(r.repo)}</option>`).join('')}
             </select>
@@ -3440,14 +3567,14 @@
     // ── Filter-Bar rendern ──────────────────────────────────────────
     const sevBtns = _secSevOrder
       .filter(s => sevCounts[s] > 0)
-      .map(s => `<button class="ci-filter-btn${_secActiveSev.has(s)?' active':''}" onclick="_toggleSecSev('${s}')" style="${_secActiveSev.has(s)?'border-color:'+_secSevColor[s]+';color:'+_secSevColor[s]+';background:'+_secSevColor[s]+'18':''}">
+      .map(s => `<button class="ci-filter-btn${_secActiveSev.has(s)?' active':''}" aria-pressed="${!!(_secActiveSev.has(s))}" onclick="_toggleSecSev('${s}')" style="${_secActiveSev.has(s)?'border-color:'+_secSevColor[s]+';color:'+_secSevColor[s]+';background:'+_secSevColor[s]+'18':''}">
         ${_sevIcon[s]} ${_sevLabel[s]} <span style="opacity:.7">${sevCounts[s]}</span>
       </button>`).join('');
 
     const typeMap = { dependabot:'{{ ic('bot') }} Dependabot', code_scanning:'{{ ic('search') }} Code Scanning', secret_scanning:'{{ ic('key') }} Secrets' };
     const typeBtns = Object.entries(typeCounts)
       .filter(([,n]) => n > 0)
-      .map(([k,n]) => `<button class="ci-filter-btn${_secActiveType.has(k)?' active':''}" onclick="_toggleSecType('${k}')">
+      .map(([k,n]) => `<button class="ci-filter-btn${_secActiveType.has(k)?' active':''}" aria-pressed="${!!(_secActiveType.has(k))}" onclick="_toggleSecType('${k}')">
         ${typeMap[k]} <span style="opacity:.7">${n}</span>
       </button>`).join('');
 
@@ -3729,6 +3856,7 @@
   }
   document.querySelectorAll('.con-lvl-btn').forEach(btn => {
     btn.classList.toggle('on', !!conLevels[btn.dataset.lvl]);
+    btn.setAttribute('aria-pressed', !!conLevels[btn.dataset.lvl]);
   });
 
   function startConsole() {
@@ -3774,6 +3902,7 @@
   function toggleConLevel(lvl, btn) {
     conLevels[lvl] = !conLevels[lvl];
     btn.classList.toggle('on', conLevels[lvl]);
+    btn.setAttribute('aria-pressed', conLevels[lvl]);
     try { localStorage.setItem('gp-console-levels', JSON.stringify(conLevels)); } catch (e) {}
     renderConsole();
   }
@@ -3840,17 +3969,23 @@
     const isOpen = menu.classList.contains('show');
     document.querySelectorAll('.bell-btn #bell-menu.show').forEach(m => m.classList.remove('show'));
     if (!isOpen) { _updateBellUI(); menu.classList.add('show'); }
+    document.getElementById('bell-btn').setAttribute('aria-expanded', !isOpen);
   }
 
-  document.addEventListener('click', () => {
-    document.getElementById('bell-menu')?.classList.remove('show');
-  });
+  function closeBell() {
+    const menu = document.getElementById('bell-menu'), btn = document.getElementById('bell-btn');
+    if (menu.contains(document.activeElement)) btn.focus();
+    menu.classList.remove('show');
+    btn.setAttribute('aria-expanded', 'false');
+  }
+  document.addEventListener('click', closeBell);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeBell(); });
 
   function snoozeNotifs(hours) {
     _snoozedUntil = Date.now() + hours * 3600000;
     localStorage.setItem('gp_snooze', String(_snoozedUntil));
     _updateBellUI();
-    document.getElementById('bell-menu')?.classList.remove('show');
+    closeBell();
   }
 
   function snoozeTomorrow() {
@@ -3858,7 +3993,7 @@
     _snoozedUntil = t.getTime();
     localStorage.setItem('gp_snooze', String(_snoozedUntil));
     _updateBellUI();
-    document.getElementById('bell-menu')?.classList.remove('show');
+    closeBell();
   }
 
   function disableNotifs() {
@@ -3872,14 +4007,14 @@
       _snoozedUntil = 0;
       localStorage.removeItem('gp_snooze');
       _updateBellUI();
-      document.getElementById('bell-menu')?.classList.remove('show');
+      closeBell();
     } else {
       Notification.requestPermission().then(p => {
         notifEnabled = p === 'granted';
         _snoozedUntil = 0;
         localStorage.removeItem('gp_snooze');
         _updateBellUI();
-        document.getElementById('bell-menu')?.classList.remove('show');
+        closeBell();
       });
     }
   }
@@ -4093,7 +4228,6 @@
 
   {% if addon_manager %}
   // ── Add-on Manager ────────────────────────────────────────────────
-  let _amConfirmCallback = null;
 
   async function amLoad() {
     const repo   = document.getElementById('am-repo').value;
@@ -4191,7 +4325,7 @@
         <span id="${id}-vcheck" style="font-size:12px"></span>
       </div>
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap">
-        <label class="muted fs13">{{ t.am_next_ver }}:</label>
+        <label for="${id}-ver" class="muted fs13">{{ t.am_next_ver }}:</label>
         <input id="${id}-ver" type="text" value="${escHtml(a.next_version)}" style="width:120px;padding:4px 8px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px">
         <button class="hdr-btn" title="{{ t.am_btn_major_title }}" onclick="amBumpMajor('${id}-ver')" style="font-size:12px;padding:4px 8px;color:var(--muted)">{{ t.am_btn_major }}</button>
         <button class="hdr-btn" title="{{ t.am_btn_minor_title }}" onclick="amBumpMinor('${id}-ver')" style="font-size:12px;padding:4px 8px;color:var(--muted)">{{ t.am_btn_minor }}</button>
@@ -4199,7 +4333,7 @@
         <button class="hdr-btn" title="{{ t.am_btn_dep_title }}" onclick="amBumpDep('${id}-ver', ${safeJsArg(a.version)})" style="font-size:12px;padding:4px 8px;color:var(--muted)">{{ t.am_btn_dep }}</button>
       </div>
       <div style="margin-bottom:12px">
-        <label style="font-size:13px;color:var(--muted);display:block;margin-bottom:4px">{{ t.am_changelog_label }}:</label>
+        <label for="${id}-cl" style="font-size:13px;color:var(--muted);display:block;margin-bottom:4px">{{ t.am_changelog_label }}:</label>
         <textarea id="${id}-cl" rows="4" placeholder="{{ t.am_changelog_placeholder }}" style="width:100%;box-sizing:border-box;padding:8px 12px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;font-family:monospace;resize:vertical"></textarea>
       </div>
       <div class="row">
@@ -4215,7 +4349,7 @@
           onclick="amOpenPrPicker(${safeJsArg(a.dir)},${safeJsArg(a.name)},${safeJsArg(repo)},'${id}-cl')">
           {{ t.am_btn_pick_pr }}
         </button>
-        <span id="${id}-status" style="font-size:13px"></span>
+        <span id="${id}-status" role="status" style="font-size:13px"></span>
       </div>
     </div>`;
   }
@@ -4261,52 +4395,37 @@
     inp.value = `${major + 1}.0.0`;
   }
 
-  function amAskConfirm(dir, name, repo, branch) {
+  async function amAskConfirm(dir, name, repo, branch) {
     const ver = document.getElementById(`am-${dir}-ver`).value.trim();
     const cl  = document.getElementById(`am-${dir}-cl`).value.trim();
     if (!cl) { document.getElementById(`am-${dir}-status`).textContent = '{{ t.am_err_no_changelog }}'; return; }
     const pending = { repo, branch, addon_dir: dir, new_version: ver, changelog_entry: cl, name };
-    document.getElementById('am-confirm-title').textContent = '{{ t.am_confirm_title }}';
-    document.getElementById('am-confirm-msg').innerHTML =
-      `<b>${escHtml(name)}</b> → <b>v${escHtml(ver)}</b><br><span class="muted fs13">Branch: ${escHtml(branch)} · Repo: ${escHtml(repo)}</span>`;
-    _amConfirmCallback = async () => {
-      const statusEl = document.getElementById(`am-${dir}-status`);
-      if (statusEl) statusEl.textContent = '{{ t.am_loading }}';
-      try {
-        const r = await fetch(u('/api/addon-manager/commit'), {
-          method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(pending)
-        });
-        const d = await r.json();
-        if (!r.ok || d.error) {
-          if (statusEl) statusEl.innerHTML = `<span style="color:var(--red)">{{ t.am_commit_err }}: ${escHtml(d.error||'')}</span>`;
-        } else {
-          if (statusEl) statusEl.innerHTML = `<span style="color:var(--green)">{{ ic('check') }} {{ t.am_commit_ok }} <a href="${escHtml(d.commit_url)}" target="_blank" rel="noopener noreferrer">${escHtml(d.commit_sha)}</a></span>`;
-          setTimeout(() => amLoad(), 1500);
-        }
-      } catch(e) {
-        if (statusEl) statusEl.innerHTML = `<span style="color:var(--red)">{{ t.am_commit_err }}</span>`;
+    const html = `<b>${escHtml(name)}</b> → <b>v${escHtml(ver)}</b><br><span class="muted fs13">Branch: ${escHtml(branch)} · Repo: ${escHtml(repo)}</span>`;
+    if (!await askConfirm('{{ t.am_confirm_title }}', '{{ t.am_confirm_yes }}', { html })) return;
+    const statusEl = document.getElementById(`am-${dir}-status`);
+    if (statusEl) statusEl.textContent = '{{ t.am_loading }}';
+    try {
+      const r = await fetch(u('/api/addon-manager/commit'), {
+        method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(pending)
+      });
+      const d = await r.json();
+      if (!r.ok || d.error) {
+        if (statusEl) statusEl.innerHTML = `<span style="color:var(--red)">{{ t.am_commit_err }}: ${escHtml(d.error||'')}</span>`;
+      } else {
+        if (statusEl) statusEl.innerHTML = `<span style="color:var(--green)">{{ ic('check') }} {{ t.am_commit_ok }} <a href="${escHtml(d.commit_url)}" target="_blank" rel="noopener noreferrer">${escHtml(d.commit_sha)}</a></span>`;
+        setTimeout(() => amLoad(), 1500);
       }
-    };
-    document.getElementById('am-confirm-overlay').style.display = 'flex';
-  }
-
-  function amConfirmCancel() {
-    document.getElementById('am-confirm-overlay').style.display = 'none';
-    _amConfirmCallback = null;
-  }
-
-  function amConfirmYes() {
-    document.getElementById('am-confirm-overlay').style.display = 'none';
-    if (_amConfirmCallback) { const cb = _amConfirmCallback; _amConfirmCallback = null; cb(); }
+    } catch(e) {
+      if (statusEl) statusEl.innerHTML = `<span style="color:var(--red)">{{ t.am_commit_err }}</span>`;
+    }
   }
 
   // ── Verlauf & Revert ──────────────────────────────────────────────
   async function amShowHistory(addonDir, addonName, currentVersion, repo, branch) {
-    const ov   = document.getElementById('am-history-overlay');
     const list = document.getElementById('am-history-list');
     document.getElementById('am-history-title').textContent = `{{ t.am_revert_title }} — ${addonName}`;
     list.innerHTML = `<div class="loading">{{ t.am_revert_loading }}</div>`;
-    ov.style.display = 'flex';
+    openModal('am-history-overlay');
     try {
       const r = await fetch(u(`/api/addon-manager/history?repo=${encodeURIComponent(repo)}&branch=${encodeURIComponent(branch)}&addon_dir=${encodeURIComponent(addonDir)}`));
       const d = await r.json();
@@ -4333,7 +4452,7 @@
   }
 
   function amCloseHistory() {
-    document.getElementById('am-history-overlay').style.display = 'none';
+    closeModal('am-history-overlay');
   }
 
   // ── PR-Picker ─────────────────────────────────────────────────────
@@ -4343,11 +4462,10 @@
   async function amOpenPrPicker(addonDir, addonName, repo, clInputId) {
     _amPrTargetId = clInputId;
     _amPrItems = [];
-    const ov   = document.getElementById('am-pr-overlay');
     const list = document.getElementById('am-pr-list');
     document.getElementById('am-pr-title').textContent = `{{ t.am_pick_pr_title }} — ${addonName}`;
     list.innerHTML = `<div class="loading">{{ t.am_revert_loading }}</div>`;
-    ov.style.display = 'flex';
+    openModal('am-pr-overlay');
     try {
       const r = await fetch(u(`/api/pr/recent-closed?repo=${encodeURIComponent(repo)}&addon_dir=${encodeURIComponent(addonDir)}`));
       const d = await r.json();
@@ -4399,35 +4517,31 @@
   }
 
   function amClosePrPicker() {
-    document.getElementById('am-pr-overlay').style.display = 'none';
+    closeModal('am-pr-overlay');
     _amPrTargetId = null;
   }
 
-  function amAskRevert(addonDir, addonName, repo, branch, sha, version) {
+  async function amAskRevert(addonDir, addonName, repo, branch, sha, version) {
     amCloseHistory();
-    document.getElementById('am-confirm-title').textContent = '{{ t.am_revert_title }}';
-    document.getElementById('am-confirm-msg').innerHTML =
-      `<b>${escHtml(addonName)}</b> → <b>v${escHtml(version)}</b><br><span class="muted fs13">SHA: ${escHtml(sha.slice(0,7))} · Branch: ${escHtml(branch)}</span>`;
-    _amConfirmCallback = async () => {
-      const statusEl = document.getElementById(`am-${addonDir}-status`);
-      if (statusEl) statusEl.textContent = '{{ t.am_loading }}';
-      try {
-        const r = await fetch(u('/api/addon-manager/revert'), {
-          method: 'POST', headers: {'Content-Type':'application/json'},
-          body: JSON.stringify({ repo, branch, addon_dir: addonDir, target_sha: sha })
-        });
-        const d = await r.json();
-        if (!r.ok || d.error) {
-          if (statusEl) statusEl.innerHTML = `<span style="color:var(--red)">{{ t.am_revert_err }}: ${escHtml(d.error||'')}</span>`;
-        } else {
-          if (statusEl) statusEl.innerHTML = `<span style="color:var(--green)">{{ ic('check') }} {{ t.am_revert_ok }} v${escHtml(d.target_version)} <a href="${escHtml(d.commit_url)}" target="_blank" rel="noopener noreferrer">${escHtml(d.commit_sha)}</a></span>`;
-          setTimeout(() => amLoad(), 1500);
-        }
-      } catch(e) {
-        if (statusEl) statusEl.innerHTML = `<span style="color:var(--red)">{{ t.am_revert_err }}</span>`;
+    const html = `<b>${escHtml(addonName)}</b> → <b>v${escHtml(version)}</b><br><span class="muted fs13">SHA: ${escHtml(sha.slice(0,7))} · Branch: ${escHtml(branch)}</span>`;
+    if (!await askConfirm('{{ t.am_revert_title }}', '{{ t.am_confirm_yes }}', { html })) return;
+    const statusEl = document.getElementById(`am-${addonDir}-status`);
+    if (statusEl) statusEl.textContent = '{{ t.am_loading }}';
+    try {
+      const r = await fetch(u('/api/addon-manager/revert'), {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ repo, branch, addon_dir: addonDir, target_sha: sha })
+      });
+      const d = await r.json();
+      if (!r.ok || d.error) {
+        if (statusEl) statusEl.innerHTML = `<span style="color:var(--red)">{{ t.am_revert_err }}: ${escHtml(d.error||'')}</span>`;
+      } else {
+        if (statusEl) statusEl.innerHTML = `<span style="color:var(--green)">{{ ic('check') }} {{ t.am_revert_ok }} v${escHtml(d.target_version)} <a href="${escHtml(d.commit_url)}" target="_blank" rel="noopener noreferrer">${escHtml(d.commit_sha)}</a></span>`;
+        setTimeout(() => amLoad(), 1500);
       }
-    };
-    document.getElementById('am-confirm-overlay').style.display = 'flex';
+    } catch(e) {
+      if (statusEl) statusEl.innerHTML = `<span style="color:var(--red)">{{ t.am_revert_err }}</span>`;
+    }
   }
 
   // Repos für Add-on Manager aus config laden
@@ -4644,7 +4758,7 @@
                     onclick="bmDeleteOne(${safeJsArg(repo)},${safeJsArg(name)})">{{ ic('trash') }} ${T.bm_delete}</button>`;
           return `
             <div class="row-item" style="gap:8px;padding:8px 12px;font-size:13px${prot ? ';opacity:.55' : ''}" data-bm-branch="${escHtml(name)}">
-              <input type="checkbox" ${prot ? 'disabled' : `class="bm-cb" value="${escHtml(name)}"`}
+              <input type="checkbox" aria-label="${escHtml(name)}" ${prot ? 'disabled' : `class="bm-cb" value="${escHtml(name)}"`}
                      style="flex-shrink:0;accent-color:var(--accent)">
               <span class="row-text">${escHtml(name)}</span>
               ${badge}
@@ -4691,7 +4805,7 @@
     const msg     = openPr
       ? T.bm_confirm_pr.replace('{branch}', branch).replace('{n}', openPr)
       : T.bm_confirm.replace('{branch}', branch);
-    if (!confirm(msg)) return;
+    if (!await askConfirm(msg, T.bm_delete, { danger: true })) return;
     await _bmDoDelete(repo, branch);
   }
 
@@ -4701,7 +4815,7 @@
     const withPr = branches.filter(n => (_bmData.find(b => b.name === n) || {}).open_pr);
     let msg = T.bm_confirm_bulk.replace('{n}', branches.length);
     if (withPr.length) msg += '\n\n' + T.bm_warn_pr.replace('{n}', withPr.length);
-    if (!confirm(msg)) return;
+    if (!await askConfirm(msg, T.bm_delete, { danger: true })) return;
     for (const branch of branches) await _bmDoDelete(repo, branch);
     bmUpdateBulkBtn();
   }
@@ -4740,15 +4854,14 @@
       const shortRepo = escHtml(rp.repo.split('/')[1] || rp.repo);
       if (a > 0) {
         const hint = T.dm_open_hint.replace('{dev}', data.dev).replace('{main}', data.main);
-        return `<div class="stat-chip" style="min-width:90px;cursor:pointer" role="button" tabindex="0"
-          title="${escHtml(rp.repo + ' — ' + hint)}" onclick="openDevMainModal(${safeJsArg(rp.repo)})"
-          onkeydown="if(event.key==='Enter')openDevMainModal(${safeJsArg(rp.repo)})">
-        <div class="num" style="display:flex;flex-direction:row;align-items:center;gap:8px">
+        return `<button class="stat-chip" style="min-width:90px"
+          title="${escHtml(rp.repo + ' — ' + hint)}" onclick="openDevMainModal(${safeJsArg(rp.repo)})">
+        <span class="num">
           <span style="color:${ac}">↑${a}</span>
           <span style="color:${bc}">↓${b}</span>
-        </div>
-        <div class="lbl">${shortRepo}: ${escHtml(data.dev)}→${escHtml(data.main)} ⎇</div>
-      </div>`;
+        </span>
+        <span class="lbl">${shortRepo}: ${escHtml(data.dev)}→${escHtml(data.main)} ⎇</span>
+      </button>`;
       }
       return `<div class="stat-chip" style="min-width:90px" title="${escHtml(rp.repo)}">
         <div class="num" style="display:flex;flex-direction:row;align-items:center;gap:8px">
@@ -4787,7 +4900,7 @@
     const closeBtn = el('dm-close-btn');
     closeBtn.textContent = closeBtn.dataset.cancel;
     const done = () => { closeBtn.textContent = closeBtn.dataset.ok; };
-    el('devmain-modal').classList.add('show');
+    openModal('devmain-modal');
     try {
       const r = await fetch(u('/api/dev-to-main/prepare?repo=' + encodeURIComponent(repo)));
       const d = await r.json();
@@ -4890,7 +5003,7 @@
         const msg = T.sec_af_branch_ahead.replace('{n}', data.ahead_by);
         resultEl.innerHTML = '{{ ic('alert') }} ' + escHtml(msg);
         resultEl.style.color = 'var(--yellow)';
-        if (confirm(msg + '\n\n' + T.sec_af_branch_ahead_confirm)) {
+        if (await askConfirm(T.sec_af_branch_ahead_confirm + '\n' + msg, T.btn_continue, { danger: true })) {
           resultEl.textContent = '';
           secAutofix(btn, repo, alertNumber, true);
         }

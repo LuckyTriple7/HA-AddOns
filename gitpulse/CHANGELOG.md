@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.1] - 2027-01-01
+
+- CI / Actions: Das Ergebnis eines Laufs steht jetzt als Symbol (Haken, Kreuz, Verbotszeichen …) statt nur als farbiger Punkt da, auch bei Jobs und Schritten. Die Repo-Karten nennen den Status des letzten Laufs zusätzlich als Wort
+- Bedienung per Tastatur: Kacheln, Tabs (Pfeiltasten, Enter) und Repo-Karten sind erreichbar, Dialoge und das Glocken-Menü schließen mit Escape
+- Rückfragen vor dem Schließen, Stoppen oder Löschen erscheinen im GitPulse-Design und in der eingestellten Sprache statt als Browser-Fenster. Fehler stehen als Meldung am unteren Rand
+- Fix: Nach einem Live-Update sprang der Tastatur-Fokus an den Seitenanfang, jetzt bleibt er an seiner Stelle
+- Screenreader: Felder, Knöpfe, Dialoge und Seitenbereiche haben Namen, Meldungen werden vorgelesen
+
 ## [0.7.0] - 2027-01-01
 
 - Handy: In CI / Actions sind Stopp, Wiederholen, Löschen und die Job-Details jetzt in jeder Zeile erreichbar. Bei langen Branch-Namen (z. B. von Dependabot) lagen sie außerhalb des Bildschirms
