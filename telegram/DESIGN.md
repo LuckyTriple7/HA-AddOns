@@ -186,7 +186,7 @@ Leiste mit Symbol über Text. Drei Ziele: Chats, Story, Mehr. Aktiver Punkt: hel
 80px hoch (Handy 64px) in der Chatfarbe, rechts vier Streifen in Abstufungen. Beim Öffnen eines Chats schieben sie sich einmal ein (0,42s, `cubic-bezier(0.16, 1, 0.3, 1)`). Dieselben vier Streifen laufen beim Verbinden als Ladeanzeige.
 
 ### Nachrichten
-Eingehend auf Fläche, eigene in der gemischten Chatfarbe. Gelesen: Häkchen auf Tintenfeld, sonst ohne Feld. Aktionen (reagieren, weiterleiten, antworten) erscheinen neben der Nachricht bei Zeiger, Antippen oder Fokus.
+Eingehend auf Fläche, eigene in der gemischten Chatfarbe. Gelesen: Häkchen auf Tintenfeld, sonst ohne Feld. In Gruppen steht der Name in Tinte über der Nachricht (600, 13px), bei mehreren Nachrichten hintereinander nur einmal. Aktionen (reagieren, weiterleiten, antworten) erscheinen neben der Nachricht bei Zeiger, Antippen oder Fokus.
 
 ### Bot-Knöpfe
 Unter der Nachricht, 44px hoch, in der gemischten Chatfarbe. Lange Beschriftungen brechen um.

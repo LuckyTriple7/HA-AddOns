@@ -236,6 +236,18 @@ async function resolveTypingName(userId, peer) {
   } catch (e) { dbg(`typing: Name fuer ${userId} nicht aufloesbar: ${e.message}`); }
 }
 
+// Absender einer Gruppennachricht; in Privatchats und Kanälen steht er schon im Chatnamen
+function senderOf(rawMsg) {
+  if (rawMsg.out || rawMsg.post || !rawMsg.fromId || rawMsg.peerId?.className === 'PeerUser') return '';
+  return getEntityName(rawMsg.sender) || typingNames.get(String(rawMsg.senderId)) || '';
+}
+
+function quoteOf(rawMsg, chatId) {
+  if (!rawMsg.replyTo?.replyToMsgId) return null;
+  const q = messagesByChatId.get(chatId)?.find(m => m.id === `${chatId}_${rawMsg.replyTo.replyToMsgId}`);
+  return q ? { body: (q.body || '').slice(0, 100), contact: q.fromMe ? 'Ich' : (q.sender || chatMap.get(chatId)?.name || chatId) } : null;
+}
+
 function handleTypingUpdate(update) {
   let chatId, userId;
   if (update.className === 'UpdateUserTyping') {
@@ -595,6 +607,14 @@ async function processMessage(rawMsg, chatId, chatName, source = 'unknown') {
         stored.editTs = Date.now();
         scheduleSave();
       }
+      // Absender und Zitat nachziehen (Cache-Einträge vor 2.1.0 kennen den Absender nicht)
+      const extra = { sender: senderOf(rawMsg), quotedMsg: quoteOf(rawMsg, chatId) };
+      for (const k in extra) {
+        if (!extra[k] || JSON.stringify(extra[k]) === JSON.stringify(stored[k])) continue;
+        stored[k] = extra[k];
+        stored.editTs = Date.now();
+        scheduleSave();
+      }
     }
     dbg(`processMessage [${source}]: duplicate skipped ${msgId}`);
     return;
@@ -642,13 +662,10 @@ async function processMessage(rawMsg, chatId, chatName, source = 'unknown') {
 
   if (!messagesByChatId.has(chatId)) messagesByChatId.set(chatId, []);
   const msgs = messagesByChatId.get(chatId);
-  let quotedMsg = null;
-  if (rawMsg.replyTo?.replyToMsgId) {
-    const qId = `${chatId}_${rawMsg.replyTo.replyToMsgId}`;
-    const qStored = messagesByChatId.get(chatId)?.find(m => m.id === qId);
-    if (qStored) quotedMsg = { body: (qStored.body || '').slice(0, 100), contact: qStored.fromMe ? 'Ich' : (chatMap.get(chatId)?.name || chatId) };
-  }
+  const quotedMsg = quoteOf(rawMsg, chatId);
   const msgObj = { id: msgId, from: fromMe ? myId : chatId, body, type, mediaFile, videoSize: videoSize || undefined, timestamp: ts, fromMe, ack: fromMe ? 1 : 0, quotedMsg, groupedId: rawMsg.groupedId ? rawMsg.groupedId.toString() : undefined };
+  const sender = senderOf(rawMsg);
+  if (sender) msgObj.sender = sender;
   if (Object.keys(msgReactions).length) msgObj.reactions = msgReactions;
   if (msgMyReaction) msgObj.myReaction = msgMyReaction;
   const buttons = extractButtons(rawMsg);
@@ -777,7 +794,8 @@ async function fetchMessages(chatId, limit = FETCH_LIMIT) {
     const msgs = await client.getMessages(entity, { limit });
     _logSilent('DEBUG', `teleproto getMessages: got ${msgs.length} messages for ${chatId}`);
     const chatName = chatMap.get(chatId)?.name || chatId;
-    for (const msg of msgs) processMessage(msg, chatId, chatName, 'fetchMessages');
+    // Älteste zuerst, damit ein Zitat die zitierte Nachricht schon findet
+    for (const msg of [...msgs].reverse()) processMessage(msg, chatId, chatName, 'fetchMessages');
     return true;
   } catch (e) { console.error('[ERROR] fetchMessages:', e.message); }
 }
@@ -851,6 +869,8 @@ async function startClient() {
           c.isBot = chat.bot === true;
           c.chatType = getEntityType(chat);
         }
+        // Kurz-Updates aus einfachen Gruppen bringen den Absender nicht mit
+        if (!msg.out && msg.fromId && !msg.sender) await resolveTypingName(String(msg.senderId), msg.fromId);
         await processMessage(msg, chatId, chatName, 'NewMessage');
       } catch (e) { dbg(`NewMessage handler error: ${e.message}`); }
     }, new NewMessage({}));
@@ -1037,6 +1057,7 @@ app.get('/api/stats', (req, res) => {
   res.json({ total: msgs.length, sent, received, photos, first });
 });
 
+const senderBackfilled = new Set(); // chatIds
 app.get('/api/messages/:chatId', async (req, res) => {
   const { chatId } = req.params;
   const limit = Math.min(Math.max(parseInt(req.query.limit || INITIAL_MSG_LIMIT, 10) || INITIAL_MSG_LIMIT, 1), 200);
@@ -1090,6 +1111,12 @@ app.get('/api/messages/:chatId', async (req, res) => {
     await fetchMessages(chatId);
     purgeRecentDeletes(chatId);
     return res.json((messagesByChatId.get(chatId) || []).slice(-limit));
+  }
+  // Ältere Cache-Einträge ohne Absender einmal je Start im Hintergrund ergänzen
+  if (status === 'connected' && !senderBackfilled.has(chatId) && chatMap.get(chatId)?.chatType === 'group'
+      && existing.slice(-100).some(m => !m.fromMe && !m.sender)) {
+    senderBackfilled.add(chatId);
+    fetchMessages(chatId, Math.min(existing.length, 100)).then(() => purgeRecentDeletes(chatId));
   }
   res.json(existing.slice(-limit));
 });
@@ -1148,7 +1175,7 @@ app.get('/api/export/:chatId', (req, res) => {
     } else {
       content = escH(m.body||'').replace(/\n/g,'<br>');
     }
-    const sender = m.fromMe ? meLabel : escH(chatName);
+    const sender = m.fromMe ? meLabel : escH(m.sender || chatName);
     return `${sep}<div class="msg ${m.fromMe?'out':'in'}"><div class="bubble"><div class="meta"><span class="sender">${sender}</span><span class="time">${time}</span></div><div class="content">${content}</div></div></div>`;
   }).join('\n');
   const html = `<!DOCTYPE html><html lang="${xl}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chat: ${escH(chatName)}</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font:16px/1.45 system-ui,sans-serif;background:#eef2f4;color:#0b2a3f;max-width:860px;margin:0 auto;padding:24px 16px}h1{font-size:24px;line-height:1.2}.export-info{font-size:14px;color:#48606f;margin:4px 0 24px}.day-sep{text-align:center;margin:20px 0 8px;font-size:13px;font-weight:600}.msg{display:flex;margin:8px 0}.msg.out{justify-content:flex-end}.bubble{max-width:78%;padding:9px 14px;border-radius:4px;background:#fff;overflow-wrap:anywhere}.msg.out .bubble{background:#b7dbfd}.meta{display:flex;justify-content:space-between;gap:16px;font-size:13px}.sender{font-weight:600}.time{flex-shrink:0}@media print{body{background:#fff}.bubble{border:1px solid #d5dde2}}</style></head><body><h1>${escH(chatName)}</h1><p class="export-info">${exportedLabel} ${exportDate} &bull; ${msgs.length} ${messagesLabel}</p>${msgsHtml}</body></html>`;
@@ -1575,14 +1602,14 @@ app.delete('/api/messages/:chatId/:msgId', deleteRateLimit, async (req, res) => 
     let entity = peerMap.get(chatId);
     if (!entity) { await loadDialogs(); entity = peerMap.get(chatId); }
     if (!entity) return res.status(404).json({ error: 'Chat nicht gefunden' });
-    const rawId = parseInt(msgId.split('_').pop(), 10);
-    dbg(`Deleting message ${msgId} (rawId=${rawId}) in chat ${chatId}`);
-    await client.deleteMessages(entity, [rawId], { revoke: true });
-    noteDeleted(chatId, [msgId]);
+    const ids = msgId.split(','); // Album: alle Fotos einer Blase auf einmal
+    dbg(`Deleting message ${msgId} in chat ${chatId}`);
+    await client.deleteMessages(entity, ids.map(id => parseInt(id.split('_').pop(), 10)), { revoke: true });
+    noteDeleted(chatId, ids);
     const msgs = messagesByChatId.get(chatId);
-    if (msgs) {
-      const idx = msgs.findIndex(m => m.id === msgId);
-      if (idx !== -1) { msgs.splice(idx, 1); seenMsgIds.delete(msgId); scheduleSave(); }
+    for (const id of msgs ? ids : []) {
+      const idx = msgs.findIndex(m => m.id === id);
+      if (idx !== -1) { msgs.splice(idx, 1); seenMsgIds.delete(id); scheduleSave(); }
     }
     // Vorschau in der Chatliste auf die jetzt letzte Nachricht zurücksetzen
     const chat = chatMap.get(chatId);
@@ -2374,6 +2401,7 @@ input[type=text]:focus, textarea:focus, select:focus { outline: 2px solid var(--
 #chat-panel { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
 #chat-header { position: relative; flex-shrink: 0; height: 80px; padding: 0 24px; align-items: center; gap: 14px; background: var(--head, var(--surface)); color: var(--head-ink, var(--ink)); overflow: hidden; }
 #chat-header .stripes { position: absolute; top: 0; right: 0; height: 100%; }
+#ch-info { margin-right: 56px; } /* lange Namen enden vor den Streifen */
 #chat-header .stripes i { animation: stripe-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
 #chat-header .stripes i:nth-child(2) { animation-delay: 0.04s; }
 #chat-header .stripes i:nth-child(3) { animation-delay: 0.08s; }
@@ -2416,7 +2444,9 @@ input[type=text]:focus, textarea:focus, select:focus { outline: 2px solid var(--
 .bubble-row.pending .bubble { opacity: 0.6; }
 .bubble-row.pending .msg-acts { display: none; }
 .quoted-block { margin: 0 -6px 8px; padding: 8px 10px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 9%, transparent); overflow: hidden; }
-.quoted-sender { font-size: 13px; font-weight: 600; }
+.quoted-sender, .bubble-sender { font-size: 13px; font-weight: 600; }
+.bubble-sender { margin-bottom: 2px; }
+.photo-bubble .bubble-sender { margin: 4px 8px 6px; }
 .quoted-text { font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .bubble audio { display: block; width: 280px; max-width: 100%; }
 .bubble-text-btn { border: 0; background: none; min-height: 32px; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 2px; }
@@ -2680,7 +2710,8 @@ html:root body #mys-modal { --bg: var(--surface); --fg: var(--ink); --mut: var(-
 @media (max-width: 1023px) {
   #sidebar { width: 320px; }
   #chat-header { padding: 0 16px; }
-  #chat-header .stripes i { width: 48px; }
+  #chat-header .stripes i { width: 30px; }
+  #ch-info { margin-right: 0; }
   #messages { padding: 16px; }
   #input-bar, #select-bar { padding: 12px 16px; }
   #emoji-picker { left: 16px; width: calc(100% - 32px); max-width: 440px; }
@@ -2703,7 +2734,6 @@ html:root body #mys-modal { --bg: var(--surface); --fg: var(--ink); --mut: var(-
   #back-btn { display: inline-flex; }
   #chat-header { height: 64px; padding: 0 12px; gap: 10px; }
   #chat-header .avatar { width: 40px; height: 40px; font-size: 14px; }
-  #chat-header .stripes i { width: 30px; }
   #ch-name { font-size: 16px; }
   #ch-sub { font-size: 13px; }
   #msg-search-bar { padding: 8px 4px 8px 12px; }
@@ -3210,8 +3240,10 @@ function exitDeleteMode() {
   // Während der Auswahl wird nicht gezeichnet: beim nächsten Abruf nachholen
   if (selectedChatId) _lastMsgFingerprint[selectedChatId] = '';
 }
+// Ein Album ist eine Blase mit mehreren Nachrichten: alle IDs mit Komma
+const rowIds = row => row.dataset.albumids || row.dataset.msgid;
 function toggleSelected(row) {
-  const id = row.dataset.msgid, on = !selectedMsgs.has(id);
+  const id = rowIds(row), on = !selectedMsgs.has(id);
   if (on) selectedMsgs.add(id); else selectedMsgs.delete(id);
   row.classList.toggle('selected', on);
   row.setAttribute('aria-checked', on);
@@ -3221,6 +3253,14 @@ function updateSelectBar() {
   document.getElementById('select-count').textContent = tf('selected', selectedMsgs.size);
   document.getElementById('select-delete').disabled = !selectedMsgs.size;
 }
+async function deleteOnServer(chatId, ids) {
+  const r = await fetch(api('/api/messages/'+encodeURIComponent(chatId)+'/'+encodeURIComponent(ids)), {method:'DELETE'}).catch(() => null);
+  if (!r || !r.ok) return false;
+  // Auch aus dem geladenen Verlauf nehmen: loadMessages behält dort alles, was älter als die neueste Seite ist
+  const gone = ids.split(',');
+  if (_view[chatId]) _view[chatId] = _view[chatId].filter(m => !gone.includes(m.id));
+  return true;
+}
 async function confirmDeleteSelected() {
   var n = selectedMsgs.size;
   if (!n || !await ask(tf('deleteConfirm', n), t('btnDelete'), true)) return;
@@ -3229,7 +3269,7 @@ async function confirmDeleteSelected() {
   exitDeleteMode();
   _deleting++; _deleteGen++;
   try {
-    await Promise.all(ids.map(function(id){ return fetch(api('/api/messages/'+encodeURIComponent(chatId)+'/'+encodeURIComponent(id)), {method:'DELETE'}); }));
+    await Promise.all(ids.map(function(id){ return deleteOnServer(chatId, id); }));
     await loadMessages(chatId);
     loadChats();
   } finally { _deleting--; }
@@ -3319,7 +3359,7 @@ function highlightInNode(node, qLow, q) {
     return;
   }
   if (node.nodeType === Node.ELEMENT_NODE) {
-    if (node.classList && (node.classList.contains('bubble-time') || node.classList.contains('reactions-bar') || node.classList.contains('quoted-block'))) return;
+    if (node.classList && (node.classList.contains('bubble-time') || node.classList.contains('reactions-bar') || node.classList.contains('quoted-block') || node.classList.contains('bubble-sender'))) return;
     Array.from(node.childNodes).forEach(function(child) { highlightInNode(child, qLow, q); });
   }
 }
@@ -4201,13 +4241,15 @@ function renderMessages(msgs, opts) {
       _items.push({ isAlbum: false, m: _m });
     }
   }
-  let lastDate='';
+  let lastDate='', lastSender='';
   const _rowsHtml = _items.map(function(item) {
     var m = item.m;
     const d=new Date(m.timestamp);
     const dateStr=d.toLocaleDateString(locale(),{day:'2-digit',month:'2-digit',year:'numeric'});
     let sep='';
     if(dateStr!==lastDate){sep=\`<div class="day-sep">\${dayLabel(d)}</div>\`;lastDate=dateStr;}
+    const senderHtml = m.sender && (sep || m.sender !== lastSender) ? \`<div class="bubble-sender">\${escHtml(m.sender)}</div>\` : '';
+    lastSender = m.sender || '';
     const time=d.toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'});
     let content='';
     const isPhoto = m.type==='photo'&&m.mediaFile;
@@ -4271,10 +4313,10 @@ function renderMessages(msgs, opts) {
       }).join('') + '</div>';
     }).join('') + '</div>' : '';
     const chatForReply = allChats.find(c=>c.id===selectedChatId);
-    const replyContact = m.fromMe ? t('me') : (chatForReply?.name||selectedChatId||'');
+    const replyContact = m.fromMe ? t('me') : (m.sender||chatForReply?.name||selectedChatId||'');
     const replyPreview = escAttr((m.body||(m.type==='voice'?t('voiceMsg'):m.type==='photo'?t('photoMsg'):m.type==='video'?t('videoMsg'):'')).slice(0,60));
     const tgMsgRawId = m.id.split('_').pop();
-    const innerDiv = \`<div class="bubble\${isVoice?' voice-wrap':''}\${(isPhoto||item.isAlbum)?' photo-bubble':''}">\${quotedHtml}\${content}<span class="bubble-time">\${time}\${ack}</span></div>\`;
+    const innerDiv = \`<div class="bubble\${isVoice?' voice-wrap':''}\${(isPhoto||item.isAlbum)?' photo-bubble':''}">\${senderHtml}\${quotedHtml}\${content}<span class="bubble-time">\${time}\${ack}</span></div>\`;
     var _albumAttr = item.isAlbum ? ' data-albumids="'+item.albumMsgs.map(function(am){return escHtml(am.id);}).join(',')+'"' : '';
     return sep+\`<div class="bubble-row \${m.fromMe?'out':'in'}" data-msgid="\${escHtml(m.id)}"\${_albumAttr} data-chatid="\${escHtml(selectedChatId)}"><div class="bubble-row-inner">\${innerDiv}\${kbHtml}\${reactBar}<div class="msg-acts"><button class="icon-btn react-btn"\${reactBadges?' style="display:none"':''} title="\${t('btnReact')}" aria-label="\${t('btnReact')}">${_SVG.smile}</button><button class="icon-btn fwd-btn" data-msgid="\${escHtml(m.id)}" title="\${t('btnForward')}" aria-label="\${t('btnForward')}">${_SVG.fwd}</button><button class="icon-btn reply-btn" data-msgid="\${escHtml(m.id)}" data-contact="\${escAttr(replyContact)}" data-preview="\${replyPreview}" data-tgid="\${tgMsgRawId}" title="\${t('btnReplyMsg')}" aria-label="\${t('btnReplyMsg')}">${_SVG.reply}</button></div></div></div>\`;
   }).join('');
@@ -4678,7 +4720,7 @@ async function deleteMsg(chatId, msgId, row) {
   _deleting++; _deleteGen++;
   try {
     const [ok] = await Promise.all([
-      fetch(api('/api/messages/'+encodeURIComponent(chatId)+'/'+encodeURIComponent(msgId)), {method:'DELETE'}).then(r => r.ok).catch(() => false),
+      deleteOnServer(chatId, msgId),
       row ? _vanishRow(row) : null,
     ]);
     if (!ok && chatId === selectedChatId) { renderMessages(_view[chatId] || []); return; } // fehlgeschlagen: Nachricht wieder zeigen
@@ -4751,7 +4793,7 @@ document.getElementById('messages').addEventListener('contextmenu', e => {
   if (!row || !row.dataset.msgid || row.classList.contains('deleting')) return;
   e.preventDefault();
   row.classList.add('deleting');
-  deleteMsg(row.dataset.chatid || selectedChatId, row.dataset.msgid, row);
+  deleteMsg(row.dataset.chatid || selectedChatId, rowIds(row), row);
 });
 document.getElementById('messages').addEventListener('click', e => {
   if (isDeleteMode) {

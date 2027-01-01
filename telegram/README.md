@@ -80,11 +80,11 @@ Jeder Aufruf braucht die Kopfzeile `Authorization: Bearer <Token>`, sonst antwor
 ```
 GET  /api/status                     → { status, name, id }
 GET  /api/chats                      → [ { id, name, lastMsg, lastTime } ]
-GET  /api/messages/:chatId           → [ { id, body, type, timestamp, fromMe } ]
+GET  /api/messages/:chatId           → [ { id, body, type, timestamp, fromMe, sender } ]   (sender nur in Gruppen)
 POST /api/send                       → { to, message }
 POST /api/send-media                 → multipart/form-data: file, to, caption (optional)
 GET  /api/export/:chatId             → Chat als HTML-Datei herunterladen
-DELETE /api/messages/:chatId/:msgId  → Nachricht für alle löschen
+DELETE /api/messages/:chatId/:msgId  → Nachricht für alle löschen (mehrere IDs mit Komma)
 POST /api/submit-code                → { code } — Login-Code einreichen
 POST /api/submit-password            → { password } — 2FA-Passwort einreichen
 POST /api/logout                     → Abmelden und Session löschen
@@ -292,11 +292,11 @@ Every call needs the header `Authorization: Bearer <token>`, otherwise the port 
 ```
 GET  /api/status                     → { status, name, id }
 GET  /api/chats                      → [ { id, name, lastMsg, lastTime } ]
-GET  /api/messages/:chatId           → [ { id, body, type, timestamp, fromMe } ]
+GET  /api/messages/:chatId           → [ { id, body, type, timestamp, fromMe, sender } ]   (sender in groups only)
 POST /api/send                       → { to, message }
 POST /api/send-media                 → multipart/form-data: file, to, caption (optional)
 GET  /api/export/:chatId             → Download chat as HTML file
-DELETE /api/messages/:chatId/:msgId  → Delete message for everyone
+DELETE /api/messages/:chatId/:msgId  → Delete message for everyone (several ids separated by commas)
 POST /api/submit-code                → { code } — Submit login code
 POST /api/submit-password            → { password } — Submit 2FA password
 POST /api/logout                     → Log out and delete session
