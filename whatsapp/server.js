@@ -5195,7 +5195,8 @@ app.get('/', (req, res) => {
     .bubble-wrap.out { align-items: flex-end; }
     .contact-name { display: none; margin-bottom: 2px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
     #messages.group .contact-name { display: block; }
-    .bubble-row-inner { position: relative; max-width: min(560px, 78%); min-width: 0; }
+    /* 116px = Platz für die drei Aktionen daneben */
+    .bubble-row-inner { position: relative; max-width: min(560px, 78%, calc(100% - 116px)); min-width: 0; }
     .bubble { max-width: 100%; padding: 9px 14px; border-radius: 4px; background: var(--surface); overflow-wrap: anywhere; }
     .bubble::after { content: ''; display: block; clear: both; }
     .bubble-wrap.out .bubble { background: var(--mine, var(--fill-2)); }

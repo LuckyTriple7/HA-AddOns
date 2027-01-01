@@ -1,5 +1,8 @@
 # Changelog
 
+## [2.0.0.1] - 2027-01-01
+- Fix: Auf Tablets und in schmalen Fenstern (769 bis rund 900 Pixel) ließ sich der Chat seitlich verschieben, weil die Aktionen neben langen Nachrichten herausragten
+
 ## [2.0.0.0] - 2027-01-01
 - Ganz neue Oberfläche, hell und dunkel: Jeder Chat hat eine eigene Farbe, der offene Chat trägt sie in der Kopfzeile, in der Liste und in den eigenen Nachrichten
 - Feste Leiste mit beschrifteten Zielen (Chats, Kontakte, Status, Archiv, Online, Mehr): am PC links, auf dem Handy unten. Design, Sprache, Medien, Speicheranzeige und Abmelden stehen unter **Mehr**
