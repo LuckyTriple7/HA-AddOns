@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.4.1] - 2027-01-01
+- Handy: Beim Tippen und Scrollen mit dem Finger erscheint kein Mauszeiger mehr
+
 ## [1.4.0] - 2027-01-01
 - Meldung aufs Handy bei neuer Nachricht über die Home-Assistant-App: `notify_service`. Ab Werk steht dort nur „Neue Nachricht“, mit `notify_privacy: false` auch Absender und Anzahl
 - Neue Taps werden zu festen Uhrzeiten abgefragt (`tap_times`, zum Beispiel `12:00, 20:00`) statt bei jeder Nachrichten-Abfrage. So bist du nur kurz online. **Die Option `check_taps` entfällt**, wer sie nutzte, trägt jetzt Uhrzeiten ein

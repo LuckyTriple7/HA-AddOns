@@ -59,6 +59,12 @@ RUN cd /opt/noVNC/core/input \
     && grep -A1 'case GH_DRAG:' gesturehandler.js | grep -q "return 'twodrag'" \
     && grep -A1 'case GH_TWODRAG:' gesturehandler.js | grep -q "return 'drag'"
 
+# Kein Mauszeiger bei Bedienung mit dem Finger: move() ruft noVNC nur für Gesten
+# auf. Eine echte Maus blendet den Zeiger über mousemove wieder ein.
+RUN cd /opt/noVNC/core/util \
+    && sed -i '/^    move(clientX, clientY) {/,/^    }/ s/this._updateVisibility(target);/this._hideCursor();/' cursor.js \
+    && [ "$(grep -c 'this._hideCursor();' cursor.js)" = 2 ]
+
 # Dateimanager gleich im Foto-Ordner öffnen: In "/" schlägt das Hochladen fehl
 RUN [ "$(grep -c "currentPath = '/';" /opt/noVNC/app/fileManager.js)" = 2 ] \
     && sed -i "s#currentPath = '/';#currentPath = '/fotos';#" /opt/noVNC/app/fileManager.js
