@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.3] - 2027-01-01
+
+- **Security übersichtlicher:** Schweregrad, Beschreibung und Knöpfe stehen in festen Spalten mit Trennlinien. Dateipfad und Branch stehen unter der Meldung, lange Texte werden umbrochen statt verschoben. Auf dem Handy braucht jede Meldung eine Zeile weniger.
+- **Security, „Fix“:** Das Ergebnis erscheint in einer eigenen Zeile unter der Meldung.
+- **Branch-Manager:** Status und „Löschen“ stehen rechts untereinander, die Zeilen sind getrennt, lange Commit-Nachrichten werden nicht mehr abgeschnitten.
+- **Releases:** Der Repo-Name steht vorn, Version, Link und Alter stehen rechts in Spalten. Der Punkt für neue Releases sitzt hinter dem Namen.
+- **Einheitliche Kanten:** Logo, Kacheln, Reiter und Inhalt beginnen auf derselben Linie, Suchfelder reichen bis zum Kartenrand, Auswahlfelder sind so hoch wie die Knöpfe daneben.
+- **Handy:** Nach dem Tippen auf eine Kachel rückt der geöffnete Reiter immer ins Bild.
+
 ## [0.7.2] - 2027-01-01
 
 - Bessere Lesbarkeit: Alle Texte und Symbole haben jetzt genug Kontrast, im hellen und im dunklen Design. Vor allem im hellen Design waren Grün, HIGH/MEDIUM/LOW und „Löschen“ kaum zu lesen
