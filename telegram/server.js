@@ -1240,17 +1240,19 @@ app.post('/api/forward', async (req, res) => {
   if (!msgId || !to) return res.status(400).json({ error: 'msgId und to erforderlich' });
   if (status !== 'connected') return res.status(503).json({ error: 'Nicht verbunden' });
   try {
-    const tgMsgId = parseInt(msgId.split('_').pop(), 10);
-    const fromChatId = msgId.split('_').slice(0, -1).join('_');
+    // Album: alle IDs mit Komma, in einer Anfrage und aufsteigend, sonst zerfällt es in Einzelbilder
+    const ids = msgId.split(',');
+    const tgMsgIds = ids.map(id => parseInt(id.split('_').pop(), 10)).sort((a, b) => a - b);
+    const fromChatId = ids[0].split('_').slice(0, -1).join('_');
     let fromEntity = peerMap.get(fromChatId);
     if (!fromEntity) { await loadDialogs(); fromEntity = peerMap.get(fromChatId); }
     let toEntity = peerMap.get(to);
     if (!toEntity) { await loadDialogs(); toEntity = peerMap.get(to); }
     if (!fromEntity || !toEntity) return res.status(404).json({ error: 'Chat nicht gefunden' });
-    await client.forwardMessages(toEntity, { messages: [tgMsgId], fromPeer: fromEntity });
+    await client.forwardMessages(toEntity, { messages: tgMsgIds, fromPeer: fromEntity });
     try {
-      const latest = await client.getMessages(toEntity, { limit: 1 });
-      if (latest && latest[0]) await processMessage(latest[0], to, chatMap.get(to)?.name || to, 'Forward');
+      const latest = await client.getMessages(toEntity, { limit: tgMsgIds.length });
+      for (const m of [...latest].reverse()) await processMessage(m, to, chatMap.get(to)?.name || to, 'Forward');
     } catch(e) { console.log('[WARN] forward getMessages:', e.message); }
     res.json({ success: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
@@ -4318,7 +4320,7 @@ function renderMessages(msgs, opts) {
     const tgMsgRawId = m.id.split('_').pop();
     const innerDiv = \`<div class="bubble\${isVoice?' voice-wrap':''}\${(isPhoto||item.isAlbum)?' photo-bubble':''}">\${senderHtml}\${quotedHtml}\${content}<span class="bubble-time">\${time}\${ack}</span></div>\`;
     var _albumAttr = item.isAlbum ? ' data-albumids="'+item.albumMsgs.map(function(am){return escHtml(am.id);}).join(',')+'"' : '';
-    return sep+\`<div class="bubble-row \${m.fromMe?'out':'in'}" data-msgid="\${escHtml(m.id)}"\${_albumAttr} data-chatid="\${escHtml(selectedChatId)}"><div class="bubble-row-inner">\${innerDiv}\${kbHtml}\${reactBar}<div class="msg-acts"><button class="icon-btn react-btn"\${reactBadges?' style="display:none"':''} title="\${t('btnReact')}" aria-label="\${t('btnReact')}">${_SVG.smile}</button><button class="icon-btn fwd-btn" data-msgid="\${escHtml(m.id)}" title="\${t('btnForward')}" aria-label="\${t('btnForward')}">${_SVG.fwd}</button><button class="icon-btn reply-btn" data-msgid="\${escHtml(m.id)}" data-contact="\${escAttr(replyContact)}" data-preview="\${replyPreview}" data-tgid="\${tgMsgRawId}" title="\${t('btnReplyMsg')}" aria-label="\${t('btnReplyMsg')}">${_SVG.reply}</button></div></div></div>\`;
+    return sep+\`<div class="bubble-row \${m.fromMe?'out':'in'}" data-msgid="\${escHtml(m.id)}"\${_albumAttr} data-chatid="\${escHtml(selectedChatId)}"><div class="bubble-row-inner">\${innerDiv}\${kbHtml}\${reactBar}<div class="msg-acts"><button class="icon-btn react-btn"\${reactBadges?' style="display:none"':''} title="\${t('btnReact')}" aria-label="\${t('btnReact')}">${_SVG.smile}</button><button class="icon-btn fwd-btn" title="\${t('btnForward')}" aria-label="\${t('btnForward')}">${_SVG.fwd}</button><button class="icon-btn reply-btn" data-msgid="\${escHtml(m.id)}" data-contact="\${escAttr(replyContact)}" data-preview="\${replyPreview}" data-tgid="\${tgMsgRawId}" title="\${t('btnReplyMsg')}" aria-label="\${t('btnReplyMsg')}">${_SVG.reply}</button></div></div></div>\`;
   }).join('');
   // Noch nicht bestätigte eigene Nachrichten ganz unten anhängen (ausgegraut)
   let _pendHtml = '';
@@ -4802,7 +4804,7 @@ document.getElementById('messages').addEventListener('click', e => {
     return;
   }
   const fwd = e.target.closest('.fwd-btn');
-  if (fwd) { openFwdModal(fwd.dataset.msgid); return; }
+  if (fwd) { openFwdModal(rowIds(fwd.closest('.bubble-row'))); return; }
   const rpl = e.target.closest('.reply-btn');
   if (rpl) { setReply(rpl.dataset.msgid, rpl.dataset.contact, rpl.dataset.preview, rpl.dataset.tgid); return; }
   const kb = e.target.closest('.bot-kb-btn');

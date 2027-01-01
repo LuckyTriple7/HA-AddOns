@@ -1,5 +1,8 @@
 # Changelog
 
+## [2.0.2] - 2027-01-01
+- Fix: Beim Weiterleiten eines Albums kam nur das erste Foto an. Jetzt gehen alle Fotos als Album mit
+
 ## [2.0.1] - 2027-01-01
 - In Gruppen steht jetzt der Name über der Nachricht, bei mehreren Nachrichten hintereinander nur einmal. Auch Zitate, Antworten und der HTML-Export nennen die Person statt der Gruppe. Für die letzten 100 gespeicherten Nachrichten ergänzt das Add-on die Namen beim ersten Öffnen der Gruppe
 - `GET /api/messages/:chatId` liefert in Gruppen zusätzlich `sender`
