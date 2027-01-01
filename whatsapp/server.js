@@ -5168,7 +5168,7 @@ app.get('/', (req, res) => {
     #back-btn { display: none; color: inherit; margin-left: -12px; }
     #back-btn:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
     #back-btn svg { width: 24px; height: 24px; }
-    #ch-info { flex: 1; min-width: 0; }
+    #ch-info { flex: 1; min-width: 0; margin-right: 56px; } /* lange Namen enden vor den Streifen */
     #ch-name { font-size: 20px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #ch-phone { font-size: 14px; font-variant-numeric: tabular-nums; }
     #ch-phone:empty { display: none; }
@@ -5484,7 +5484,8 @@ app.get('/', (req, res) => {
     @media (max-width: 1023px) {
       #sidebar { width: 320px; }
       #chat-header { padding: 0 16px; }
-      #chat-header .stripes i { width: 48px; }
+      #ch-info { margin-right: 4px; }
+      #chat-header .stripes i { width: 30px; }
       #messages { padding: 16px; }
       #send-bar, #select-bar { padding: 12px 16px; }
       #emoji-picker { left: 16px; width: calc(100% - 32px); max-width: 440px; }
@@ -5506,7 +5507,6 @@ app.get('/', (req, res) => {
       #back-btn { display: inline-flex; }
       #chat-header { height: 64px; padding: 0 12px; gap: 10px; }
       #chat-header .avatar { width: 40px; height: 40px; font-size: 14px; }
-      #chat-header .stripes i { width: 30px; }
       #ch-name { font-size: 16px; }
       #ch-phone { font-size: 13px; }
       #msg-search-bar { padding: 8px 4px 8px 12px; }
