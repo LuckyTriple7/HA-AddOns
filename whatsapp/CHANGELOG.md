@@ -1,6 +1,6 @@
 # Changelog
 
-## [2.0.0.2] - 2027-01-01
+## [2.0.2] - 2027-01-01
 - Fix: Die Farbstreifen im Chatkopf verdeckten Namen, vor allem auf Tablets und in schmalen Fenstern
 
 ## [2.0.0.1] - 2027-01-01
