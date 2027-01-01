@@ -3210,7 +3210,8 @@ document.querySelectorAll('.menu').forEach(menu => {
     else st.right = Math.max(8, innerWidth - r.right) + 'px';
   });
   menu.addEventListener('click', e => {
-    const b = e.target.closest('button');
+    // composedPath: der Knopf kann seine Beschriftung beim Klick schon ausgetauscht haben (setItem)
+    const b = e.composedPath().find(n => n.tagName === 'BUTTON');
     if (b && !('keep' in b.dataset)) menu.hidePopover();
   });
 });

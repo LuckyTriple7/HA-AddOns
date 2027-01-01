@@ -1,5 +1,8 @@
 # Changelog
 
+## [2.0.4] - 2027-01-01
+- Fix: Das Menü **Mehr** im Chat blieb nach „Stummschalten“ offen, wenn man auf Symbol oder Text tippte
+
 ## [2.0.3] - 2027-01-01
 - Neues Symbol im gemeinsamen Stil von WhatsApp, Telegram, Signal und MessengerPortal, ohne weißen Kasten im dunklen Design
 
