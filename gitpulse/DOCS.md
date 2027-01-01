@@ -101,7 +101,7 @@ GitPulse benötigt einen GitHub **Fine-Grained Personal Access Token (PAT)** mit
 
 - Liste aller offenen PRs über alle eigenen Repos
 - **Repo-Wechsler** oben im Tab: zwischen Repos umschalten; Zähler zeigt PRs je Repo; **Alle** zeigt die PRs aller Repos in einer Liste
-- **Review-Status** je PR: ✓ Approved / ✗ Changes requested / ○ Ausstehend
+- **Review-Status** je PR: ✓ Genehmigt / ✗ Änderungen angefordert / ○ Ausstehend
 - **Kommentaranzahl** (PR-Kommentare + Review-Kommentare)
 - **▼ Beschreibung**: PR-Body aufklappbar direkt in der Liste — Markdown wird gerendert (Überschriften, fett, Links, `- [x]` Checkboxen)
 - **💬 Kommentarvorschau**: letzte 3 Kommentare on-demand ladbar — erneuter Klick schließt die Vorschau
@@ -137,7 +137,7 @@ GitPulse benötigt einen GitHub **Fine-Grained Personal Access Token (PAT)** mit
 
 - Neue Releases aller eigenen Repos und Watch-Repos, aufgeteilt nach Kategorie
 - **Punkt** bei ungesehenen Releases
-- „Als gelesen markieren" — Releases werden persistent als gesehen gespeichert
+- „Alle als gelesen markieren" — Releases werden persistent als gesehen gespeichert
 - HA Beta/RC-Releases optional einblenden (`include_ha_betas`)
 - Benachrichtigungen bei neuen Releases (Telegram, E-Mail, Browser)
 
