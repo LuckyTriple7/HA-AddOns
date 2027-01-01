@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.2] - 2027-01-01
+
+- Bessere Lesbarkeit: Alle Texte und Symbole haben jetzt genug Kontrast, im hellen und im dunklen Design. Vor allem im hellen Design waren Grün, HIGH/MEDIUM/LOW und „Löschen“ kaum zu lesen
+- Security: Punkt und Text eines Schweregrads haben dieselbe Farbe (HIGH orange, MEDIUM gelb). Bisher waren die beiden vertauscht
+- Repo-Karten: Fehlgeschlagene Läufe sind eckig, übersprungene ein leerer Ring. So sind sie auch ohne Farbe zu unterscheiden
+- Einstellungen: Nicht eingerichtete Kanäle (Telegram, E-Mail, Browser) sind dezent statt fast unsichtbar
+- Handy: Die Statusleiste übernimmt die Farbe des hellen oder dunklen Designs
+
 ## [0.7.1] - 2027-01-01
 
 - CI / Actions: Das Ergebnis eines Laufs steht jetzt als Symbol (Haken, Kreuz, Verbotszeichen …) statt nur als farbiger Punkt da, auch bei Jobs und Schritten. Die Repo-Karten nennen den Status des letzten Laufs zusätzlich als Wort

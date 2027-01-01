@@ -6,8 +6,8 @@
   <title>GitPulse – {{ t.login }}</title>
   <meta name="theme-color" content="#141415">
   <style>
-    :root { --bg:#141415; --surf:#19191b; --border:rgba(237,237,237,.08); --border2:rgba(237,237,237,.14); --text:#ededed; --text2:#a1a1a6; --muted:#85858b; --accent:#7ba4f7; --on-accent:#0f0f10; --red:#e5484d; --ease:cubic-bezier(.22,1,.36,1); color-scheme:dark; }
-    [data-theme="light"] { --bg:#fafafa; --surf:#ffffff; --border:rgba(23,23,23,.08); --border2:rgba(23,23,23,.14); --text:#171717; --text2:#525252; --muted:#737373; --accent:#2856c9; --on-accent:#ffffff; --red:#dc2626; color-scheme:light; }
+    :root { --bg:#141415; --surf:#19191b; --border:rgba(237,237,237,.08); --border2:rgba(237,237,237,.14); --text:#ededed; --text2:#a1a1a6; --muted:#8d8d93; --accent:#7ba4f7; --on-accent:#0f0f10; --red:#f25457; --ease:cubic-bezier(.22,1,.36,1); color-scheme:dark; }
+    [data-theme="light"] { --bg:#fafafa; --surf:#ffffff; --border:rgba(23,23,23,.08); --border2:rgba(23,23,23,.14); --text:#171717; --text2:#525252; --muted:#696969; --accent:#2856c9; --on-accent:#ffffff; --red:#cd0b17; color-scheme:light; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -78,15 +78,15 @@
     <footer>GitPulse &mdash; GitHub Control Panel</footer>
   </div>
   <script>
-    (function(){
-      const t=localStorage.getItem('gp-theme')||'dark';
+    function applyTheme(t){
       document.documentElement.setAttribute('data-theme',t);
-    })();
+      document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    }
+    applyTheme(localStorage.getItem('gp-theme')||'dark');
     function toggleTheme(){
-      const c=document.documentElement.getAttribute('data-theme')||'dark';
-      const n=c==='dark'?'light':'dark';
-      document.documentElement.setAttribute('data-theme',n);
+      const n=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';
       localStorage.setItem('gp-theme',n);
+      applyTheme(n);
     }
   </script>
 </body>

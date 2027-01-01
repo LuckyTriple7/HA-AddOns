@@ -15,24 +15,25 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <style>
     /* ── Tokens: Graphit-Pult, Farbe nur als Signal ─────────── */
+    /* Alle Textfarben halten 4,5:1 auf bg, surf, surf2, deep und auf ihrer eigenen 10-%-Tönung über bg und surf */
     :root {
       --bg:#141415; --surf:#19191b; --surf2:#232325; --deep:#0f0f10;
       --border:rgba(237,237,237,.08); --border2:rgba(237,237,237,.14);
-      --text:#ededed; --text2:#a1a1a6; --muted:#85858b;
-      --accent:#7ba4f7; --on-accent:#0f0f10;
-      --green:#4cc38a; --yellow:#d6a64a; --red:#e5484d; --purple:#a78bfa; --orange:#e08a4f;
+      --text:#ededed; --text2:#a1a1a6; --muted:#8d8d93;
+      --accent:#7ba4f7; --on-accent:#0f0f10; --on-red:#0f0f10;
+      --green:#4cc38a; --yellow:#d6a64a; --red:#f25457; --purple:#a78bfa; --orange:#e08a4f;
       --r:8px; --r-sm:6px; --r-lg:12px;
       --ease:cubic-bezier(.22,1,.36,1);
       --font:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
       --mono:ui-monospace,'Cascadia Mono',SFMono-Regular,Consolas,monospace;
-      color-scheme:dark;
+      color-scheme:dark; accent-color:var(--accent);
     }
     [data-theme="light"] {
       --bg:#fafafa; --surf:#ffffff; --surf2:#f4f4f5; --deep:#f4f4f5;
       --border:rgba(23,23,23,.08); --border2:rgba(23,23,23,.14);
-      --text:#171717; --text2:#525252; --muted:#737373;
-      --accent:#2856c9; --on-accent:#ffffff;
-      --green:#16a34a; --yellow:#a16207; --red:#dc2626; --purple:#7c3aed; --orange:#c2410c;
+      --text:#171717; --text2:#525252; --muted:#696969;
+      --accent:#2856c9; --on-accent:#ffffff; --on-red:#ffffff;
+      --green:#037933; --yellow:#975b00; --red:#cd0b17; --purple:#7c3aed; --orange:#bc3b00;
       color-scheme:light;
     }
     *,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
@@ -42,6 +43,8 @@
       transition:background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease), opacity .15s var(--ease);
     }
     :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    ::placeholder { color:var(--muted); opacity:1; }
+    ::selection { background:color-mix(in srgb,var(--accent) 35%,transparent); }
     .tab:focus-visible, .stat-chip:focus-visible, .wf-toggle:focus-visible { outline-offset:-2px; }
     html,body { height:100%; overflow:hidden; }
     body { font-family:var(--font); background:var(--bg); color:var(--text); font-size:14px; line-height:1.45; display:flex; flex-direction:column; -webkit-font-smoothing:antialiased;
@@ -261,6 +264,7 @@
     .act-btn-merge    { color:var(--purple); }
     .act-btn-rerun    { color:var(--text2); }
     .act-btn-cancel   { color:var(--text2); }
+    .act-btn-quiet    { color:var(--muted); }
     .act-btn-cancel:hover { color:var(--red); }
     .act-btn-dispatch { color:var(--text2); }
     .act-btn-reopen   { color:var(--text2); }
@@ -283,7 +287,7 @@
     .modal-btn-cancel { background:none; border-color:var(--border2); color:var(--text2); }
     .modal-btn-cancel:hover { background:var(--surf2); color:var(--text); }
     .modal-btn-confirm { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
-    .modal-btn-confirm.danger { background:var(--red); border-color:var(--red); color:#fff; }
+    .modal-btn-confirm.danger { background:var(--red); border-color:var(--red); color:var(--on-red); }
     .modal-err { font-size:12px; color:var(--red); margin-top:8px; }
 
     /* ── Auto-Refresh Countdown ─────────────────────────────── */
@@ -324,8 +328,8 @@
     .ro-lamp { width:10px; height:10px; border-radius:50%; background:var(--border2); }
     .ro-lamp.ci-success { background:var(--green); }
     .ro-lamp.ci-running { background:var(--yellow); animation:pulse 1.6s var(--ease) infinite; }
-    .ro-lamp.ci-failure { background:var(--red); box-shadow:0 0 0 2px color-mix(in srgb,var(--red) 25%,transparent); }
-    .ro-lamp.ci-skipped { background:var(--muted); opacity:.4; }
+    .ro-lamp.ci-failure { background:var(--red); border-radius:2px; box-shadow:0 0 0 2px color-mix(in srgb,var(--red) 25%,transparent); }
+    .ro-lamp.ci-skipped { background:none; box-shadow:inset 0 0 0 1.5px var(--muted); }
     .ro-lamp.ci-pending { background:var(--muted); }
     .ro-lamp.ci-cancelled { background:var(--orange); }
     .ro-lamp:last-child { width:12px; height:12px; }
@@ -351,7 +355,9 @@
     .btn-xs { padding:1px 8px; font-size:11px; }
     .row-text { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .subtab:focus-visible { outline-offset:-2px; }
-    .subtab { background:none; border:none; border-bottom:2px solid transparent; padding:8px 12px; font-size:13px; font-weight:500; color:var(--muted); cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .subtab { background:none; border:none; border-bottom:2px solid transparent; padding:8px 12px; font-size:13px; font-weight:500; color:var(--text2); cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .subtab.off { color:var(--muted); }
+    .subtab[aria-selected=true] { color:var(--text); border-bottom-color:var(--accent); }
     .search-wrap { position:relative; flex:1; }
     .search-ic { position:absolute; left:8px; top:50%; transform:translateY(-50%); fill:var(--muted); pointer-events:none; }
     .search-in { width:100%; background:var(--bg); border:1px solid var(--border2); color:var(--text); padding:8px 12px 8px 32px; border-radius:var(--r); font-size:13px; }
@@ -614,7 +620,7 @@
       <!-- Tab-Bar -->
       <div role="tablist" aria-label="{{ t.settings_title }}" style="display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:16px;overflow-x:auto">
         <button id="stab-repos" autofocus role="tab" aria-controls="stab-panel-repos" onclick="_sTab('repos')"
-          class="subtab" style="border-bottom-color:var(--accent);color:var(--text)">{{ t.settings_tab_repos }}</button>
+          class="subtab">{{ t.settings_tab_repos }}</button>
         <button id="stab-tg" role="tab" aria-controls="stab-panel-tg" onclick="_sTab('tg')"
           class="subtab">{{ t.settings_tab_tg }}</button>
         <button id="stab-email" role="tab" aria-controls="stab-panel-email" onclick="_sTab('email')"
@@ -1027,21 +1033,18 @@
   const u = path => BASE + path;
 
   // ── Theme ─────────────────────────────────────────────────────────
-  (function(){
-    const t = localStorage.getItem('gp-theme') || 'dark';
+  function _applyTheme(t) {
     document.documentElement.setAttribute('data-theme', t);
-    const moon = document.querySelector('.icon-moon');
-    const sun  = document.querySelector('.icon-sun');
-    if (moon && sun) { moon.style.display = t==='dark'?'block':'none'; sun.style.display = t==='light'?'block':'none'; }
-  })();
+    document.querySelector('.icon-moon').style.display = t === 'dark'  ? 'block' : 'none';
+    document.querySelector('.icon-sun').style.display  = t === 'light' ? 'block' : 'none';
+    // Statusleiste des Handys in der Farbe der Kopfzeile
+    document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--surf').trim();
+  }
+  _applyTheme(localStorage.getItem('gp-theme') || 'dark');
   function toggleTheme() {
-    const c = document.documentElement.getAttribute('data-theme') || 'dark';
-    const n = c === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', n);
+    const n = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     localStorage.setItem('gp-theme', n);
-    const moon = document.querySelector('.icon-moon');
-    const sun  = document.querySelector('.icon-sun');
-    if (moon && sun) { moon.style.display = n==='dark'?'block':'none'; sun.style.display = n==='light'?'block':'none'; }
+    _applyTheme(n);
   }
 
   // ── Tab switching ─────────────────────────────────────────────────
@@ -1291,11 +1294,7 @@
       const btn   = document.getElementById('stab-'+t);
       const active = t === name;
       if (panel) panel.style.display = active ? '' : 'none';
-      if (btn) {
-        btn.style.borderBottomColor = active ? 'var(--accent)' : 'transparent';
-        btn.style.color             = active ? 'var(--text)' : 'var(--muted)';
-        _markTab(btn, active);
-      }
+      if (btn) _markTab(btn, active);
     });
     if (name === 'webhooks' && !_whLoaded) { _whLoaded = true; loadWebhookStatus(); }
   }
@@ -1338,9 +1337,9 @@
         const tgEl  = document.getElementById('settings-tg-toggles');
         tgEl.innerHTML = _tgNotifDefs.map(({key, label}) => {
           const checked = tgCfg[key] !== false;
-          return `<label style="display:flex;align-items:center;gap:8px;font-size:13px;${tgOk?'cursor:pointer':'opacity:.4;cursor:not-allowed'};padding:4px 0">
+          return `<label style="display:flex;align-items:center;gap:8px;font-size:13px;${tgOk?'cursor:pointer':'color:var(--muted);cursor:not-allowed'};padding:4px 0">
             <input type="checkbox" id="tg-${key}" ${checked ? 'checked' : ''} ${tgOk?'':'disabled'}
-              style="width:14px;height:14px;accent-color:var(--accent)">
+              style="width:14px;height:14px">
             ${label}
           </label>`;
         }).join('');
@@ -1349,16 +1348,16 @@
           ? '{{ t.settings_tg_hint }}'
           : `<span style="color:var(--yellow)">{{ ic('alert') }} {{ t.settings_tg_not_configured }}</span>`;
         const tgTabBtn = document.getElementById('stab-tg');
-        if (tgTabBtn) tgTabBtn.style.opacity = tgOk ? '1' : '0.45';
+        if (tgTabBtn) tgTabBtn.classList.toggle('off', !tgOk);
 
         const emCfg = data.email_notifications || {};
         const emOk  = data.email_configured === true;
         const emEl  = document.getElementById('settings-em-toggles');
         emEl.innerHTML = _tgNotifDefs.map(({key, label}) => {
           const checked = emCfg[key] !== false;
-          return `<label style="display:flex;align-items:center;gap:8px;font-size:13px;${emOk?'cursor:pointer':'opacity:.4;cursor:not-allowed'};padding:4px 0">
+          return `<label style="display:flex;align-items:center;gap:8px;font-size:13px;${emOk?'cursor:pointer':'color:var(--muted);cursor:not-allowed'};padding:4px 0">
             <input type="checkbox" id="em-${key}" ${checked ? 'checked' : ''} ${emOk?'':'disabled'}
-              style="width:14px;height:14px;accent-color:var(--accent)">
+              style="width:14px;height:14px">
             ${label}
           </label>`;
         }).join('');
@@ -1367,7 +1366,7 @@
           ? '{{ t.settings_em_hint }}'
           : `<span style="color:var(--yellow)">{{ ic('alert') }} {{ t.settings_em_not_configured }}</span>`;
         const emTabBtn = document.getElementById('stab-email');
-        if (emTabBtn) emTabBtn.style.opacity = emOk ? '1' : '0.45';
+        if (emTabBtn) emTabBtn.classList.toggle('off', !emOk);
         const testBtn = document.getElementById('btn-test-email');
         if (testBtn) testBtn.disabled = !emOk;
         document.getElementById('test-email-result').textContent = '';
@@ -1378,9 +1377,9 @@
         const brEl  = document.getElementById('settings-br-toggles');
         brEl.innerHTML = _tgNotifDefs.map(({key, label}) => {
           const checked = brCfg[key] !== false;
-          return `<label style="display:flex;align-items:center;gap:8px;font-size:13px;${brOk?'cursor:pointer':'opacity:.4;cursor:not-allowed'};padding:4px 0">
+          return `<label style="display:flex;align-items:center;gap:8px;font-size:13px;${brOk?'cursor:pointer':'color:var(--muted);cursor:not-allowed'};padding:4px 0">
             <input type="checkbox" id="br-${key}" ${checked ? 'checked' : ''} ${brOk?'':'disabled'}
-              style="width:14px;height:14px;accent-color:var(--accent)">
+              style="width:14px;height:14px">
             ${label}
           </label>`;
         }).join('');
@@ -1389,7 +1388,7 @@
           ? '{{ t.settings_br_hint }}'
           : `<span style="color:var(--yellow)">{{ ic('alert') }} {{ t.settings_br_not_granted }}</span>`;
         const brTabBtn = document.getElementById('stab-browser');
-        if (brTabBtn) brTabBtn.style.opacity = brOk ? '1' : '0.45';
+        if (brTabBtn) brTabBtn.classList.toggle('off', !brOk);
 
         // Advanced-Tab laden
         fetch(u('/api/gitpulse-settings'))
@@ -3059,7 +3058,7 @@
           <span style="flex:1;font-size:13px;font-weight:500">${escHtml(fav.workflow_name)}</span>
           <span class="run-branch">${escHtml(fav.ref)}</span>
           <button class="act-btn act-btn-dispatch" onclick="triggerFavorite('${escHtml(fav.repo)}','${escHtml(String(fav.workflow_id))}','${escHtml(fav.ref)}')">▶ ${T.btn_dispatch}</button>
-          <button class="act-btn act-btn-cancel" style="opacity:.6" aria-label="${escHtml(T.btn_delete_run + ' ' + fav.workflow_name)}" onclick="deleteFavorite('${escHtml(fav.id)}')">{{ ic('trash') }}</button>
+          <button class="act-btn act-btn-cancel act-btn-quiet" aria-label="${escHtml(T.btn_delete_run + ' ' + fav.workflow_name)}" onclick="deleteFavorite('${escHtml(fav.id)}')">{{ ic('trash') }}</button>
         </div>`).join('') +
       `</div></div>` : '';
     const rows = pagedRuns.map(run => {
@@ -3086,7 +3085,7 @@
           <span style="font-size:11px;color:var(--muted);white-space:nowrap;flex-shrink:0">${timeDisp}</span>
           ${canCancel ? `<button class="act-btn act-btn-cancel" onclick="cancelWorkflow(this,'${escHtml(repo.repo)}',${run.id})">■ ${T.btn_cancel_run}</button>` : ''}
           ${canRerun  ? `<button class="act-btn act-btn-rerun"  onclick="rerunWorkflow(this,'${escHtml(repo.repo)}',${run.id})">↺ ${T.btn_rerun}</button>`  : ''}
-          ${canDelete ? `<button class="act-btn act-btn-cancel" style="opacity:.6" onclick="deleteWorkflowRun('${escHtml(repo.repo)}',${run.id})">{{ ic('trash') }} ${T.btn_delete_run}</button>` : ''}
+          ${canDelete ? `<button class="act-btn act-btn-cancel act-btn-quiet" onclick="deleteWorkflowRun('${escHtml(repo.repo)}',${run.id})">{{ ic('trash') }} ${T.btn_delete_run}</button>` : ''}
           <button class="act-btn act-btn-detail" id="jobsbtn-${run.id}" onclick="toggleJobs('${escHtml(repo.repo)}',${run.id})" title="Jobs" aria-label="Jobs: ${escHtml(run.name)} #${run.run_number || run.id}" aria-expanded="false"><span class="jobs-arrow">▾</span></button>
         </div>
         <div id="jobs-${run.id}" class="run-jobs-wrap" style="display:none"></div>`;
@@ -3510,7 +3509,7 @@
   // ── Render: Security ─────────────────────────────────────────────
   // ── Security filter state ────────────────────────────────────────────
   const _secSevOrder = ['critical','high','medium','low','unknown'];
-  const _secSevColor = { critical:'#da3633', high:'#e3b341', medium:'#f0883e', low:'#3fb950', unknown:'#8b949e' };
+  const _secSevColor = { critical:'var(--red)', high:'var(--orange)', medium:'var(--yellow)', low:'var(--green)', unknown:'var(--muted)' };
   let _secActiveSev  = new Set();   // empty = show all
   let _secActiveType = new Set();   // empty = show all  (dependabot, code_scanning, secret_scanning)
 
@@ -3567,15 +3566,15 @@
     // ── Filter-Bar rendern ──────────────────────────────────────────
     const sevBtns = _secSevOrder
       .filter(s => sevCounts[s] > 0)
-      .map(s => `<button class="ci-filter-btn${_secActiveSev.has(s)?' active':''}" aria-pressed="${!!(_secActiveSev.has(s))}" onclick="_toggleSecSev('${s}')" style="${_secActiveSev.has(s)?'border-color:'+_secSevColor[s]+';color:'+_secSevColor[s]+';background:'+_secSevColor[s]+'18':''}">
-        ${_sevIcon[s]} ${_sevLabel[s]} <span style="opacity:.7">${sevCounts[s]}</span>
+      .map(s => `<button class="ci-filter-btn${_secActiveSev.has(s)?' active':''}" aria-pressed="${!!(_secActiveSev.has(s))}" onclick="_toggleSecSev('${s}')" style="${_secActiveSev.has(s)?'border-color:'+_secSevColor[s]+';color:'+_secSevColor[s]+';background:color-mix(in srgb,'+_secSevColor[s]+' 10%,transparent)':''}">
+        ${_sevIcon[s]} ${_sevLabel[s]} <span style="font-weight:400">${sevCounts[s]}</span>
       </button>`).join('');
 
     const typeMap = { dependabot:'{{ ic('bot') }} Dependabot', code_scanning:'{{ ic('search') }} Code Scanning', secret_scanning:'{{ ic('key') }} Secrets' };
     const typeBtns = Object.entries(typeCounts)
       .filter(([,n]) => n > 0)
       .map(([k,n]) => `<button class="ci-filter-btn${_secActiveType.has(k)?' active':''}" aria-pressed="${!!(_secActiveType.has(k))}" onclick="_toggleSecType('${k}')">
-        ${typeMap[k]} <span style="opacity:.7">${n}</span>
+        ${typeMap[k]} <span style="font-weight:400">${n}</span>
       </button>`).join('');
 
     const sepHtml = sevBtns && typeBtns ? `<span style="width:1px;background:var(--border);align-self:stretch;margin:0 2px"></span>` : '';
@@ -3939,14 +3938,12 @@
     const granted = 'Notification' in window && Notification.permission === 'granted';
     if (!granted) {
       btn.style.color  = 'var(--muted)';
-      btn.style.opacity = '0.5';
       icon.innerHTML   = '<path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zM3.01 4.4 1.6 5.82 8 12.22V13l-2 2v1h12l.01-.01 2.6 2.6 1.41-1.41L3.01 4.4z"/>';
       if (statusEl)   statusEl.innerHTML = '<span class="muted">{{ ic('ban') }} {{ t.notif_off }}</span>';
       if (snoozeSection) snoozeSection.style.display = 'none';
       if (enableSection) enableSection.style.display = '';
     } else if (_isSnoozed()) {
       btn.style.color   = 'var(--yellow)';
-      btn.style.opacity = '1';
       icon.innerHTML    = '<path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>';
       const until = new Date(_snoozedUntil);
       const hhmm  = until.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
@@ -3955,7 +3952,6 @@
       if (enableSection) { enableSection.style.display = ''; enableSection.innerHTML = `<button style="width:100%;background:var(--accent);color:var(--on-accent);border:none;padding:8px;border-radius:var(--r-sm);font-size:13px;font-weight:500;cursor:pointer;margin-top:8px" onclick="enableNotifs()">{{ t.notif_unsnooze }}</button>`; }
     } else {
       btn.style.color   = 'var(--accent)';
-      btn.style.opacity = '1';
       icon.innerHTML    = '<path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>';
       if (statusEl)   statusEl.innerHTML = '<span style="color:var(--green)">{{ ic('bell') }} {{ t.notif_active }}</span>';
       if (snoozeSection) snoozeSection.style.display = '';
@@ -4301,10 +4297,10 @@
         el.style.color = 'var(--green)';
       } else if (d.status === 'building') {
         el.innerHTML = '{{ ic('x') }} {{ t.am_img_building }}';
-        el.style.color = '#f85149';
+        el.style.color = 'var(--red)';
       } else if (d.status === 'forbidden') {
         el.innerHTML = '{{ ic('lock') }} {{ t.am_img_forbidden }}';
-        el.style.color = '#f85149';
+        el.style.color = 'var(--red)';
       } else {
         el.textContent = '? {{ t.am_img_unknown }}';
         el.style.color = 'var(--muted)';
@@ -4625,8 +4621,8 @@
         const rows = commits.map(c => {
           const isMerge = !!c.is_merge;
           return `
-          <label style="display:flex;align-items:flex-start;gap:12px;padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--border);${isMerge ? 'opacity:.55' : ''}" class="cp-row">
-            <input type="checkbox" class="cp-cb" value="${escHtml(c.sha)}" ${isMerge ? '' : 'checked'} style="margin-top:2px;flex-shrink:0;accent-color:var(--accent)">
+          <label style="display:flex;align-items:flex-start;gap:12px;padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--border);${isMerge ? 'color:var(--muted)' : ''}" class="cp-row">
+            <input type="checkbox" class="cp-cb" value="${escHtml(c.sha)}" ${isMerge ? '' : 'checked'} style="margin-top:2px;flex-shrink:0">
             <div style="min-width:0;flex:1">
               <div class="row">
                 <code style="font-size:12px;color:var(--accent);flex-shrink:0;background:color-mix(in srgb,var(--accent) 10%,transparent);padding:1px 4px;border-radius:var(--r-sm)">${escHtml(c.short)}</code>
@@ -4757,9 +4753,9 @@
           const delBtn   = prot ? '' : `<button class="act-btn act-btn-cancel" style="flex-shrink:0"
                     onclick="bmDeleteOne(${safeJsArg(repo)},${safeJsArg(name)})">{{ ic('trash') }} ${T.bm_delete}</button>`;
           return `
-            <div class="row-item" style="gap:8px;padding:8px 12px;font-size:13px${prot ? ';opacity:.55' : ''}" data-bm-branch="${escHtml(name)}">
+            <div class="row-item" style="gap:8px;padding:8px 12px;font-size:13px${prot ? ';color:var(--muted)' : ''}" data-bm-branch="${escHtml(name)}">
               <input type="checkbox" aria-label="${escHtml(name)}" ${prot ? 'disabled' : `class="bm-cb" value="${escHtml(name)}"`}
-                     style="flex-shrink:0;accent-color:var(--accent)">
+                     style="flex-shrink:0">
               <span class="row-text">${escHtml(name)}</span>
               ${badge}
               ${delBtn}
