@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.7.0] - 2027-01-01
+
+- Handy: In CI / Actions sind Stopp, Wiederholen, Löschen und die Job-Details jetzt in jeder Zeile erreichbar. Bei langen Branch-Namen (z. B. von Dependabot) lagen sie außerhalb des Bildschirms
+- Handy: Dialoge lassen sich scrollen, die Knöpfe unten bleiben sichtbar, auch im Querformat. Vorher war „Speichern“ in den Einstellungen teils nicht erreichbar
+- Handy: Repo-Karten, Security, Releases, Branch-Manager und Console passen sich der Breite an, statt am Rand abgeschnitten zu werden
+- Handy und Tablet: Knöpfe, Auswahllisten und Links haben größere Flächen zum Antippen, auch auf der Login-Seite
+- Handy: Sprache umschalten (DE/EN) geht jetzt oben im Einstellungsdialog
+- Fix: Der Sprachwechsel über Home Assistant (Ingress) führte auf die HA-Startseite statt zurück zu GitPulse
+- Fix: Die Workflow-Liste in CI / Actions klebte ohne Abstand am Rand der Karte
+
 ## [0.6.10.1] - 2026-12-29
 
 - Abhängigkeit aktualisiert: pin dependencies
