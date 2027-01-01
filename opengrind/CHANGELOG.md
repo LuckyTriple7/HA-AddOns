@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.0] - 2027-01-01
+- Echte Zahl der ungelesenen Nachrichten für das MessengerPortal (ab 2.0.2), auch wenn Open Grind beendet ist. Wie oft abgefragt wird und wann Ruhe ist, stellst du mit `check_interval_minutes` und `quiet_hours` ein
+- Neue Taps zählen: `check_taps`, ab Werk aus, weil dich jede dieser Abfragen bei Grindr rund 10 Minuten als online anzeigt
+- Handy: Wischen mit einem Finger scrollt. Ziehen mit gedrückter Maustaste geht jetzt mit zwei Fingern
+- Behoben: Die eingestellte Zeitzone wirkte nicht, es galt immer UTC
+
 ## [1.0.0] - 2027-01-01
 - Erste Version mit Open Grind 0.1.0-rc.3
 - Open Grind läuft nur, solange die Seite offen ist, und wird danach beendet (`offline_after_minutes`)

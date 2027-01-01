@@ -1,0 +1,15 @@
+[package]
+name = "unread"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+# Dieselbe Fassung, die Open Grind selbst nutzt (Cargo.lock des Release-Tags)
+grindr = "=0.39.0"
+rmp-serde = "1"
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+
+[profile.release]
+strip = true

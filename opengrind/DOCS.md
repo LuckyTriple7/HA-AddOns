@@ -11,7 +11,7 @@ Verlangt Grindr bei der Anmeldung ein Captcha, klappt sie hier nicht: Das geht l
 
 ### Im MessengerPortal
 
-Ab MessengerPortal 2.0.1 diesen Eintrag unter `messengers` ergänzen und das Portal neu starten:
+Diesen Eintrag unter `messengers` ergänzen und das Portal neu starten (ab MessengerPortal 2.0.2 mit Zahl der ungelesenen Nachrichten):
 
 ```yaml
 - name: Open Grind
@@ -29,14 +29,31 @@ Open Grind startet erst, wenn du die Seite öffnest, und wird beendet, nachdem d
 - Ein offener Tab im Hintergrund zählt als geöffnet. Also Tab schließen oder im Portal auf **Portal** gehen.
 - In Open Grind unter App Settings → Privacy **Stay online while the app is open** ausschalten. Dann wird die Anzeige auch bei geöffneter Seite nicht laufend erneuert.
 
-Solange die App beendet ist, kommen keine Benachrichtigungen.
+Die App von Open Grind auf dem Handy kannst du zusätzlich nutzen. Was du dort liest, verschwindet bei der nächsten Abfrage auch aus der Zahl im Portal. Online bist du, solange eine von beiden offen ist.
+
+## Ungelesene Nachrichten und Taps
+
+Ist Open Grind beendet, fragt das Add-on trotzdem regelmäßig nach, wie viele Nachrichten ungelesen sind, und das MessengerPortal zeigt die Zahl an. Zusätzlich wird einmal direkt nach dem Schließen der Seite abgefragt. Stummgeschaltete Chats zählen nicht mit. Benachrichtigungen von Open Grind selbst gibt es nur, solange es läuft.
+
+- `check_interval_minutes` bestimmt den Abstand, `0` schaltet die Abfrage ganz aus.
+- In den `quiet_hours` wird nicht nach Zeitplan abgefragt, die letzte Zahl bleibt stehen. Mehrere Zeiträume mit Komma trennen: `23:00-07:00, 12:00-13:00`. Leer = keine Ruhezeit.
+- `check_taps` zählt auch neue Taps seit deinem letzten Besuch. **Jede dieser Abfragen zeigt dich bei Grindr rund 10 Minuten als online an**, bei 15 Minuten Abstand also die meiste Zeit. Deshalb ab Werk aus.
+
+Die Abfrage der Nachrichten nutzt denselben Weg wie der Hintergrunddienst der Android-App von Open Grind. Nach allem, was bekannt ist, zeigt sie dich nicht als online an; zugesichert ist das von Grindr nicht.
 
 ## Optionen
 
 | Option | Standard | Beschreibung |
 |---|---|---|
 | `offline_after_minutes` | `1` | Minuten nach dem Schließen der Seite, bis Open Grind beendet wird. `0` = läuft immer |
-| `TZ` | `Europe/Berlin` | Zeitzone |
+| `check_interval_minutes` | `15` | Abstand der Abfrage ungelesener Nachrichten in Minuten. `0` = aus |
+| `quiet_hours` | `23:00-07:00` | In dieser Zeit wird nicht nach Zeitplan abgefragt |
+| `check_taps` | `false` | Auch neue Taps zählen. Zeigt dich bei jeder Abfrage als online an |
+| `TZ` | `Europe/Berlin` | Zeitzone, gilt auch für die Ruhezeiten |
+
+## Bedienung am Handy
+
+Ein Finger scrollt, zwei Finger ziehen (zum Beispiel einen Regler).
 
 ## Fotos senden
 
@@ -58,18 +75,33 @@ Leiste am linken Rand öffnen, im Dateimanager das Foto nach `/data/app/Fotos` h
 
 Install the add-on (Home Assistant builds it locally and downloads Open Grind from its official source), start it, open **Open Grind** in the sidebar and sign in. If Grindr asks for a captcha, signing in does not work here; according to Open Grind that is only possible on Android.
 
-For MessengerPortal 2.0.1 or later, add a `messengers` entry with `icon: opengrind` and `port: 17779`. "Online" in the portal only means that the add-on is running.
+For MessengerPortal (2.0.2 or later shows the unread count), add a `messengers` entry with `icon: opengrind` and `port: 17779`. "Online" in the portal only means that the add-on is running.
 
 ## When Grindr shows you as online
 
-Open Grind starts when you open the page and is closed after you leave it. Grindr keeps showing you as online for about 10 minutes after the grid was last loaded. Incognito is a paid Grindr feature that this add-on cannot replace. A tab in the background counts as open. Also turn off **Stay online while the app is open** under App Settings → Privacy. There are no notifications while the app is closed.
+Open Grind starts when you open the page and is closed after you leave it. Grindr keeps showing you as online for about 10 minutes after the grid was last loaded. Incognito is a paid Grindr feature that this add-on cannot replace. A tab in the background counts as open. Also turn off **Stay online while the app is open** under App Settings → Privacy.
+
+You can use the Open Grind app on your phone as well. What you read there disappears from the count with the next check. You are online while either of them is open.
+
+## Unread messages and taps
+
+While Open Grind is closed, the add-on still checks the number of unread messages for MessengerPortal, every `check_interval_minutes` (`0` = off) and once right after you close the page. Muted chats are not counted. Open Grind itself only sends notifications while it is running. No scheduled checks run during `quiet_hours`; separate several ranges with commas, leave it empty for none.
+
+`check_taps` also counts new taps since your last visit. **Each of these checks makes Grindr show you as online for about 10 minutes**, so it is off by default. The message check uses the same request as the background service of Open Grind for Android. As far as is known it does not show you as online, but Grindr does not guarantee that.
 
 ## Options
 
 | Option | Default | Description |
 |---|---|---|
 | `offline_after_minutes` | `1` | Minutes after closing the page until Open Grind is closed. `0` = always running |
-| `TZ` | `Europe/Berlin` | Time zone |
+| `check_interval_minutes` | `15` | Minutes between checks for unread messages. `0` = off |
+| `quiet_hours` | `23:00-07:00` | No scheduled checks during this time |
+| `check_taps` | `false` | Also count new taps. Shows you as online with every check |
+| `TZ` | `Europe/Berlin` | Time zone, also used for the quiet hours |
+
+## On the phone
+
+One finger scrolls, two fingers drag (a slider, for example).
 
 ## Sending photos
 

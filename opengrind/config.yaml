@@ -1,6 +1,6 @@
 name: Open Grind
 description: Inoffizieller Grindr-Client Open Grind im Browser — eine Installation für alle Geräte, online nur solange die Seite offen ist
-version: "1.0.0"
+version: "1.1.0"
 slug: opengrind
 url: https://github.com/LuckyTriple7/HA-AddOns
 
@@ -31,8 +31,14 @@ ports_description:
 
 options:
   offline_after_minutes: 1
+  check_interval_minutes: 15
+  quiet_hours: "23:00-07:00"
+  check_taps: false
   TZ: "Europe/Berlin"
 
 schema:
   offline_after_minutes: int(0,1440)
+  check_interval_minutes: int(0,1440)
+  quiet_hours: match(^(([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9](, *([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9])*)?$)?
+  check_taps: bool
   TZ: str

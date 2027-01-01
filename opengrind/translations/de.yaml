@@ -2,6 +2,15 @@ configuration:
   offline_after_minutes:
     name: Beenden nach (Minuten)
     description: "So lange nach dem Schließen der Seite läuft Open Grind noch weiter. Danach wird es beendet, und Grindr zeigt dich nach rund 10 weiteren Minuten nicht mehr als online an. 0 = läuft immer."
+  check_interval_minutes:
+    name: Nachrichten abfragen alle (Minuten)
+    description: "So oft wird die Zahl der ungelesenen Nachrichten für das MessengerPortal abgefragt, auch wenn Open Grind beendet ist. 0 = aus."
+  quiet_hours:
+    name: Ruhezeiten
+    description: "In dieser Zeit wird nicht nach Zeitplan abgefragt, zum Beispiel 23:00-07:00. Mehrere mit Komma trennen, leer = keine."
+  check_taps:
+    name: Auch neue Taps zählen
+    description: "Achtung: Jede dieser Abfragen zeigt dich bei Grindr rund 10 Minuten als online an."
   TZ:
     name: Zeitzone
     description: "Zum Beispiel Europe/Berlin."

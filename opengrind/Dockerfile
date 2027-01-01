@@ -1,3 +1,9 @@
+# Kleines Programm, das den Stand der ungelesenen Nachrichten abfragt
+FROM rust:1-slim-trixie AS unread
+RUN apt-get update && apt-get install -y --no-install-recommends clang cmake g++ git make perl pkg-config && rm -rf /var/lib/apt/lists/*
+COPY unread /src
+RUN cd /src && cargo test --release --locked && cargo build --release --locked
+
 # Digest gepinnt: jlesage baut den Tag neu, ohne ihn zu ändern; so meldet Dependabot den Neubau als PR.
 FROM jlesage/baseimage-gui:debian-13-v4.15.4@sha256:565e4532f0f76c1d903130250fe610acad39de5145b04fceaefca2d37f8f0be3
 
@@ -45,10 +51,25 @@ RUN install_app_icon.sh /opt/master_icon.png
 RUN grep -q "UI.initSetting('resize', resize);" /opt/noVNC/app/ui.js \
     && sed -i "s/UI.initSetting('resize', resize);/UI.initSetting('resize', 'remote');/" /opt/noVNC/app/ui.js
 
+# Wischen mit einem Finger scrollt, Ziehen geht mit zwei. noVNC hat es umgekehrt:
+# ein Finger zieht dort mit gedrückter Maustaste. Ab _pushEvent geht es nur noch
+# darum, was eine erkannte Geste auslöst, deshalb wird erst ab da getauscht.
+RUN cd /opt/noVNC/core/input \
+    && sed -i '/^    _pushEvent(type) {/,$ { s/GH_TWODRAG/GH_TMP/; s/GH_DRAG/GH_TWODRAG/; s/GH_TMP/GH_DRAG/ }' gesturehandler.js \
+    && grep -A1 'case GH_DRAG:' gesturehandler.js | grep -q "return 'twodrag'" \
+    && grep -A1 'case GH_TWODRAG:' gesturehandler.js | grep -q "return 'drag'"
+
+COPY --from=unread /src/target/release/unread /usr/local/bin/unread
+# Das MessengerPortal liest den Stand unter /api/last-received
+RUN mkdir -p /opt/noVNC/api && ln -s /tmp/unread.json /opt/noVNC/api/last-received
+
 COPY rootfs/ /
 # Nur die eigenen Dateien: nicht ausführbare in cont-env.d enthalten feste Werte
 RUN chmod +x /startapp.sh \
     /etc/cont-init.d/08-clear-tmp-dir.sh \
     /etc/cont-init.d/50-data.sh \
+    /etc/cont-env.d/CHECK_INTERVAL_MINUTES \
+    /etc/cont-env.d/CHECK_TAPS \
     /etc/cont-env.d/OFFLINE_AFTER_MINUTES \
-    /etc/cont-env.d/TZ
+    /etc/cont-env.d/OPTION_TZ \
+    /etc/cont-env.d/QUIET_HOURS

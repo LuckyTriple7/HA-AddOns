@@ -30,6 +30,11 @@ jobs:
           ADDON=$(sed -n 's/^version: "\(.*\)"/\1/p' opengrind/config.yaml)
           NEXT=$(echo "$ADDON" | awk -F. '{ print $1 "." $2 "." $3 + 1 }')
           sed -i "s/^ARG OPENGRIND_VERSION=.*/ARG OPENGRIND_VERSION=${NEW}/" opengrind/Dockerfile
+          # Die Abfrage der ungelesenen Nachrichten nutzt dieselbe Bibliothek wie Open Grind, also auch deren Version
+          LIB=$(curl -fsSL --retry 5 "https://git.opengrind.org/open-grind/open-grind/raw/tag/v${NEW}/src-tauri/Cargo.lock" | grep -A1 '^name = "grindr"$' | sed -n 's/^version = "\([^+"]*\).*/\1/p')
+          [[ "$LIB" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Version von grindr nicht gefunden"; exit 1; }
+          sed -i "s/^grindr = .*/grindr = \"=${LIB}\"/" opengrind/unread/Cargo.toml
+          cargo update --manifest-path opengrind/unread/Cargo.toml -p grindr
           sed -i "s/^version: .*/version: \"${NEXT}\"/" opengrind/config.yaml
           sed -i "0,/^## \[/s//## [${NEXT}] - $(date +%F)\n- Open Grind ${NEW}\n\n## [/" opengrind/CHANGELOG.md
           { echo "new=$NEW"; echo "next=$NEXT"; } >> "$GITHUB_OUTPUT"
