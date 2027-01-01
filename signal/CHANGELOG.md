@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.0.0] - 2027-01-01
+- Ganz neue Oberfläche in Signal-Blau, hell und dunkel, im gleichen Aufbau wie das WhatsApp- und das Telegram-Add-on: Jeder Chat hat eine eigene Farbe, der offene Chat trägt sie in der Kopfzeile, in der Liste und in den eigenen Nachrichten
+- Feste Leiste mit **Chats**, **Story** und **Mehr**: am PC links, auf dem Handy unten. Design, Sprache, Medien, Speicheranzeige und Abmelden stehen unter **Mehr**
+- Im Chat gibt es nur noch **Suchen** und **Mehr**. Kontaktinfo, fehlende Fotos, Stummschalten und Export stehen dort mit Text statt nur als Symbol. Gruppeninfo und Mitglieder sind ein gemeinsames Fenster, die Mitgliederliste zeigt jetzt auch dich
+- Löschen liegt nicht mehr neben Alltagsaktionen: Auswahl über das Chat-Menü, eigene Leiste mit Anzahl, rote Taste, danach eine Rückfrage. Klappt es nur teilweise, steht dort, wie viele Nachrichten übrig sind
+- Scheitert das Senden, kommen Text, Zitat und Anhang zurück ins Eingabefeld. Auch ein Fehler beim Weiterleiten wird jetzt angezeigt
+- Alle Fenster (Kontaktinfo, Weiterleiten, Story, Rückfragen) haben denselben Aufbau. Browser-Meldungen sind durch eigene Fenster ersetzt; nur beim Löschen im Story-Fenster fragt noch der Browser
+- Antwortet Signal nicht, sagt die Seite, was zu tun ist, statt nur den technischen Fehler zu zeigen
+- Bedienung per Tastatur: Chats, Bilder und Nachrichtenauswahl sind mit Tab und Enter erreichbar, Escape schließt Menüs und Fenster
+- Der HTML-Export eines Chats hat das neue Aussehen und nennt in Gruppen die Person statt der Gruppe; Videos erscheinen als Hinweis statt als kaputtes Bild
+- Die Schritte zum Koppeln nutzen die Wörter der aktuellen Signal-App („Gekoppelte Geräte“, „Neues Gerät koppeln“)
+- Schrift Figtree liegt dem Add-on bei (SIL Open Font License), es wird nichts aus dem Internet geladen
+- API: `GET /api/participants/:chatId` enthält jetzt auch die eigene Nummer
+- Fix (Sicherheit): Anführungszeichen in fremden Namen und Nachrichten wurden nicht überall entschärft und konnten in der Oberfläche als HTML wirken
+- Fix: Neue Zitate, Erwähnungen und die Mitgliederliste nennen den Namen statt der Telefonnummer, auch bei Leuten, die nur in Gruppen schreiben
+- Fix: Bearbeitete und gelöschte Nachrichten sowie spät geladene Fotos erscheinen sofort im offenen Chat
+- Fix: Die Ansicht bleibt am Ende des Chats, wenn Bilder nachladen
+
 ## [1.8.11.1] - 2026-12-21
 - Abhängigkeiten aktualisiert (wöchentliches Sammel-Update)
 

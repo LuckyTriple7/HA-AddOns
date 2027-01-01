@@ -10,7 +10,7 @@ Signal Messenger direkt in Home Assistant — bestehendes Konto verknüpfen, Nac
 
 1. Add-on installieren und starten
 2. In der HA-Sidebar **Signal** öffnen
-3. QR-Code mit der Signal-App scannen: **Einstellungen → Verknüpfte Geräte → Gerät hinzufügen**
+3. QR-Code mit der Signal-App scannen: **Einstellungen → Gekoppelte Geräte → Neues Gerät koppeln**
 4. Die Session bleibt über Neustarts erhalten
 
 ## Konfiguration
@@ -25,7 +25,7 @@ Signal Messenger direkt in Home Assistant — bestehendes Konto verknüpfen, Nac
 | `ha_notifications` | `false` | Persistente HA-Benachrichtigung bei neuen Nachrichten |
 | `ha_notifications_privacy` | `false` | Nur „Signal / Neue Nachricht" — kein Absender, kein Inhalt |
 | `send_read_receipts` | `true` | Lesebestätigung an den Absender, sobald der Chat in der Oberfläche offen ist |
-| `keep_deleted` | `false` | Vom Absender für alle gelöschte Nachrichten bleiben sichtbar (mit 🚫-Markierung) statt durch einen Hinweis ersetzt zu werden |
+| `keep_deleted` | `false` | Vom Absender für alle gelöschte Nachrichten bleiben sichtbar (mit dem Vermerk „Vom Absender gelöscht“) statt durch einen Hinweis ersetzt zu werden |
 
 ### HA-Benachrichtigungen einrichten
 
@@ -33,13 +33,13 @@ Einfach `ha_notifications` aktivieren — sonst nichts. Das Add-on nutzt automat
 
 ### Chats stummschalten
 
-Wie in der Handy-App: In der Chat-Kopfzeile auf das Lautsprecher-Symbol klicken. Ein stummgeschalteter Chat
+Im geöffneten Chat **Mehr → Stummschalten** wählen. Ein stummgeschalteter Chat
 
 - rutscht ans Ende der Chatliste, unter die Zeile **Stummgeschaltet**, und ist blasser dargestellt,
-- zeigt neue Nachrichten nur noch mit einem **grauen** Zähler an,
+- zeigt neue Nachrichten nur noch mit einem umrandeten statt gefüllten Zähler an,
 - zählt nicht mehr zur Ungelesen-Summe (Messenger Portal), löst keine HA-Benachrichtigung aus und ändert `/api/last-received` nicht.
 
-Erneut klicken hebt die Stummschaltung auf. Die Einstellung gilt nur im Add-on, Signal und das Handy bekommen davon nichts mit. Sie steht in `/config/muted_chats.json` und überlebt Neustarts. Über die API:
+**Mehr → Stummschaltung aufheben** macht es rückgängig. Die Einstellung gilt nur im Add-on, Signal und das Handy bekommen davon nichts mit. Sie steht in `/config/muted_chats.json` und überlebt Neustarts. Über die API:
 
 ```bash
 curl -X POST http://<HA-IP>:17787/api/chat-mute -H "Authorization: Bearer <Token>"   -H 'Content-Type: application/json'   -d '{"chatId":"+4915112345678","muted":true}'
@@ -212,7 +212,7 @@ Signal Messenger directly in Home Assistant — link your existing account, send
 
 1. Install and start the add-on
 2. Open **Signal** in the HA sidebar
-3. Scan the QR code with the Signal app: **Settings → Linked Devices → Add Device**
+3. Scan the QR code with the Signal app: **Settings → Linked devices → Link a new device**
 4. The session persists across restarts
 
 ## Configuration
@@ -227,7 +227,7 @@ Signal Messenger directly in Home Assistant — link your existing account, send
 | `ha_notifications` | `false` | Persistent HA notification for new incoming messages |
 | `ha_notifications_privacy` | `false` | Show only "Signal / New message" — no sender, no content |
 | `send_read_receipts` | `true` | Send a read receipt to the sender as soon as the chat is open in the web UI |
-| `keep_deleted` | `false` | Messages the sender deleted for everyone stay visible (with a 🚫 mark) instead of being replaced by a notice |
+| `keep_deleted` | `false` | Messages the sender deleted for everyone stay visible (marked "Deleted by sender") instead of being replaced by a notice |
 
 ### Setting up HA Notifications
 
@@ -235,13 +235,13 @@ Just enable `ha_notifications` — nothing else. The add-on automatically uses t
 
 ### Muting chats
 
-Like in the phone app: click the speaker icon in the chat header. A muted chat
+In the open chat choose **More → Mute**. A muted chat
 
 - moves to the end of the chat list, below the **Muted** row, and is shown dimmed,
-- shows new messages with a **grey** counter only,
+- shows new messages with an outlined instead of a filled counter,
 - no longer counts towards the unread total (Messenger Portal), triggers no HA notification and leaves `/api/last-received` untouched.
 
-Click again to unmute. The setting only applies inside the add-on; Signal and your phone are not affected. It lives in `/config/muted_chats.json` and survives restarts. Via the API:
+**More → Unmute** reverses it. The setting only applies inside the add-on; Signal and your phone are not affected. It lives in `/config/muted_chats.json` and survives restarts. Via the API:
 
 ```bash
 curl -X POST http://<HA-IP>:17787/api/chat-mute -H "Authorization: Bearer <token>"   -H 'Content-Type: application/json'   -d '{"chatId":"+4915112345678","muted":true}'

@@ -12,19 +12,20 @@ Signal Messenger direkt in Home Assistant — bestehendes Signal-Konto verknüpf
 - **QR-Login**: Einmalig QR-Code scannen, Session bleibt dauerhaft erhalten
 - **Web-UI**: Chat-Liste, Konversationen, Nachrichten senden/empfangen direkt in der HA-Sidebar
 - **Nachrichten löschen**: Lokal sofort entfernt; eigene Nachrichten werden zusätzlich für alle gelöscht, auch beim Empfänger
-- **Ungelesene-Badge**: Grüner Punkt in der Sidebar bei neuen Nachrichten
-- **Datei-Upload**: 📎-Button zum Senden von Bildern und Dokumenten aus dem Browser (max. 64 MB)
-- **Chat-Filter**: Tabs „Alle / Privat / Gruppen" in der Sidebar; Gruppen mit 👥-Avatar
-- **Chat-Export**: 💾-Button im Chat-Header — exportiert alle Nachrichten als HTML-Datei (Bilder inline eingebettet)
-- **Meine Story**: Kreis-Knopf in der Kopfzeile — Story aus Text (wird als Bild gemalt), Bild oder Video (bis 30 s) posten; Vorlagen; Profil (Name, Info, Info-Emoji) bearbeiten; über das Add-on gepostete Storys der letzten 24 Stunden sehen
-- **Emoji-Tastatur**: 😊-Button in der Eingabe
+- **Ungelesen-Zähler**: Zahl neuer Nachrichten an jedem Chat in der Liste
+- **Datei-Upload**: **+** neben der Eingabe zum Senden von Bildern und Dokumenten aus dem Browser (max. 64 MB)
+- **Chat-Filter**: „Alle / Privat / Gruppen" über der Chatliste
+- **Chatfarben**: Jeder Chat hat eine eigene Farbe in Liste, Kopfzeile und eigenen Nachrichten; helles und dunkles Design
+- **Chat-Export**: im Chat unter **Mehr → Chat exportieren** — exportiert alle Nachrichten als HTML-Datei (Bilder inline eingebettet)
+- **Meine Story**: **Story** in der Leiste — Story aus Text (wird als Bild gemalt), Bild oder Video (bis 30 s) posten; Vorlagen; Profil (Name, Info, Info-Emoji) bearbeiten; über das Add-on gepostete Storys der letzten 24 Stunden sehen
+- **Emoji-Tastatur**: Smiley neben der Eingabe
 - **Reaktionen**: Mit dem Smiley neben einer Nachricht reagieren; Reaktionen anderer erscheinen unter der Nachricht, ein Klick auf die eigene nimmt sie zurück
 - **Lesebestätigungen**: Absender sehen, dass du gelesen hast, sobald der Chat offen ist (abschaltbar mit `send_read_receipts`)
 - **Profilbilder**: Bilder von Kontakten und Gruppen in Chatliste und Chat-Kopf, einmal am Tag aktualisiert
-- **Gruppen**: Gruppennachrichten stehen im Gruppenchat, mit Absendername über jeder Nachricht; 👥-Button im Chat-Kopf zeigt die Mitglieder
+- **Gruppen**: Gruppennachrichten stehen im Gruppenchat, mit Absendername über jeder Nachricht; **Mehr → Gruppeninfo und Mitglieder** zeigt, wer dabei ist
 - **Erwähnungen**: In Gruppen schlägt `@` Mitglieder vor; empfangene Erwähnungen erscheinen als `@Name`
 - **Bearbeiten und Löschen durch den Absender**: Bearbeitete Nachrichten werden aktualisiert und als „bearbeitet" markiert, für alle gelöschte durch einen Hinweis ersetzt (oder mit `keep_deleted` behalten)
-- **Sprachauswahl**: 🌐 DE / EN / ES Button in der Topbar (schaltet reihum, Startsprache nach Browser) — Sprache wird im Browser gespeichert
+- **Sprachauswahl**: Deutsch, Englisch, Spanisch unter **Mehr → Sprache** (schaltet reihum, Startsprache nach Browser) — wird im Browser gespeichert
 - **Persistente Session**: Kein erneutes Verknüpfen nach Neustart
 - **REST-API**: Nachrichten aus Automatisierungen heraus senden
 - **Webhook**: Eingehende Nachrichten an eine URL weiterleiten
@@ -39,7 +40,7 @@ Signal Messenger direkt in Home Assistant — bestehendes Signal-Konto verknüpf
 
 1. Add-on installieren und starten
 2. In der HA-Sidebar "Signal" öffnen
-3. QR-Code mit Signal-App scannen: **Einstellungen → Verknüpfte Geräte → Gerät hinzufügen**
+3. QR-Code mit Signal-App scannen: **Einstellungen → Gekoppelte Geräte → Neues Gerät koppeln**
 4. Fertig — die Session bleibt über Neustarts erhalten
 
 ## Konfiguration
@@ -199,7 +200,7 @@ Das reicht aus, um die aktuelle Version der Bibliothek zu laden.
 
 - Basiert auf [signal-cli-rest-api](https://github.com/bbernhard/signal-cli-rest-api)
 - Das Konto wird als verknüpftes Gerät hinzugefügt, nicht als Primärgerät registriert
-- Zum Abmelden: Button "Abmelden" in der UI, danach auch in Signal unter Verknüpfte Geräte entfernen
+- Zum Abmelden: **Mehr → Abmelden** in der Leiste, danach auch in Signal unter „Gekoppelte Geräte" entfernen
 - Das Sidebar-Logo (`phu:signal`) erfordert [custom-brand-icons](https://github.com/elax46/custom-brand-icons)
 
 → [Changelog](CHANGELOG.md)
@@ -217,19 +218,20 @@ Signal Messenger directly in Home Assistant — link your existing Signal accoun
 - **QR login**: Scan the QR code once, session persists permanently
 - **Web UI**: Chat list, conversations, send/receive messages directly in the HA sidebar
 - **Delete messages**: Removed locally immediately; your own messages are also deleted for everyone, including on the recipient's device
-- **Unread badge**: Green dot in the sidebar for new messages
-- **File upload**: 📎 button to send images and documents from the browser (max. 64 MB)
-- **Chat filter**: Tabs "All / Private / Groups" in the sidebar; groups with 👥 avatar
-- **Chat export**: 💾 button in the chat header — exports all messages as an HTML file (images embedded inline)
-- **My story**: circle button in the top bar — post a story from text (drawn as an image), an image or a video (up to 30 s); templates; edit profile (name, about, about emoji); see stories posted through the add-on in the last 24 hours
+- **Unread counter**: Number of new messages next to each chat in the list
+- **File upload**: **+** next to the input field to send images and documents from the browser (max. 64 MB)
+- **Chat filter**: "All / Private / Groups" above the chat list
+- **Chat colours**: Every chat has its own colour in the list, the header and your own messages; light and dark theme
+- **Chat export**: in the chat under **More → Export chat** — exports all messages as an HTML file (images embedded inline)
+- **My story**: **Story** in the navigation bar — post a story from text (drawn as an image), an image or a video (up to 30 s); templates; edit profile (name, about, about emoji); see stories posted through the add-on in the last 24 hours
 - **Reactions**: React with the smiley next to a message; other people's reactions appear below it, clicking your own removes it
 - **Read receipts**: Senders see that you have read their message as soon as the chat is open (can be turned off with `send_read_receipts`)
 - **Profile pictures**: Contact and group pictures in the chat list and chat header, refreshed once a day
-- **Groups**: Group messages appear in the group chat, with the sender's name above each message; the 👥 button in the chat header shows the members
+- **Groups**: Group messages appear in the group chat, with the sender's name above each message; **More → Group info and members** shows who is in it
 - **Mentions**: In groups, `@` suggests members; received mentions show up as `@Name`
 - **Edits and deletes by the sender**: Edited messages are updated and marked "edited", messages deleted for everyone are replaced by a notice (or kept with `keep_deleted`)
-- **Emoji keyboard**: 😊 button in the input field
-- **Language switcher**: 🌐 DE / EN / ES button in the topbar (cycles through, initial language from the browser) — language is saved in the browser
+- **Emoji keyboard**: Smiley next to the input field
+- **Language switcher**: German, English, Spanish under **More → Language** (cycles through, initial language from the browser) — saved in the browser
 - **Persistent session**: No re-linking after restart
 - **REST API**: Send messages from automations
 - **Webhook**: Forward incoming messages to a URL
@@ -244,7 +246,7 @@ Signal Messenger directly in Home Assistant — link your existing Signal accoun
 
 1. Install and start the add-on
 2. Open "Signal" in the HA sidebar
-3. Scan the QR code with the Signal app: **Settings → Linked devices → Add device**
+3. Scan the QR code with the Signal app: **Settings → Linked devices → Link a new device**
 4. Done — the session persists across restarts
 
 ## Configuration
@@ -404,7 +406,7 @@ That's all it takes to pull the current library version.
 
 - Based on [signal-cli-rest-api](https://github.com/bbernhard/signal-cli-rest-api)
 - The account is added as a linked device, not registered as a primary device
-- To log out: use the "Log out" button in the UI, then also remove the device in Signal under Linked Devices
+- To log out: **More → Log out** in the navigation bar, then also remove the device in Signal under "Linked devices"
 - The sidebar icon (`phu:signal`) requires [custom-brand-icons](https://github.com/elax46/custom-brand-icons)
 
 ## Lizenz

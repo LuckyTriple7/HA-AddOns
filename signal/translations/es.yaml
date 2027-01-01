@@ -37,4 +37,4 @@ configuration:
     description: "Indica al remitente que has leído su mensaje en cuanto el chat está abierto en la interfaz web, igual que en el móvil. Desactivado: solo el móvil envía confirmaciones de lectura. Valor predeterminado: activado."
   keep_deleted:
     name: Conservar mensajes eliminados
-    description: "Si el remitente elimina un mensaje para todos, su contenido sigue visible aquí con la marca 🚫. Desactivado: un aviso sustituye al mensaje, como en Signal. Valor predeterminado: desactivado."
+    description: "Si el remitente elimina un mensaje para todos, su contenido sigue visible aquí, marcado como eliminado por el remitente. Desactivado: un aviso sustituye al mensaje, como en Signal. Valor predeterminado: desactivado."
