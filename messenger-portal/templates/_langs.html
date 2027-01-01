@@ -1,0 +1,5 @@
+<div class="langs">
+  {% for code, name in [('de', 'Deutsch'), ('en', 'English'), ('es', 'Español')] %}
+  <a href="{{ url_for('set_lang', lang=code) }}" lang="{{ code }}" aria-label="{{ name }}" {% if lang == code %}aria-current="true"{% endif %}>{{ code | upper }}</a>
+  {% endfor %}
+</div>

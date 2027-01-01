@@ -1,0 +1,729 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2027-01-01T17:28:18+00:00",
+  "title": "Design System: MessengerPortal für Home Assistant",
+  "extensions": {
+    "colorMeta": {
+      "portal-ink": {
+        "role": "primary",
+        "displayName": "Portal-Tinte",
+        "canonical": "#0b2a3f",
+        "tonalRamp": [
+          "#132a39",
+          "#144b71",
+          "#1d6ea5",
+          "#2691d9",
+          "#5aabe2",
+          "#8ec6eb",
+          "#bedef4",
+          "#ecf3f9"
+        ]
+      },
+      "portal-ink-dark": {
+        "role": "primary",
+        "displayName": "Portal-Tinte dunkel",
+        "canonical": "#0f3a55",
+        "tonalRamp": [
+          "#142b39",
+          "#144d71",
+          "#1d70a5",
+          "#2694d9",
+          "#5aaee2",
+          "#8ec7eb",
+          "#bedff4",
+          "#ecf4f8"
+        ]
+      },
+      "cta-dark": {
+        "role": "primary",
+        "displayName": "Haupttaste dunkel",
+        "canonical": "#cfe2ec",
+        "tonalRamp": [
+          "#1b2a32",
+          "#264b5f",
+          "#376e8b",
+          "#4891b7",
+          "#74abc8",
+          "#a0c6d9",
+          "#c8dee9",
+          "#eef3f6"
+        ]
+      },
+      "rail-active-dark": {
+        "role": "neutral",
+        "displayName": "Aktiver Leistenpunkt dunkel",
+        "canonical": "#dbe8ef",
+        "tonalRamp": [
+          "#1c2931",
+          "#294a5c",
+          "#3c6c86",
+          "#4e8eb1",
+          "#79a9c3",
+          "#a3c4d6",
+          "#cadde7",
+          "#eff3f6"
+        ]
+      },
+      "whatsapp": {
+        "role": "secondary",
+        "displayName": "WhatsApp-Grün",
+        "canonical": "#00804a",
+        "tonalRamp": [
+          "#0b412a",
+          "#00854d",
+          "#00c270",
+          "#00ff93",
+          "#3dffad",
+          "#7affc7",
+          "#b2ffdf",
+          "#e9fbf4"
+        ]
+      },
+      "whatsapp-deep": {
+        "role": "secondary",
+        "displayName": "WhatsApp-Grün tief",
+        "canonical": "#0a4f33",
+        "tonalRamp": [
+          "#113b2a",
+          "#0f764c",
+          "#16ac6f",
+          "#1de292",
+          "#53e9ac",
+          "#89f0c6",
+          "#bbf6de",
+          "#ebf9f4"
+        ]
+      },
+      "telegram": {
+        "role": "secondary",
+        "displayName": "Telegram-Blau",
+        "canonical": "#2aabee",
+        "tonalRamp": [
+          "#0f2d3d",
+          "#0a547b",
+          "#0e7bb3",
+          "#13a2ec",
+          "#4cb8f1",
+          "#84cff5",
+          "#b8e3f9",
+          "#ebf5fa"
+        ]
+      },
+      "telegram-deep": {
+        "role": "secondary",
+        "displayName": "Telegram-Blau tief",
+        "canonical": "#2b5278",
+        "tonalRamp": [
+          "#1a2633",
+          "#234362",
+          "#33618f",
+          "#4380bc",
+          "#709fcc",
+          "#9dbddc",
+          "#c7d9eb",
+          "#eef2f6"
+        ]
+      },
+      "signal": {
+        "role": "secondary",
+        "displayName": "Signal-Blau",
+        "canonical": "#2c6bed",
+        "tonalRamp": [
+          "#101e3d",
+          "#0a2f7a",
+          "#0f45b3",
+          "#145aeb",
+          "#4c82f0",
+          "#85a9f5",
+          "#b9cef9",
+          "#ebf0fa"
+        ]
+      },
+      "signal-deep": {
+        "role": "secondary",
+        "displayName": "Signal-Blau tief",
+        "canonical": "#1b3f87",
+        "tonalRamp": [
+          "#142038",
+          "#16346e",
+          "#204ba2",
+          "#2a63d4",
+          "#5e89df",
+          "#90aee9",
+          "#bfd0f2",
+          "#ecf0f8"
+        ]
+      },
+      "other": {
+        "role": "secondary",
+        "displayName": "Anderer Messenger",
+        "canonical": "#48606f",
+        "tonalRamp": [
+          "#21282c",
+          "#344650",
+          "#4c6676",
+          "#64869b",
+          "#89a3b3",
+          "#afc0cb",
+          "#d1dbe1",
+          "#f0f3f4"
+        ]
+      },
+      "other-deep": {
+        "role": "secondary",
+        "displayName": "Anderer Messenger tief",
+        "canonical": "#2c4450",
+        "tonalRamp": [
+          "#1e292e",
+          "#2f4956",
+          "#456a7d",
+          "#5a8ca5",
+          "#82a7ba",
+          "#a9c3d0",
+          "#cedce4",
+          "#f0f3f5"
+        ]
+      },
+      "not-running": {
+        "role": "neutral",
+        "displayName": "Aus",
+        "canonical": "#dde5e9",
+        "tonalRamp": [
+          "#21282c",
+          "#344751",
+          "#4c6876",
+          "#64899b",
+          "#89a5b3",
+          "#aec1cb",
+          "#d1dbe1",
+          "#f0f3f4"
+        ]
+      },
+      "not-running-dark": {
+        "role": "neutral",
+        "displayName": "Aus dunkel",
+        "canonical": "#0d1a22",
+        "tonalRamp": [
+          "#1a2932",
+          "#254960",
+          "#366b8c",
+          "#478db8",
+          "#73a8c9",
+          "#9fc4da",
+          "#c8ddea",
+          "#eef3f6"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "ground",
+        "canonical": "#eef2f4",
+        "tonalRamp": [
+          "#21282c",
+          "#344751",
+          "#4c6876",
+          "#64899b",
+          "#89a5b3",
+          "#aec1cb",
+          "#d1dbe1",
+          "#f0f3f4"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "surface",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#616161",
+          "#808080",
+          "#9e9e9e",
+          "#bdbdbd",
+          "#d9d9d9",
+          "#f2f2f2"
+        ]
+      },
+      "fill": {
+        "role": "neutral",
+        "displayName": "fill",
+        "canonical": "#eef2f4",
+        "tonalRamp": [
+          "#21282c",
+          "#344751",
+          "#4c6876",
+          "#64899b",
+          "#89a5b3",
+          "#aec1cb",
+          "#d1dbe1",
+          "#f0f3f4"
+        ]
+      },
+      "fill-strong": {
+        "role": "neutral",
+        "displayName": "fill-strong",
+        "canonical": "#dde5e9",
+        "tonalRamp": [
+          "#21282c",
+          "#344751",
+          "#4c6876",
+          "#64899b",
+          "#89a5b3",
+          "#aec1cb",
+          "#d1dbe1",
+          "#f0f3f4"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "line",
+        "canonical": "#d5dde2",
+        "tonalRamp": [
+          "#21272b",
+          "#36454e",
+          "#4f6573",
+          "#688597",
+          "#8ca2b0",
+          "#b1c0c9",
+          "#d2dae0",
+          "#f1f3f4"
+        ]
+      },
+      "edge": {
+        "role": "neutral",
+        "displayName": "edge",
+        "canonical": "#7c919e",
+        "tonalRamp": [
+          "#22272a",
+          "#38454c",
+          "#52646f",
+          "#6c8493",
+          "#90a1ad",
+          "#b3bfc7",
+          "#d3dade",
+          "#f1f3f4"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "ink",
+        "canonical": "#0b2a3f",
+        "tonalRamp": [
+          "#132a39",
+          "#144b71",
+          "#1d6ea5",
+          "#2691d9",
+          "#5aabe2",
+          "#8ec6eb",
+          "#bedef4",
+          "#ecf3f9"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "ink-soft",
+        "canonical": "#48606f",
+        "tonalRamp": [
+          "#21282c",
+          "#344650",
+          "#4c6676",
+          "#64869b",
+          "#89a3b3",
+          "#afc0cb",
+          "#d1dbe1",
+          "#f0f3f4"
+        ]
+      },
+      "ground-dark": {
+        "role": "neutral",
+        "displayName": "ground-dark",
+        "canonical": "#0d1a22",
+        "tonalRamp": [
+          "#1a2932",
+          "#254960",
+          "#366b8c",
+          "#478db8",
+          "#73a8c9",
+          "#9fc4da",
+          "#c8ddea",
+          "#eef3f6"
+        ]
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "surface-dark",
+        "canonical": "#13242f",
+        "tonalRamp": [
+          "#1b2932",
+          "#26485e",
+          "#386a8a",
+          "#498bb6",
+          "#75a7c7",
+          "#a1c3d9",
+          "#c9dce9",
+          "#eef3f6"
+        ]
+      },
+      "fill-dark": {
+        "role": "neutral",
+        "displayName": "fill-dark",
+        "canonical": "#1c3240",
+        "tonalRamp": [
+          "#1c2931",
+          "#28485c",
+          "#3b6987",
+          "#4e8bb1",
+          "#78a7c4",
+          "#a3c2d7",
+          "#cadce8",
+          "#eff3f6"
+        ]
+      },
+      "fill-strong-dark": {
+        "role": "neutral",
+        "displayName": "fill-strong-dark",
+        "canonical": "#274252",
+        "tonalRamp": [
+          "#1d2930",
+          "#2b485a",
+          "#3e6a83",
+          "#528bad",
+          "#7ca7c1",
+          "#a5c3d4",
+          "#cbdce6",
+          "#eff3f5"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "ink-dark",
+        "canonical": "#eaf1f4",
+        "tonalRamp": [
+          "#1e2a2f",
+          "#2e4b57",
+          "#436d7f",
+          "#588fa7",
+          "#80aabc",
+          "#a8c5d1",
+          "#cddee5",
+          "#eff3f5"
+        ]
+      },
+      "ink-soft-dark": {
+        "role": "neutral",
+        "displayName": "ink-soft-dark",
+        "canonical": "#a5b8c3",
+        "tonalRamp": [
+          "#21282c",
+          "#354650",
+          "#4e6674",
+          "#668699",
+          "#8ba3b1",
+          "#afc0ca",
+          "#d1dbe0",
+          "#f0f3f4"
+        ]
+      },
+      "danger": {
+        "role": "danger",
+        "displayName": "danger",
+        "canonical": "#c2301c",
+        "tonalRamp": [
+          "#3a1712",
+          "#741d11",
+          "#a92a18",
+          "#df3720",
+          "#e76756",
+          "#ee978b",
+          "#f5c3bc",
+          "#f9edec"
+        ]
+      },
+      "danger-dark": {
+        "role": "danger",
+        "displayName": "danger-dark",
+        "canonical": "#ff8a76",
+        "tonalRamp": [
+          "#41130b",
+          "#851300",
+          "#c21c00",
+          "#ff2500",
+          "#ff593d",
+          "#ff8e7a",
+          "#ffbeb2",
+          "#fbece9"
+        ]
+      },
+      "warn": {
+        "role": "neutral",
+        "displayName": "warn",
+        "canonical": "#ffe2ad",
+        "tonalRamp": [
+          "#412e0b",
+          "#855600",
+          "#c27d00",
+          "#ffa500",
+          "#ffba3d",
+          "#ffd07a",
+          "#ffe4b2",
+          "#fbf5e9"
+        ]
+      },
+      "warn-dark": {
+        "role": "neutral",
+        "displayName": "warn-dark",
+        "canonical": "#4d3710",
+        "tonalRamp": [
+          "#382b15",
+          "#6e4e17",
+          "#a07321",
+          "#d3972c",
+          "#deb05f",
+          "#e8c991",
+          "#f2e0c0",
+          "#f8f4ec"
+        ]
+      },
+      "mark": {
+        "role": "neutral",
+        "displayName": "mark",
+        "canonical": "#ffd23c",
+        "tonalRamp": [
+          "#41350b",
+          "#856600",
+          "#c29500",
+          "#ffc400",
+          "#ffd23d",
+          "#ffe07a",
+          "#ffedb2",
+          "#fbf7e9"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Nur die Zahl der Bahn"
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Seitentitel, Name des Messengers in der Bahn"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Abschnitte, Dialogtitel, letzter Absender"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Eingaben, Menüpunkte, Fließtext"
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Tasten, Messenger-Auswahl"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Leiste"
+      }
+    },
+    "shadows": [
+      {
+        "name": "layer",
+        "value": "0 8px 24px rgba(11,42,63,0.2)",
+        "purpose": "Nur Menüs"
+      },
+      {
+        "name": "layer-dark",
+        "value": "0 8px 24px rgba(0,0,0,0.45)",
+        "purpose": "Nur Menüs, dunkle Ansicht"
+      },
+      {
+        "name": "portal-knopf",
+        "value": "0 0 0 1px rgba(234,241,244,.4), 0 8px 24px rgba(11,42,63,.3)",
+        "purpose": "Schwebender Knopf „Portal“ über den Messengern"
+      }
+    ],
+    "motion": [
+      {
+        "name": "stripe-in",
+        "value": "0.42s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Streifen schieben sich ein, auf der Bahn je 0.04s versetzt"
+      },
+      {
+        "name": "band-fill",
+        "value": "0.42s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Bahn und Kopf wechseln die Farbe"
+      },
+      {
+        "name": "stripe-run",
+        "value": "1.6s ease-in-out infinite",
+        "purpose": "Ladeanzeige"
+      },
+      {
+        "name": "bell-swing",
+        "value": "2.4s ease-in-out infinite",
+        "purpose": "Online-Glocke nach einer Meldung, höchstens zehn Minuten"
+      },
+      {
+        "name": "hover",
+        "value": "0.15s ease",
+        "purpose": "Farbwechsel bei Tasten und Zeilen"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "bahn-eng",
+        "value": "1180px"
+      },
+      {
+        "name": "kompakt",
+        "value": "1023px"
+      },
+      {
+        "name": "senden-einspaltig",
+        "value": "900px"
+      },
+      {
+        "name": "handy",
+        "value": "768px"
+      },
+      {
+        "name": "knopf-klein",
+        "value": "600px"
+      },
+      {
+        "name": "schmal",
+        "value": "400px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Bahn, neu",
+      "kind": "custom",
+      "refersTo": "band-new",
+      "description": "Signatur: kräftig, weil etwas wartet.",
+      "html": "<a class=\"ds-band-new\" href=\"#\"><span class=\"ds-stripes\" aria-hidden=\"true\"><i></i><i></i><i></i><i></i></span><b>7</b><span><strong>WhatsApp</strong>Lena Beispiel, Heute 18:06</span></a>",
+      "css": ".ds-band-new { position: relative; display: grid; grid-template-columns: 120px 1fr; align-items: center; min-height: 128px; padding: 16px 0; overflow: hidden; background: #00804a; color: #fff; text-decoration: none; font: 400 14px/1.45 Figtree, system-ui, sans-serif; } .ds-band-new b { text-align: center; font-size: 76px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; } .ds-band-new strong { display: block; font-size: 20px; line-height: 1.2; } .ds-band-new .ds-stripes { position: absolute; inset: 0 0 0 auto; display: flex; } .ds-band-new i { width: 16px; } .ds-band-new i:nth-child(1) { background: color-mix(in srgb, #00804a 80%, #fff); } .ds-band-new i:nth-child(2) { background: color-mix(in srgb, #00804a 62%, #fff); } .ds-band-new i:nth-child(3) { background: color-mix(in srgb, #00804a 44%, #fff); } .ds-band-new i:nth-child(4) { background: color-mix(in srgb, #00804a 26%, #fff); } .ds-band-new:focus-visible { outline: 3px solid currentColor; outline-offset: -6px; } .ds-band-new:active { opacity: 0.92; } .ds-band-new i { animation: ds-stripe-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards; } @keyframes ds-stripe-in { from { transform: translateX(64px); } } @media (prefers-reduced-motion: reduce) { .ds-band-new i { animation: none; } }"
+    },
+    {
+      "name": "Bahn, nichts Neues",
+      "kind": "custom",
+      "refersTo": "band-new",
+      "description": "Blass, die Zahl ist 0.",
+      "html": "<a class=\"ds-band-pale\" href=\"#\"><span class=\"ds-stripes\" aria-hidden=\"true\"><i></i><i></i><i></i><i></i></span><b>0</b><span><strong>Telegram</strong>Werkstatt Nord, Gestern 18:24</span></a>",
+      "css": ".ds-band-pale { position: relative; display: grid; grid-template-columns: 120px 1fr; align-items: center; min-height: 128px; padding: 16px 0; overflow: hidden; background: color-mix(in srgb, #2aabee 16%, #fff); color: #0b2a3f; text-decoration: none; font: 400 14px/1.45 Figtree, system-ui, sans-serif; } .ds-band-pale b { text-align: center; font-size: 76px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; } .ds-band-pale strong { display: block; font-size: 20px; line-height: 1.2; } .ds-band-pale .ds-stripes { position: absolute; inset: 0 0 0 auto; display: flex; } .ds-band-pale i { width: 16px; } .ds-band-pale i:nth-child(1) { background: color-mix(in srgb, #2aabee 24%, #fff); } .ds-band-pale i:nth-child(2) { background: color-mix(in srgb, #2aabee 34%, #fff); } .ds-band-pale i:nth-child(3) { background: color-mix(in srgb, #2aabee 46%, #fff); } .ds-band-pale i:nth-child(4) { background: color-mix(in srgb, #2aabee 60%, #fff); } .ds-band-pale:focus-visible { outline: 3px solid currentColor; outline-offset: -6px; } .ds-band-pale:active { opacity: 0.92; }"
+    },
+    {
+      "name": "Bahn, aus",
+      "kind": "custom",
+      "refersTo": "band-off",
+      "description": "Messenger läuft nicht; nicht anklickbar.",
+      "html": "<a class=\"ds-band-off\" aria-disabled=\"true\"><b>–</b><span><strong>Signal</strong>Offline</span></a>",
+      "css": ".ds-band-off { position: relative; display: grid; grid-template-columns: 120px 1fr; align-items: center; min-height: 128px; padding: 16px 0; overflow: hidden; background: #dde5e9; color: #48606f; text-decoration: none; font: 400 14px/1.45 Figtree, system-ui, sans-serif; } .ds-band-off b { text-align: center; font-size: 76px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; } .ds-band-off strong { display: block; font-size: 20px; line-height: 1.2; } .ds-band-off .ds-stripes { position: absolute; inset: 0 0 0 auto; display: flex; } .ds-band-off i { width: 16px; }  .ds-band-off:focus-visible { outline: 3px solid currentColor; outline-offset: -6px; } .ds-band-off:active { opacity: 0.92; } .ds-band-off { cursor: not-allowed; }"
+    },
+    {
+      "name": "Haupttaste",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Eine je Bereich: Chat wählen, Jetzt posten.",
+      "html": "<button class=\"ds-primary\">Jetzt posten</button>",
+      "css": ".ds-primary { font: 600 14px/1.45 Figtree, system-ui, sans-serif; border: 0; border-radius: 4px; min-height: 44px; padding: 0 16px; cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease; background: #0b2a3f; color: #fff; } .ds-primary:hover { background: color-mix(in srgb, #0b2a3f 84%, #7c919e); } .ds-primary:focus-visible { outline: 2px solid #0b2a3f; outline-offset: 2px; } .ds-primary:active { opacity: 0.85; }"
+    },
+    {
+      "name": "Taste",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Neutrale Aktion.",
+      "html": "<button class=\"ds-btn\">Planen</button>",
+      "css": ".ds-btn { font: 600 14px/1.45 Figtree, system-ui, sans-serif; border: 0; border-radius: 4px; min-height: 44px; padding: 0 16px; cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease; background: #eef2f4; color: #0b2a3f; } .ds-btn:hover { background: #dde5e9; } .ds-btn:focus-visible { outline: 2px solid #0b2a3f; outline-offset: 2px; } .ds-btn:active { opacity: 0.85; }"
+    },
+    {
+      "name": "Platte",
+      "kind": "button",
+      "refersTo": "button-plate",
+      "description": "Taste auf farbigem Grund.",
+      "html": "<button class=\"ds-plate\">Öffnen</button>",
+      "css": ".ds-plate { font: 600 14px/1.45 Figtree, system-ui, sans-serif; border: 0; border-radius: 4px; min-height: 44px; padding: 0 16px; cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease; background: #fff; color: #0b2a3f; } .ds-plate:hover { background: #0b2a3f; color: #fff; } .ds-plate:focus-visible { outline: 2px solid #0b2a3f; outline-offset: 2px; } .ds-plate:active { opacity: 0.85; }"
+    },
+    {
+      "name": "Löschtaste",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Nur in der Rückfrage.",
+      "html": "<button class=\"ds-danger\">Löschen</button>",
+      "css": ".ds-danger { font: 600 14px/1.45 Figtree, system-ui, sans-serif; border: 0; border-radius: 4px; min-height: 44px; padding: 0 16px; cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease; background: #c2301c; color: #fff; } .ds-danger:hover { background: color-mix(in srgb, #c2301c 86%, #0b2a3f); } .ds-danger:focus-visible { outline: 2px solid #0b2a3f; outline-offset: 2px; } .ds-danger:active { opacity: 0.85; }"
+    },
+    {
+      "name": "Messenger-Marke",
+      "kind": "chip",
+      "refersTo": "target-chip",
+      "description": "Ziel in der Status-Ablage, gewählt mit Häkchen.",
+      "html": "<button class=\"ds-tg\" aria-pressed=\"true\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg>WhatsApp</button>",
+      "css": ".ds-tg { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 4px; background: #eef2f4; color: #0b2a3f; font: 500 14px/1.45 Figtree, system-ui, sans-serif; cursor: pointer; transition: background-color 0.15s ease; } .ds-tg svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; } .ds-tg:hover { background: #dde5e9; } .ds-tg[aria-pressed=\"true\"] { background: #00804a; color: #fff; font-weight: 600; } .ds-tg:focus-visible { outline: 2px solid #0b2a3f; outline-offset: 2px; } .ds-tg:active { opacity: 0.85; }"
+    },
+    {
+      "name": "Leistenpunkt",
+      "kind": "nav",
+      "refersTo": "rail-item-active",
+      "description": "Aktives Ziel in der Leiste.",
+      "html": "<div class=\"ds-rail\"><button class=\"ds-rail-item\">Start</button></div>",
+      "css": ".ds-rail { width: 88px; padding: 16px 8px; background: #0b2a3f; } .ds-rail-item { width: 100%; min-height: 60px; border: 0; border-radius: 4px; background: #fff; color: #0b2a3f; font: 600 13px/1.2 Figtree, system-ui, sans-serif; cursor: pointer; } .ds-rail-item:hover { background: #fff; } .ds-rail-item:focus-visible { outline: 2px solid #0b2a3f; outline-offset: -3px; } .ds-rail-item:active { opacity: 0.85; }"
+    },
+    {
+      "name": "Eingabe",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Gefülltes Feld ohne Rahmen.",
+      "html": "<input class=\"ds-input\" placeholder=\"Chat suchen\" aria-label=\"Chat suchen\">",
+      "css": ".ds-input { min-height: 44px; padding: 10px 14px; border: 0; border-radius: 4px; background: #eef2f4; color: #0b2a3f; font: 400 16px/1.45 Figtree, system-ui, sans-serif; } .ds-input::placeholder { color: #48606f; opacity: 1; } .ds-input:focus { outline: 2px solid #0b2a3f; outline-offset: -2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Das Leitsystem von München 1972",
+    "overview": "Jeder Messenger ist eine Bahn über die volle Breite, in seiner eigenen Farbe. Eine kräftige Bahn heißt: Hier wartet etwas. Eine blasse heißt: nichts Neues. Die große Zahl sagt, wie viel wartet, und ein Klick auf die Bahn öffnet den Messenger.\n\nDas Portal selbst hat die Tinte aus seinem Symbol. Grün, Hellblau und Blau gehören immer den drei Messengern. Hell und Dunkel sind gleichwertig; im Dunkeln nehmen die Bahnen den tiefen Ton des jeweiligen Messengers.\n\nDas Portal gehört zur Messenger-Familie (Look „Olympia 72“). Schrift, Flächen, Knöpfe, Menüs, Dialoge und Symbol sind in `../whatsapp/DESIGN.md` festgelegt, und diese Datei ist dafür maßgeblich. Hier steht, was nur das Portal hat. Der gemeinsame Stil aller Seiten liegt in `static/portal.css`.",
+    "keyCharacteristics": [
+      "Kräftige Farbe heißt „neu“, nicht „wichtig“ und nicht „schön“",
+      "Drei Messengerfarben, ein Portal in Tinte",
+      "Die Zahl ist das größte Element der Seite",
+      "Flach, ohne Schatten, außer bei Ebenen über der Seite"
+    ],
+    "rules": [
+      {
+        "name": "Kräftig-Regel",
+        "body": "Auf dem Start ist eine Bahn nur dann kräftig, wenn dort etwas Neues wartet. Blass heißt „nichts Neues“, `--off` heißt „läuft nicht“. Ein Verbindungsproblem ändert die Bahnfarbe nicht, es steht als gelbes Schild beim Zustand.",
+        "section": "colors"
+      },
+      {
+        "name": "Messengerfarben-Regel",
+        "body": "Grün, Hellblau und Blau stehen nur für ihren Messenger. Ein Portal-Element ohne Messenger bleibt in Tinte oder neutral.",
+        "section": "colors"
+      },
+      {
+        "name": "Rot-Regel",
+        "body": "Rot steht nur für Löschen und Abmelden. Fehlgeschlagene Einträge und Störungen sind gelb (`--warn`).",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "**Do** Messengerfarben über `data-m` und die Stufen `--full`, `--pale`, `--s1` bis `--s4` und `--p1` bis `--p4` setzen, damit Hell und Dunkel stimmen.",
+      "**Do** neben der Farbe immer Zahl, Text oder Häkchen zeigen; Farbe allein reicht nicht.",
+      "**Do** nach jeder Änderung an `BACK_BTN` die Länge mit eingesetztem Messenger-Namen prüfen, höchstens 4096 Byte.",
+      "**Do** gemeinsame Regeln zuerst in `../whatsapp/DESIGN.md` ändern, dann hier nachziehen.",
+      "**Do** jeden Text auf Deutsch, Englisch und Spanisch anlegen."
+    ],
+    "donts": [
+      "**Don't** eine Bahn kräftig färben, wenn dort nichts Neues wartet.",
+      "**Don't** Grün, Hellblau oder Blau für Erfolg, Hinweise oder Portal-Tasten verwenden.",
+      "**Don't** Löschen neben Alltagsaktionen stellen; am Eintrag steht es nur in seinem Menü.",
+      "**Don't** weiche Verläufe, Schatten oder Pillenformen ergänzen. Streifen haben harte Kanten; der `linear-gradient` im schwebenden Knopf zeichnet nur solche.",
+      "**Don't** das Aussehen der Konsole auf andere Flächen übertragen.",
+      "**Don't** Schriften, Skripte oder Bilder aus dem Internet laden."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "719cb3421d053d602d6dcd337260d2908eec7a305172be73494f675e7ac42320"
+  }
+}

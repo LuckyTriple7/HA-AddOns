@@ -1,5 +1,16 @@
 # Changelog – MessengerPortal
 
+## [2.0.0] - 2027-01-01
+- Ganz neue Oberfläche, hell und dunkel, im gleichen Aufbau wie WhatsApp, Telegram und Signal. Betrifft alle Seiten: Start, Anmeldung, „Senden an …“, Status-Ablage, „Nicht erreichbar“ und den Knopf zurück zum Portal
+- Start: Jeder Messenger ist eine breite Bahn in seiner Farbe statt einer Kachel. Kräftige Farbe heißt, dort wartet etwas Neues, blasse Farbe heißt, nichts Neues. Groß daneben stehen die Zahl der ungelesenen Nachrichten, der letzte Absender und die Uhrzeit. Ein Klick auf die Bahn öffnet den Messenger. Ist er aus, steht dort, was zu tun ist
+- Neu auf der Startseite: Text eintippen oder Dateien wählen und mit **Chat wählen** direkt weiter zu „Senden an …“. Daneben stehen die nächsten Einträge der Status-Ablage
+- Feste Leiste mit **Start**, **Senden**, **Ablage** und **Mehr**: am PC links, auf dem Handy unten. Benachrichtigungen, Status-Spiegel, Design, Sprache, Konsole und Abmelden stehen unter **Mehr**
+- „Senden an …“: Am PC stehen Inhalt und Chatliste nebeneinander. Kopfzeile und Sendeknopf tragen die Farbe des gewählten Messengers
+- Status-Ablage: Löschen und „Plan aufheben“ liegen im Menü mit den drei Punkten statt neben „Jetzt posten“, Löschen fragt in einem eigenen Fenster nach
+- „Nicht erreichbar“: neuer Knopf **Neu laden**
+- Bedienung per Tastatur: Bahnen, Menüs, Fenster und der Knopf zurück zum Portal sind mit Tab und Enter erreichbar, Escape schließt Menüs und Fenster
+- Schrift Figtree liegt dem Add-on bei (SIL Open Font License), es wird nichts aus dem Internet geladen
+
 ## [1.5.23] - 2027-01-01
 - Neues Symbol im gemeinsamen Stil von WhatsApp, Telegram, Signal und MessengerPortal, ohne weißen Kasten im dunklen Design. Auch das App-Symbol auf dem Handy ist neu, der Name steht nicht mehr im Bild
 

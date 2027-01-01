@@ -20,7 +20,11 @@ Zentrale, passwortgeschützte Startseite für deine Messenger-Add-ons (WhatsApp,
 1. Add-on starten
 2. Web-UI öffnen: `http://<ha-host>:17770`
 3. Mit konfiguriertem Benutzernamen und Passwort anmelden
-4. Gewünschten Messenger per Klick öffnen
+4. Gewünschten Messenger per Klick auf seine Bahn öffnen
+
+Kräftige Farbe heißt, dort wartet etwas Neues, blasse Farbe heißt, nichts Neues. Die Zahl sind die ungelesenen Nachrichten, daneben steht der letzte Absender. Ist ein Messenger aus, ist seine Bahn grau.
+
+Die Leiste (am PC links, auf dem Handy unten) führt zu **Start**, **Senden** und **Ablage**. Unter **Mehr** stehen Benachrichtigungen, Status-Spiegel, Design, Sprache, Konsole (nur am PC) und Abmelden.
 
 ## PWA
 
@@ -38,11 +42,11 @@ Ist das Portal als App installiert, taucht es im Teilen-Menü des Geräts auf (A
 - Der geteilte Inhalt liegt bis zum Senden nur im Browser, nicht auf dem Server
 - Unter Windows erscheint das Portal im „Freigeben“-Dialog nur bei Installation über Edge, mit Chrome nicht
 - **Mein Status**: Oberster Eintrag der Chatliste postet in den eigenen Status bzw. die eigene Story statt in einen Chat. WhatsApp: Text, Bilder und Videos. Telegram: nur Bilder, sichtbar für Kontakte (braucht Telegram 1.7.31). Signal: Bilder oder Videos ohne Text, „Meine Story“ (braucht Signal 1.7.5). Mehrere Dateien werden mehrere Statusmeldungen
-- Ohne Teilen-Menü: Knopf mit dem Papierflieger („Senden an …“) in der Kopfzeile des Portals. Dort Text eintippen, Dateien wählen, hineinziehen oder aus der Zwischenablage einfügen
+- Ohne Teilen-Menü: auf der Startseite unter „Senden an …“ Text eintippen oder Dateien wählen, dann **Chat wählen**. Oder **Senden** in der Leiste: Dort lassen sich Dateien auch hineinziehen oder aus der Zwischenablage einfügen
 
 ## Status-Spiegel (WhatsApp → Signal/Telegram)
 
-Knopf mit den zwei Pfeilen in der Kopfzeile des Portals: Dort lässt sich je Ziel einschalten, dass neue eigene WhatsApp-Statusmeldungen zusätzlich als Signal- bzw. Telegram-Story gepostet werden. Egal ob am Handy oder im Add-on gepostet. Das Fenster zeigt auch, wann zuletzt gespiegelt wurde und ob etwas schiefging. Der Knopf erscheint nur, wenn WhatsApp und mindestens eines der Ziele als Messenger eingetragen sind.
+**Mehr** → **Status-Spiegel**: Dort lässt sich je Ziel einschalten, dass neue eigene WhatsApp-Statusmeldungen zusätzlich als Signal- bzw. Telegram-Story gepostet werden. Egal ob am Handy oder im Add-on gepostet. Das Fenster zeigt auch, wann zuletzt gespiegelt wurde und ob etwas schiefging. Der Eintrag erscheint nur, wenn WhatsApp und mindestens eines der Ziele als Messenger eingetragen sind.
 
 - Abfrage alle 5 Minuten, der Spiegel kommt also etwas später
 - Was beim Einschalten schon läuft, wird nicht gespiegelt
@@ -55,10 +59,10 @@ Knopf mit den zwei Pfeilen in der Kopfzeile des Portals: Dort lässt sich je Zie
 
 ## Status-Ablage
 
-Knopf mit dem Stapel in der Kopfzeile. Hier sammelst du Bilder, Videos und Text-Status und postest sie später als Status bzw. Story – sofort oder zu einer Uhrzeit.
+**Ablage** in der Leiste. Hier sammelst du Bilder, Videos und Text-Status und postest sie später als Status bzw. Story – sofort oder zu einer Uhrzeit.
 
 - Vom Handy: Inhalt teilen → MessengerPortal → Kachel „Ablage“ → „In die Status-Ablage legen“
-- Am PC: „+ Bilder / Videos“, Dateien hineinziehen oder einfügen; „+ Text-Status“ für reinen Text mit Hintergrundfarbe
+- Am PC: **Bilder / Videos**, Dateien hineinziehen oder einfügen; **Text-Status** für reinen Text mit Hintergrundfarbe
 - Je Eintrag die Ziel-Messenger anhaken, Bildunterschrift eintragen, dann „Jetzt posten“ oder Datum/Uhrzeit wählen und „Planen“
 - Mehrere Einträge über das Kästchen im Vorschaubild auswählen und gemeinsam posten, planen oder löschen
 - Mit ↑/↓ sortieren: In dieser Reihenfolge wird gepostet, auch wenn mehrere Einträge zur selben Uhrzeit geplant sind

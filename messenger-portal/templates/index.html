@@ -1,1133 +1,349 @@
 <!DOCTYPE html>
 <html lang="{{ lang }}">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-  <meta name="theme-color" id="theme-color-meta" content="#0d1117">
+  {% include '_head.html' %}
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="{{ t.app_name }}">
   <title>{{ t.app_name }}</title>
   <link rel="manifest" href="{{ url_for('manifest') }}" crossorigin="use-credentials">
+  <link rel="icon" href="{{ url_for('static', filename='icon-192.png') }}">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='portal.css') }}">
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    /* ── Bahnen: kräftige Farbe heißt „hier wartet Neues“ ── */
+    .bands { flex: 1 0 auto; display: flex; flex-direction: column; }
+    .band {
+      position: relative; flex: 1; min-height: 176px; max-height: 320px; padding: 16px 0; overflow: hidden;
+      display: grid; grid-template-columns: 232px minmax(200px, 300px) minmax(0, 1fr) 224px; align-items: center;
+      background: var(--pale); color: var(--ink); text-decoration: none;
+      transition: background-color 0.42s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s ease;
+    }
+    .band > * { min-width: 0; }
+    .band .stripes { position: absolute; top: 0; right: 0; }
+    .band .stripes i:nth-child(1) { background: var(--p1); }
+    .band .stripes i:nth-child(2) { background: var(--p2); }
+    .band .stripes i:nth-child(3) { background: var(--p3); }
+    .band .stripes i:nth-child(4) { background: var(--p4); }
+    .band.has-new { background: var(--full); color: var(--full-ink); }
+    .band.has-new .stripes i { animation: stripe-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+    .band.has-new .stripes i:nth-child(1) { background: var(--s1); }
+    .band.has-new .stripes i:nth-child(2) { background: var(--s2); animation-delay: 0.04s; }
+    .band.has-new .stripes i:nth-child(3) { background: var(--s3); animation-delay: 0.08s; }
+    .band.has-new .stripes i:nth-child(4) { background: var(--s4); animation-delay: 0.12s; }
+    .band.is-offline { background: var(--off); color: var(--ink-2); cursor: not-allowed; }
+    .band.is-offline .stripes, .band.is-offline .go { display: none; }
+    .band:focus-visible { outline: 3px solid currentColor; outline-offset: -6px; }
 
-    :root {
-      --bg: #0d1117;
-      --surface: #161b22;
-      --surface-hover: #1c2128;
-      --border: #30363d;
-      --text: #e6edf3;
-      --text-muted: #7d8590;
-      --accent: #58a6ff;
-      --shadow: 0 4px 16px rgba(0,0,0,0.35);
-      --card-shadow: 0 8px 32px rgba(0,0,0,0.4);
-      --radius: 16px;
-      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    }
-    [data-theme="light"] {
-      --bg: #f0f2f5;
-      --surface: #ffffff;
-      --surface-hover: #f6f8fa;
-      --border: #d0d7de;
-      --text: #1f2328;
-      --text-muted: #636c76;
-      --accent: #0969da;
-      --shadow: 0 4px 16px rgba(0,0,0,0.08);
-      --card-shadow: 0 8px 32px rgba(0,0,0,0.1);
-    }
+    .count { text-align: center; font-size: 160px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    .count[data-len="2"] { font-size: 144px; }
+    .count[data-len="3"] { font-size: 92px; }
+    .count.word { font-size: 56px; letter-spacing: -0.02em; }
+    .who h2 { display: flex; align-items: center; gap: 12px; font-size: 24px; letter-spacing: -0.01em; }
+    .who .brand { width: 32px; height: 32px; }
+    .state { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; }
+    .state::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+    .state.offline::before, .state.checking::before { background: none; box-shadow: inset 0 0 0 2px currentColor; }
+    .state.degraded, .state.warn { padding: 3px 10px; border-radius: 4px; background: var(--warn); color: var(--warn-ink); font-weight: 600; }
+    .last { padding-right: 24px; }
+    .last strong { display: block; font-size: 20px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .last .when { margin-top: 4px; }
+    .last p:empty, .last strong:empty { display: none; }
+    .last .hint { margin-top: 4px; font-size: 14px; max-width: 60ch; }
+    .bell { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; }
+    .bell span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bell .i { transform-origin: 50% 2px; }
+    .bell.alert { font-weight: 600; }
+    .bell.alert .i { animation: bell-swing 2.4s ease-in-out infinite; }
+    @keyframes bell-swing { 0%, 45%, 100% { transform: rotate(0); } 5% { transform: rotate(16deg); } 12% { transform: rotate(-14deg); } 19% { transform: rotate(10deg); } 26% { transform: rotate(-7deg); } 33% { transform: rotate(4deg); } 40% { transform: rotate(-2deg); } }
+    .go { position: relative; justify-self: end; margin-right: 32px; }
+    .band:hover .go { background: var(--ink); color: var(--surface); }
 
-    html, body {
-      min-height: 100%;
-      font-family: var(--font);
-      background: var(--bg);
-      color: var(--text);
-      transition: background .25s, color .25s;
-    }
+    /* ── Darunter: senden und ablegen ── */
+    .desk { display: grid; grid-template-columns: minmax(0, 532fr) minmax(0, 820fr); flex-shrink: 0; background: var(--surface); }
+    .desk > section { --pad: 32px; padding: 24px var(--pad); min-width: 0; }
+    .desk > section + section { border-left: 1px solid var(--line); }
+    .desk header { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
+    #quick-text { margin: 12px 0; height: 68px; resize: none; }
+    .acts { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .shelf { display: flex; gap: 16px; margin: 8px calc(-1 * var(--pad)) 0 -4px; padding: 4px var(--pad) 4px 4px; overflow-x: auto; scrollbar-width: none; }
+    .shelf a { width: 148px; flex-shrink: 0; text-decoration: none; border-radius: 4px; }
+    .shelf .pic { display: flex; align-items: center; justify-content: center; height: 92px; padding: 8px 10px; border-radius: 4px; overflow: hidden; background: var(--fill-2); color: #fff; font-weight: 600; line-height: 1.25; text-align: center; }
+    .shelf .pic span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+    .shelf .pic:has(img) { padding: 0; }
+    .shelf .pic img { width: 100%; height: 100%; object-fit: cover; }
+    .shelf .pic .i { color: var(--ink-2); }
+    .shelf .muted { margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .shelf .failed { padding: 0 8px; border-radius: 4px; background: var(--warn); color: var(--warn-ink); font-weight: 600; }
+    .empty { margin: auto; padding: 48px 24px; text-align: center; }
 
-    /* ── Header ──────────────────────────────────────────── */
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      backdrop-filter: blur(12px);
-      padding: .75rem 1.25rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: .75rem;
-      transition: background .25s, border-color .25s;
+    @media (max-width: 1180px) {
+      .band { grid-template-columns: 184px minmax(180px, 240px) minmax(0, 1fr) 168px; }
+      .count { font-size: 128px; } .count[data-len="2"] { font-size: 112px; } .count[data-len="3"] { font-size: 72px; } .count.word { font-size: 44px; }
+      .desk { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .desk > section { --pad: 24px; }
     }
-    .header-logo {
-      display: flex;
-      align-items: center;
-      gap: .6rem;
-      text-decoration: none;
-      color: var(--text);
-    }
-    .header-logo-icon {
-      width: 34px; height: 34px;
-      border-radius: 8px;
-      background: linear-gradient(135deg, #25D366 0%, #2AABEE 50%, #3A76F0 100%);
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0;
-    }
-    .header-logo-icon svg { width: 18px; height: 18px; fill: #fff; }
-    .header-title { font-size: 1rem; font-weight: 700; letter-spacing: -.2px; }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: .5rem;
-    }
-    /* Schmale Bildschirme: Knoepfe in eine zweite Zeile, statt die Seite
-       seitlich zu verschieben */
-    @media (max-width: 600px) {
-      header { flex-wrap: wrap; row-gap: .5rem; }
-      .header-actions { width: 100%; flex-wrap: wrap; justify-content: flex-end; gap: .4rem; }
-    }
-    .icon-btn {
-      background: none;
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      border-radius: 8px;
-      padding: .35rem .55rem;
-      cursor: pointer;
-      display: flex; align-items: center; gap: .3rem;
-      font-size: .78rem;
-      font-family: var(--font);
-      text-decoration: none;
-      transition: color .15s, border-color .15s, background .15s;
-    }
-    .icon-btn:hover {
-      color: var(--text);
-      border-color: var(--text-muted);
-      background: var(--surface-hover);
-    }
-    .icon-btn svg { width: 15px; height: 15px; fill: currentColor; flex-shrink: 0; }
-    .btn-label { display: none; }
-    @media (min-width: 480px) { .btn-label { display: inline; } }
-
-    .lang-switch { display: flex; gap: .3rem; }
-    .lang-btn {
-      padding: .3rem .5rem;
-      border-radius: 6px;
-      font-size: .78rem;
-      font-weight: 500;
-      text-decoration: none;
-      color: var(--text-muted);
-      border: 1px solid transparent;
-      transition: border-color .15s, color .15s;
-    }
-    .lang-btn:hover, .lang-btn.active {
-      border-color: var(--border);
-      color: var(--text);
-    }
-    .lang-btn.active { font-weight: 700; }
-
-    .icon-moon { display: block; }
-    .icon-sun  { display: none; }
-    [data-theme="light"] .icon-moon { display: none; }
-    [data-theme="light"] .icon-sun  { display: block; }
-
-    /* ── Main ────────────────────────────────────────────── */
-    main {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      min-height: calc(100svh - 57px);
-      padding: 2.5rem 1rem;
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 1.25rem;
-      width: 100%;
-      max-width: 760px;
-    }
-
-    /* ── Messenger Card ──────────────────────────────────── */
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--card-shadow);
-      padding: 2rem 1.5rem 1.5rem;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 1.1rem;
-      cursor: pointer;
-      text-decoration: none;
-      position: relative;
-      overflow: hidden;
-      transition: transform .18s ease, box-shadow .18s ease, background .18s;
-    }
-    .card::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: var(--brand-color, #888);
-      opacity: 0;
-      transition: opacity .18s;
-    }
-    .card:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 16px 48px rgba(0,0,0,.35),
-                  0 0 0 2px var(--brand-color, #888);
-    }
-    .card:hover::before { opacity: .06; }
-    .card:active { transform: translateY(-1px); }
-
-    /* ── New message glow ────────────────────────────────── */
-    .card.has-new {
-      animation: card-glow 2s ease-in-out infinite;
-    }
-    @keyframes card-glow {
-      0%, 100% {
-        box-shadow: var(--card-shadow),
-                    0 0 0 2px var(--brand-color, #888);
-      }
-      50% {
-        box-shadow: var(--card-shadow),
-                    0 0 0 3px var(--brand-color, #888),
-                    0 0 18px color-mix(in srgb, var(--brand-color, #888) 55%, transparent);
-      }
-    }
-    .card.has-new .card-icon::after {
-      content: '';
-      position: absolute;
-      top: -5px; right: -5px;
-      width: 14px; height: 14px;
-      border-radius: 50%;
-      background: #ef4444;
-      border: 2px solid var(--surface);
-      animation: badge-pulse 1.5s ease-in-out infinite;
-    }
-    /* Mit Zahl: Badge statt Punkt. Ohne Zahl (Add-on zaehlt nicht mit)
-       bleibt es beim Punkt. */
-    .card.has-new .card-icon[data-unread]:not([data-unread=""])::after {
-      content: attr(data-unread);
-      top: -8px; right: -8px;
-      width: auto; height: 22px; min-width: 22px;
-      padding: 0 6px;
-      box-sizing: border-box;
-      border-radius: 11px;
-      color: #fff;
-      font: 700 12px/18px system-ui, -apple-system, sans-serif;
-      text-align: center;
-    }
-    @keyframes badge-pulse {
-      0%, 100% { transform: scale(1); }
-      50%       { transform: scale(1.25); }
-    }
-
-    .card-icon {
-      width: 72px; height: 72px;
-      border-radius: 18px;
-      display: flex; align-items: center; justify-content: center;
-      background: var(--brand-color, #888);
-      box-shadow: 0 6px 20px color-mix(in srgb, var(--brand-color, #888) 40%, transparent);
-      transition: transform .18s;
-      position: relative;
-    }
-    .card:hover .card-icon { transform: scale(1.06); }
-
-    /* Online-Glocke aktiv: schwingende Glocke oben rechts auf der Kachel */
-    .card-watch {
-      position: absolute;
-      top: 14px; right: 14px;
-      width: 30px; height: 30px;
-      border-radius: 50%;
-      display: flex; align-items: center; justify-content: center;
-      background: color-mix(in srgb, var(--brand-color, #22c55e) 15%, transparent);
-      color: var(--brand-color, #22c55e);
-    }
-    .card-watch[hidden] { display: none; }
-    .card-watch svg {
-      width: 17px; height: 17px;
-      fill: currentColor; stroke: currentColor;
-      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
-      transform-origin: 50% 2px;
-    }
-    /* Kontakt ist online gegangen: erst ein paar Sekunden aufblitzen, dann wackeln */
-    .card-watch.alert { animation: bell-flash .6s ease-in-out 5; }
-    .card-watch.alert svg { animation: bell-swing 2.4s ease-in-out 3s infinite; }
-    @keyframes bell-flash {
-      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; }
-      50% { transform: scale(1.25);
-            background: var(--brand-color, #22c55e); color: #fff;
-            box-shadow: 0 0 14px 4px color-mix(in srgb, var(--brand-color, #22c55e) 60%, transparent); }
-    }
-    @keyframes bell-swing {
-      0%, 45%, 100% { transform: rotate(0); }
-      5%  { transform: rotate(16deg); }
-      12% { transform: rotate(-14deg); }
-      19% { transform: rotate(10deg); }
-      26% { transform: rotate(-7deg); }
-      33% { transform: rotate(4deg); }
-      40% { transform: rotate(-2deg); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .card-watch.alert, .card-watch.alert svg { animation: none; }
-    }
-    .card-icon svg { width: 38px; height: 38px; fill: #fff; }
-
-    .card-name {
-      font-size: 1.15rem;
-      font-weight: 700;
-      letter-spacing: -.2px;
-      color: var(--text);
-      position: relative;
-    }
-
-    .card-open {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: .4rem;
-      width: 100%;
-      padding: .6rem 1rem;
-      border-radius: 8px;
-      font-size: .88rem;
-      font-weight: 600;
-      color: #fff;
-      background: var(--brand-color, #888);
-      border: none;
-      cursor: pointer;
-      font-family: var(--font);
-      position: relative;
-      transition: filter .15s, transform .1s;
-    }
-    .card-open:hover  { filter: brightness(1.1); }
-    .card-open:active { transform: scale(.97); }
-    .card-open svg { width: 14px; height: 14px; fill: #fff; }
-
-    /* ── Card body ──────────────────────────────────────────*/
-    .card-body {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      width: 100%;
-      gap: .6rem;
-      flex: 1;            /* fuellt die Kachel, damit "Oeffnen" unten sitzt */
-    }
-    .card-body .card-open { margin-top: auto; }
-
-    /* ── Last received ───────────────────────────────────────*/
-    .msg-type-icon {
-      font-size: .8em;
-      line-height: 1;
-    }
-    .card-online {
-      font-size: .72rem;
-      color: #22c55e;
-      text-align: center;
-      word-break: break-word;
-      line-height: 1.35;
-      min-height: calc(.72rem * 1.35);  /* Platz immer frei halten: alle Kacheln gleich hoch */
-    }
-    .card-last-msg {
-      font-size: .72rem;
-      color: var(--text-muted);
-      text-align: center;
-      word-break: break-word;
-      overflow: hidden;
-      max-width: 100%;
-      line-height: 1.35;
-    }
-
-    /* ── Status indicator ───────────────────────────────────*/
-    .card-status {
-      display: flex;
-      align-items: center;
-      gap: .35rem;
-      font-size: .78rem;
-      font-weight: 500;
-      color: var(--text-muted);
-      position: relative;
-    }
-    .status-dot {
-      width: 8px; height: 8px;
-      border-radius: 50%;
-      background: var(--border);
-      flex-shrink: 0;
-      transition: background .3s, box-shadow .3s;
-    }
-    .status-dot.online {
-      background: #22c55e;
-      box-shadow: 0 0 6px rgba(34,197,94,.6);
-      animation: pulse-dot 2.5s ease-in-out infinite;
-    }
-    .status-dot.offline { background: #ef4444; }
-    .status-dot.degraded {
-      background: #f59e0b;
-      box-shadow: 0 0 6px rgba(245,158,11,.6);
-      animation: pulse-dot 2.5s ease-in-out infinite;
-    }
-    .status-dot.warn {
-      background: #f59e0b;
-      box-shadow: 0 0 0 2px rgba(245,158,11,.35);
-    }
-    .card-status.is-degraded { color: #f59e0b; }
-    .card-status.is-warn { color: #f59e0b; }
-    @keyframes pulse-dot {
-      0%, 100% { opacity: 1; }
-      50%       { opacity: .45; }
-    }
-
-    /* ── Empty state ─────────────────────────────────────── */
-    .empty {
-      text-align: center;
-      color: var(--text-muted);
-      margin-top: 4rem;
-    }
-    .empty svg {
-      width: 56px; height: 56px;
-      fill: var(--border);
-      margin-bottom: 1rem;
-    }
-
-    /* ── Responsive tweaks ───────────────────────────────── */
-    @media (max-width: 479px) {
-      .grid { grid-template-columns: 1fr; max-width: 340px; }
-      .card { flex-direction: row; padding: 1.25rem; text-align: left; }
-      .card-icon { width: 56px; height: 56px; border-radius: 14px; flex-shrink: 0; }
-      .card-icon svg { width: 30px; height: 30px; }
-      .card-body { align-items: flex-start; flex: 1; }
-      .card-last-msg { text-align: left; }
-      .card-name { font-size: 1rem; }
-      .card-open { width: auto; padding: .45rem 1rem; font-size: .83rem; }
-    }
-
-    /* ── Offline-Karte ──────────────────────────────────── */
-    .card.is-offline { opacity: .5; cursor: not-allowed; }
-    .card.is-offline:hover {
-      transform: none !important;
-      box-shadow: var(--card-shadow) !important;
-    }
-    .card.is-offline:hover::before { opacity: 0 !important; }
-    .card.is-offline .card-open { filter: grayscale(1); pointer-events: none; }
-
-    /* ── Notification Panel ─────────────────────────────── */
-    .notif-wrap { position: relative; }
-    .notif-bell.notif-on { color: var(--accent); border-color: var(--accent); }
-    .notif-bell.notif-snoozed { color: var(--text-muted); }
-    .notif-bell.notif-snoozed::after {
-      content: ''; position: absolute; top: 3px; right: 3px;
-      width: 7px; height: 7px; border-radius: 50%;
-      background: #f59e0b; border: 1.5px solid var(--surface);
-    }
-    .notif-panel {
-      position: absolute; top: calc(100% + 8px); right: 0;
-      width: 220px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      box-shadow: var(--shadow);
-      padding: 1rem;
-      z-index: 100;
-      display: flex; flex-direction: column; gap: .7rem;
-    }
-    .notif-panel[hidden] { display: none !important; }
-    .notif-panel-title {
-      font-size: .78rem; font-weight: 700;
-      color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px;
-    }
-    .notif-status { font-size: .88rem; font-weight: 600; color: var(--text); }
-    .notif-hint { font-size: .8rem; color: var(--text-muted); line-height: 1.4; }
-    .notif-action {
-      width: 100%; padding: .42rem .75rem;
-      border-radius: 7px; border: none;
-      background: var(--accent); color: #fff;
-      font-size: .82rem; font-weight: 600;
-      cursor: pointer; font-family: var(--font);
-      transition: filter .15s;
-    }
-    .notif-action:hover { filter: brightness(1.12); }
-    .notif-action.secondary {
-      background: none; border: 1px solid var(--border);
-      color: var(--text-muted);
-    }
-    .notif-action.secondary:hover {
-      filter: none; color: var(--text); border-color: var(--text-muted);
-    }
-    .notif-divider { border: none; border-top: 1px solid var(--border); margin: .1rem 0; }
-    .mirror-panel { width: 270px; }
-    @media (max-width: 600px) {
-      .mirror-panel { position: fixed; top: 64px; left: 16px; right: 16px; width: auto; }
-    }
-    .mirror-row { display: flex; gap: .6rem; align-items: flex-start; cursor: pointer; }
-    .mirror-row input { margin-top: .2rem; accent-color: var(--accent); width: 16px; height: 16px; flex-shrink: 0; }
-    .mirror-row > span { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
-    .mirror-note, .mirror-last { font-size: .75rem; }
-    .mirror-last.is-err, .mirror-err { color: #f85149; }
-    #mirror-btn.mirror-on { color: var(--accent); border-color: var(--accent); }
-    /* ── Offline-Banner ── */
-    #offline-banner { display:none; position:fixed; inset:0; z-index:800; background:rgba(0,0,0,0.72); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); flex-direction:column; align-items:center; justify-content:center; gap:14px; }
-    .ob-icon { font-size:44px; animation:ob-pulse 1.8s ease-in-out infinite; }
-    .ob-title { font-size:16px; font-weight:600; color:#e9edef; }
-    .ob-sub { font-size:13px; color:#8696a0; }
-    .ob-reload { background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); color:#e9edef; border-radius:8px; padding:8px 22px; font-size:13px; cursor:pointer; margin-top:4px; }
-    .ob-reload:hover { background:rgba(255,255,255,0.18); }
-    @keyframes ob-pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
-
-    .notif-snooze-label { font-size: .78rem; font-weight: 600; color: var(--text-muted); }
-    .notif-snooze-opts { display: flex; flex-wrap: wrap; gap: .35rem; }
-    .notif-snooze-opt {
-      padding: .28rem .55rem;
-      border-radius: 6px; border: 1px solid var(--border);
-      background: none; color: var(--text-muted);
-      font-size: .78rem; font-weight: 500;
-      cursor: pointer; font-family: var(--font);
-      transition: color .15s, border-color .15s, background .15s;
-    }
-    .notif-snooze-opt:hover {
-      color: var(--text); border-color: var(--text-muted);
-      background: var(--surface-hover);
+    @media (max-width: 768px) {
+      .band { flex: 1 0 auto; min-height: 128px; max-height: none; padding: 16px 0; row-gap: 4px; grid-template-columns: 104px minmax(0, 1fr) 80px; grid-template-areas: "count who go" "count last go"; }
+      .count { grid-area: count; font-size: 76px; } .count[data-len="2"] { font-size: 64px; } .count[data-len="3"] { font-size: 42px; } .count.word { font-size: 28px; }
+      .who { grid-area: who; align-self: end; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
+      .who h2 { font-size: 20px; gap: 8px; } .who .brand { width: 22px; height: 22px; }
+      .who .state { margin-top: 0; }
+      .last { grid-area: last; align-self: start; padding-right: 12px; }
+      .last strong { font-size: 16px; } .last .when { margin-top: 0; font-size: 14px; } .bell { margin-top: 2px; align-items: flex-start; } .bell span { white-space: normal; }
+      .go { grid-area: go; width: 44px; padding: 0; margin-right: 10px; } .go span { display: none; }
+      .desk { grid-template-columns: minmax(0, 1fr); }
+      .desk > section { --pad: 16px; padding-block: 20px; }
+      .desk > section + section { border-left: 0; border-top: 1px solid var(--line); }
     }
   </style>
 </head>
 <body>
+  {% set active = 'start' %}
+  {% include '_shell.html' %}
+  {% from '_icons.html' import icon %}
 
-  <header>
-    <a class="header-logo" href="{{ url_for('index') }}">
-      <div class="header-logo-icon">
-        <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
-      </div>
-      <span class="header-title" onclick="event.preventDefault();event.stopPropagation();" ondblclick="event.preventDefault();event.stopPropagation();mpConsoleToggle();" style="cursor:default;user-select:none;" title="Doppelklick: Console">{{ t.app_name }}</span>
-    </a>
-
-    <div class="header-actions">
-      <div class="lang-switch">
-        <a href="{{ url_for('set_lang', lang='de') }}" class="lang-btn {% if lang == 'de' %}active{% endif %}">DE</a>
-        <a href="{{ url_for('set_lang', lang='en') }}" class="lang-btn {% if lang == 'en' %}active{% endif %}">EN</a>
-        <a href="{{ url_for('set_lang', lang='es') }}" class="lang-btn {% if lang == 'es' %}active{% endif %}">ES</a>
-      </div>
-
-      <a href="{{ url_for('share') }}" class="icon-btn" aria-label="{{ t.share_title }}" title="{{ t.share_title }}">
-        <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
-      </a>
-
-      {% if messengers %}
-      <a href="{{ url_for('status_queue_page') }}" class="icon-btn" aria-label="{{ t.sq_title }}" title="{{ t.sq_title }}">
-        <svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z"/></svg>
-      </a>
-      {% endif %}
-
-      {% if mirror_targets %}
-      <div class="notif-wrap" id="mirror-wrap">
-        <button class="icon-btn" id="mirror-btn" onclick="toggleMirrorPanel()" aria-label="{{ t.mirror_title }}" title="{{ t.mirror_title }}">
-          <svg viewBox="0 0 24 24"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0 0 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 0 0 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>
-        </button>
-        <div class="notif-panel mirror-panel" id="mirror-panel" hidden>
-          <div class="notif-panel-title">{{ t.mirror_title }}</div>
-          <div class="notif-hint">{{ t.mirror_hint }}</div>
-          {% for icon in mirror_targets %}
-          <hr class="notif-divider">
-          <label class="mirror-row">
-            <input type="checkbox" data-mirror="{{ icon }}" onchange="saveMirror(this)">
-            <span>
-              <span class="notif-status">{{ t.mirror_to | replace('{name}', icon | capitalize) }}</span>
-              <span class="notif-hint mirror-note">{{ t['mirror_' ~ icon ~ '_note'] }}</span>
-              <span class="notif-hint mirror-last" data-mirror-last="{{ icon }}"></span>
-            </span>
-          </label>
-          {% endfor %}
-          <div class="notif-hint mirror-err" id="mirror-err" hidden></div>
-        </div>
-      </div>
-      {% endif %}
-
-      <div class="notif-wrap" id="notif-wrap" style="display:none">
-        <button class="icon-btn notif-bell" id="notif-bell" onclick="toggleNotifPanel()" aria-label="{{ t.notif_panel_title }}">
-          <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
-        </button>
-        <div class="notif-panel" id="notif-panel" hidden></div>
-      </div>
-
-      <button class="icon-btn" onclick="toggleTheme()" aria-label="Toggle theme">
-        <svg class="icon-moon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></svg>
-        <svg class="icon-sun" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2v-2H2v2zm18 0h2v-2h-2v2zM11 2v2h2V2h-2zm0 18v2h2v-2h-2zM5.99 4.58L4.58 5.99l1.41 1.41 1.41-1.41L5.99 4.58zm12.03 12.03l-1.41 1.41 1.41 1.41 1.41-1.41-1.41-1.41zm1.41-12.44l-1.41-1.41-1.41 1.41 1.41 1.41 1.41-1.41zM5.99 19.42l1.41 1.41 1.41-1.41-1.41-1.41-1.41 1.41z"/></svg>
-      </button>
-
-      {% if not ingress_mode %}
-      <a href="{{ url_for('logout') }}" class="icon-btn" aria-label="{{ t.logout }}">
-        <svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
-        <span class="btn-label">{{ t.logout }}</span>
-      </a>
-      {% endif %}
+  <main class="page">
+    <div id="offline-banner" role="alert" hidden>
+      <span><b>{{ t.banner_offline_title }}</b> {{ t.banner_offline_sub }}</span>
+      <button type="button" class="btn" onclick="location.reload()">{{ t.banner_offline_reload }}</button>
     </div>
-  </header>
-
-  <div id="offline-banner">
-    <div class="ob-icon">📡</div>
-    <div class="ob-title">{{ t.banner_offline_title }}</div>
-    <div class="ob-sub">{{ t.banner_offline_sub }}</div>
-    <button class="ob-reload" onclick="window.location.reload()">{{ t.banner_offline_reload }}</button>
-  </div>
-
-  <main>
+    <h1 class="sr">{{ t.app_name }}</h1>
     {% if messengers %}
-    <div class="grid">
+    <div class="bands">
       {% for m in messengers %}
-      {% set proxy_url = request.script_root ~ '/proxy/' ~ m.icon.lower() ~ '/' %}
-      <a class="card" style="--brand-color: {{ m.color }}"
-         href="{{ proxy_url }}" data-icon="{{ m.icon.lower() }}">
-        <div class="card-icon">
-          <svg viewBox="0 0 24 24">{{ m.svg | safe }}</svg>
+      <a class="band" data-m="{{ m.icon }}" href="{{ request.script_root }}/proxy/{{ m.icon }}/">
+        <span class="stripes" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="count"></span>
+        <div class="who">
+          <h2><svg class="brand" viewBox="0 0 24 24" aria-hidden="true">{{ m.svg | safe }}</svg>{{ m.name }}</h2>
+          <span class="state checking">{{ t.status_checking }}</span>
         </div>
-        <span class="card-watch" id="watch-{{ m.icon.lower() }}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0" fill="none"/></svg></span>
-        <div class="card-body">
-          <div class="card-name">{{ m.name }}</div>
-          <div class="card-status" id="status-{{ m.icon.lower() }}">
-            <span class="status-dot"></span>
-            <span class="status-text">{{ t.status_checking }}</span>
-          </div>
-          <div class="card-last-msg" id="last-msg-{{ m.icon.lower() }}"></div>
-          <div class="card-online" id="online-{{ m.icon.lower() }}"></div>
-          <span class="card-open">
-            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-            {{ t.open }}
-          </span>
+        <div class="last">
+          <strong class="sender"></strong>
+          <p class="when num-t"></p>
+          <p class="hint"></p>
+          <div class="bell" hidden>{{ icon('bell') }}<span class="num-t"></span></div>
         </div>
+        <span class="btn plate go"><span>{{ t.open }}</span>{{ icon('arrow-right') }}</span>
       </a>
       {% endfor %}
     </div>
-    {% else %}
-    <div class="empty">
-      <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/></svg>
-      <p>{{ t.no_messengers }}</p>
+
+    <div class="desk">
+      <section>
+        <header><h2 id="quick-title">{{ t.share_title }}</h2></header>
+        <form id="quick">
+          <textarea id="quick-text" aria-labelledby="quick-title" placeholder="{{ t.share_text_ph }}"></textarea>
+          <div class="acts">
+            <button type="button" class="btn" id="quick-files" hidden>{{ icon('plus') }}{{ t.share_add_files }}</button>
+            <input type="file" id="quick-input" multiple hidden>
+            <button class="btn primary">{{ t.share_pick_chat }}{{ icon('arrow-right') }}</button>
+          </div>
+        </form>
+      </section>
+      <section>
+        <header><h2>{{ t.sq_title }}</h2><a class="btn" href="{{ url_for('status_queue_page') }}">{{ t.open }}</a></header>
+        <div class="shelf" id="shelf"></div>
+      </section>
     </div>
+    {% else %}
+    <p class="empty muted">{{ t.no_messengers }}</p>
     {% endif %}
   </main>
 
   <script>
-    (function () {
-      const saved = localStorage.getItem('mp-theme');
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      const theme = saved || (prefersDark ? 'dark' : 'light');
-      document.documentElement.setAttribute('data-theme', theme);
-      document.getElementById('theme-color-meta').content =
-        theme === 'dark' ? '#0d1117' : '#f0f2f5';
-    })();
-
-    function toggleTheme() {
-      const current = document.documentElement.getAttribute('data-theme') || 'dark';
-      const next = current === 'dark' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', next);
-      localStorage.setItem('mp-theme', next);
-      document.getElementById('theme-color-meta').content =
-        next === 'dark' ? '#0d1117' : '#f0f2f5';
-    }
-
-    const LANG          = {{ lang | tojson }};
-    const T_TODAY       = {{ t.last_opened_today | tojson }};
-    const T_YESTERDAY   = {{ t.last_opened_yesterday | tojson }};
-    const T_DAYS        = {{ t.last_opened_days | tojson }};
-    const T_LAST_MSG    = {{ t.last_msg_prefix | tojson }};
-    const T_UNREAD      = {{ t.unread_badge | tojson }};
-    const TYPE_ICONS    = { text: '💬', photo: '🖼️', document: '📄', voice: '🎙️', video: '📹', location: '📍' };
-    const T_ONLINE      = {{ t.status_online | tojson }};
-    const T_OFFLINE  = {{ t.status_offline | tojson }};
-    const T_PROBLEM  = {{ t.status_problem | tojson }};
-    const T_PROBLEM_HINT = {{ t.status_problem_hint | tojson }};
-    const T_WARN         = {{ t.status_warn | tojson }};
-    const T_WARN_HINT    = {{ t.status_warn_hint | tojson }};
-    const T_HEALTH_OK    = {{ t.status_health_ok | tojson }};
-    const T_CHECKING   = {{ t.status_checking | tojson }};
-    const STATUS_URL   = {{ url_for('status') | tojson }};
-
-    // Notification i18n
-    const T_NOTIF_PANEL  = {{ t.notif_panel_title | tojson }};
-    const T_NOTIF_HINT   = {{ t.notif_request_hint | tojson }};
-    const T_NOTIF_ENABLE = {{ t.notif_enable | tojson }};
-    const T_NOTIF_DISABLE= {{ t.notif_disable | tojson }};
-    const T_NOTIF_DENIED = {{ t.notif_denied | tojson }};
-    const T_NOTIF_DENIED_HINT = {{ t.notif_denied_hint | tojson }};
-    const T_NOTIF_ACTIVE = {{ t.notif_status_active | tojson }};
-    const T_NOTIF_SNOOZED= {{ t.notif_status_snoozed | tojson }};
-    const T_NOTIF_OFF    = {{ t.notif_status_off | tojson }};
-    const T_NOTIF_FOR    = {{ t.notif_snooze_for | tojson }};
-    const T_NOTIF_1H     = {{ t.notif_snooze_1h | tojson }};
-    const T_NOTIF_4H     = {{ t.notif_snooze_4h | tojson }};
-    const T_NOTIF_TMR    = {{ t.notif_snooze_tomorrow | tojson }};
-    const T_NOTIF_UNSNOOZE = {{ t.notif_unsnooze | tojson }};
-    const T_NOTIF_TITLE  = {{ t.notif_new_msg_title | tojson }};
-    const T_NOTIF_FROM   = {{ t.notif_new_msg_from | tojson }};
-    const T_ONLINE_NOW   = {{ t.online_now | tojson }};
-    const T_NOTIF_ONLINE = {{ t.notif_online | tojson }};
-    const T_ONLINE_WAS   = {{ t.online_was | tojson }};
-    const T_WATCHING     = {{ t.watching_bell | tojson }};
-    const T_NOTIF_ONLINE_WAS = {{ t.notif_online_was | tojson }};
-    function fmtClock(ts) {
-      return new Date(ts).toLocaleTimeString(({ de: 'de-DE', es: 'es-ES' })[LANG] || 'en-US',
-               { hour: '2-digit', minute: '2-digit' });
-    }
+    const SHARE_URL = {{ url_for('share') | tojson }};
+    const QUEUE_PAGE = {{ url_for('status_queue_page') | tojson }};
+    const MARK_READ_URL = {{ url_for('api_mark_read') | tojson }};
+    const ICON_URL = {{ url_for('static', filename='icon-192.png') | tojson }};
     const ONLINE_SHOW_MS = 10 * 60 * 1000;
+    const PAGE_LOAD_TIME = Date.now();
+    let prevLastReceived = null;   // null = erster Poll, danach icon → Zeitstempel
+    const lastMsgKey = {};         // icon → Kennung der zuletzt gemeldeten Nachricht
 
-    // Online-Glocke (WhatsApp): neueste Meldung auf der Kachel zeigen, neue
+    function notify(title, body, tag) {
+      if (!notifAllowed()) return;
+      try { new Notification(title, { body, icon: ICON_URL, tag }); } catch (e) {}
+    }
+
+    // Online-Glocke (WhatsApp): neueste Meldung auf der Bahn zeigen, neue
     // zusaetzlich als Browser-Meldung. Gemeldet wird nur, was nach dem letzten
     // gesehenen Zeitpunkt kam - beim ersten Aufruf nichts Aelteres.
-    function handleOnlineEvents(m) {
-      const bell = document.getElementById('watch-' + m.icon);
-      const el = document.getElementById('online-' + m.icon);
+    function handleOnlineEvents(m, band) {
       const evs = (m.online_events || []).slice().sort((a, b) => a.ts - b.ts);
       const key = 'mp-online-ts-' + m.icon;
-      let seen = 0;
-      try { seen = parseInt(localStorage.getItem(key) || '0', 10) || 0; } catch (e) {}
-      if (!seen) seen = PAGE_LOAD_TIME;
+      const seen = parseInt(store.get(key) || '0', 10) || PAGE_LOAD_TIME;
       let newest = seen;
       for (const ev of evs) {
         if (ev.ts <= seen) continue;
         newest = Math.max(newest, ev.ts);
-        if (notifAllowed()) {
-          try {
-            const body = ev.at ? T_NOTIF_ONLINE_WAS.replace('{name}', ev.name).replace('{time}', fmtClock(ev.at))
-                               : T_NOTIF_ONLINE.replace('{name}', ev.name);
-            new Notification(m.name, { body,
-                                       icon: ICON_URL, tag: 'mp-online-' + ev.id });
-          } catch (e) {}
-        }
+        notify(m.name, ev.at ? T.notif_online_was.replace('{name}', ev.name).replace('{time}', fmtClock(ev.at))
+                             : T.notif_online.replace('{name}', ev.name), 'mp-online-' + ev.id);
       }
-      if (newest > seen) { try { localStorage.setItem(key, String(newest)); } catch (e) {} }
-      const last = evs.length ? evs[evs.length - 1] : null;
+      if (newest > seen) store.set(key, String(newest));
+      const last = evs[evs.length - 1];
       const recent = !!last && Date.now() - last.ts < ONLINE_SHOW_MS;
-      // Glocke: ruhig, solange eine Online-Glocke an ist; nach einer Meldung
-      // blinkt und wackelt sie, bis die Kachel geklickt wurde (max. 10 Minuten)
-      if (bell) {
-        let ack = 0;
-        try { ack = parseInt(localStorage.getItem('mp-online-ack-' + m.icon) || '0', 10) || 0; } catch (e) {}
-        const alerting = recent && last.ts > ack;
-        const names = (m.watching || []).filter(Boolean);
-        bell.hidden = !names.length && !alerting;
-        bell.classList.toggle('alert', alerting);
-        const txt = alerting
-          ? (last.at ? T_ONLINE_WAS : T_ONLINE_NOW).replace('{name}', last.name).replace('{time}', fmtClock(last.at || last.ts)).replace(/^\S+\s/, '')
-          : T_WATCHING.replace('{names}', names.join(', '));
-        bell.title = txt;
-        bell.setAttribute('aria-label', txt);
-      }
-      if (!el) return;
-      if (recent) {
-        // Name kommt von aussen - als Text einsetzen, nie als HTML
-        el.textContent = (last.at ? T_ONLINE_WAS : T_ONLINE_NOW)
-          .replace('{name}', last.name).replace('{time}', fmtClock(last.at || last.ts));
-      } else {
-        el.textContent = '';
-      }
-    }
-    const ICON_URL       = {{ url_for('static', filename='icon-192.png') | tojson }};
-    const LOGS_URL       = {{ url_for('api_logs') | tojson }};
-    const MARK_READ_URL  = {{ url_for('api_mark_read') | tojson }};
-    const SHARE_URL      = {{ url_for('share') | tojson }};
-
-    const PAGE_LOAD_TIME  = Date.now();
-    let prevLastReceived  = null; // null = erster Poll, danach Map icon→timestamp
-    let lastMsgKey        = {};   // icon → Kennung der zuletzt gemeldeten Nachricht
-
-    let _offlineFails = 0;
-    function showOfflineBanner() { document.getElementById('offline-banner').style.display = 'flex'; }
-    function hideOfflineBanner() { document.getElementById('offline-banner').style.display = 'none'; }
-
-    // Zahl im Badge: null = Add-on zaehlt nicht mit, dann nur der Punkt
-    function setUnreadBadge(card, n) {
-      const icon = card.querySelector('.card-icon');
-      if (!icon) return;
-      const txt = typeof n === 'number' && n > 0 ? (n > 99 ? '99+' : String(n)) : '';
-      icon.dataset.unread = txt;
-      if (txt) icon.setAttribute('aria-label', T_UNREAD.replace('{n}', txt));
-      else icon.removeAttribute('aria-label');
+      // Nach einer Meldung schwingt die Glocke, bis die Bahn angeklickt wurde
+      // (hoechstens 10 Minuten); sonst steht sie still
+      const ack = parseInt(store.get('mp-online-ack-' + m.icon) || '0', 10) || 0;
+      const names = (m.watching || []).filter(Boolean);
+      const bell = band.querySelector('.bell');
+      bell.hidden = !names.length && !recent;
+      bell.classList.toggle('alert', recent && last.ts > ack);
+      bell.querySelector('span').textContent = recent
+        ? (last.at ? T.online_was : T.online_now).replace('{name}', last.name).replace('{time}', fmtClock(last.at || last.ts))
+        : T.watching_bell.replace('{names}', names.join(', '));
     }
 
+    function fmtDay(date) {
+      const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      const diff = Math.round((day(new Date()) - day(date)) / 86400000);
+      if (diff > 1) return T.last_opened_days.replace('{n}', diff);
+      return (diff === 1 ? T.last_opened_yesterday : T.last_opened_today) + ' ' + fmtClock(date);
+    }
+
+    // n: Zahl, null = Add-on zaehlt nicht mit (dann nur „Neu“), undefined = unbekannt
+    function setCount(band, isNew, n) {
+      const box = band.querySelector('.count');
+      const counted = typeof n === 'number' && n > 0;
+      const txt = n === undefined ? '–' : !isNew ? '0' : counted ? (n > 99 ? '99+' : String(n)) : T.new_flag;
+      box.textContent = txt;
+      box.dataset.len = txt.length;
+      box.classList.toggle('word', isNew && !counted);
+      box.setAttribute('role', 'img');
+      box.setAttribute('aria-label', isNew && !counted ? T.new_flag : T.unread_badge.replace('{n}', txt));
+      band.classList.toggle('has-new', isNew);
+    }
+
+    const STATE_TEXT = { online: T.status_online, warn: T.status_warn, degraded: T.status_problem, offline: T.status_offline };
+    function stateHint(m, state) {
+      if (state === 'offline') return T.offline_body;
+      if (state === 'degraded') {
+        const reason = m.detail || m.addon_status || '';
+        return T.status_problem_hint.replace('{name}', m.name) + (reason ? ' (' + reason + ')' : '');
+      }
+      if (state === 'warn') {
+        // Verbindung steht, aber der Selbsttest des Add-ons meldet Aenderungen
+        const was = (m.health && m.health.affected || []).join(', ') || m.detail || '';
+        return T.status_warn_hint.replace('{name}', m.name).replace('{what}', was);
+      }
+      return '';
+    }
+
+    function renderBand(m, received) {
+      const band = document.querySelector('.band[data-m="' + CSS.escape(m.icon) + '"]');
+      if (!band) return;
+      const state = m.state || (m.reachable ? 'online' : 'offline');
+      const st = band.querySelector('.state');
+      st.className = 'state ' + state;
+      st.textContent = STATE_TEXT[state];
+      // Online heisst hier mehr als "Port offen": der Selbsttest war sauber
+      st.title = state === 'online' && m.health && m.health.ok
+        ? T.status_health_ok.replace('{n}', m.health.checked || 0).replace('{s}', m.health.checked_shape || 0) : '';
+      band.querySelector('.hint').textContent = stateHint(m, state);
+      // Nur wirklich unerreichbare Messenger sperren - bei 'degraded' braucht
+      // der Nutzer die Oberflaeche, um neu zu verbinden
+      band.classList.toggle('is-offline', state === 'offline');
+      band.setAttribute('aria-disabled', String(state === 'offline'));
+      handleOnlineEvents(m, band);
+
+      const last = m.last_received && m.last_received.iso ? m.last_received : null;
+      const date = last && new Date(last.iso);
+      const sender = last && (last.contact || last.chatName) || '';
+      const type = last && T['type_' + last.type] || '';
+      band.querySelector('.sender').textContent = sender;   // Name kommt von aussen, nie als HTML
+      band.querySelector('.when').textContent = last ? (type ? type + ', ' : '') + fmtDay(date) : '';
+      if (!last) { setCount(band, false, state === 'offline' ? undefined : 0); return; }
+
+      received[m.icon] = date.getTime();
+      lastMsgKey[m.icon] = m.msg_key || '';
+      // Ob ungelesen, entscheidet der Server (geraeteuebergreifend). Der lokale
+      // Stand blendet nur die eben angeklickte Nachricht aus, solange deren POST
+      // noch unterwegs ist. Meldet das Add-on den echten Stand, sinkt er von selbst
+      const isNew = !!m.has_new && (m.unread_live || store.get('mp-seen-' + m.icon) !== m.msg_key);
+      const since = prevLastReceived ? prevLastReceived[m.icon] || 0 : PAGE_LOAD_TIME;
+      if (isNew && date.getTime() > since) {
+        notify(m.name + ' – ' + T.notif_new_msg_title, sender ? T.notif_new_msg_from.replace('{sender}', sender) : '', 'mp-' + m.icon);
+      }
+      setCount(band, isNew, state === 'offline' ? undefined : isNew ? (m.unread ?? null) : 0);
+    }
+
+    let fails = 0;
+    const banner = on => { $('offline-banner').hidden = !on; };
     async function updateStatus() {
       try {
-        const res = await fetch(STATUS_URL);
-        _offlineFails = 0;
-        if (navigator.onLine !== false) hideOfflineBanner();
-        if (res.status === 401) { window.location.href = '/login'; return; }
+        const res = await fetch(MP.statusUrl);
+        fails = 0;
+        if (navigator.onLine !== false) banner(false);
+        if (res.status === 401) { location.href = MP.loginUrl; return; }
         if (!res.ok) return;
-        const data = await res.json();
-        const currentLastReceived = {};
-        data.forEach(m => {
-          const el = document.getElementById('status-' + m.icon);
-          if (!el) return;
-          const dot  = el.querySelector('.status-dot');
-          const text = el.querySelector('.status-text');
-          const state = m.state || (m.reachable ? 'online' : 'offline');
-          dot.className    = 'status-dot ' + state;
-          text.textContent = state === 'online' ? T_ONLINE
-                           : state === 'warn' ? T_WARN
-                           : state === 'degraded' ? T_PROBLEM : T_OFFLINE;
-          el.classList.toggle('is-degraded', state === 'degraded');
-          el.classList.toggle('is-warn', state === 'warn');
-          if (state === 'degraded') {
-            const hint   = T_PROBLEM_HINT.replace('{name}', m.name || m.icon);
-            const reason = m.detail || m.addon_status || '';
-            el.title = reason ? hint + ' (' + reason + ')' : hint;
-          } else if (state === 'warn') {
-            // Verbindung steht, aber der Selbsttest des Add-ons meldet Aenderungen
-            const was = (m.health && m.health.affected || []).join(', ') || m.detail || '';
-            el.title = T_WARN_HINT.replace('{name}', m.name || m.icon).replace('{what}', was);
-          } else if (state === 'online' && m.health && m.health.ok) {
-            // Gruen heisst hier mehr als "Port offen": der Selbsttest war sauber
-            el.title = T_HEALTH_OK
-              .replace('{n}', m.health.checked || 0)
-              .replace('{s}', m.health.checked_shape || 0);
-          } else {
-            el.removeAttribute('title');
-          }
-
-          const cardEl = document.querySelector('.card[data-icon="' + m.icon + '"]');
-          // Nur wirklich unerreichbare Karten sperren — bei 'degraded' braucht der
-          // Nutzer die Oberfläche, um neu zu verbinden.
-          if (cardEl) cardEl.classList.toggle('is-offline', state === 'offline');
-
-          handleOnlineEvents(m);
-          const msgEl = document.getElementById('last-msg-' + m.icon);
-          if (!msgEl) return;
-          if (m.last_received && m.last_received.iso) {
-            const date    = new Date(m.last_received.iso);
-            const timeStr = date.toLocaleTimeString(({ de: 'de-DE', es: 'es-ES' })[LANG] || 'en-US',
-                              { hour: '2-digit', minute: '2-digit' });
-            const now     = new Date();
-            const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-            const msgMidnight   = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-            const diffDays = Math.round((todayMidnight - msgMidnight) / 86400000);
-            let dateStr;
-            if (diffDays === 0)      dateStr = T_TODAY + ' ' + timeStr;
-            else if (diffDays === 1) dateStr = T_YESTERDAY + ' ' + timeStr;
-            else                     dateStr = T_DAYS.replace('{n}', diffDays);
-            const sender   = m.last_received.contact || m.last_received.chatName || '';
-            const msgType  = m.last_received.type || '';
-            // Der Absendername kommt von aussen (Anzeigename des Gegenuebers) —
-            // deshalb als Text einsetzen, nie als HTML.
-            const typeIcon = Object.prototype.hasOwnProperty.call(TYPE_ICONS, msgType)
-              ? TYPE_ICONS[msgType] : '';
-            msgEl.textContent = T_LAST_MSG + ' ' + dateStr;
-            if (sender || typeIcon) {
-              msgEl.appendChild(document.createElement('br'));
-              if (typeIcon) {
-                const ico = document.createElement('span');
-                ico.className = 'msg-type-icon';
-                ico.textContent = typeIcon;
-                msgEl.appendChild(ico);
-              }
-              if (sender) msgEl.appendChild(document.createTextNode((typeIcon ? ' ' : '') + sender));
-            }
-
-            const lastReceived = date.getTime();
-            currentLastReceived[m.icon] = lastReceived;
-            lastMsgKey[m.icon] = m.msg_key || '';
-
-            // Benachrichtigung: wenn Timestamp gestiegen und Nachricht ungelesen
-            const card = document.querySelector('.card[data-icon="' + m.icon + '"]');
-            if (card) {
-              // Ob ungelesen, entscheidet der Server (geraeteuebergreifend).
-              // localStorage blendet nur die eben angeklickte Nachricht aus,
-              // solange deren POST noch unterwegs ist.
-              // Echter Stand vom Add-on: ohne Ausblenden, er sinkt von selbst
-              const isNew = !!m.has_new
-                && (m.unread_live || localStorage.getItem('mp-seen-' + m.icon) !== m.msg_key);
-              if (isNew) {
-                const shouldNotify = prevLastReceived !== null
-                  ? lastReceived > (prevLastReceived[m.icon] || 0)
-                  : lastReceived > PAGE_LOAD_TIME; // erster Poll: nur wenn Nachricht nach Seitenaufruf kam
-                if (shouldNotify) fireNotification(m);
-                card.classList.add('has-new');
-              } else {
-                card.classList.remove('has-new');
-              }
-              setUnreadBadge(card, isNew ? m.unread : 0);
-            }
-          } else {
-            msgEl.textContent = '';
-            const card = document.querySelector('.card[data-icon="' + m.icon + '"]');
-            if (card) { card.classList.remove('has-new'); setUnreadBadge(card, 0); }
-          }
-        });
-        prevLastReceived = currentLastReceived;
+        const received = {};
+        (await res.json()).forEach(m => renderBand(m, received));
+        prevLastReceived = received;
       } catch (e) {
-        _offlineFails++;
-        if (_offlineFails >= 3) showOfflineBanner();
+        if (++fails >= 3) banner(true);
       }
     }
-
-    if (!navigator.onLine) showOfflineBanner();
-    updateStatus();
-    setInterval(updateStatus, {{ poll_interval * 1000 }});
-    // Kommt man per Browser-Zurueck aus dem Messenger, kann dessen Gelesen-
-    // Meldung noch unterwegs sein - kurz danach ein zweites Mal nachsehen.
-    setTimeout(updateStatus, 1500);
-    window.addEventListener('pageshow', (e) => { if (e.persisted) setTimeout(updateStatus, 1500); });
-
-    // Sofort aktualisieren wenn Seite wieder in den Vordergrund kommt
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') updateStatus();
-    });
-    window.addEventListener('online', () => { _offlineFails = 0; updateStatus(); });
-    window.addEventListener('offline', () => showOfflineBanner());
 
     // Gelesen-Stand auf dem Server setzen, damit alle Geraete ihn sehen.
     // sendBeacon ueberlebt den Seitenwechsel beim Oeffnen des Messengers.
     function markRead(icon) {
-      if (!icon) return;
+      if (lastMsgKey[icon]) store.set('mp-seen-' + icon, lastMsgKey[icon]);
+      const body = new URLSearchParams({ icon });
+      try { if (navigator.sendBeacon && navigator.sendBeacon(MARK_READ_URL, body)) return; } catch (e) {}
+      fetch(MARK_READ_URL, { method: 'POST', body, keepalive: true }).catch(() => {});
+    }
+    document.querySelectorAll('.band').forEach(band => band.addEventListener('click', e => {
+      if (band.classList.contains('is-offline')) { e.preventDefault(); return; }
+      markRead(band.dataset.m);
+      store.set('mp-online-ack-' + band.dataset.m, String(Date.now()));
+      setCount(band, false, 0);
+    }));
+
+    // ── Status-Ablage: die naechsten Eintraege ──
+    async function updateShelf() {
+      let items;
       try {
-        localStorage.removeItem('mp-last-' + icon);
-        if (lastMsgKey[icon]) localStorage.setItem('mp-seen-' + icon, lastMsgKey[icon]);
-      } catch (e) {}
-      const body = new URLSearchParams({ icon: icon });
-      try {
-        if (navigator.sendBeacon && navigator.sendBeacon(MARK_READ_URL, body)) return;
-      } catch (e) {}
-      fetch(MARK_READ_URL, { method: 'POST', body: body, keepalive: true }).catch(() => {});
+        const res = await fetch(MP.queueUrl, { cache: 'no-store' });
+        if (!res.ok) return;
+        items = (await res.json()).items || [];
+      } catch (e) { return; }
+      const open = items.filter(i => i.state !== 'posted').slice(0, 8);
+      $('shelf').replaceChildren(...(open.length ? open.map(shelfItem) : [el('p', 'muted', T.sq_empty)]));
+    }
+    function shelfItem(it) {
+      const pic = el('div', 'pic');
+      if (it.kind === 'text') { pic.style.background = it.color; pic.append(el('span', '', it.text || '')); }
+      else if (it.hasThumb) {
+        const img = el('img');
+        img.alt = it.caption || '';
+        img.src = MP.queueUrl + '/' + encodeURIComponent(it.id) + '/thumb';
+        pic.append(img);
+      } else pic.append(icon('image'));
+      const failed = it.state === 'failed' || it.state === 'error';
+      const at = new Date(it.scheduledAt || 0);
+      const when = failed ? T.sq_failed_short : it.state === 'scheduled' && it.scheduledAt
+        ? at.toDateString() === new Date().toDateString() ? fmtDay(at) : at.toLocaleString(MP.locale, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+        : T['sq_st_' + it.state] || it.state;
+      const a = el('a', '', pic, el('div', 'muted num-t' + (failed ? ' failed' : ''), when));
+      a.href = QUEUE_PAGE;
+      return a;
     }
 
-    // On click: mark as opened, remove glow – blockiert wenn offline
-    document.querySelectorAll('.card[data-icon]').forEach(card => {
-      card.addEventListener('click', (e) => {
-        if (card.classList.contains('is-offline')) { e.preventDefault(); return; }
-        markRead(card.dataset.icon);
-        try { localStorage.setItem('mp-online-ack-' + card.dataset.icon, String(Date.now())); } catch (e) {}
-        card.classList.remove('has-new');
-        setUnreadBadge(card, 0);
-      });
-    });
-
-    // ── Browser Notifications ────────────────────────────────────────────────
-    const NOTIF_ENABLED_KEY = 'mp-notif-enabled';
-    const NOTIF_SNOOZE_KEY  = 'mp-notif-snooze';
-    let notifEnabled = false;
-    let snoozedUntil = 0;
-
-    function notifAllowed() {
-      if (snoozedUntil && Date.now() >= snoozedUntil) {
-        snoozedUntil = 0;
-        localStorage.removeItem(NOTIF_SNOOZE_KEY);
-        updateBellUI();
-      }
-      return notifEnabled
-        && 'Notification' in window
-        && Notification.permission === 'granted'
-        && !snoozedUntil;
-    }
-
-    function initNotifications() {
-      if (!('Notification' in window)) return;
-      document.getElementById('notif-wrap').style.display = '';
-      notifEnabled = localStorage.getItem(NOTIF_ENABLED_KEY) === 'true';
-      const raw = localStorage.getItem(NOTIF_SNOOZE_KEY);
-      snoozedUntil = raw ? parseInt(raw) : 0;
-      if (snoozedUntil && Date.now() >= snoozedUntil) {
-        snoozedUntil = 0;
-        localStorage.removeItem(NOTIF_SNOOZE_KEY);
-      }
-      updateBellUI();
-    }
-
-    function updateBellUI() {
-      const bell = document.getElementById('notif-bell');
-      if (!bell) return;
-      bell.classList.remove('notif-on', 'notif-snoozed');
-      if (!('Notification' in window) || !notifEnabled || Notification.permission !== 'granted') return;
-      if (snoozedUntil && Date.now() < snoozedUntil) {
-        bell.classList.add('notif-snoozed');
-      } else {
-        bell.classList.add('notif-on');
-      }
-    }
-
-    // ── Status-Spiegel ────────────────────────────────────
-    const MIRROR_URL = {{ url_for('api_status_mirror') | tojson }};
-    const T_MIRROR = {
-      lastOk:  {{ t.mirror_last_ok | tojson }},
-      never:   {{ t.mirror_never | tojson }},
-      noMedia: {{ t.mirror_no_media | tojson }},
-      err:     {{ t.mirror_err | tojson }},
-      waDown:  {{ t.mirror_wa_unreachable | tojson }},
-    };
-    let _mirrorOpen = false;
-
-    function renderMirror(data) {
-      if (!data || !data.targets) return;
-      let anyOn = false;
-      document.querySelectorAll('[data-mirror]').forEach(cb => {
-        const st = data.targets[cb.dataset.mirror] || {};
-        cb.checked = !!st.enabled;
-        anyOn = anyOn || cb.checked;
-        const last = document.querySelector('[data-mirror-last="' + cb.dataset.mirror + '"]');
-        if (!last) return;
-        const errText = st.last_error === 'no_media' ? T_MIRROR.noMedia
-                      : st.last_error ? T_MIRROR.err : '';
-        last.classList.toggle('is-err', !!(st.enabled && errText));
-        last.textContent = !st.enabled ? ''
-          : errText || (st.last_ok
-              ? T_MIRROR.lastOk.replace('{time}', new Date(st.last_ok).toLocaleString())
-              : T_MIRROR.never);
-      });
-      const err = document.getElementById('mirror-err');
-      err.textContent = anyOn && data.error ? T_MIRROR.waDown : '';
-      err.hidden = !err.textContent;
-      document.getElementById('mirror-btn').classList.toggle('mirror-on', anyOn);
-    }
-
-    function loadMirror() {
-      if (!document.getElementById('mirror-btn')) return;
-      fetch(MIRROR_URL, { cache: 'no-store' }).then(r => r.ok ? r.json() : null)
-        .then(renderMirror).catch(() => {});
-    }
-
-    function toggleMirrorPanel() {
-      _mirrorOpen = !_mirrorOpen;
-      const panel = document.getElementById('mirror-panel');
-      // Auf dem Handy liegt das Fenster ueber die volle Breite unter der
-      // (dort zweizeiligen) Kopfzeile
-      panel.style.top = window.innerWidth <= 600
-        ? (document.querySelector('header').offsetHeight + 8) + 'px' : '';
-      panel.hidden = !_mirrorOpen;
-      if (_mirrorOpen) loadMirror();
-    }
-
-    function saveMirror(cb) {
-      fetch(MIRROR_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ [cb.dataset.mirror]: cb.checked }),
-      }).then(r => r.ok ? r.json() : null).then(renderMirror).catch(() => loadMirror());
-    }
-
-    document.addEventListener('click', function(e) {
-      if (!_mirrorOpen) return;
-      const wrap = document.getElementById('mirror-wrap');
-      if (wrap && !wrap.contains(e.target)) {
-        document.getElementById('mirror-panel').hidden = true;
-        _mirrorOpen = false;
-      }
-    });
-    loadMirror();
-
-    let _notifOpen = false;
-
-    function toggleNotifPanel() {
-      const panel = document.getElementById('notif-panel');
-      if (_notifOpen) {
-        panel.hidden = true;
-        _notifOpen = false;
-      } else {
-        renderNotifPanel();
-        panel.hidden = false;
-        _notifOpen = true;
-      }
-    }
-
-    // Einmaliger globaler Listener – schließt Panel bei Klick außerhalb
-    document.addEventListener('click', function(e) {
-      if (!_notifOpen) return;
-      const wrap = document.getElementById('notif-wrap');
-      if (wrap && !wrap.contains(e.target)) {
-        document.getElementById('notif-panel').hidden = true;
-        _notifOpen = false;
-      }
-    });
-
-    function renderNotifPanel() {
-      const panel = document.getElementById('notif-panel');
-      const perm  = Notification.permission;
-      let body = '';
-      if (perm === 'denied') {
-        body = `<div class="notif-status">${T_NOTIF_DENIED}</div>
-                <div class="notif-hint">${T_NOTIF_DENIED_HINT}</div>`;
-      } else if (perm === 'default') {
-        body = `<div class="notif-hint">${T_NOTIF_HINT}</div>
-                <button class="notif-action" onclick="requestNotifPermission()">${T_NOTIF_ENABLE}</button>`;
-      } else if (!notifEnabled) {
-        body = `<div class="notif-status">${T_NOTIF_OFF}</div>
-                <button class="notif-action" onclick="setNotifEnabled(true)">${T_NOTIF_ENABLE}</button>`;
-      } else {
-        const isSnoozed = snoozedUntil && Date.now() < snoozedUntil;
-        if (isSnoozed) {
-          const timeStr = new Date(snoozedUntil).toLocaleTimeString(
-            ({ de: 'de-DE', es: 'es-ES' })[LANG] || 'en-US', { hour: '2-digit', minute: '2-digit' });
-          body = `<div class="notif-status">${T_NOTIF_SNOOZED.replace('{time}', timeStr)}</div>
-                  <button class="notif-action" onclick="clearSnooze()">${T_NOTIF_UNSNOOZE}</button>
-                  <hr class="notif-divider">
-                  <button class="notif-action secondary" onclick="setNotifEnabled(false)">${T_NOTIF_DISABLE}</button>`;
-        } else {
-          body = `<div class="notif-status">${T_NOTIF_ACTIVE}</div>
-                  <div class="notif-snooze-label">${T_NOTIF_FOR}</div>
-                  <div class="notif-snooze-opts">
-                    <button class="notif-snooze-opt" onclick="snoozeNotif(1)">${T_NOTIF_1H}</button>
-                    <button class="notif-snooze-opt" onclick="snoozeNotif(4)">${T_NOTIF_4H}</button>
-                    <button class="notif-snooze-opt" onclick="snoozeUntilTomorrow()">${T_NOTIF_TMR}</button>
-                  </div>
-                  <hr class="notif-divider">
-                  <button class="notif-action secondary" onclick="setNotifEnabled(false)">${T_NOTIF_DISABLE}</button>`;
-        }
-      }
-      panel.innerHTML = `<div class="notif-panel-title">${T_NOTIF_PANEL}</div>${body}`;
-    }
-
-    async function requestNotifPermission() {
-      const result = await Notification.requestPermission();
-      if (result === 'granted') {
-        notifEnabled = true;
-        localStorage.setItem(NOTIF_ENABLED_KEY, 'true');
-      }
-      updateBellUI();
-      renderNotifPanel();
-    }
-
-    function setNotifEnabled(val) {
-      notifEnabled = val;
-      localStorage.setItem(NOTIF_ENABLED_KEY, val ? 'true' : 'false');
-      if (!val) { snoozedUntil = 0; localStorage.removeItem(NOTIF_SNOOZE_KEY); }
-      updateBellUI();
-      renderNotifPanel();
-    }
-
-    function snoozeNotif(hours) {
-      snoozedUntil = Date.now() + hours * 3600000;
-      localStorage.setItem(NOTIF_SNOOZE_KEY, snoozedUntil);
-      updateBellUI();
-      renderNotifPanel();
-    }
-
-    function snoozeUntilTomorrow() {
-      const t = new Date();
-      t.setDate(t.getDate() + 1); t.setHours(8, 0, 0, 0);
-      snoozedUntil = t.getTime();
-      localStorage.setItem(NOTIF_SNOOZE_KEY, snoozedUntil);
-      updateBellUI();
-      renderNotifPanel();
-    }
-
-    function clearSnooze() {
-      snoozedUntil = 0;
-      localStorage.removeItem(NOTIF_SNOOZE_KEY);
-      updateBellUI();
-      renderNotifPanel();
-    }
-
-    function fireNotification(m) {
-      if (!notifAllowed()) return;
-      const sender = m.last_received && (m.last_received.contact || m.last_received.chatName);
-      const body   = sender ? T_NOTIF_FROM.replace('{sender}', sender) : '';
-      try {
-        new Notification(m.name + ' – ' + T_NOTIF_TITLE, {
-          body, icon: ICON_URL, tag: 'mp-' + m.icon
-        });
-      } catch (e) {}
-    }
-
-    initNotifications();
-
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('{{ url_for("sw") }}').catch(function(){});
+    // ── Senden an …: Inhalt an die Teilen-Seite uebergeben ──
+    // Dateien gehen ueber denselben Browser-Cache wie beim Teilen vom Handy
+    // (siehe sw.js). Ohne HTTPS gibt es den nicht, dann reist nur der Text mit -
+    // im Hash, damit er nicht auf dem Server landet.
+    async function toShare(files) {
+      const text = $('quick-text').value.trim();
+      if (!files.length) { location.href = SHARE_URL + (text ? '#' + new URLSearchParams({ text }) : ''); return; }
+      await caches.delete('mp-share');
+      const cache = await caches.open('mp-share');
+      for (let i = 0; i < files.length; i++) await cache.put('/__share/file/' + i, new Response(files[i]));
+      await cache.put('/__share/meta', new Response(JSON.stringify({
+        ts: Date.now(), title: '', text, url: '',
+        files: files.map(f => ({ name: f.name, type: f.type || 'application/octet-stream', size: f.size })),
+      })));
+      location.href = SHARE_URL;
     }
 
     // Wartet noch ein frisch geteilter Inhalt (z. B. weil erst die Anmeldung
@@ -1138,144 +354,29 @@
         if (!('caches' in window) || !(await caches.has('mp-share'))) return;
         const hit = await (await caches.open('mp-share')).match('/__share/meta');
         const meta = hit ? await hit.json() : null;
-        if (meta && Date.now() - meta.ts < 10 * 60 * 1000) window.location.replace(SHARE_URL);
-        else await caches.delete('mp-share');
+        if (!meta || Date.now() - meta.ts > 10 * 60 * 1000) await caches.delete('mp-share');
+        else if (!meta.seen) location.replace(SHARE_URL);
       } catch (e) {}
     })();
-  </script>
-  <style>
-    #mp-console{display:none;position:fixed;bottom:80px;right:20px;width:560px;height:340px;background:#0d1117;border:1px solid #30363d;border-radius:8px;z-index:9999;flex-direction:column;font-family:monospace;font-size:12px;box-shadow:0 8px 32px rgba(0,0,0,0.6);resize:both;overflow:hidden;min-width:320px;min-height:180px;}
-    #mp-console.open{display:flex;}
-    #mp-console-header{display:flex;align-items:center;justify-content:space-between;padding:5px 10px;background:#161b22;border-bottom:1px solid #30363d;flex-shrink:0;cursor:move;user-select:none;border-radius:7px 7px 0 0;}
-    #mp-console-title{color:#8b949e;font-size:11px;font-weight:600;letter-spacing:.05em;}
-    #mp-console-close{background:none;border:none;color:#8b949e;cursor:pointer;font-size:14px;padding:2px 6px;line-height:1;}
-    #mp-console-close:hover{color:#f85149;}
-    #mp-console-filter{display:flex;align-items:center;gap:4px;padding:4px 8px;background:#0f1319;border-bottom:1px solid #30363d;flex-shrink:0;flex-wrap:wrap;}
-    #mp-console-filter button{background:none;border:1px solid #30363d;color:#6e7681;font:inherit;font-size:10px;padding:1px 6px;border-radius:4px;cursor:pointer;letter-spacing:.04em;}
-    #mp-console-filter button:hover{border-color:#6e7681;}
-    #mp-console-filter button.on[data-lvl=ERROR]{color:#f85149;border-color:#f85149;}
-    #mp-console-filter button.on[data-lvl=WARNING]{color:#d29922;border-color:#d29922;}
-    #mp-console-filter button.on[data-lvl=INFO]{color:#3fb950;border-color:#3fb950;}
-    #mp-console-filter button.on[data-lvl=DEBUG]{color:#8b949e;border-color:#8b949e;}
-    #mp-console-search{flex:1;min-width:70px;background:#161b22;border:1px solid #30363d;color:#c9d1d9;font:inherit;font-size:10px;padding:2px 6px;border-radius:4px;}
-    #mp-console-search:focus{outline:none;border-color:#6e7681;}
-    #mp-console-count{color:#6e7681;font-size:10px;white-space:nowrap;}
-    #mp-console-body{flex:1;overflow-y:auto;padding:6px 10px;line-height:1.6;}
-    #mp-console-body::-webkit-scrollbar{width:5px;}#mp-console-body::-webkit-scrollbar-thumb{background:#30363d;border-radius:3px;}
-    .mpc-info{color:#3fb950;}.mpc-warn{color:#d29922;}.mpc-error{color:#f85149;}.mpc-debug{color:#6e7681;}
-    @media(max-width:767px){ #mp-console{ display:none!important; } }
-  </style>
-  <div id="mp-console">
-    <div id="mp-console-header">
-      <span id="mp-console-title">⬛ CONSOLE — MessengerPortal · Flask</span>
-      <button id="mp-console-close" onclick="mpConsoleToggle()">✕</button>
-    </div>
-    <div id="mp-console-filter">
-      <button data-lvl="ERROR" class="on">ERROR</button>
-      <button data-lvl="WARNING" class="on">WARN</button>
-      <button data-lvl="INFO" class="on">INFO</button>
-      <button data-lvl="DEBUG" class="on">DEBUG</button>
-      <input id="mp-console-search" type="text" placeholder="Text filtern…">
-      <span id="mp-console-count"></span>
-    </div>
-    <div id="mp-console-body"></div>
-  </div>
-  <script>
-    (function(){
-      var _open=false,_lastTs=0,_timer=null;
-      var panel=document.getElementById('mp-console');
-      var header=document.getElementById('mp-console-header');
-      var body=document.getElementById('mp-console-body');
-      var _dx=0,_dy=0,_drag=false;
-      header.addEventListener('mousedown',function(e){
-        if(e.target.id==='mp-console-close')return;
-        _drag=true;_dx=e.clientX-panel.offsetLeft;_dy=e.clientY-panel.offsetTop;e.preventDefault();
-      });
-      document.addEventListener('mousemove',function(e){
-        if(!_drag)return;
-        panel.style.left=Math.max(0,Math.min(e.clientX-_dx,window.innerWidth-panel.offsetWidth))+'px';
-        panel.style.top=Math.max(0,Math.min(e.clientY-_dy,window.innerHeight-panel.offsetHeight))+'px';
-        panel.style.right='auto';panel.style.bottom='auto';
-      });
-      document.addEventListener('mouseup',function(){_drag=false;});
-      function _setOpen(val){
-        _open=val;panel.classList.toggle('open',_open);
-        try{localStorage.setItem('mp-console-open',_open?'1':'0');}catch(e){}
-        if(_open){_poll();_timer=setInterval(_poll,3000);}
-        else{clearInterval(_timer);_timer=null;}
-      }
-      function mpConsoleToggle(){
-        if(window.innerWidth<768)return;
-        _setOpen(!_open);
-      }
-      window.mpConsoleToggle=mpConsoleToggle;
-      // Zustand wiederherstellen
-      try{if(localStorage.getItem('mp-console-open')==='1')setTimeout(function(){_setOpen(true);},100);}catch(e){}
-      function _cls(l){return l==='WARNING'||l==='WARN'?'mpc-warn':l==='ERROR'||l==='CRITICAL'?'mpc-error':l==='DEBUG'?'mpc-debug':'mpc-info';}
 
-      // Alle Zeilen aufheben, damit ein Filterwechsel auch auf bereits
-      // eingetroffene Meldungen wirkt und nicht erst auf die naechsten
-      var _all=[],_MAXKEEP=1500;
-      var _levels={ERROR:true,WARNING:true,INFO:true,DEBUG:true};
-      try{
-        var saved=JSON.parse(localStorage.getItem('mp_console_levels')||'null');
-        if(saved)['ERROR','WARNING','INFO','DEBUG'].forEach(function(l){if(l in saved)_levels[l]=!!saved[l];});
-      }catch(e){}
-      var _search='';
-      var searchEl=document.getElementById('mp-console-search');
-      var countEl=document.getElementById('mp-console-count');
+    if (document.querySelector('.band')) {
+      $('quick').addEventListener('submit', e => { e.preventDefault(); toShare([]); });
+      $('quick-files').hidden = !('caches' in window);
+      $('quick-files').onclick = () => $('quick-input').click();
+      $('quick-input').onchange = e => toShare([...e.target.files]);
 
-      // Python kennt WARNING und CRITICAL — auf die vier Schalter abbilden
-      function _bucket(l){
-        if(l==='WARN')return 'WARNING';
-        if(l==='CRITICAL')return 'ERROR';
-        return (l==='ERROR'||l==='WARNING'||l==='DEBUG')?l:'INFO';
-      }
-      function _matches(e){
-        if(!_levels[_bucket(e.level)])return false;
-        if(_search&&e.msg.toLowerCase().indexOf(_search)<0)return false;
-        return true;
-      }
-      function _render(){
-        var atBottom=body.scrollHeight-body.scrollTop-body.clientHeight<40;
-        body.textContent='';
-        var shown=0;
-        _all.forEach(function(e){
-          if(!_matches(e))return;
-          shown++;
-          var line=document.createElement('div');
-          line.className=_cls(e.level);
-          line.textContent=e.msg;
-          body.appendChild(line);
-        });
-        countEl.textContent=shown+'/'+_all.length;
-        if(atBottom)body.scrollTop=body.scrollHeight;
-      }
-      Array.prototype.forEach.call(document.querySelectorAll('#mp-console-filter button'),function(btn){
-        var lvl=btn.dataset.lvl;
-        btn.classList.toggle('on',!!_levels[lvl]);
-        btn.addEventListener('click',function(){
-          _levels[lvl]=!_levels[lvl];
-          btn.classList.toggle('on',_levels[lvl]);
-          try{localStorage.setItem('mp_console_levels',JSON.stringify(_levels));}catch(e){}
-          _render();
-        });
-      });
-      searchEl.addEventListener('input',function(){_search=searchEl.value.trim().toLowerCase();_render();});
-
-      async function _poll(){
-        try{
-          var entries=await fetch(LOGS_URL+'?since='+_lastTs).then(function(r){return r.json();});
-          if(!entries.length)return;
-          entries.forEach(function(e){
-            _lastTs=Math.max(_lastTs,e.ts);
-            _all.push(e);
-          });
-          if(_all.length>_MAXKEEP)_all.splice(0,_all.length-_MAXKEEP);
-          _render();
-        }catch(e){}
-      }
-    })();
+      const refresh = () => { updateStatus(); updateShelf(); };
+      if (!navigator.onLine) banner(true);
+      refresh();
+      setInterval(refresh, {{ poll_interval * 1000 }});
+      // Kommt man per Browser-Zurueck aus dem Messenger, kann dessen Gelesen-
+      // Meldung noch unterwegs sein - kurz danach ein zweites Mal nachsehen.
+      setTimeout(updateStatus, 1500);
+      addEventListener('pageshow', e => { if (e.persisted) setTimeout(updateStatus, 1500); });
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+      addEventListener('online', () => { fails = 0; updateStatus(); });
+      addEventListener('offline', () => banner(true));
+    }
   </script>
 </body>
 </html>

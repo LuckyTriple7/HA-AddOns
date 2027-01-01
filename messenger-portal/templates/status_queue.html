@@ -1,207 +1,174 @@
 <!DOCTYPE html>
 <html lang="{{ lang }}">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-  <meta name="theme-color" id="theme-color-meta" content="#0d1117">
+  {% include '_head.html' %}
   <title>{{ t.sq_title }} – {{ t.app_name }}</title>
   <link rel="manifest" href="{{ url_for('manifest') }}" crossorigin="use-credentials">
   <link rel="icon" href="{{ url_for('static', filename='icon-192.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='portal.css') }}">
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --bg: #0d1117; --surface: #161b22; --surface-hover: #1c2128; --border: #30363d;
-      --text: #e6edf3; --text-muted: #7d8590; --accent: #58a6ff; --danger: #f85149; --ok: #3fb950; --warn: #d29922;
-      --radius: 14px; --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    }
-    [data-theme="light"] {
-      --bg: #f0f2f5; --surface: #ffffff; --surface-hover: #f6f8fa; --border: #d0d7de;
-      --text: #1f2328; --text-muted: #636c76; --accent: #0969da; --danger: #cf222e; --ok: #1a7f37; --warn: #9a6700;
-    }
-    html, body { min-height: 100%; font-family: var(--font); background: var(--bg); color: var(--text); }
-    header {
-      position: sticky; top: 0; z-index: 10;
-      background: var(--surface); border-bottom: 1px solid var(--border);
-      padding: .7rem 1rem; display: flex; align-items: center; gap: .75rem;
-    }
-    .back-btn {
-      width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--border); color: var(--text-muted);
-      display: flex; align-items: center; justify-content: center; text-decoration: none; flex-shrink: 0;
-    }
-    .back-btn:hover { color: var(--text); background: var(--surface-hover); }
-    .back-btn svg { width: 18px; height: 18px; fill: currentColor; }
-    h1 { font-size: 1.05rem; font-weight: 700; flex: 1; }
-    main { max-width: 760px; margin: 0 auto; padding: 1rem; display: flex; flex-direction: column; gap: .9rem; }
+    .content { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 1040px; padding: 32px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .row:empty, .uploads:empty { display: none; }
+    input[type="datetime-local"] { width: auto; min-width: 0; font-size: 14px; }
 
-    .add-bar { display: flex; gap: .6rem; flex-wrap: wrap; }
-    .btn {
-      border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text);
-      font: inherit; font-size: .88rem; font-weight: 600; padding: .5rem .85rem; cursor: pointer;
+    .drop { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 32px; border: 2px dashed var(--edge); border-radius: 4px; }
+    .drop p { max-width: 68ch; }
+    body.dragging .page { outline: 3px dashed var(--ink); outline-offset: -8px; }
+    .uploads { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 4px; background: var(--surface); }
+    .up { display: flex; gap: 16px; align-items: center; font-size: 14px; }
+    .up span { min-width: 0; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .up progress { flex: 1; height: 8px; border: 0; appearance: none; background: var(--fill-2); }
+    .up progress::-webkit-progress-bar { background: var(--fill-2); }
+    .up progress::-webkit-progress-value { background: var(--ink); }
+    .up progress::-moz-progress-bar { background: var(--ink); }
+
+    .text-new, .bulk { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 4px; background: var(--surface); }
+    .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sw { width: 36px; height: 36px; border: 0; border-radius: 4px; }
+    .sw[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+    .bulk { position: sticky; top: 0; z-index: 5; }
+    .bulk::after { content: ''; position: absolute; inset: 100% 0 auto; height: 12px; background: var(--ground); }
+    .bulk-count { font-weight: 600; margin-right: auto; }
+    .bulk .push { margin-left: auto; }
+    .when { display: inline-flex; gap: 8px; }
+
+    /* Messenger als Ziel */
+    .tg { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 4px; background: var(--fill); font-size: 14px; font-weight: 500; transition: background-color 0.15s ease; }
+    .tg .brand, .tg .i { width: 18px; height: 18px; }
+    .tg:hover:not(:disabled) { background: var(--fill-2); }
+    .tg[aria-pressed="true"] { background: var(--full); color: var(--full-ink); font-weight: 600; }
+    .tg .res { font-weight: 400; }
+    .tg .res.bad { margin-right: -8px; padding: 3px 8px; border-radius: 2px; background: var(--warn); color: var(--warn-ink); font-weight: 600; }
+
+    #list { display: flex; flex-direction: column; gap: 12px; }
+    .item { display: grid; grid-template-columns: 144px minmax(0, 1fr); gap: 12px 20px; padding: 16px; border-radius: 4px; background: var(--surface); }
+    .item.selected { outline: 2px solid var(--ink); outline-offset: -2px; }
+    .thumb { position: relative; grid-row: 1 / span 2; width: 144px; height: 144px; }
+    .pic { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 12px; border: 0; border-radius: 4px; overflow: hidden; background: var(--fill-2); color: #fff; font-weight: 600; line-height: 1.25; text-align: center; }
+    .pic:disabled { opacity: 1; }
+    .pic .i { width: 28px; height: 28px; color: var(--ink-2); }
+    .pic span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; }
+    .pic:has(img) { padding: 0; }
+    .thumb:has(.pick) .pic:not(:has(img)) { padding-top: 36px; }
+    .pic img { width: 100%; height: 100%; object-fit: cover; }
+    .pick { position: absolute; top: 0; left: 0; display: flex; padding: 8px 16px 16px 8px; cursor: pointer; }
+    .pick input { width: 22px; height: 22px; }
+    .length { position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 2px; background: #0b2a3f; color: #fff; font-size: 13px; }
+    .item-head { display: flex; align-items: center; gap: 4px; }
+    .item-head .meta { flex: 1; min-width: 0; margin-left: 8px; }
+    .state { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 4px; background: var(--fill); font-size: 14px; font-weight: 600; white-space: nowrap; }
+    .state.scheduled { background: var(--ink); color: var(--surface); }
+    .state.failed, .state.error { background: var(--warn); color: var(--warn-ink); }
+    .item-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .posted-head { display: flex; justify-content: flex-end; margin-top: 12px; }
+
+    #viewer { margin: auto; max-width: none; max-height: none; border: 0; background: none; }
+    #viewer img, #viewer video { display: block; max-width: 94vw; max-height: calc(100dvh - 104px); border-radius: 4px; }
+    #viewer .icon-btn { display: flex; margin: 0 0 8px auto; background: var(--surface); color: var(--ink); }
+
+    @media (max-width: 768px) {
+      .head { flex-wrap: wrap; padding-top: 16px; padding-bottom: 12px; row-gap: 12px; }
+      .head h1 { flex-basis: 100%; }
+      .head .btn { flex: 1; padding: 0 8px; }
+      .content { padding: 16px; }
+      .drop { padding: 20px; }
+      .bulk { position: static; }
+      .bulk-count, #bulk-tg { flex: 1 1 100%; }
+      .item { grid-template-columns: 88px minmax(0, 1fr); gap: 12px; padding: 12px; }
+      .thumb { grid-row: 1; width: 88px; height: 88px; }
+      .item-head { flex-wrap: wrap; align-content: flex-start; row-gap: 4px; }
+      .item-head .meta { order: 1; flex-basis: 100%; margin: 0; }
+      .item-head .state { margin-right: auto; }
+      .item-head .icon-btn { width: 40px; min-height: 40px; }
+      .item-body { grid-column: 1 / -1; }
+      .pic { padding: 6px; font-size: 13px; }
+      .pic:has(img) { padding: 0; }
+      .thumb:has(.pick) .pic:not(:has(img)) { padding-top: 32px; }
+      .pic span { -webkit-line-clamp: 3; }
+      .when { flex: 1 1 100%; min-width: 0; } .when input { flex: 1; } .acts > .btn, .bulk .btn.primary { flex: 1; }
+      .tg { flex: 1 0 auto; justify-content: center; gap: 6px; min-height: 44px; padding: 0 8px; }
     }
-    .btn:hover { background: var(--surface-hover); }
-    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .btn.danger { color: var(--danger); }
-    .btn:disabled { opacity: .5; cursor: default; }
-    .btn.small { font-size: .8rem; padding: .35rem .6rem; }
-    .btn.mv { min-width: 34px; font-size: .95rem; padding: .2rem .5rem; line-height: 1.2; }
-    .drop {
-      border: 2px dashed var(--border); border-radius: var(--radius); padding: 1rem;
-      text-align: center; color: var(--text-muted); font-size: .9rem;
-    }
-    body.dragging .drop { border-color: var(--accent); color: var(--text); }
-    .note { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
-            padding: .7rem 1rem; font-size: .88rem; color: var(--text-muted); }
-    .note.warn { border-color: var(--danger); color: var(--text); }
-    .uploads:empty { display: none; }
-    .up { font-size: .82rem; color: var(--text-muted); display: flex; gap: .6rem; align-items: center; }
-    .up progress { flex: 1; height: 6px; }
-
-    .text-new { display: flex; flex-direction: column; gap: .5rem; border: 1px solid var(--border);
-                border-radius: var(--radius); background: var(--surface); padding: .7rem; }
-    textarea, input[type="datetime-local"] {
-      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: .5rem .65rem; font: inherit; font-size: .9rem;
-    }
-    textarea { min-height: 2.6rem; resize: vertical; }
-    textarea:focus, input:focus { outline: none; border-color: var(--accent); }
-    .swatches { display: flex; gap: .35rem; flex-wrap: wrap; align-items: center; }
-    .sw { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
-    .sw.active { border-color: var(--text); }
-
-    .bulk { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; border: 1px solid var(--accent);
-            border-radius: var(--radius); padding: .6rem .8rem; background: var(--surface); }
-    .bulk span { font-size: .85rem; font-weight: 600; flex: 1; min-width: 7rem; }
-    .bulk input[type="datetime-local"] { width: auto; }
-    .bulk #bulk-tg { flex-basis: 100%; }
-
-    .item { display: flex; gap: .8rem; border: 1px solid var(--border); border-radius: var(--radius);
-            background: var(--surface); padding: .7rem; }
-    .item.selected { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-    .thumb { width: 92px; height: 92px; border-radius: 10px; flex-shrink: 0; overflow: hidden; position: relative;
-             background: var(--bg); display: flex; align-items: center; justify-content: center;
-             color: #fff; font-size: .78rem; text-align: center; padding: 4px; word-break: break-word; cursor: pointer; }
-    .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-    .thumb .badge { position: absolute; bottom: 4px; right: 4px; background: rgba(0,0,0,.65); color: #fff;
-                    border-radius: 6px; padding: 1px 5px; font-size: .7rem; }
-    .thumb input { position: absolute; top: 6px; left: 6px; width: 18px; height: 18px; accent-color: var(--accent); }
-    .body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .45rem; }
-    .row { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
-    .state { font-size: .78rem; font-weight: 700; border-radius: 6px; padding: 2px 7px; border: 1px solid var(--border); color: var(--text-muted); }
-    .state.ready { color: var(--text); }
-    .state.scheduled { color: var(--accent); border-color: var(--accent); }
-    .state.posted { color: var(--ok); border-color: var(--ok); }
-    .state.failed, .state.error { color: var(--danger); border-color: var(--danger); }
-    .state.processing, .state.posting { color: var(--warn); border-color: var(--warn); }
-    .meta { font-size: .76rem; color: var(--text-muted); }
-    .tg { display: inline-flex; align-items: center; gap: .3rem; border: 1.5px solid var(--border); border-radius: 16px;
-          padding: .2rem .55rem; font-size: .8rem; cursor: pointer; background: none; color: var(--text-muted); font: inherit; font-size: .8rem; }
-    .tg svg { width: 14px; height: 14px; fill: var(--brand); }
-    .tg.on { border-color: var(--brand); color: var(--text); }
-    .tg .res { font-weight: 700; }
-    .tg .res.ok { color: var(--ok); } .tg .res.bad { color: var(--danger); }
-    .empty { text-align: center; color: var(--text-muted); padding: 2rem 1rem; font-size: .9rem; }
-    [hidden] { display: none !important; }
-
-    #viewer { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.85); display: flex;
-              align-items: center; justify-content: center; }
-    #viewer img, #viewer video { max-width: 96vw; max-height: 92vh; border-radius: 8px; }
-    @media (max-width: 520px) {
-      .thumb { width: 72px; height: 72px; }
-      main { padding: .75rem; }
+    @media (max-width: 370px) {
+      .item { grid-template-columns: 64px minmax(0, 1fr); }
+      .thumb { width: 64px; height: 64px; }
+      .pic span { font-size: 0; }
+      .when input { padding: 10px 8px; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <a class="back-btn" href="{{ url_for('index') }}" aria-label="{{ t.back_to_portal }}" title="{{ t.back_to_portal }}">
-      <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-    </a>
-    <h1>{{ t.sq_title }}</h1>
-  </header>
+  {% set active = 'queue' %}
+  {% include '_shell.html' %}
+  {% from '_icons.html' import icon %}
 
-  <main>
-    {% if not messengers %}<div class="note warn">{{ t.sq_no_targets }}</div>{% endif %}
-    <div class="note warn" id="warn" hidden></div>
-
-    <div class="add-bar">
-      <button class="btn primary" id="add-files">+ {{ t.sq_add_files }}</button>
-      <button class="btn" id="add-text">+ {{ t.sq_add_text }}</button>
+  <main class="page">
+    <div class="head">
+      <span class="stripes" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <h1>{{ t.sq_title }}</h1>
+      <button type="button" class="btn plate" id="add-files">{{ icon('plus') }}{{ t.sq_add_files }}</button>
+      <button type="button" class="btn plate" id="add-text">{{ icon('type') }}{{ t.sq_add_text }}</button>
       <input type="file" id="file-input" accept="image/*,video/*" multiple hidden>
     </div>
-    <div class="drop" id="drop">{{ t.sq_drop }}</div>
-    <div class="uploads" id="uploads"></div>
 
-    <div class="text-new" id="text-new" hidden>
-      <textarea id="text-input" maxlength="700" placeholder="{{ t.sq_text_ph }}"></textarea>
-      <div class="swatches" id="text-colors"></div>
-      <div class="row"><button class="btn primary small" id="text-save">{{ t.sq_text_save }}</button>
-        <button class="btn small" id="text-cancel">{{ t.sq_cancel }}</button></div>
+    <div class="content">
+      {% if not messengers %}<div class="note warn">{{ t.sq_no_targets }}</div>{% endif %}
+      <div class="note warn" id="warn" role="alert" hidden></div>
+      <div class="uploads" id="uploads"></div>
+
+      <div class="text-new" id="text-new" hidden>
+        <textarea id="text-input" maxlength="700" rows="3" placeholder="{{ t.sq_text_ph }}" aria-label="{{ t.sq_text_ph }}"></textarea>
+        <div class="swatches" id="text-colors"></div>
+        <div class="row">
+          <button type="button" class="btn primary" id="text-save">{{ t.sq_text_save }}</button>
+          <button type="button" class="btn" id="text-cancel">{{ t.sq_cancel }}</button>
+        </div>
+      </div>
+
+      <div class="bulk" id="bulk" hidden>
+        <div class="row">
+          <span class="bulk-count" id="bulk-count"></span>
+          <button type="button" class="btn" id="bulk-all"></button>
+          <span class="when"><input type="datetime-local" id="bulk-at" aria-label="{{ t.sq_schedule }}"><button type="button" class="btn" id="bulk-plan"></button></span>
+          <button type="button" class="btn primary" id="bulk-post"></button>
+        </div>
+        <div class="row">
+          <div class="row" id="bulk-tg"></div>
+          <button type="button" class="btn danger-quiet push" id="bulk-del">{{ icon('trash-2') }}{{ t.sq_delete }}</button>
+        </div>
+      </div>
+
+      <div class="drop" id="empty" hidden><h2>{{ t.sq_empty }}</h2><p class="muted">{{ t.sq_drop }}</p></div>
+      <div id="list"></div>
     </div>
-
-    <div class="bulk" id="bulk" hidden>
-      <span id="bulk-count"></span>
-      <button class="btn small" id="bulk-all"></button>
-      <button class="btn primary small" id="bulk-post">{{ t.sq_post_now }}</button>
-      <input type="datetime-local" id="bulk-at">
-      <button class="btn small" id="bulk-plan">{{ t.sq_schedule }}</button>
-      <button class="btn small danger" id="bulk-del">{{ t.sq_delete }}</button>
-      <button class="btn small danger" id="bulk-del-posted"></button>
-      <div class="row" id="bulk-tg"></div>
-    </div>
-
-    <div id="list"></div>
   </main>
 
-  <div id="viewer" hidden></div>
+  <div id="item-menu" class="menu" popover>
+    <button type="button" id="item-unplan">{{ icon('calendar-x') }}{{ t.sq_unschedule }}</button>
+    <hr>
+    <button type="button" class="danger" id="item-del">{{ icon('trash-2') }}{{ t.sq_delete }}</button>
+  </div>
+  <dialog id="viewer" aria-label="{{ t.sq_title }}">
+    <button type="button" class="icon-btn" data-close aria-label="{{ t.close }}" title="{{ t.close }}">{{ icon('x') }}</button>
+    <div id="viewer-box"></div>
+  </dialog>
 
   <script>
-    (function () {
-      let saved = null;
-      try { saved = localStorage.getItem('mp-theme'); } catch (e) {}
-      const theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-      document.documentElement.setAttribute('data-theme', theme);
-      document.getElementById('theme-color-meta').content = theme === 'dark' ? '#0d1117' : '#f0f2f5';
-    })();
-
-    const T = {
-      state: {
-        processing: {{ t.sq_st_processing | tojson }}, ready: {{ t.sq_st_ready | tojson }},
-        scheduled: {{ t.sq_st_scheduled | tojson }}, posting: {{ t.sq_st_posting | tojson }},
-        posted: {{ t.sq_st_posted | tojson }}, failed: {{ t.sq_st_failed | tojson }}, error: {{ t.sq_st_error | tojson }},
-      },
-      code: {
-        unreachable: {{ t.sq_err_unreachable | tojson }}, rejected: {{ t.sq_err_rejected | tojson }},
-        not_configured: {{ t.sq_err_not_configured | tojson }},
-      },
-      captionPh: {{ t.sq_caption_ph | tojson }}, noCaption: {{ t.sq_no_caption_signal | tojson }},
-      postNow: {{ t.sq_post_now | tojson }}, retry: {{ t.sq_retry | tojson }}, schedule: {{ t.sq_schedule | tojson }},
-      unschedule: {{ t.sq_unschedule | tojson }}, del: {{ t.sq_delete | tojson }}, delConfirm: {{ t.sq_delete_confirm | tojson }},
-      delManyConfirm: {{ t.sq_delete_many_confirm | tojson }}, at: {{ t.sq_at | tojson }}, postedAt: {{ t.sq_posted_at | tojson }},
-      trimmed: {{ t.sq_trimmed | tojson }}, signalCut: {{ t.sq_signal_cut | tojson }}, empty: {{ t.sq_empty | tojson }},
-      selected: {{ t.sq_selected | tojson }}, allOpen: {{ t.sq_all_open | tojson }}, delPosted: {{ t.sq_del_posted | tojson }},
-      tgAllOn: {{ t.sq_tg_all_on | tojson }}, tgAllOff: {{ t.sq_tg_all_off | tojson }},
-      postAll: {{ t.sq_post_all | tojson }}, scheduleAll: {{ t.sq_schedule_all | tojson }}, selectAll: {{ t.sq_select_all | tojson }}, selectNone: {{ t.sq_select_none | tojson }},
-      needTarget: {{ t.sq_need_target | tojson }}, needTime: {{ t.sq_need_time | tojson }}, pastTime: {{ t.sq_past_time | tojson }},
-      uploadFailed: {{ t.sq_upload_failed | tojson }}, unsupported: {{ t.sq_unsupported | tojson }}, tooMany: {{ t.sq_too_many | tojson }},
-      text: {{ t.sq_kind_text | tojson }}, shrunk: {{ t.sq_shrunk | tojson }},
-      up: {{ t.sq_up | tojson }}, down: {{ t.sq_down | tojson }},
-    };
     const MESSENGERS = {{ messengers | tojson }};
-    const API = {{ url_for('api_status_queue') | tojson }};
-    const LOGIN_URL = {{ url_for('login') | tojson }};
+    const API = MP.queueUrl;
     const COLORS = ['#0a5f55', '#128c7e', '#25d366', '#34b7f1', '#4a6cf7', '#7f5af0', '#b5179e', '#e63946',
                     '#f4772b', '#f2b705', '#6d4c41', '#263238', '#1b1b1b'];
 
-    const $ = id => document.getElementById(id);
-    const loc = ({ en: 'en-GB', es: 'es-ES' })[document.documentElement.lang] || 'de-DE';
     let items = [];
     const selected = new Set();
     let textColor = COLORS[0];
     let editing = null;   // Eintrag, in dessen Textfeld gerade getippt wird
+    const drafts = {};    // gewaehlte, noch nicht geplante Zeit je Eintrag; das Auffrischen baut die Liste neu
 
     function warn(text) { $('warn').textContent = text || ''; $('warn').hidden = !text; }
-    const fmtTime = ms => new Date(ms).toLocaleString(loc, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-    const fmtSize = n => n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+    const fmtTime = ms => new Date(ms).toLocaleString(MP.locale, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const fmtSize = n => n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toLocaleString(MP.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' MB';
     function toLocalInput(ms) {
       const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000);
       return d.toISOString().slice(0, 16);
@@ -216,8 +183,8 @@
       const res = await fetch(API + path, body === undefined ? { cache: 'no-store' } : {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
-      if (res.redirected && new URL(res.url).pathname.endsWith('/login')) { location.href = LOGIN_URL; throw new Error('login'); }
-      if (res.status === 401) { location.href = LOGIN_URL; throw new Error('login'); }
+      if (res.redirected && new URL(res.url).pathname.endsWith('/login')) { location.href = MP.loginUrl; throw new Error('login'); }
+      if (res.status === 401) { location.href = MP.loginUrl; throw new Error('login'); }
       let data = {};
       try { data = await res.json(); } catch (e) {}
       if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
@@ -230,12 +197,14 @@
         items = (await api('')).items || [];
         for (const id of [...selected]) if (!items.some(i => i.id === id)) selected.delete(id);
         render();
-      } catch (e) { if (e.message !== 'login') warn(T.uploadFailed); }
+      } catch (e) { if (e.message !== 'login') warn(T.sq_upload_failed); }
     }
 
     function brandSvg(m) {
       const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       s.setAttribute('viewBox', '0 0 24 24');
+      s.setAttribute('class', 'brand');
+      s.setAttribute('aria-hidden', 'true');
       s.innerHTML = m.svg;   // eigene, feste Symbole aus app.py
       return s;
     }
@@ -243,15 +212,16 @@
     function render() {
       const list = $('list');
       if (editing && list.contains(editing)) { renderBulk(); return; }   // Tippen nicht unterbrechen
-      list.textContent = '';
-      if (!items.length) {
-        const e = document.createElement('div');
-        e.className = 'empty'; e.textContent = T.empty;
-        list.appendChild(e);
-      }
+      $('empty').hidden = items.length > 0;
       // Deine Reihenfolge; Gepostetes rutscht nach unten
       const sorted = ordered();
-      sorted.forEach((it, i) => list.appendChild(card(it, sorted[i - 1], sorted[i + 1])));
+      const cards = sorted.map((it, i) => card(it, sorted[i - 1], sorted[i + 1]));
+      const first = sorted.findIndex(it => it.state === 'posted');
+      if (first >= 0) {
+        cards.splice(first, 0, el('div', 'posted-head', iconButton('trash-2', T.sq_del_posted.replace('{n}', sorted.length - first),
+          'danger-quiet', () => del(sorted.slice(first).map(i => i.id)))));
+      }
+      list.replaceChildren(...cards);
       renderBulk();
     }
 
@@ -268,202 +238,181 @@
       [ids[a], ids[b]] = [ids[b], ids[a]];
       ids.forEach((id, n) => { const x = items.find(i => i.id === id); if (x) x.order = n; });
       render();
-      try { await api('/reorder', { ids }); } catch (e) { warn(T.uploadFailed); load(); }
+      try { await api('/reorder', { ids }); } catch (e) { warn(T.sq_upload_failed); load(); }
     }
 
-    function card(it, prev, next) {
-      const el = document.createElement('div');
-      el.className = 'item' + (selected.has(it.id) ? ' selected' : '');
-      const busy = it.state === 'processing' || it.state === 'posting';
-
-      const th = document.createElement('div');
-      th.className = 'thumb';
-      if (it.kind === 'text') {
-        th.style.background = it.color || COLORS[0];
-        th.textContent = (it.text || '').slice(0, 60);
-      } else if (it.hasThumb) {
-        const img = document.createElement('img');
-        img.alt = '';
-        img.src = API + '/' + encodeURIComponent(it.id) + '/thumb';
-        th.appendChild(img);
-      } else {
-        th.textContent = it.kind === 'video' ? '🎬' : '🖼';
-      }
-      if (it.kind === 'video' && it.duration) {
-        const b = document.createElement('span');
-        b.className = 'badge'; b.textContent = Math.round(it.duration) + ' s';
-        th.appendChild(b);
-      }
-      const cb = document.createElement('input');
-      cb.type = 'checkbox'; cb.checked = selected.has(it.id); cb.disabled = busy;
-      cb.onclick = e => { e.stopPropagation(); toggleSel(it.id, cb.checked); };
-      th.appendChild(cb);
-      th.onclick = () => view(it);
-      el.appendChild(th);
-
-      const body = document.createElement('div');
-      body.className = 'body';
-
-      const head = document.createElement('div');
-      head.className = 'row';
-      const st = document.createElement('span');
-      st.className = 'state ' + it.state;
-      st.textContent = T.state[it.state] || it.state;
-      head.appendChild(st);
-      const meta = document.createElement('span');
-      meta.className = 'meta';
-      const parts = [];
-      if (it.state === 'scheduled' && it.scheduledAt) parts.push(T.at.replace('{time}', fmtTime(it.scheduledAt)));
-      if ((it.state === 'posted' || it.state === 'failed') && it.postedAt) parts.push(T.postedAt.replace('{time}', fmtTime(it.postedAt)));
-      if (it.size) parts.push(fmtSize(it.size) + (it.origSize && it.origSize > it.size * 1.2 ? ' ' + T.shrunk.replace('{size}', fmtSize(it.origSize)) : ''));
-      if (it.trimmed) parts.push(T.trimmed);
-      meta.textContent = parts.join(' · ');
-      meta.style.flex = '1';
-      head.appendChild(meta);
-      // ︎: als Text zeichnen, nicht als farbiges Emoji
-      const up = button('↑︎', 'mv', () => move(it, prev), !prev || group(prev) !== group(it));
-      const down = button('↓︎', 'mv', () => move(it, next), !next || group(next) !== group(it));
-      up.title = T.up; down.title = T.down;
-      head.append(up, down);
-      body.appendChild(head);
-
-      const ta = document.createElement('textarea');
-      ta.maxLength = 700;
-      if (it.kind === 'text') { ta.value = it.text || ''; }
-      else { ta.value = it.caption || ''; ta.placeholder = T.captionPh; }
-      ta.disabled = busy;
-      ta.onfocus = () => { editing = ta; };
-      ta.onblur = async () => {
-        editing = null;
-        const key = it.kind === 'text' ? 'text' : 'caption';
-        if (ta.value !== (it[key] || '')) {
-          try { const d = await api('/' + it.id, { [key]: ta.value }); Object.assign(it, d.item); } catch (e) { warn(T.uploadFailed); }
-        }
-      };
-      body.appendChild(ta);
-
-      const tgs = document.createElement('div');
-      tgs.className = 'row';
-      for (const m of MESSENGERS) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'tg' + (it.targets.includes(m.icon) ? ' on' : '');
-        b.style.setProperty('--brand', m.color);
-        b.disabled = busy;
-        b.appendChild(brandSvg(m));
-        b.appendChild(document.createTextNode(m.name));
-        const r = (it.results || {})[m.icon];
-        if (r) {
-          const s = document.createElement('span');
-          s.className = 'res ' + (r.ok ? 'ok' : 'bad');
-          s.textContent = r.ok ? '✓' : '✗';
-          if (!r.ok) b.title = T.code[r.code] || r.code;
-          b.appendChild(s);
-        }
-        b.onclick = async () => {
-          const targets = it.targets.includes(m.icon) ? it.targets.filter(x => x !== m.icon) : [...it.targets, m.icon];
-          try { const d = await api('/' + it.id, { targets }); Object.assign(it, d.item); render(); } catch (e) { warn(T.uploadFailed); }
-        };
-        tgs.appendChild(b);
-      }
-      body.appendChild(tgs);
-      const failed = Object.entries(it.results || {}).filter(([, r]) => !r.ok);
-      if (failed.length) {
-        const f = document.createElement('div');
-        f.className = 'meta';
-        f.style.color = 'var(--danger)';
-        f.textContent = failed.map(([k, r]) => (MESSENGERS.find(m => m.icon === k) || { name: k }).name + ': ' + (T.code[r.code] || r.code)).join(' · ');
-        body.appendChild(f);
-      }
-      const hints = [];
-      if (it.targets.includes('signal') && it.caption && it.kind !== 'text') hints.push(T.noCaption);
-      if (it.targets.includes('signal') && it.kind === 'video' && it.duration > 30.5) hints.push(T.signalCut);
-      if (hints.length) {
-        const h = document.createElement('div');
-        h.className = 'meta'; h.textContent = hints.join(' ');
-        body.appendChild(h);
-      }
-
-      const acts = document.createElement('div');
-      acts.className = 'row';
-      const canPost = !busy && it.state !== 'error';
-      if (it.state === 'failed') acts.appendChild(button(T.retry, 'primary', () => post([it.id], true), !canPost));
-      acts.appendChild(button(T.postNow, it.state === 'failed' ? '' : 'primary', () => post([it.id]), !canPost));
-      const at = document.createElement('input');
-      at.type = 'datetime-local';
-      at.value = it.scheduledAt ? toLocalInput(it.scheduledAt) : defaultTime();
-      at.disabled = !canPost;
-      at.style.width = 'auto';
-      acts.appendChild(at);
-      acts.appendChild(button(T.schedule, '', () => plan([it.id], at.value), !canPost));
-      if (it.state === 'scheduled') acts.appendChild(button(T.unschedule, '', () => unplan(it.id), busy));
-      acts.appendChild(button(T.del, 'danger', () => del([it.id]), it.state === 'posting'));
-      body.appendChild(acts);
-
-      el.appendChild(body);
-      return el;
-    }
-
-    function button(label, cls, fn, disabled) {
-      const b = document.createElement('button');
+    // Messenger an- oder abwaehlen; das Haekchen zeigt den Zustand auch ohne Farbe
+    function targetChip(m, on, fn) {
+      const b = el('button', 'tg', on ? icon('check') : brandSvg(m), m.name);
       b.type = 'button';
-      b.className = 'btn small ' + (cls || '');
-      b.textContent = label;
-      b.disabled = !!disabled;
+      b.dataset.m = m.icon;
+      b.setAttribute('aria-pressed', String(on));
       b.onclick = fn;
       return b;
     }
 
+    function card(it, prev, next) {
+      const busy = it.state === 'processing' || it.state === 'posting';
+      const canPost = !busy && it.state !== 'error';
+      const box = el('article', 'item' + (selected.has(it.id) ? ' selected' : ''));
+
+      // Vorschau mit Auswahlkaestchen
+      const pic = el('button', 'pic');
+      pic.type = 'button';
+      if (it.kind === 'text') {
+        pic.style.background = it.color || COLORS[0];
+        pic.append(el('span', '', it.text || ''));
+        pic.disabled = true;
+      } else {
+        if (it.hasThumb) {
+          const img = el('img');
+          img.alt = it.caption || '';
+          img.src = API + '/' + encodeURIComponent(it.id) + '/thumb';
+          pic.append(img);
+        } else pic.append(icon('image'));
+        pic.disabled = !canPost;
+        pic.setAttribute('aria-label', T.open);
+        pic.onclick = () => view(it);
+      }
+      const cb = el('input');
+      cb.type = 'checkbox'; cb.checked = selected.has(it.id); cb.disabled = busy;
+      cb.setAttribute('aria-label', T.sq_selected.replace('{n} ', ''));
+      cb.onchange = () => toggleSel(it.id, cb.checked);
+      box.append(el('div', 'thumb', pic, el('label', 'pick', cb),
+        it.kind === 'video' && it.duration ? el('span', 'length num-t', Math.round(it.duration) + ' s') : null));
+
+      // Zustand, Zeit und Groesse; rechts sortieren und das Menue
+      const parts = [];
+      if (it.state === 'scheduled' && it.scheduledAt) parts.push(T.sq_at.replace('{time}', fmtTime(it.scheduledAt)));
+      if ((it.state === 'posted' || it.state === 'failed') && it.postedAt) parts.push(T.sq_posted_at.replace('{time}', fmtTime(it.postedAt)));
+      if (it.size) parts.push(fmtSize(it.size) + (it.origSize && it.origSize > it.size * 1.2 ? ' ' + T.sq_shrunk.replace('{size}', fmtSize(it.origSize)) : ''));
+      if (it.trimmed) parts.push(T.sq_trimmed);
+      const loader = busy ? el('span', 'loader', el('i'), el('i'), el('i'), el('i')) : null;
+      const more = iconButton('ellipsis', T.nav_more, 'icon', () => openItemMenu(it, more), it.state === 'posting');
+      box.append(el('div', 'item-head',
+        el('span', 'state ' + it.state, loader, T['sq_st_' + it.state] || it.state),
+        el('span', 'muted num-t meta', parts.join(', ')),
+        iconButton('arrow-up', T.sq_up, 'icon', () => move(it, prev), !prev || group(prev) !== group(it)),
+        iconButton('arrow-down', T.sq_down, 'icon', () => move(it, next), !next || group(next) !== group(it)),
+        more));
+
+      const key = it.kind === 'text' ? 'text' : 'caption';
+      const ta = el('textarea');
+      ta.maxLength = 700;
+      ta.rows = 2;
+      ta.value = it[key] || '';
+      ta.placeholder = it.kind === 'text' ? T.sq_text_ph : T.sq_caption_ph;
+      ta.setAttribute('aria-label', ta.placeholder);
+      ta.disabled = busy;
+      ta.onfocus = () => { editing = ta; };
+      ta.onblur = async () => {
+        editing = null;
+        if (ta.value !== (it[key] || '')) {
+          try { const d = await api('/' + it.id, { [key]: ta.value }); Object.assign(it, d.item); } catch (e) { warn(T.sq_upload_failed); }
+        }
+      };
+
+      const body = el('div', 'item-body', ta, el('div', 'row', ...MESSENGERS.map(m => {
+        const on = it.targets.includes(m.icon);
+        const b = targetChip(m, on, async () => {
+          const targets = on ? it.targets.filter(x => x !== m.icon) : [...it.targets, m.icon];
+          try { const d = await api('/' + it.id, { targets }); Object.assign(it, d.item); render(); } catch (e) { warn(T.sq_upload_failed); }
+        });
+        b.disabled = busy;
+        const r = (it.results || {})[m.icon];
+        if (r) b.append(el('span', r.ok ? 'res' : 'res bad', r.ok ? T.sq_st_posted : T['sq_err_' + r.code] || r.code));
+        return b;
+      })));
+      const hints = [];
+      if (it.targets.includes('signal') && it.caption && it.kind !== 'text') hints.push(T.sq_no_caption_signal);
+      if (it.targets.includes('signal') && it.kind === 'video' && it.duration > 30.5) hints.push(T.sq_signal_cut);
+      if (hints.length) body.append(el('p', 'muted', hints.join(' ')));
+
+      const at = el('input');
+      at.type = 'datetime-local';
+      at.value = drafts[it.id] || (it.scheduledAt ? toLocalInput(it.scheduledAt) : defaultTime());
+      at.disabled = !canPost;
+      at.setAttribute('aria-label', T.sq_schedule);
+      at.onchange = () => { drafts[it.id] = at.value; };
+      body.append(el('div', 'row acts',
+        it.state === 'failed' ? button(T.sq_retry, 'primary', () => post([it.id], true), !canPost) : null,
+        button(T.sq_post_now, it.state === 'failed' || it.state === 'posted' ? '' : 'primary', () => post([it.id]), !canPost),
+        el('span', 'when', at, button(T.sq_schedule, '', () => plan([it.id], at.value), !canPost))));
+      box.append(body);
+      return box;
+    }
+
+    function button(label, cls, fn, disabled) {
+      const b = el('button', 'btn ' + (cls || ''), label);
+      b.type = 'button';
+      b.disabled = !!disabled;
+      b.onclick = fn;
+      return b;
+    }
+    // cls 'icon': nur das Symbol zeigen, der Name steht im Titel
+    function iconButton(name, label, cls, fn, disabled) {
+      const b = button(cls === 'icon' ? '' : label, cls, fn, disabled);
+      if (cls === 'icon') { b.className = 'icon-btn'; b.title = label; b.setAttribute('aria-label', label); }
+      b.prepend(icon(name));
+      return b;
+    }
+
+    // Loeschen steht nie neben Posten und Planen, sondern hier mit Text
+    function openItemMenu(it, btn) {
+      $('item-unplan').hidden = it.state !== 'scheduled';
+      $('item-unplan').onclick = () => { $('item-menu').hidePopover(); unplan(it.id); };
+      $('item-del').onclick = () => { $('item-menu').hidePopover(); del([it.id]); };
+      placeMenu($('item-menu'), btn);
+      $('item-menu').showPopover();
+    }
+
     function view(it) {
       if (it.kind === 'text' || it.state === 'processing' || it.state === 'error') return;
-      const v = $('viewer');
+      const v = $('viewer-box');
       v.textContent = '';
       const src = API + '/' + encodeURIComponent(it.id) + '/file';
-      const el = document.createElement(it.kind === 'video' ? 'video' : 'img');
-      if (it.kind === 'video') { el.controls = true; el.autoplay = true; }
-      el.src = src;
-      el.onclick = e => e.stopPropagation();
-      v.appendChild(el);
-      v.hidden = false;
+      const media = el(it.kind === 'video' ? 'video' : 'img');
+      if (it.kind === 'video') { media.controls = true; media.autoplay = true; } else media.alt = it.caption || '';
+      media.src = src;
+      v.append(media);
+      $('viewer').showModal();
     }
-    function closeViewer() { $('viewer').hidden = true; $('viewer').textContent = ''; }
-    $('viewer').onclick = closeViewer;
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('viewer').hidden) closeViewer(); });
+    $('viewer').addEventListener('close', () => { $('viewer-box').textContent = ''; });   // haelt auch das Video an
 
     // ── Aktionen ────────────────────────────────────────────
     async function post(ids, onlyFailed) {
       warn('');
       for (const id of ids) {
         const it = items.find(i => i.id === id);
-        if (it && !it.targets.length) { warn(T.needTarget); continue; }
+        if (it && !it.targets.length) { warn(T.sq_need_target); continue; }
         const only = onlyFailed === 'auto' ? !!(it && it.state === 'failed') : !!onlyFailed;
-        try { await api('/' + id + '/post', { onlyFailed: only }); } catch (e) { warn(T.uploadFailed); }
+        try { await api('/' + id + '/post', { onlyFailed: only }); } catch (e) { warn(T.sq_upload_failed); }
       }
       await load();
     }
 
     async function plan(ids, value) {
       warn('');
-      if (!value) return warn(T.needTime);
+      if (!value) return warn(T.sq_need_time);
       const ms = new Date(value).getTime();
-      if (!(ms > Date.now() - 60000)) return warn(T.pastTime);
+      if (!(ms > Date.now() - 60000)) return warn(T.sq_past_time);
       for (const id of ids) {
         const it = items.find(i => i.id === id);
-        if (it && !it.targets.length) { warn(T.needTarget); continue; }
-        try { await api('/' + id, { scheduledAt: ms }); } catch (e) { warn(T.uploadFailed); }
+        if (it && !it.targets.length) { warn(T.sq_need_target); continue; }
+        try { await api('/' + id, { scheduledAt: ms }); delete drafts[id]; } catch (e) { warn(T.sq_upload_failed); }
       }
       await load();
     }
 
     async function unplan(id) {
-      try { await api('/' + id, { scheduledAt: null }); } catch (e) { warn(T.uploadFailed); }
+      try { await api('/' + id, { scheduledAt: null }); delete drafts[id]; } catch (e) { warn(T.sq_upload_failed); }
       await load();
     }
 
     async function del(ids) {
-      if (!confirm(ids.length > 1 ? T.delManyConfirm.replace('{n}', ids.length) : T.delConfirm)) return;
+      if (!await ask(ids.length > 1 ? T.sq_delete_many_confirm.replace('{n}', ids.length) : T.sq_delete_confirm, T.sq_delete)) return;
       for (const id of ids) {
-        try { await api('/' + id + '/delete', {}); selected.delete(id); } catch (e) { warn(T.uploadFailed); }
+        try { await api('/' + id + '/delete', {}); selected.delete(id); } catch (e) { warn(T.sq_upload_failed); }
       }
       await load();
     }
@@ -478,16 +427,13 @@
     function renderBulk() {
       const n = selected.size;
       const open = items.filter(isOpen).length;
-      const posted = items.filter(i => i.state === 'posted').length;
-      $('bulk').hidden = n === 0 && open === 0 && posted === 0;
-      $('bulk-del-posted').hidden = n > 0 || posted === 0;
-      $('bulk-del-posted').textContent = T.delPosted.replace('{n}', posted);
-      $('bulk-count').textContent = n ? T.selected.replace('{n}', n) : T.allOpen.replace('{n}', open);
+      $('bulk').hidden = n === 0 && open === 0;
+      $('bulk-count').textContent = n ? T.sq_selected.replace('{n}', n) : T.sq_all_open.replace('{n}', open);
       const selectable = items.filter(i => i.state !== 'processing' && i.state !== 'posting');
       $('bulk-all').hidden = n === 0;
-      $('bulk-all').textContent = n < selectable.length ? T.selectAll : T.selectNone;
-      $('bulk-post').textContent = n ? T.postNow : T.postAll;
-      $('bulk-plan').textContent = n ? T.schedule : T.scheduleAll;
+      $('bulk-all').textContent = n < selectable.length ? T.sq_select_all : T.sq_select_none;
+      $('bulk-post').textContent = n ? T.sq_post_now : T.sq_post_all;
+      $('bulk-plan').textContent = n ? T.sq_schedule : T.sq_schedule_all;
       $('bulk-del').hidden = n === 0;
       if (!$('bulk-at').value) $('bulk-at').value = defaultTime();
       // Messenger fuer alle betroffenen Eintraege auf einmal an- oder abwaehlen
@@ -497,24 +443,18 @@
         .filter(i => i && !['processing', 'posting'].includes(i.state));
       for (const m of MESSENGERS) {
         const all = affected.length > 0 && affected.every(i => i.targets.includes(m.icon));
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'tg' + (all ? ' on' : '');
-        b.style.setProperty('--brand', m.color);
-        b.disabled = !affected.length;
-        b.title = all ? T.tgAllOff : T.tgAllOn;
-        b.appendChild(brandSvg(m));
-        b.appendChild(document.createTextNode(m.name));
-        b.onclick = async () => {
+        const b = targetChip(m, all, async () => {
           warn('');
           for (const it of affected) {
             const has = it.targets.includes(m.icon);
             if (has !== all) continue;
             const targets = all ? it.targets.filter(x => x !== m.icon) : [...it.targets, m.icon];
-            try { const d = await api('/' + it.id, { targets }); Object.assign(it, d.item); } catch (e) { warn(T.uploadFailed); }
+            try { const d = await api('/' + it.id, { targets }); Object.assign(it, d.item); } catch (e) { warn(T.sq_upload_failed); }
           }
           render();
-        };
+        });
+        b.disabled = !affected.length;
+        b.title = all ? T.sq_tg_all_off : T.sq_tg_all_on;
         tg.appendChild(b);
       }
     }
@@ -529,7 +469,6 @@
     $('bulk-post').onclick = () => post(bulkTargets(), 'auto');
     $('bulk-plan').onclick = () => plan(bulkTargets(), $('bulk-at').value);
     $('bulk-del').onclick = () => del(selectedInOrder());
-    $('bulk-del-posted').onclick = () => del(items.filter(i => i.state === 'posted').map(i => i.id));
 
     // ── Hochladen ───────────────────────────────────────────
     function upload(file) {
@@ -549,15 +488,15 @@
         xhr.upload.onprogress = e => { if (e.lengthComputable) bar.value = Math.round(e.loaded / e.total * 100); };
         xhr.onload = () => {
           row.remove();
-          if (xhr.status === 401) { location.href = LOGIN_URL; return; }
+          if (xhr.status === 401) { location.href = MP.loginUrl; return; }
           if (xhr.status !== 200) {
             let code = '';
             try { code = JSON.parse(xhr.responseText).error; } catch (e) {}
-            warn((code === 'unsupported' ? T.unsupported : code === 'too_many' ? T.tooMany : T.uploadFailed) + ' (' + file.name + ')');
+            warn((code === 'unsupported' ? T.sq_unsupported : code === 'too_many' ? T.sq_too_many : T.sq_upload_failed) + ' (' + file.name + ')');
           }
           resolve();
         };
-        xhr.onerror = () => { row.remove(); warn(T.uploadFailed + ' (' + file.name + ')'); resolve(); };
+        xhr.onerror = () => { row.remove(); warn(T.sq_upload_failed + ' (' + file.name + ')'); resolve(); };
         xhr.send(fd);
       });
     }
@@ -592,7 +531,9 @@
       for (const c of COLORS) {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'sw' + (c === textColor ? ' active' : '');
+        b.className = 'sw';
+        b.setAttribute('aria-pressed', String(c === textColor));
+        b.setAttribute('aria-label', c);
         b.style.background = c;
         b.onclick = () => { textColor = c; buildColors(); };
         box.appendChild(b);
@@ -608,7 +549,7 @@
         $('text-input').value = '';
         $('text-new').hidden = true;
         await load();
-      } catch (e) { warn(e.message === 'too_many' ? T.tooMany : T.uploadFailed); }
+      } catch (e) { warn(e.message === 'too_many' ? T.sq_too_many : T.sq_upload_failed); }
     };
 
     // Solange etwas laeuft oder geplant ist, regelmaessig nachsehen

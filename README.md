@@ -165,7 +165,7 @@ Signal Messenger als verknüpftes Gerät direkt in Home Assistant — mit Chat-U
 Zentrale, passwortgeschützte Startseite für WhatsApp, Telegram und Signal — alle Messenger auf einen Blick.
 
 - Übersicht aller Messenger mit Online-/Offline-Status und letzter Nachricht
-- Neue-Nachricht-Badge mit pulsierendem Farbrand
+- Jeder Messenger als Bahn in seiner Farbe: kräftig heißt neue Nachrichten, blass heißt nichts Neues
 - Messenger öffnen direkt im Portal (nginx-Proxy — externe Ports nicht nötig)
 - PWA — als App auf Android/iOS installierbar
 - „Senden an“ — Text, Links und Dateien aus dem Teilen-Menü an einen Chat schicken
@@ -548,7 +548,7 @@ Signal Messenger as a linked device directly in Home Assistant — with chat UI,
 Central, password-protected start page for WhatsApp, Telegram and Signal — all messengers at a glance.
 
 - Overview of all messengers with online/offline status and latest message
-- New message badge with pulsing color border
+- Each messenger is a band in its own color: strong means new messages, pale means nothing new
 - Messengers open directly in the portal (nginx proxy — no external ports needed)
 - PWA — installable as an app on Android/iOS
 - "Send to" — share text, links and files from the share menu straight into a chat

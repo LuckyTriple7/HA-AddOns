@@ -1,0 +1,11 @@
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0b2a3f">
+  <script>
+    // Vor dem ersten Zeichnen, sonst blitzt das falsche Design auf
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('mp-theme'); } catch (e) {}
+      document.documentElement.dataset.theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    })();
+  </script>

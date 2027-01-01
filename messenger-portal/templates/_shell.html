@@ -1,0 +1,99 @@
+{# Leiste, Menü „Mehr“, Dialoge und Konsole. Die Seite setzt vorher `active`. #}
+{% include '_icons.html' %}
+{% from '_icons.html' import icon %}
+<nav class="rail" aria-label="{{ t.app_name }}">
+  <a href="{{ url_for('index') }}" {% if active == 'start' %}aria-current="page"{% endif %}>{{ icon('layout-dashboard') }}{{ t.nav_start }}</a>
+  <a href="{{ url_for('share') }}" {% if active == 'send' %}aria-current="page"{% endif %}>{{ icon('send') }}{{ t.nav_send }}</a>
+  {% if has_messengers %}
+  <a href="{{ url_for('status_queue_page') }}" {% if active == 'queue' %}aria-current="page"{% endif %}>{{ icon('layers') }}{{ t.share_queue_tile }}</a>
+  {% endif %}
+  <button type="button" popovertarget="app-menu">{{ icon('ellipsis') }}{{ t.nav_more }}</button>
+</nav>
+
+<div id="app-menu" class="menu" popover>
+  <button type="button" id="notif-item" data-open="notif-dlg" hidden>{{ icon('bell') }}{{ t.notif_panel_title }}<span class="menu-value" id="notif-value"></span></button>
+  {% if mirror_targets %}
+  <button type="button" data-open="mirror-dlg">{{ icon('refresh-cw') }}{{ t.mirror_title }}<span class="menu-value" id="mirror-value"></span></button>
+  {% endif %}
+  <button type="button" id="theme-item">
+    <span class="only-light">{{ icon('moon') }}</span><span class="only-light">{{ t.theme_dark }}</span>
+    <span class="only-dark">{{ icon('sun') }}</span><span class="only-dark">{{ t.theme_light }}</span>
+  </button>
+  <button type="button" id="console-item">{{ icon('terminal') }}{{ t.console }}</button>
+  <div class="menu-row">{{ icon('languages') }}{{ t.language }}{% include '_langs.html' %}</div>
+  {% if not ingress_mode %}
+  <hr>
+  <a class="item danger" href="{{ url_for('logout') }}">{{ icon('log-out') }}{{ t.logout }}</a>
+  {% endif %}
+</div>
+
+<dialog id="notif-dlg" class="dlg" aria-labelledby="notif-title">
+  <div class="dlg-box">
+    <div class="dlg-head"><h2 id="notif-title">{{ t.notif_panel_title }}</h2>
+      <button type="button" class="icon-btn" data-close aria-label="{{ t.close }}" title="{{ t.close }}">{{ icon('x') }}</button></div>
+    <div class="dlg-body" id="notif-body"></div>
+  </div>
+</dialog>
+
+{% if mirror_targets %}
+<dialog id="mirror-dlg" class="dlg" aria-labelledby="mirror-title">
+  <div class="dlg-box">
+    <div class="dlg-head"><h2 id="mirror-title">{{ t.mirror_title }}</h2>
+      <button type="button" class="icon-btn" data-close aria-label="{{ t.close }}" title="{{ t.close }}">{{ icon('x') }}</button></div>
+    <div class="dlg-body">
+      <p class="muted">{{ t.mirror_hint }}</p>
+      {% for target in mirror_targets %}
+      <label class="check-row">
+        <input type="checkbox" data-mirror="{{ target }}">
+        <span>
+          <span class="strong">{{ t.mirror_to | replace('{name}', target | capitalize) }}</span>
+          <span class="muted">{{ t['mirror_' ~ target ~ '_note'] }}</span>
+          <span class="muted num-t" data-mirror-last="{{ target }}"></span>
+        </span>
+      </label>
+      {% endfor %}
+      <div class="note warn" id="mirror-err" hidden></div>
+    </div>
+  </div>
+</dialog>
+{% endif %}
+
+<dialog id="ask" class="dlg" aria-labelledby="ask-text">
+  <form method="dialog" class="dlg-box">
+    <div class="dlg-body"><p id="ask-text"></p></div>
+    <div class="dlg-foot">
+      <button class="btn" value="" autofocus>{{ t.sq_cancel }}</button>
+      <button class="btn danger" id="ask-yes" value="ok"></button>
+    </div>
+  </form>
+</dialog>
+
+<section id="mp-console" aria-label="{{ t.console }}">
+  <div id="mp-console-header">
+    <span id="mp-console-title">MessengerPortal, Flask</span>
+    <button type="button" id="mp-console-close" aria-label="{{ t.close }}" title="{{ t.close }}">{{ icon('x') }}</button>
+  </div>
+  <div id="mp-console-filter">
+    <button type="button" data-lvl="ERROR">ERROR</button>
+    <button type="button" data-lvl="WARNING">WARN</button>
+    <button type="button" data-lvl="INFO">INFO</button>
+    <button type="button" data-lvl="DEBUG">DEBUG</button>
+    <input id="mp-console-search" type="text" placeholder="{{ t.console_filter }}" aria-label="{{ t.console_filter }}">
+    <span id="mp-console-count"></span>
+  </div>
+  <div id="mp-console-body"></div>
+</section>
+
+<script>
+  window.MP = {
+    t: {{ t | tojson }},
+    locale: {{ {'de': 'de-DE', 'es': 'es-ES'}.get(lang, 'en-GB') | tojson }},
+    statusUrl: {{ url_for('status') | tojson }},
+    mirrorUrl: {{ url_for('api_status_mirror') | tojson }},
+    logsUrl: {{ url_for('api_logs') | tojson }},
+    queueUrl: {{ url_for('api_status_queue') | tojson }},
+    loginUrl: {{ url_for('login') | tojson }},
+    swUrl: {{ url_for('sw') | tojson }},
+  };
+</script>
+<script src="{{ url_for('static', filename='portal.js') }}"></script>

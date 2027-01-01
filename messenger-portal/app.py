@@ -12,7 +12,6 @@ import tempfile
 import time
 import urllib.request
 from collections import defaultdict
-from urllib.parse import urlparse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from flask import (Flask, render_template, request, redirect,
@@ -255,12 +254,6 @@ ICON_SVG: dict[str, str] = {
         'L2.15 22l4.697-1.413A9.965 9.965 0 0 0 12 22c5.523 0 10-4.477 '
         '10-10S17.523 2 12 2z"/>'
     ),
-}
-
-BRAND_COLORS: dict[str, str] = {
-    'whatsapp': '#25D366',
-    'telegram': '#2AABEE',
-    'signal':   '#3A76F0',
 }
 
 
@@ -569,11 +562,11 @@ def fetch_messenger_status(host: str, m: dict) -> dict:
 def enrich_messengers(messengers: list) -> list:
     result = []
     for m in messengers:
-        icon_key = m.get('icon', '').lower()
+        icon_key = str(m.get('icon', '')).lower()
         result.append({
             **m,
+            'icon': icon_key,   # zugleich data-m in der Oberflaeche, daran haengt die Farbe (portal.css)
             'svg': ICON_SVG.get(icon_key, ICON_SVG.get('signal', '')),
-            'color': BRAND_COLORS.get(icon_key, '#888'),
         })
     return result
 
@@ -685,15 +678,24 @@ def _authed() -> bool:
     return is_ingress() or is_valid_session(request.cookies.get('mp_session'))
 
 
+def _page(template: str, **extra):
+    """Seite mit Leiste und Menue: Sprache, Texte und Spiegel-Ziele gehoeren auf jede."""
+    lang = detect_language(request)
+    icons = {str(m.get('icon', '')).lower() for m in load_config().get('messengers', [])
+             if m.get('enabled', True)}
+    mirror_targets = [i for i in status_mirror.TARGETS if i in icons] if 'whatsapp' in icons else []
+    return render_template(template, t=load_translations(lang), lang=lang,
+                           has_messengers=bool(icons), mirror_targets=mirror_targets,
+                           ingress_mode=is_ingress(), **extra)
+
+
 def _share_messengers() -> list:
     """Eingeschaltete Messenger mit Symbol, Farbe und Proxy-Pfad fuer die Oberflaeche."""
     return [
         {'icon': m['icon'], 'name': m.get('name') or m['icon'], 'svg': m['svg'],
-         'color': m['color'],
          'proxy': f"{request.script_root}/proxy/{m['icon']}/"}
         for m in enrich_messengers(
-            [{**m, 'icon': str(m['icon']).lower()}
-             for m in load_config().get('messengers', [])
+            [m for m in load_config().get('messengers', [])
              if m.get('enabled', True) and m.get('icon') and m.get('port')])
     ]
 
@@ -703,10 +705,8 @@ def _share_messengers() -> list:
 def status_queue_page():
     if not _authed():
         return redirect(url_for('login'))
-    lang = detect_language(request)
-    t = load_translations(lang)
-    messengers = [m for m in _share_messengers() if m['icon'] in status_queue.TARGETS]
-    return render_template('status_queue.html', messengers=messengers, t=t, lang=lang)
+    return _page('status_queue.html',
+                 messengers=[m for m in _share_messengers() if m['icon'] in status_queue.TARGETS])
 
 
 @app.route('/api/status-queue')
@@ -843,17 +843,11 @@ def index():
     if not is_ingress() and not is_valid_session(request.cookies.get('mp_session')):
         return redirect(url_for('login'))
     config = load_config()
-    lang = detect_language(request)
-    t = load_translations(lang)
     messengers = enrich_messengers(
         [m for m in config.get('messengers', []) if m.get('enabled', True)]
     )
-    poll_interval = max(5, int(config.get('poll_interval', 30)))
-    icons = {str(m.get('icon', '')).lower() for m in messengers}
-    mirror_targets = [i for i in status_mirror.TARGETS if i in icons] if 'whatsapp' in icons else []
-    return render_template('index.html', messengers=messengers, t=t, lang=lang,
-                           poll_interval=poll_interval, ingress_mode=is_ingress(),
-                           mirror_targets=mirror_targets)
+    return _page('index.html', messengers=messengers,
+                 poll_interval=max(5, int(config.get('poll_interval', 30))))
 
 
 @app.route('/share')
@@ -863,9 +857,7 @@ def share():
     ueber die ohnehin durchgereichten Messenger-APIs unter /proxy/<icon>/."""
     if not is_ingress() and not is_valid_session(request.cookies.get('mp_session')):
         return redirect(url_for('login'))
-    lang = detect_language(request)
-    t = load_translations(lang)
-    return render_template('share.html', messengers=_share_messengers(), t=t, lang=lang)
+    return _page('share.html', messengers=_share_messengers())
 
 
 @app.route('/share-target', methods=['GET', 'POST'])
@@ -941,12 +933,7 @@ def set_lang(lang: str):
     if lang not in SUPPORTED_LANGS:
         abort(400)
     cookie_lang = 'en' if lang == 'en' else 'es' if lang == 'es' else 'de'
-    ref = request.referrer or '/'
-    ref = ref.replace('\\', '')
-    parsed_ref = urlparse(ref)
-    if parsed_ref.scheme or parsed_ref.netloc or not ref.startswith('/'):
-        ref = '/'
-    resp = make_response(redirect(ref))
+    resp = make_response(redirect(url_for('index')))
     resp.set_cookie('lang', cookie_lang, max_age=365 * 24 * 3600, samesite='Lax',
                     secure=request.is_secure)
     return resp
