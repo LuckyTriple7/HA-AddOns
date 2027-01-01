@@ -424,7 +424,59 @@ function upsertChat(chatId, { name, phone, isGroup }) {
   }
 }
 
+// HD-Fotos und -Videos schickt WhatsApp als zweite Nachricht, die auf das Original
+// verweist. Liefert dessen ID ohne Chat-Teil (der kommt mal als @lid, mal als @c.us).
+function hdParentId(msg) {
+  const d = msg._data || {};
+  return /^HD_(IMAGE|VIDEO)_DUAL_UPLOAD$/.test(d.associationType) ? d.parentMsgKey?.id : undefined;
+}
+
+// Original und HD-Fassung zu einem Eintrag verschmelzen, wie in der WhatsApp-App.
+// Er behaelt die ID des Originals (daran haengen Reaktionen, Zitate, Loeschungen)
+// und merkt sich die HD-Fassung in hdId. true = msg war Teil eines solchen Paars.
+function mergeHd(chatId, msg) {
+  if (msg.type !== 'photo' && msg.type !== 'video') return false;
+  const bare = (m) => String(m.id).split('_')[2];
+  const msgs = getChatMsgs(chatId);
+  const stored = msgs.find(m => msg.hdOf ? bare(m) === msg.hdOf : m.id === msg.id);
+  const orig = stored || (msg.hdOf ? null : msg);
+  const hd = msg.hdOf ? msgs.find(m => m.id === msg.id) || msg : msgs.find(m => m.hdOf && m.hdOf === bare(msg));
+  if (!orig || !hd) return false;
+  if (orig.deleted && !hd.deleted) return false; // eine der beiden geloescht: die andere bleibt sichtbar
+  const idx = msgs.indexOf(hd);
+  if (orig.hdId === hd.id && idx === -1) return true; // schon verschmolzen
+  orig.hdId = hd.id;
+  if (hd.mediaFile) {
+    if (stored && !orig.mediaFile) orig.mediaUpdatedAt = Date.now();
+    orig.mediaFile = hd.mediaFile;
+  }
+  if (hd.videoSize && hd.videoSize <= VIDEO_MAX_MB * 1024 * 1024) orig.videoSize = hd.videoSize;
+  if (hd.reactions && !orig.reactions) orig.reactions = hd.reactions;
+  if (idx !== -1) {
+    if (stored) msgs.splice(idx, 1);
+    else { msgs[idx] = orig; msgs.sort((a, b) => a.timestamp - b.timestamp); } // HD war zuerst da
+  }
+  seenIds.add(orig.id);
+  seenIds.add(hd.id);
+  saveMsgs();
+  return true;
+}
+
+// Zum Herunterladen: HD-Fassung, sonst das Original (HD fehlt oder Video zu gross)
+async function getMediaMessage(m) {
+  const hd = m.hdId && await client.getMessageById(m.hdId).catch(() => null);
+  if (hd?.hasMedia && !(m.type === 'video' && (hd._data?.size || 0) > VIDEO_MAX_MB * 1024 * 1024)) return hd;
+  return client.getMessageById(m.id);
+}
+
+// Beim Loeschen gehoert die HD-Fassung dazu, sonst bliebe sie beim Empfaenger stehen
+function idsToDelete(chatId, msgId) {
+  const hdId = (messagesByChatId.get(chatId) || []).find(m => m.id === msgId)?.hdId;
+  return hdId ? [hdId, msgId] : [msgId];
+}
+
 function addMsg(chatId, msg) {
+  if (mergeHd(chatId, msg)) return false;
   if (seenIds.has(msg.id)) {
     // Bekannte Nachricht — aber der Haken kann inzwischen weiter sein. Beim Start
     // liest der Loader den aktuellen Stand von WhatsApp; den hier uebernehmen,
@@ -525,9 +577,9 @@ async function ensureMediaLater(chatId, msgId) {
     const stored = list && list.find(m => m.id === msgId);
     if (!stored || stored.mediaFile || stored.deleted) return; // schon da / weg / gelöscht
     try {
-      const fresh = await client.getMessageById(msgId).catch(() => null);
+      const fresh = await getMediaMessage(stored).catch(() => null);
       if (!fresh) continue;
-      const file = await downloadWAMedia(fresh, msgId);
+      const file = await downloadWAMedia(fresh, fresh.id._serialized);
       if (file) {
         stored.mediaFile = file;
         stored.mediaUpdatedAt = Date.now();
@@ -734,6 +786,7 @@ client.on('ready', async () => {
           locLng: isLoc ? (msg.location?.longitude ?? null) : null,
           locName: isLoc ? (msg.location?.description || '') : '',
           videoSize: isVid ? (msg._data?.size || 0) : undefined,
+          hdOf: hdParentId(msg),
           mediaFile: null,
           timestamp: msg.timestamp * 1000,
           fromMe: msg.fromMe,
@@ -783,13 +836,13 @@ client.on('ready', async () => {
         let count = 0, exhausted = 0;
         for (const { m } of pending) {
           try {
-            const fullMsg = await client.getMessageById(m.id);
+            const fullMsg = await getMediaMessage(m);
             if (!fullMsg || !fullMsg.hasMedia) {
               // Nachricht weg oder ohne Medienanhang — gar nicht erst weiter probieren
               m.mediaTries = MEDIA_MAX_TRIES;
               dbg(`auto-media: ${m.id} ohne abrufbares Medium — kein weiterer Versuch`);
             } else {
-              const file = await downloadWAMedia(fullMsg, m.id);
+              const file = await downloadWAMedia(fullMsg, fullMsg.id._serialized);
               if (file) { m.mediaFile = file; m.mediaTries = 0; count++; }
               else m.mediaTries = (m.mediaTries || 0) + 1;
             }
@@ -827,27 +880,6 @@ client.on('auth_failure', (msg) => {
   console.error(`[ERROR] Auth failed: ${msg}`);
 });
 
-// Diagnose (voruebergehend): HD-Fotos schickt WhatsApp als zweite, verknuepfte
-// Nachricht (HD_IMAGE_DUAL_UPLOAD), die WhatsApp selbst als eine Bubble zeigt.
-// Unter welchem Feld WhatsApp Web die Verknuepfung ablegt, ist nicht dokumentiert —
-// das hier schreibt es ins Log, damit die Entdoppelung auf das echte Feld bauen kann.
-let _mediaKeysLogged = false;
-function logMediaAssociation(msg, where) {
-  try {
-    const d = msg._data || {};
-    if (!_mediaKeysLogged) {
-      _mediaKeysLogged = true;
-      console.log(`[INFO] media-diag: Felder einer Bildnachricht: ${Object.keys(d).sort().join(',')}`);
-    }
-    const hits = Object.keys(d).filter(k => /assoc|parent|hd|dual|child/i.test(k) && d[k] != null && d[k] !== false && d[k] !== '');
-    const show = hits.map(k => {
-      let v; try { v = JSON.stringify(d[k]); } catch (e) { v = String(d[k]); }
-      return `${k}=${String(v).slice(0, 200)}`;
-    });
-    console.log(`[INFO] media-diag ${where}: id=${msg.id?._serialized} t=${msg.timestamp} ${show.length ? show.join(' ') : 'keine Verknuepfungsfelder'}`);
-  } catch (e) { dbg('media-diag: ' + e.message); }
-}
-
 client.on('message', async (msg) => {
   dbg(`Incoming message: type=${msg.type} from=${msg.from} body="${(msg.body||'').slice(0,60)}"`);
   if (msg.isStatus || isFilteredChat(msg.from || '')) { dbg('Skipping status/newsletter update'); return; }
@@ -859,7 +891,6 @@ client.on('message', async (msg) => {
   const isVideo = msg.type === 'video';
   if (!isText && !isImage && !isDocument && !isPtt && !isLocation && !isVideo) { dbg(`Skipping unsupported type: ${msg.type}`); return; }
   if (!msg.body && !isImage && !isDocument && !isPtt && !isLocation && !isVideo) return;
-  if (isImage || isVideo) logMediaAssociation(msg, 'in');
   const chat = await msg.getChat().catch(() => null);
   const chatId = chat ? chat.id._serialized : msg.from;
   if (!chatId || isFilteredChat(chatId)) { dbg(`Skipping filtered chat: ${chatId}`); return; }
@@ -909,6 +940,7 @@ client.on('message', async (msg) => {
     type, mediaFile, filename,
     locLat, locLng, locName,
     videoSize: isVideo ? (msg._data?.size || 0) : undefined,
+    hdOf: hdParentId(msg),
     timestamp: msg.timestamp * 1000,
     fromMe: false,
     contact: contactName,
@@ -941,7 +973,7 @@ client.on('message', async (msg) => {
       sendHANotification(chatId, contactName, msg.body || (type === 'photo' ? '📷 Foto' : ''));
     }
   }
-  if (process.env.WEBHOOK_INCOMING) {
+  if (process.env.WEBHOOK_INCOMING && (added || !hdParentId(msg))) {
     dbg(`Firing incoming webhook: ${process.env.WEBHOOK_INCOMING}`);
     postWebhook(process.env.WEBHOOK_INCOMING, { from: msg.from, body: msg.body, type, timestamp: msg.timestamp });
   }
@@ -957,7 +989,6 @@ client.on('message_create', async (msg) => {
   const isVideo = msg.type === 'video';
   if (!isText && !isImage && !isDocument && !isVideo) { dbg(`message_create: skipping type=${msg.type}`); return; }
   if (msg.__logged) return;
-  if (isImage || isVideo) logMediaAssociation(msg, 'out');
   const chat = await msg.getChat().catch(() => null);
   if (!chat) return;
   const chatId = chat.id._serialized;
@@ -989,6 +1020,7 @@ client.on('message_create', async (msg) => {
     body: msg.body || '',
     type, mediaFile, filename,
     videoSize: isVideo ? (msg._data?.size || 0) : undefined,
+    hdOf: hdParentId(msg),
     timestamp: msg.timestamp * 1000,
     fromMe: true,
     contact: 'Ich',
@@ -1996,8 +2028,10 @@ app.delete('/api/messages/:chatId/:msgId', async (req, res) => {
   if (status !== 'connected') return res.status(503).json({ error: 'Not connected' });
   try {
     dbg(`Deleting message ${msgId} in chat ${chatId}`);
-    const msg = await client.getMessageById(msgId).catch(() => null);
-    if (msg) await msg.delete(true).catch(e => console.log(`[WARN] delete(true) failed: ${e.message}`));
+    for (const id of idsToDelete(chatId, msgId)) {
+      const msg = await client.getMessageById(id).catch(() => null);
+      if (msg) await msg.delete(true).catch(e => console.log(`[WARN] delete(true) failed: ${e.message}`));
+    }
     const msgs = messagesByChatId.get(chatId);
     if (msgs) {
       const stored = msgs.find(m => m.id === msgId);
@@ -2029,9 +2063,9 @@ async function backfillChatMedia(chatId) {
     for (const m of pending) {
       if (mediaOffChats.has(chatId)) break; // zwischenzeitlich wieder abgeschaltet
       try {
-        const fullMsg = await client.getMessageById(m.id).catch(() => null);
+        const fullMsg = await getMediaMessage(m).catch(() => null);
         if (!fullMsg || !fullMsg.hasMedia) { m.mediaTries = MEDIA_MAX_TRIES; continue; }
-        const file = await downloadWAMedia(fullMsg, m.id);
+        const file = await downloadWAMedia(fullMsg, fullMsg.id._serialized);
         if (file) { m.mediaFile = file; m.mediaTries = 0; count++; }
         else m.mediaTries = (m.mediaTries || 0) + 1;
       } catch (e) {
@@ -2075,12 +2109,12 @@ app.post('/api/fetch-video', async (req, res) => {
   if (!stored) return res.status(404).json({ error: 'Message not found' });
   if (stored.mediaFile) return res.json({ success: true, mediaFile: stored.mediaFile });
   try {
-    const waMsg = await client.getMessageById(msgId).catch(() => null);
+    const waMsg = await getMediaMessage(stored).catch(() => null);
     if (!waMsg) return res.status(404).json({ error: 'WA message not found' });
     const videoBytes = waMsg._data?.size || 0;
     if (videoBytes > VIDEO_MAX_MB * 1024 * 1024) return res.status(413).json({ error: `too_large`, maxMb: VIDEO_MAX_MB });
     enforceMediaLimit();
-    const mediaFile = await downloadWAMedia(waMsg, msgId);
+    const mediaFile = await downloadWAMedia(waMsg, waMsg.id._serialized);
     if (!mediaFile) return res.status(500).json({ error: 'Download failed' });
     stored.mediaFile = mediaFile;
     saveMsgs();
@@ -2167,8 +2201,10 @@ app.post('/api/delete-batch/:chatId', async (req, res) => {
   let deleted = 0, failed = 0;
   for (const msgId of ids) {
     try {
-      const msg = await client.getMessageById(msgId);
-      if (msg) await msg.delete(true);
+      for (const id of idsToDelete(chatId, msgId)) {
+        const msg = await client.getMessageById(id);
+        if (msg) await msg.delete(true);
+      }
       const list = messagesByChatId.get(chatId);
       if (list) {
         const idx = list.findIndex(m => m.id === msgId);

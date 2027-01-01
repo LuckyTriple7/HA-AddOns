@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.5] - 2027-01-01
+- Fix: HD-Videos und HD-Fotos erschienen doppelt. WhatsApp schickt sie als zwei verknüpfte Nachrichten (normal und HD); das Add-on zeigt jetzt wie die App nur noch einen Eintrag und lädt die HD-Fassung. Ist ein HD-Video größer als `video_max_mb`, wird das normale geladen
+- Schon gespeicherte Doppelungen werden beim Start zusammengefasst, soweit WhatsApp die Nachrichten noch liefert
+- Löschen entfernt beide Fassungen, Benachrichtigung, Ungelesen-Zähler und Webhook melden ein HD-Medium nur einmal
+- Die vorübergehende Diagnose `media-diag` aus 1.8.79 ist entfernt
+
 ## [2.0.4] - 2027-01-01
 - Neues Symbol im gemeinsamen Stil von WhatsApp, Telegram, Signal und MessengerPortal, ohne weißen Kasten im dunklen Design
 
