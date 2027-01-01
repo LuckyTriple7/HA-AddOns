@@ -36,13 +36,13 @@ Einfach `ha_notifications` aktivieren — sonst nichts. Das Add-on nutzt automat
 
 ### Chats stummschalten
 
-Wie in der Handy-App: In der Chat-Kopfzeile auf das Lautsprecher-Symbol klicken. Ein stummgeschalteter Chat
+Wie in der Handy-App: Im Chat **Mehr** öffnen und **Stummschalten** wählen. Ein stummgeschalteter Chat
 
 - rutscht ans Ende der Chatliste, unter die Zeile **Stummgeschaltet**, und ist blasser dargestellt,
-- zeigt neue Nachrichten nur noch mit einem **grauen** Zähler an,
+- zeigt neue Nachrichten nur noch mit einem **umrandeten** Zähler an,
 - zählt nicht mehr zur Ungelesen-Summe (Messenger Portal), löst keine HA-Benachrichtigung aus und ändert `/api/last-received` nicht.
 
-Erneut klicken hebt die Stummschaltung auf. Die Einstellung gilt nur im Add-on, Telegram und das Handy bekommen davon nichts mit. Sie steht in `/config/muted_chats.json` und überlebt Neustarts. Über die API:
+**Mehr → Stummschaltung aufheben** macht es rückgängig. Die Einstellung gilt nur im Add-on, Telegram und das Handy bekommen davon nichts mit. Sie steht in `/config/muted_chats.json` und überlebt Neustarts. Über die API:
 
 ```bash
 curl -X POST http://<HA-IP>:17788/api/chat-mute -H "Authorization: Bearer <Token>"   -H 'Content-Type: application/json'   -d '{"chatId":"123456789","muted":true}'
@@ -245,13 +245,13 @@ Just enable `ha_notifications` — nothing else. The add-on automatically uses t
 
 ### Muting chats
 
-Like in the phone app: click the speaker icon in the chat header. A muted chat
+Like in the phone app: open **More** in the chat and choose **Mute**. A muted chat
 
 - moves to the end of the chat list, below the **Muted** row, and is shown dimmed,
-- shows new messages with a **grey** counter only,
+- shows new messages with an **outlined** counter only,
 - no longer counts towards the unread total (Messenger Portal), triggers no HA notification and leaves `/api/last-received` untouched.
 
-Click again to unmute. The setting only applies inside the add-on; Telegram and your phone are not affected. It lives in `/config/muted_chats.json` and survives restarts. Via the API:
+**More → Unmute** reverts it. The setting only applies inside the add-on; Telegram and your phone are not affected. It lives in `/config/muted_chats.json` and survives restarts. Via the API:
 
 ```bash
 curl -X POST http://<HA-IP>:17788/api/chat-mute -H "Authorization: Bearer <token>"   -H 'Content-Type: application/json'   -d '{"chatId":"123456789","muted":true}'

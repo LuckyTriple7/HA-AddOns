@@ -778,6 +778,7 @@ async function fetchMessages(chatId, limit = FETCH_LIMIT) {
     _logSilent('DEBUG', `teleproto getMessages: got ${msgs.length} messages for ${chatId}`);
     const chatName = chatMap.get(chatId)?.name || chatId;
     for (const msg of msgs) processMessage(msg, chatId, chatName, 'fetchMessages');
+    return true;
   } catch (e) { console.error('[ERROR] fetchMessages:', e.message); }
 }
 
@@ -1066,7 +1067,13 @@ app.get('/api/messages/:chatId', async (req, res) => {
     const savedData = new Map(prevMsgs.map(m => [m.id, { reactions: m.reactions, myReaction: m.myReaction, mediaFile: m.mediaFile || null, videoSize: m.videoSize }]));
     prevMsgs.forEach(m => seenMsgIds.delete(m.id));
     messagesByChatId.delete(chatId);
-    await fetchMessages(chatId);
+    if (!await fetchMessages(chatId)) {
+      // Abruf gescheitert: bisherigen Verlauf behalten statt den Chat zu leeren
+      const arrived = (messagesByChatId.get(chatId) || []).filter(m => !savedData.has(m.id));
+      messagesByChatId.set(chatId, prevMsgs.concat(arrived));
+      prevMsgs.forEach(m => seenMsgIds.add(m.id));
+      return res.status(502).json({ error: 'Telegram not reachable' });
+    }
     purgeRecentDeletes(chatId);
     for (const m of (messagesByChatId.get(chatId) || [])) {
       const saved = savedData.get(m.id);
@@ -1144,7 +1151,7 @@ app.get('/api/export/:chatId', (req, res) => {
     const sender = m.fromMe ? meLabel : escH(chatName);
     return `${sep}<div class="msg ${m.fromMe?'out':'in'}"><div class="bubble"><div class="meta"><span class="sender">${sender}</span><span class="time">${time}</span></div><div class="content">${content}</div></div></div>`;
   }).join('\n');
-  const html = `<!DOCTYPE html><html lang="${xl}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chat: ${escH(chatName)}</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#1a2633;min-height:100vh;padding:16px;color:#e0e0e0}h1{text-align:center;font-size:18px;color:#fff;padding:12px 0 4px}.export-info{text-align:center;font-size:12px;color:#8696a0;margin-bottom:16px}.day-sep{text-align:center;margin:12px 0;font-size:12px;color:#8696a0;background:rgba(255,255,255,.06);border-radius:8px;display:inline-block;padding:2px 10px;width:100%}.msg{display:flex;margin:3px 0}.msg.in{justify-content:flex-start}.msg.out{justify-content:flex-end}.bubble{max-width:70%;padding:7px 10px;border-radius:8px;font-size:14px;line-height:1.45;word-break:break-word}.msg.in .bubble{background:#232e3c;border-bottom-left-radius:2px}.msg.out .bubble{background:#2b5278;border-bottom-right-radius:2px}.meta{display:flex;justify-content:space-between;gap:8px;margin-bottom:3px;font-size:12px}.sender{font-weight:600;color:#2AABEE}.msg.out .sender{color:#6ec6f5}.time{color:#8696a0;flex-shrink:0}@media print{body{background:#fff;color:#000}.msg.in .bubble{background:#f0f0f0}.msg.out .bubble{background:#d6eaf8}}</style></head><body><h1>${escH(chatName)}</h1><p class="export-info">${exportedLabel} ${exportDate} &bull; ${msgs.length} ${messagesLabel}</p>${msgsHtml}</body></html>`;
+  const html = `<!DOCTYPE html><html lang="${xl}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chat: ${escH(chatName)}</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font:16px/1.45 system-ui,sans-serif;background:#eef2f4;color:#0b2a3f;max-width:860px;margin:0 auto;padding:24px 16px}h1{font-size:24px;line-height:1.2}.export-info{font-size:14px;color:#48606f;margin:4px 0 24px}.day-sep{text-align:center;margin:20px 0 8px;font-size:13px;font-weight:600}.msg{display:flex;margin:8px 0}.msg.out{justify-content:flex-end}.bubble{max-width:78%;padding:9px 14px;border-radius:4px;background:#fff;overflow-wrap:anywhere}.msg.out .bubble{background:#b7dbfd}.meta{display:flex;justify-content:space-between;gap:16px;font-size:13px}.sender{font-weight:600}.time{flex-shrink:0}@media print{body{background:#fff}.bubble{border:1px solid #d5dde2}}</style></head><body><h1>${escH(chatName)}</h1><p class="export-info">${exportedLabel} ${exportDate} &bull; ${msgs.length} ${messagesLabel}</p>${msgsHtml}</body></html>`;
   const fname = `telegram_${chatName.replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,40)}_${new Date().toISOString().slice(0,10)}.html`;
   res.setHeader('Content-Type','text/html; charset=utf-8');
   res.setHeader('Content-Disposition',`attachment; filename="${fname}"`);
@@ -2179,11 +2186,17 @@ app.get('/mystatus.js', (req, res) => {
   res.send(MYSTATUS_JS);
 });
 
+app.get('/fonts/:file', (req, res) => {
+  if (!/^figtree-latin(-ext)?\.woff2$/.test(req.params.file)) return res.status(404).end();
+  res.sendFile(req.params.file, { root: path.join(__dirname, 'fonts'), maxAge: '30d', immutable: true });
+});
+
 app.get('/{*splat}', (req, res) => {
   if (req.path !== '/' && !req.path.startsWith('/api')) return res.redirect(req.baseUrl + '/');
   res.send(getHtml());
 });
 
+const _ic = (p) => '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
 const _SVG = {
   volume:    '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
   volumeOff: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>',
@@ -2213,6 +2226,24 @@ const _SVG = {
   bot: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>',
   wifiOff: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></svg>',
   clock: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+  chat:     _ic('<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>'),
+  story:    _ic('<circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="9" stroke-dasharray="11 3.1"/>'),
+  more:     _ic('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'),
+  info:     _ic('<circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/>'),
+  logout:   _ic('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>'),
+  repeat:   _ic('<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>'),
+  listChecks: _ic('<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8M13 12h8M13 18h8"/>'),
+  arrowTop: _ic('<path d="M5 3h14"/><path d="m18 13-6-6-6 6"/><path d="M12 7v14"/>'),
+  arrowDown: _ic('<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>'),
+  check:    _ic('<path d="M19 7 10 16l-5-5"/>'),
+  checks:   _ic('<path d="M17 6 7.5 16 3 11.5M21.5 9.5 14 17l-1.5-1.5"/>'),
+  plus:     _ic('<path d="M12 5v14M5 12h14"/>'),
+  slash:    _ic('<path d="M15 4 9 20"/>'),
+  star:     _ic('<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/>'),
+  starOn:   _ic('<path fill="currentColor" d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/>'),
+  history:  _ic('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>'),
+  pencil:   _ic('<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>'),
+  ext:      _ic('<path d="M7 7h10v10M7 17 17 7"/>'),
   reply:     '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>',
 };
 
@@ -2220,7 +2251,7 @@ const _SVG = {
 const MYSTATUS_JS = fs.readFileSync(path.join(__dirname, 'mystatus.js'), 'utf8');
 const MYSTATUS_V = crypto.createHash('sha1').update(MYSTATUS_JS).digest('hex').slice(0, 10);
 const MS_CFG = {
-  name: 'Telegram', accent: '#2AABEE', caption: true, captionMax: 200, video: true, videoMaxSec: 60,
+  name: 'Telegram', accent: '#2aabee', caption: true, captionMax: 200, video: true, videoMaxSec: 60,
   storyPrivacy: true, liveEdit: true, liveDelete: true, privacy: true,
   profile: { fields: ['firstName', 'lastName', 'about'], aboutMax: 140 },
 };
@@ -2233,555 +2264,717 @@ function getHtml() {
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Telegram</title>
 <style>
+@font-face { font-family: Figtree; font-weight: 400 700; font-display: swap; src: url("fonts/figtree-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: Figtree; font-weight: 400 700; font-display: swap; src: url("fonts/figtree-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+/* ── Add-on-Farbe: nur dieser Block unterscheidet WhatsApp, Telegram und Signal ── */
+:root     { --app: #2aabee; --app-ink: #0b2a3f; --app-on: #fff; --app-on-ink: #0b2a3f; --cta: #2aabee; --cta-ink: #0b2a3f; --app-text: #0b669c; }
+html.dark { --app: #2b5278; --app-ink: #fff; --app-on: #e9eff4; --app-on-ink: #0b2a3f; --cta: #2aabee; --cta-ink: #0b2a3f; --app-text: #7fcdf6; }
+
+/* ── Gemeinsame Farben ── */
+:root { --ground: #eef2f4; --surface: #fff; --fill: #eef2f4; --fill-2: #dde5e9; --line: #d5dde2; --edge: #7c919e; --ink: #0b2a3f; --ink-2: #48606f; --danger: #c2301c; --danger-ink: #fff; --danger-soft: #fbe3df; --warn: #ffe2ad; --warn-ink: #5a3600; --mark: #ffd23c; --mark-ink: #0b2a3f; --layer: 0 8px 24px rgba(11,42,63,0.2); --mix: #fff; --mine-mix: 45%; --row-mix: 28%; color-scheme: light; }
+html.dark { --ground: #0d1a22; --surface: #13242f; --fill: #1c3240; --fill-2: #274252; --line: #223845; --edge: #6d8796; --ink: #eaf1f4; --ink-2: #a5b8c3; --danger: #ff8a76; --danger-ink: #2b0904; --danger-soft: #4a211c; --warn: #4d3710; --warn-ink: #ffe2ad; --layer: 0 8px 24px rgba(0,0,0,0.45); --mix: #13242f; --mine-mix: 34%; --row-mix: 20%; color-scheme: dark; }
+
+/* Nachtblau aus Telegram */
+html.dark { --ground: #0e1621; --surface: #17212b; --fill: #242f3d; --fill-2: #314052; --line: #2b3a4a; --edge: #71869a; --mix: #17212b; }
+
+/* ── Chatfarben: Kontaktfarben aus Telegram Desktop (colors.palette, historyPeer*UserpicBg); avatarColor() vergibt 1–8 je Name ── */
+[data-c="1"] { --c: #ff845e; } [data-c="2"] { --c: #9ad164; } [data-c="3"] { --c: #e5ca77; } [data-c="4"] { --c: #5caffa; }
+[data-c="5"] { --c: #b694f9; } [data-c="6"] { --c: #ff8aac; } [data-c="7"] { --c: #5bcbe3; } [data-c="8"] { --c: #febb5b; }
+[data-c] { --on-c: #0b2a3f; }
+[data-c] { --head: var(--c); --head-ink: var(--on-c); --mine: color-mix(in srgb, var(--c) var(--mine-mix), var(--mix)); --row: color-mix(in srgb, var(--c) var(--row-mix), var(--mix)); --s1: color-mix(in srgb, var(--c) 80%, #fff); --s2: color-mix(in srgb, var(--c) 62%, #fff); --s3: color-mix(in srgb, var(--c) 44%, #fff); --s4: color-mix(in srgb, var(--c) 26%, #fff); }
+html.dark [data-c] { --head: color-mix(in srgb, var(--c) 26%, var(--mix)); --head-ink: var(--ink); --s1: color-mix(in srgb, var(--c) 42%, var(--mix)); --s2: color-mix(in srgb, var(--c) 58%, var(--mix)); --s3: color-mix(in srgb, var(--c) 76%, var(--mix)); --s4: var(--c); }
+
+/* ── Grundlagen ── Schriftgrößen: 13, 14, 16, 20, 24 ── */
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; height: var(--app-height, 100dvh); display: flex; flex-direction: column; overflow: hidden; }
+html { scrollbar-color: var(--edge) transparent; scrollbar-width: thin; accent-color: var(--cta); -webkit-text-size-adjust: 100%; }
+body { font: 400 16px/1.45 Figtree, system-ui, sans-serif; background: var(--ground); color: var(--ink); height: var(--app-height, 100dvh); display: flex; flex-direction: column; overflow: hidden; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: 0.5; }
+h1, h2 { line-height: 1.2; text-wrap: balance; }
+svg { flex-shrink: 0; display: block; }
+::selection { background: var(--mark); color: var(--mark-ink); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.btn, .icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; min-height: 44px; border: 0; border-radius: 4px; background: var(--fill); color: var(--ink); font-size: 14px; font-weight: 600; transition: background-color 0.15s ease, color 0.15s ease; }
+.btn { padding: 0 16px; }
+.icon-btn { width: 44px; background: none; }
+.btn svg, .icon-btn svg { width: 20px; height: 20px; }
+.btn:hover:not(:disabled), .icon-btn:hover:not(:disabled) { background: var(--fill-2); }
+.btn.primary { background: var(--cta); color: var(--cta-ink); }
+.btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--cta) 86%, var(--ink)); }
+.btn.danger { background: var(--danger); color: var(--danger-ink); }
+.btn.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 86%, var(--ink)); }
+.btn.danger-quiet { color: var(--danger); background: none; }
+.btn.danger-quiet:hover:not(:disabled) { background: var(--danger-soft); }
+.btn.plate { background: var(--surface); }
+.btn.plate:hover:not(:disabled), .btn.plate.active { background: var(--ink); color: var(--surface); }
+input[type=text], textarea, select { width: 100%; min-height: 44px; padding: 10px 14px; border: 0; border-radius: 4px; background: var(--fill); font-size: 16px; }
+select { text-overflow: ellipsis; }
+input::placeholder, textarea::placeholder { color: var(--ink-2); opacity: 1; }
+input[type=text]:focus, textarea:focus, select:focus { outline: 2px solid var(--ink); outline-offset: -2px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.tabs button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 4px; background: none; color: var(--ink-2); font-size: 14px; font-weight: 500; transition: background-color 0.15s ease; }
+.tabs button:hover { background: var(--fill); color: var(--ink); }
+.tabs button.active { background: var(--ink); color: var(--surface); }
+.stripes { display: flex; }
+.stripes i { width: 72px; height: 100%; }
+.stripes i:nth-child(1) { background: var(--s1); }
+.stripes i:nth-child(2) { background: var(--s2); }
+.stripes i:nth-child(3) { background: var(--s3); }
+.stripes i:nth-child(4) { background: var(--s4); }
+.avatar { position: relative; width: 48px; height: 48px; flex-shrink: 0; border: 0; border-radius: 4px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--c, var(--fill-2)); color: var(--on-c, var(--ink)); font-size: 16px; font-weight: 600; user-select: none; }
+.avatar img { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); object-fit: cover; border-radius: 2px; display: block; }
 
-:root { --accent: #2AABEE; --accent-ink: #2AABEE; --danger: #E5534B; --warn: #E0A43A; --type-av: #2B5278; }
-html.light { --accent-ink: #0284C7; --danger: #D93F3F; --warn: #C98A1B; --type-av: #6C9BC4; }
-button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-html.dark body { background: #17212B; color: #C1C9D4; }
-html.light body { background: #fff; color: #222; }
+/* ── Aufbau: Leiste, Liste, Chat ── */
+#main { flex: 1; min-height: 0; display: flex; }
+.rail { width: 88px; flex-shrink: 0; flex-direction: column; gap: 8px; padding: 16px 8px; background: var(--app); color: var(--app-ink); overflow-y: auto; scrollbar-width: none; }
+.rail button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 60px; flex-shrink: 0; border: 0; border-radius: 4px; background: none; font-size: 13px; font-weight: 500; line-height: 1.2; transition: background-color 0.15s ease; }
+.rail button svg { width: 22px; height: 22px; }
+.rail button:hover { background: color-mix(in srgb, var(--app-ink) 16%, transparent); }
+.rail button.active { background: var(--app-on); color: var(--app-on-ink); font-weight: 600; }
+.rail button:focus-visible { outline-color: var(--app-ink); outline-offset: -3px; }
+.rail button.active:focus-visible { outline-color: var(--app-on-ink); }
+.rail #app-menu-btn { margin-top: auto; }
+#sidebar { width: 376px; flex-shrink: 0; min-height: 0; display: flex; flex-direction: column; background: var(--surface); }
+#sidebar-header { padding: 20px 20px 12px; flex-shrink: 0; }
+#sidebar-header h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+#search-wrap { position: relative; margin-top: 12px; }
+#search-input { padding: 0 48px 0 44px; }
+#search-ico { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--ink-2); pointer-events: none; }
+#search-ico svg { width: 20px; height: 20px; }
+#search-clear { display: none; position: absolute; right: 0; top: 0; }
+#search-clear.show { display: inline-flex; }
+#chat-filter { margin-top: 12px; }
+#chat-list { flex: 1; min-height: 0; overflow-y: auto; }
+.chat-item { position: relative; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 12px 20px; cursor: pointer; transition: background-color 0.15s ease; }
+.chat-item:hover { background: var(--fill); }
+.chat-item.active { background: var(--row, var(--fill)); }
+.chat-item:focus-visible { outline-offset: -3px; }
+.chat-info { flex: 1; min-width: 0; }
+.chat-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-preview { font-size: 14px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-item.unread .chat-preview, .chat-item.active .chat-preview, .chat-item.active .chat-time { color: var(--ink); }
+.chat-item.unread .chat-preview { font-weight: 500; }
+.chat-meta { align-self: stretch; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.chat-time { font-size: 14px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chat-badges { display: flex; align-items: center; gap: 6px; }
+.chat-muted-icon { color: var(--ink-2); }
+.chat-muted-icon svg { width: 14px; height: 14px; }
+.unread-badge { min-width: 22px; padding: 1px 6px; border-radius: 4px; background: var(--ink); color: var(--surface); font-size: 13px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.unread-badge.muted { background: none; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--edge); }
+.chat-item.muted .chat-name { font-weight: 500; color: var(--ink-2); }
+.chat-item.muted .avatar { filter: saturate(0.35); }
+.chat-list-muted-sep { display: flex; align-items: center; gap: 8px; padding: 24px 20px 8px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.chat-list-muted-sep svg { width: 16px; height: 16px; }
 
-/* ── Overlays ── */
-.overlay { display: flex; flex-direction: column; align-items: center; justify-content: center; position: fixed; inset: 0; z-index: 100; gap: 16px; padding: 32px; }
-html.dark .overlay { background: #17212B; }
-html.light .overlay { background: #F1F1F1; }
-.overlay h2 { font-size: 22px; font-weight: 500; }
-html.dark .overlay h2 { color: #fff; }
-html.light .overlay h2 { color: #222; }
-.overlay p { font-size: 14px; text-align: center; line-height: 1.6; max-width: 340px; }
-html.dark .overlay p { color: #8E9EAD; }
-html.light .overlay p { color: #555; }
-.tg-logo { width: 64px; height: 64px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; }
-.tg-logo svg { margin: 2px 2px 0 0; }
-.spinner { width: 40px; height: 40px; border: 3px solid var(--accent); border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-
-.auth-box { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 10px; }
-.auth-input { width: 100%; padding: 12px 16px; border-radius: 10px; border: none; font-size: 16px; outline: none; font-family: inherit; text-align: center; letter-spacing: 4px; }
-.auth-input.text { letter-spacing: normal; }
-html.dark .auth-input { background: #232E3C; color: #fff; }
-html.dark .auth-input::placeholder { color: #6B7B8D; letter-spacing: normal; }
-html.light .auth-input { background: #fff; color: #222; border: 1px solid #ddd; }
-html.light .auth-input::placeholder { color: #aaa; letter-spacing: normal; }
-.auth-btn { padding: 12px; border-radius: 10px; border: none; background: var(--accent); color: #fff; font-size: 15px; font-weight: 500; cursor: pointer; font-family: inherit; transition: background-color .15s; }
-.auth-btn:hover { background: #1E98D4; }
-.auth-btn.ghost { background: transparent; color: var(--accent-ink); font-weight: 400; font-size: 13px; }
-.auth-btn.ghost:hover { background: rgba(42,171,238,0.1); }
-.auth-error { color: var(--danger); font-size: 13px; text-align: center; display: none; }
-
-/* ── Topbar ── */
-#topbar { display: none; align-items: center; padding: 0 16px; height: 56px; gap: 12px; flex-shrink: 0; }
-html.dark #topbar { background: #232E3C; color: #fff; }
-html.light #topbar { background: #517DA2; color: #fff; }
-#topbar h1 { font-size: 17px; flex: 1; }
-#topbar .uname { font-size: 13px; opacity: 0.7; }
-#storage-info { font-size: 12px; opacity: 0.6; white-space: nowrap; }
-:where(#topbar, #chat-header) > button { background: none; border: none; color: rgba(255,255,255,0.7); min-width: 32px; height: 32px; padding: 0 8px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex-shrink: 0; font: inherit; font-size: 12px; transition: background-color .15s, color .15s; }
-:where(#topbar, #chat-header) > button:hover { background: rgba(255,255,255,0.1); color: #fff; }
-#topbar-back, #refresh-btn { display: none; }
-#photo-toggle:not(.active) { color: rgba(255,255,255,0.4); }
-#refresh-btn.spinning svg { animation: spin 0.7s linear infinite; }
-#refresh-btn.auto, #msg-search-btn.active { background: rgba(255,255,255,0.16); color: #fff; }
-#logout-btn:hover, #delete-mode-btn:hover, #clear-chat-btn:hover, #hide-chat-btn:hover { background: rgba(229,83,75,0.22); color: #fff; }
-#delete-mode-btn.active { background: rgba(229,83,75,0.32); color: #fff; }
-#chat-mute-btn.on { color: var(--warn); }
-html.light #chat-mute-btn.on { color: #FFD27A; }
-#refresh-all-btn.busy svg { animation: spin 0.7s linear infinite; }
-#refresh-all-btn.busy { pointer-events: none; }
+/* ── Chat ── */
+#chat-panel { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
+#chat-header { position: relative; flex-shrink: 0; height: 80px; padding: 0 24px; align-items: center; gap: 14px; background: var(--head, var(--surface)); color: var(--head-ink, var(--ink)); overflow: hidden; }
+#chat-header .stripes { position: absolute; top: 0; right: 0; height: 100%; }
+#chat-header .stripes i { animation: stripe-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+#chat-header .stripes i:nth-child(2) { animation-delay: 0.04s; }
+#chat-header .stripes i:nth-child(3) { animation-delay: 0.08s; }
+#chat-header .stripes i:nth-child(4) { animation-delay: 0.12s; }
+@keyframes stripe-in { from { transform: translateX(288px); } }
+#chat-header .avatar { background: var(--surface); color: var(--ink); }
+#chat-header :focus-visible { outline-color: currentColor; }
+#back-btn { display: none; color: inherit; margin-left: -12px; }
+#back-btn:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+#back-btn svg { width: 24px; height: 24px; }
+#ch-info { flex: 1; min-width: 0; }
+#ch-name { font-size: 20px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ch-sub { font-size: 14px; font-variant-numeric: tabular-nums; }
+#ch-sub:empty { display: none; }
+.ch-actions { position: relative; display: flex; gap: 8px; }
+#msg-search-bar { display: none; align-items: center; gap: 4px; padding: 8px 24px; background: var(--surface); flex-shrink: 0; }
+#msg-search-bar.open { display: flex; }
+#msg-search-input { flex: 1; min-width: 0; }
+#msg-search-count { min-width: 64px; font-size: 14px; color: var(--ink-2); text-align: center; font-variant-numeric: tabular-nums; }
+#msg-search-nav { display: flex; align-items: center; }
+#no-chat-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 24px; color: var(--ink-2); text-align: center; }
+.bands { display: flex; height: 96px; border-radius: 4px; overflow: hidden; }
+.bands i { width: 24px; background: var(--c); }
+#messages { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 32px; flex-direction: column; gap: 8px; }
+#messages > :first-child { margin-top: auto; }
+.day-sep { align-self: center; margin: 12px 0 4px; padding: 4px 12px; border-radius: 4px; background: var(--fill-2); font-size: 13px; font-weight: 600; }
+.empty-msg { margin: auto; color: var(--ink-2); }
+.bubble-row { width: 100%; display: flex; flex-direction: column; align-items: flex-start; }
+.bubble-row.out { align-items: flex-end; }
+.bubble-row-inner { position: relative; max-width: min(560px, 78%); min-width: 0; }
+.bubble { max-width: 100%; padding: 9px 14px; border-radius: 4px; background: var(--surface); overflow-wrap: anywhere; }
+.bubble::after { content: ''; display: block; clear: both; }
+.bubble-row.out .bubble { background: var(--mine, var(--fill-2)); }
+.bubble a { color: inherit; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+.bubble a:hover { text-decoration-thickness: 2px; }
+.bubble-time { float: right; display: inline-flex; align-items: center; gap: 4px; margin: 4px 0 0 14px; font-size: 13px; color: color-mix(in srgb, var(--ink) 88%, transparent); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.msg-ack { display: inline-flex; border-radius: 2px; }
+.msg-ack svg, .msg-pending svg { width: 16px; height: 16px; }
+.ack-3 { background: var(--ink); color: var(--surface); padding: 0 1px; }
+.bubble-row.pending .bubble { opacity: 0.6; }
+.bubble-row.pending .msg-acts { display: none; }
+.quoted-block { margin: 0 -6px 8px; padding: 8px 10px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 9%, transparent); overflow: hidden; }
+.quoted-sender { font-size: 13px; font-weight: 600; }
+.quoted-text { font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.bubble audio { display: block; width: 280px; max-width: 100%; }
+.bubble-text-btn { border: 0; background: none; min-height: 32px; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 2px; }
+.video-row { display: flex; align-items: flex-end; gap: 4px; }
+.video-row video { display: block; max-width: min(280px, 100%); max-height: 360px; min-width: 0; border-radius: 2px; }
+.video-row .icon-btn:hover { color: var(--danger); background: var(--danger-soft); }
+.bubble-doc { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px; margin: -2px -6px 0; border-radius: 2px; }
+.bubble a.bubble-doc { text-decoration: none; }
+.bubble-doc.doc-link { cursor: pointer; }
+.bubble-doc.doc-link:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.doc-info { flex: 1; min-width: 0; }
+.doc-name { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.doc-hint { display: block; font-size: 13px; }
+.photo-bubble { padding: 4px; max-width: 320px; }
+.photo-bubble .msg-img { display: block; width: 100%; height: auto; max-height: 360px; object-fit: cover; border-radius: 2px; cursor: zoom-in; }
+.photo-bubble .quoted-block { margin: 0 0 4px; }
+.photo-bubble .photo-caption, .photo-bubble .photo-placeholder { padding: 6px 8px 0; margin: 0; }
+.photo-bubble .bubble-time { margin: 4px 6px 2px; }
 .photo-placeholder { display: none; }
-body.hide-photos .msg-img,
-body.hide-photos video { display: none !important; }
-body.hide-photos .photo-placeholder { display: inline; }
+body.hide-photos .msg-img, body.hide-photos video { display: none !important; }
+body.hide-photos .photo-placeholder { display: inline-block; }
+.msg-highlight { outline: 2px solid var(--mark); }
+.msg-highlight-active { outline: 4px solid var(--mark); background: var(--mark) !important; color: var(--mark-ink); }
 
-/* ── Main layout ── */
-#main { display: none; flex: 1; overflow: hidden; }
+/* Aktionen neben der Nachricht: erscheinen bei Zeiger, Antippen oder Tastaturfokus */
+.msg-acts { position: absolute; top: 50%; left: 100%; padding: 0 4px; transform: translateY(-50%); z-index: 2; display: flex; opacity: 0; pointer-events: none; transition: opacity 0.12s ease; }
+.bubble-row.out .msg-acts { left: auto; right: 100%; }
+.bubble-row-inner:hover .msg-acts, .msg-acts:focus-within { opacity: 1; pointer-events: auto; }
+.msg-acts .icon-btn { width: 36px; min-height: 36px; color: var(--ink-2); }
+.msg-acts .icon-btn:hover { color: var(--ink); }
+.msg-acts.off, #messages.delete-mode .msg-acts { display: none; }
+.reactions-bar { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.reaction-badge { display: inline-flex; align-items: center; min-height: 28px; padding: 0 8px; border: 1px solid transparent; border-radius: 4px; background: var(--surface); font-size: 14px; cursor: pointer; user-select: none; }
+.reaction-badge.own { border-color: var(--ink); font-weight: 600; }
+.reaction-badge:hover { background: var(--fill-2); }
+#messages.delete-mode .bubble-row { cursor: pointer; }
+#messages.delete-mode .bubble { pointer-events: none; }
+.bubble-row.selected .bubble { outline: 3px solid var(--danger); background: var(--danger-soft) !important; }
+.scroll-anchor { position: relative; z-index: 3; }
+#scroll-down { display: none; position: absolute; right: 24px; bottom: 16px; background: var(--surface); box-shadow: var(--layer); }
+#scroll-down.show { display: inline-flex; }
 
-/* ── Sidebar ── */
-#sidebar { width: 360px; min-width: 260px; display: flex; flex-direction: column; flex-shrink: 0; }
-html.dark #sidebar { background: #232E3C; border-right: 1px solid #1A2432; }
-html.light #sidebar { background: #fff; border-right: 1px solid #e0e0e0; }
-#search-wrap { padding: 8px 12px; }
-html.dark #search-wrap { border-bottom: 1px solid #1A2432; }
-html.light #search-wrap { border-bottom: 1px solid #e0e0e0; }
-#chat-filter { display:flex; padding:4px 8px; gap:4px; flex-shrink:0; }
-html.dark #chat-filter { background:#232E3C; border-bottom:1px solid #1A2432; }
-html.light #chat-filter { background:#fff; border-bottom:1px solid #e0e0e0; }
-.filter-tab { flex:1; background:none; border:none; border-radius:16px; padding:4px; font-size:12px; cursor:pointer; transition:background 0.12s,color 0.12s; white-space:nowrap; }
-html.dark .filter-tab { color:#6B7B8D; }
-html.light .filter-tab { color:#999; }
-html.dark .filter-tab:hover { background:rgba(255,255,255,0.06); color:#C1C9D4; }
-html.light .filter-tab:hover { background:rgba(0,0,0,0.05); color:#222; }
-html.dark .filter-tab.active { background:#17212B; color:#C1C9D4; font-weight:500; }
-html.light .filter-tab.active { background:rgba(42,171,238,0.12); color:var(--accent-ink); font-weight:500; }
-.avatar.type-group, .avatar.type-channel, .avatar.type-bot { background: var(--type-av); }
-#search-input { width: 100%; padding: 8px 12px; border-radius: 20px; border: none; font-size: 14px; outline: none; font-family: inherit; }
-html.dark #search-input { background: #17212B; color: #C1C9D4; }
-html.dark #search-input::placeholder { color: #6B7B8D; }
-html.light #search-input { background: #F1F1F1; color: #222; }
-#chat-list { flex: 1; overflow-y: auto; }
-.chat-item { display: flex; align-items: center; padding: 10px 16px; cursor: pointer; gap: 12px; }
-html.dark .chat-item { border-bottom: 1px solid #1A2432; }
-html.light .chat-item { border-bottom: 1px solid #f5f5f5; }
-html.dark .chat-item:hover { background: #2B3A4A; }
-html.dark .chat-item.active { background: #2B5278; }
-html.light .chat-item:hover { background: #F1F1F1; }
-html.light .chat-item.active { background: #E3F2FD; }
-.avatar { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 17px; color: #fff; flex-shrink: 0; position: relative; overflow: hidden; }
-.avatar img[data-avatar] { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
-#contact-modal { display: none; position: fixed; inset: 0; z-index: 450; background: rgba(0,0,0,0.65); align-items: center; justify-content: center; }
-#contact-modal.open { display: flex; }
-.contact-modal-box { border-radius: 16px; padding: 28px 24px 20px; max-width: 320px; width: 90%; display: flex; flex-direction: column; align-items: center; gap: 10px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
-html.dark .contact-modal-box { background: #232E3C; }
-html.light .contact-modal-box { background: #fff; }
-.contact-modal-pic { width: 96px; height: 96px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 500; color: #fff; flex-shrink: 0; margin-bottom: 4px; }
-.contact-modal-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.contact-modal-name { font-size: 18px; font-weight: 500; text-align: center; }
-html.dark .contact-modal-name { color: #fff; }
-html.light .contact-modal-name { color: #111; }
-.contact-modal-sub { font-size: 13px; color: #6B7B8D; text-align: center; }
-.contact-modal-number { font-size: 14px; color: var(--accent-ink); font-weight: 500; }
-.contact-modal-about { font-size: 13px; color: #6B7B8D; text-align: center; max-width: 260px; word-break: break-word; }
-.contact-modal-close { margin-top: 10px; border: none; border-radius: 8px; padding: 8px 28px; font-size: 14px; cursor: pointer; }
-html.dark .contact-modal-close { background: #2B3A4A; color: #C1C9D4; }
-html.light .contact-modal-close { background: #f0f2f5; color: #111; }
-.contact-modal-close:hover { opacity: 0.8; }
-.chat-info { flex: 1; overflow: hidden; }
-.chat-name { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html.dark .chat-name { color: #fff; }
-html.light .chat-name { color: #222; }
-.chat-preview { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
-html.dark .chat-preview { color: #6B7B8D; }
-html.light .chat-preview { color: #999; }
-.chat-time { font-size: 12px; white-space: nowrap; }
-html.dark .chat-time { color: #6B7B8D; }
-html.light .chat-time { color: #999; }
-.unread-badge { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 500; line-height: 20px; font-variant-numeric: tabular-nums; text-align: center; }
+/* ── Eingabe ── */
+#reply-bar, #attach-bar { display: none; align-items: center; gap: 12px; padding: 8px 12px 0 24px; background: var(--surface); flex-shrink: 0; }
+#reply-bar.active, #attach-bar.active { display: flex; }
+.reply-bar-content { flex: 1; min-width: 0; padding: 8px 12px; border-radius: 4px; background: var(--mine, var(--fill)); }
+#reply-bar-sender, #attach-name { font-size: 14px; font-weight: 600; }
+#reply-bar-text, #attach-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+#reply-bar-text { font-size: 14px; }
+#input-bar, #select-bar { position: relative; flex-shrink: 0; align-items: flex-end; gap: 8px; padding: 16px 24px; background: var(--surface); }
+#msg-input { flex: 1; min-width: 0; min-height: 48px; max-height: 144px; padding: 12px 16px; resize: none; line-height: 1.5; }
+#input-bar > .icon-btn, #send-btn { min-height: 48px; }
+#input-bar > .icon-btn { width: 48px; }
+#input-bar > .icon-btn svg { width: 24px; height: 24px; }
+#send-btn { padding: 0 20px; font-size: 16px; }
+#select-bar { display: none; align-items: center; }
+#select-count { flex: 1; font-weight: 600; }
+body.selecting #input-bar { display: none !important; }
+body.selecting #select-bar { display: flex; }
+#emoji-picker { display: none; flex-direction: column; gap: 8px; position: absolute; left: 24px; bottom: calc(100% + 8px); width: min(440px, calc(100% - 48px)); height: 340px; max-height: 56vh; padding: 12px; border-radius: 4px; background: var(--surface); box-shadow: var(--layer); z-index: 20; }
+#emoji-picker.open { display: flex; }
+#emoji-search { flex-shrink: 0; }
+#emoji-tabs { display: flex; flex-shrink: 0; overflow-x: auto; scrollbar-width: none; }
+.emoji-tab, .emoji-btn { border: 0; border-radius: 4px; background: none; line-height: 1; }
+.emoji-tab { flex: 1; min-width: 40px; height: 40px; font-size: 20px; }
+.emoji-tab.active { background: var(--fill-2); }
+.emoji-grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); align-content: start; overflow-y: auto; }
+.emoji-btn { height: 42px; font-size: 24px; }
+.emoji-tab:hover, .emoji-btn:hover { background: var(--fill); }
+.emoji-empty { grid-column: 1 / -1; padding: 12px; font-size: 14px; color: var(--ink-2); }
 
-/* ── Chat panel ── */
-#chat-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-html.dark #chat-panel { background: #0E1621; }
-html.light #chat-panel { background: #DAE6F0; }
-#no-chat-wrap { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 15px; }
-html.dark #no-chat-wrap { color: #6B7B8D; }
-html.light #no-chat-wrap { color: #888; }
-#chat-header { display: none; align-items: center; gap: 12px; padding: 10px 16px; flex-shrink: 0; min-height: 56px; }
-html.dark #chat-header { background: #232E3C; border-bottom: 1px solid #1A2432; }
-html.light #chat-header { background: #517DA2; }
-#back-btn { display: none; background: none; border: none; color: #fff; cursor: pointer; padding: 4px 8px 4px 0; align-items: center; justify-content: center; }
-#ch-name { font-size: 16px; font-weight: 500; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#ch-stats { font-size: 11px; color: rgba(255,255,255,0.6); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#ch-typing { display: none; font-size: 12px; color: #8FD3FF; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html.light #ch-typing { color: #fff; }
-#chat-header.typing #ch-stats { display: none; }
-#ch-presence { font-size: 12px; color: rgba(255,255,255,0.75); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#ch-presence:empty, #chat-header.typing #ch-presence { display: none; }
-#ch-presence.is-online { color: #8FD3FF; }
-html.light #ch-presence.is-online { color: #fff; font-weight: 500; }
-#chat-header.typing #ch-typing { display: block; }
+/* ── Ebenen: Menüs, Reaktionen ── */
+.menu { position: fixed; inset: auto; width: max-content; min-width: 260px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow-y: auto; padding: 8px; border: 0; border-radius: 4px; background: var(--surface); color: var(--ink); box-shadow: var(--layer); }
+.menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 4px; background: none; font-size: 16px; text-align: left; }
+.menu button svg { width: 20px; height: 20px; }
+.menu button:hover { background: var(--fill); }
+.menu button:focus-visible { outline-offset: -2px; }
+.menu button.on { font-weight: 600; }
+.menu button.danger { color: var(--danger); }
+.menu button.danger:hover { background: var(--danger-soft); }
+.menu hr { margin: 8px 12px; border: 0; border-top: 1px solid var(--line); }
+.menu-note { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 14px; color: var(--ink-2); white-space: pre-line; }
+.menu-value { margin-left: auto; padding-left: 24px; font-size: 14px; font-weight: 600; }
+#reaction-picker { position: fixed; z-index: 300; gap: 2px; padding: 4px; border-radius: 4px; background: var(--surface); box-shadow: var(--layer); }
+#reaction-picker button { width: 44px; height: 44px; border: 0; border-radius: 4px; background: none; font-size: 24px; line-height: 1; }
+#reaction-picker button:hover { background: var(--fill-2); }
+
+/* ── Dialoge: ein Aufbau für alle (Kopf, Inhalt, Fuß) ── */
+.dlg { margin: auto; width: min(480px, calc(100vw - 32px)); max-width: none; max-height: none; border: 0; border-radius: 4px; background: var(--surface); color: var(--ink); overflow: hidden; }
+.dlg.wide { width: min(820px, calc(100vw - 32px)); }
+.dlg::backdrop, #lightbox::backdrop { background: rgba(6,24,36,0.62); }
+.dlg-box { display: flex; flex-direction: column; max-height: calc(var(--app-height, 100dvh) - 48px); }
+.dlg-head { position: relative; display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 12px 8px 24px; flex-shrink: 0; background: var(--app); color: var(--app-ink); overflow: hidden; }
+.dlg[data-c] .dlg-head { background: var(--head); color: var(--head-ink); }
+.dlg-head h2 { flex: 1; min-width: 0; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+.dlg-head .icon-btn { color: inherit; }
+.dlg-head .icon-btn:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
+.dlg-head :focus-visible { outline-color: currentColor; }
+.dlg-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
+.dlg-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 24px 20px; flex-shrink: 0; }
+.dlg-foot .note { flex: 1 1 120px; }
+.dlg-foot .push { margin-right: auto; }
+.note { font-size: 14px; color: var(--ink-2); }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field-row { display: flex; gap: 8px; }
+.field-row > input { flex: 1; min-width: 0; }
+.label { font-size: 14px; font-weight: 600; }
+#ask { width: min(420px, calc(100vw - 32px)); }
+#ask .dlg-body { padding-top: 28px; }
+#ask-text { white-space: pre-line; overflow-wrap: anywhere; }
+#ask .dlg-foot { justify-content: flex-end; }
+
+/* Kontaktinfo */
+#contact-modal .avatar { width: 96px; height: 96px; font-size: 24px; }
+.contact-top { display: flex; align-items: center; gap: 20px; }
+.contact-top > div:last-child { min-width: 0; overflow-wrap: anywhere; }
+.contact-modal-number { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.contact-modal-about:empty, .contact-modal-stats { display: none; }
+.contact-modal-stats.has-items { display: block; }
+.contact-modal-stats { font-size: 14px; }
+
+/* Weiterleiten */
+.fwd-chat-item { display: flex; align-items: center; gap: 12px; min-height: 56px; margin: 0 -12px; padding: 8px 12px; border-radius: 4px; cursor: pointer; }
+.fwd-chat-item:hover { background: var(--fill); }
+.fwd-chat-item .avatar { width: 40px; height: 40px; font-size: 14px; }
+.fwd-chat-item > div:last-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+
+textarea { min-height: 88px; resize: vertical; }
+#lightbox { margin: auto; max-width: none; max-height: none; border: 0; background: none; cursor: zoom-out; }
+#lightbox img { display: block; max-width: 94vw; max-height: 92vh; object-fit: contain; border-radius: 4px; }
+
+/* ── Start, Anmeldung, Verbindung ── */
+.overlay { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 24px; background: var(--ground); text-align: center; overflow-y: auto; }
+.overlay .stripes { height: 72px; border-radius: 4px; overflow: hidden; }
+.overlay .stripes i { width: 32px; animation: stripe-run 1.6s ease-in-out infinite; }
+.overlay .stripes i:nth-child(1) { background: #2aabee; }
+.overlay .stripes i:nth-child(2) { background: #5bcbe3; animation-delay: 0.16s; }
+.overlay .stripes i:nth-child(3) { background: #9ad164; animation-delay: 0.32s; }
+.overlay .stripes i:nth-child(4) { background: #febb5b; animation-delay: 0.48s; }
+@keyframes stripe-run { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-50%); } }
+#offline-banner { flex-shrink: 0; padding: 12px 24px; background: var(--warn); color: var(--warn-ink); font-size: 14px; }
+#offline-banner { display: none; align-items: center; gap: 12px; position: relative; z-index: 101; }
+#offline-banner b { font-weight: 700; }
+#offline-banner .btn { margin-left: auto; }
+
+/* ── Nur Telegram: Kopfzeile, Formatierung, Bot-Knöpfe, Befehle, Anmeldung, Story ── */
+#ch-avatar { cursor: pointer; }
+.avatar > svg { width: 22px; height: 22px; }
+#contact-modal .avatar > svg { width: 40px; height: 40px; }
+#ch-presence, #ch-stats, #ch-typing { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ch-typing, #ch-presence:empty, #ch-presence:not(:empty) ~ #ch-stats, #chat-header.typing :is(#ch-presence, #ch-stats) { display: none; }
+#chat-header.typing #ch-typing { display: block; font-weight: 600; }
+#ch-presence.is-online::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: currentColor; }
 .typing-dots span { animation: typing-dot 1.2s infinite; }
 .typing-dots span:nth-child(2) { animation-delay: .2s; }
 .typing-dots span:nth-child(3) { animation-delay: .4s; }
-@keyframes typing-dot { 0%,60%,100%{opacity:.25} 30%{opacity:1} }
-#messages { flex: 1; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 2px; display: none; }
-.bubble { max-width: 100%; padding: 8px 12px; border-radius: 10px; font-size: 14px; line-height: 1.45; word-break: break-word; }
-.bubble.in { border-bottom-left-radius: 2px; }
-.bubble.out { border-bottom-right-radius: 2px; }
-.bubble-stack { display: flex; flex-direction: column; max-width: 80%; }
-.bubble-row { display: flex; }
-.bubble-row.out { justify-content: flex-end; }
-.bubble-row.in { justify-content: flex-start; }
-.bubble-row-inner { display: flex; align-items: flex-end; gap: 6px; }
-.bubble-row.out .react-btn, .bubble-row.out .fwd-btn, .bubble-row.out .reply-btn { order: -1; }
-#lightbox { display: none; position: fixed; inset: 0; z-index: 500; background: rgba(0,0,0,0.88); cursor: zoom-out; align-items: center; justify-content: center; }
-#lightbox.open { display: flex; }
-#lightbox img { max-width: 92vw; max-height: 92vh; object-fit: contain; border-radius: 4px; box-shadow: 0 4px 32px rgba(0,0,0,0.6); cursor: default; }
-#reaction-picker { position: fixed; z-index: 300; border-radius: 28px; padding: 6px 10px; display: none; gap: 2px; box-shadow: 0 2px 16px rgba(0,0,0,0.3); }
-html.dark #reaction-picker { background: #232E3C; border: 1px solid #1A2432; }
-html.light #reaction-picker { background: #fff; border: 1px solid #d9dbdf; }
-#reaction-picker button { background: none; border: none; font-size: 24px; cursor: pointer; padding: 4px; border-radius: 50%; line-height: 1; transition: background-color 0.12s; }
-#reaction-picker button:hover { background: rgba(127,127,127,0.18); }
-.react-btn { opacity: 0; pointer-events: none; background: none; border: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 4px; border-radius: 50%; flex-shrink: 0; }
-.bubble-row:hover .react-btn { opacity: 1; pointer-events: auto; }
-html.dark .react-btn { color: rgba(193,201,212,0.5); }
-html.light .react-btn { color: rgba(0,0,0,0.35); }
-html.dark .react-btn:hover { color: #C1C9D4; }
-html.light .react-btn:hover { color: #111; }
-.bot-kb { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+@keyframes typing-dot { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
+#reaction-picker { display: none; }
+#messages { overflow-x: hidden; }
+svg { stroke-width: 1.75; }
+.filter-tab { white-space: nowrap; }
+#chat-filter button { padding: 0 10px; }
+.spinner { width: 32px; height: 32px; margin: auto; border: 3px solid var(--cta); border-top-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+#messages { transition: opacity 0.15s ease; }
+#messages.loading { opacity: 0.45; }
+.menu button.busy svg { animation: spin .7s linear infinite; }
+.menu button > span:not(.menu-value) { min-width: 0; }
+.menu small { display: block; font-size: 13px; line-height: 1.35; color: var(--ink-2); }
+.menu-note b { font-size: 16px; color: var(--ink); overflow-wrap: anywhere; }
+
+.doc-name { white-space: normal; overflow-wrap: anywhere; }
+.album { display: grid; grid-template-columns: repeat(2, minmax(0, 148px)); gap: 4px; }
+.album > * { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 2px; }
+.album .msg-img { cursor: zoom-in; }
+.album-gap { display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.media-note { margin-top: 6px; }
+.code-block { margin: 6px 0; border-radius: 2px; background: color-mix(in srgb, var(--ink) 9%, transparent); overflow: hidden; }
+.code-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px 0; font-size: 13px; font-weight: 600; }
+.code-copy { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; border: 0; background: none; font-weight: 600; }
+.code-copy:hover { text-decoration: underline; text-underline-offset: 2px; }
+.code-block pre { padding: 4px 12px 10px; overflow-x: auto; white-space: pre; overflow-wrap: normal; }
+.code-block pre, .code-inline { font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.code-inline { padding: 1px 5px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 9%, transparent); cursor: copy; }
+.code-inline:hover, .code-inline.copied { background: color-mix(in srgb, var(--ink) 20%, transparent); }
+.tg-quote { margin: 6px 0; padding: 6px 10px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.tg-spoiler { border-radius: 2px; background: currentColor; cursor: pointer; transition: background-color .2s; }
+.tg-spoiler.revealed { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.msg-highlight, .msg-highlight-active { outline: none; border-radius: 2px; background: color-mix(in srgb, var(--mark) 60%, transparent); color: inherit; }
+.msg-highlight-active { outline: 2px solid var(--mark); background: var(--mark) !important; color: var(--mark-ink); }
+.bot-kb { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; min-width: min(300px, 74vw); }
 .bot-kb-row { display: flex; gap: 4px; }
-.bot-kb-btn { flex: 1; min-width: 0; padding: 7px 10px; border: none; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background .15s; }
-html.dark .bot-kb-btn { background: rgba(43,171,238,0.18); color: #C1C9D4; }
-html.light .bot-kb-btn { background: rgba(42,171,238,0.14); color: var(--accent-ink); }
-html.dark .bot-kb-btn:hover { background: rgba(43,171,238,0.32); }
-html.light .bot-kb-btn:hover { background: rgba(42,171,238,0.26); }
-.bot-kb-btn.busy { opacity: 0.5; cursor: progress; }
-.bot-kb-btn.disabled { opacity: 0.45; cursor: not-allowed; }
-.reactions-bar { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px 2px 0; }
-.reaction-badge { display: inline-flex; align-items: center; gap: 2px; border-radius: 10px; padding: 2px 7px; font-size: 13px; cursor: pointer; border: 1px solid transparent; user-select: none; line-height: 1.5; }
-html.dark .reaction-badge { background: #1A2432; border-color: #2B3A4A; color: #C1C9D4; }
-html.light .reaction-badge { background: #f0f2f5; border-color: #d9dbdf; color: #111; }
-.reaction-badge.own { border-color: var(--accent); }
-html.dark .reaction-badge.own { background: rgba(42,171,238,0.12); }
-html.light .reaction-badge.own { background: rgba(42,171,238,0.1); }
-.reaction-badge:hover { opacity: 0.8; }
-.bubble.photo-bubble { padding: 0; overflow: hidden; position: relative; max-width: 280px; }
-.bubble.photo-bubble .bubble-time { position: absolute; bottom: 3px; right: 5px; background: rgba(0,0,0,0.45); color: rgba(255,255,255,0.95) !important; border-radius: 8px; padding: 0 5px; float: none; margin: 0; }
-.bubble.photo-bubble .msg-ack { color: rgba(255,255,255,0.95) !important; }
-.voice-wrap { padding: 2px 0; }
-.bubble-doc { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
-.bubble-doc .doc-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.bubble-doc .doc-name { font-size: 13px; word-break: break-all; font-weight: 500; }
-.photo-caption { padding: 4px 10px 4px; }
-.chat-item.muted .chat-name, .chat-item.muted .chat-preview { opacity: 0.55; }
-.chat-item.muted .avatar { opacity: 0.6; }
-.chat-muted-icon { display: inline-flex; opacity: 0.6; }
-.chat-muted-icon svg { width: 13px; height: 13px; }
-.unread-badge.muted { background: #7d8a96 !important; color: #fff !important; }
-.chat-list-muted-sep { padding: 16px 16px 4px; font-size: 12px; font-weight: 500; color: #8a96a3; display: flex; align-items: center; gap: 6px; }
-.chat-list-muted-sep svg { width: 12px; height: 12px; }
-#clear-chat-btn:disabled, #hide-chat-btn:disabled { opacity: 0.4; cursor: wait; }
-#messages.delete-mode .bubble-row { cursor: pointer; }
-#messages.delete-mode .fwd-btn, #messages.delete-mode .reply-btn, #messages.delete-mode .react-btn { opacity: 0 !important; pointer-events: none !important; }
-.bubble-row.selected .bubble, .bubble-row.selected .voice-wrap { background: rgba(231,76,60,0.18) !important; outline: 1px solid rgba(231,76,60,0.45); border-radius: 10px; }
+.bot-kb-btn { flex: 1; min-width: 0; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 10px; border: 0; border-radius: 4px; background: var(--mine, var(--fill-2)); font-size: 14px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; transition: background-color .15s ease; }
+.bot-kb-btn svg { width: 16px; height: 16px; }
+.bot-kb-btn:hover { background: color-mix(in srgb, var(--ink) 12%, var(--mine, var(--fill-2))); }
+.bot-kb-btn.busy { opacity: .5; cursor: progress; }
+.bot-kb-btn.disabled { opacity: .5; cursor: not-allowed; }
 .bubble-row.deleting { pointer-events: none; }
-/* Optimistisch gerenderte Bubble: sofort sichtbar, ausgegraut bis der Server bestätigt */
-.bubble-row.pending .bubble { opacity: 0.55; }
-.bubble-row.pending .fwd-btn, .bubble-row.pending .reply-btn, .bubble-row.pending .react-btn { display: none; }
-.msg-pending { font-size: 11px; margin-left: 3px; vertical-align: middle; opacity: 0.8; }
-.fwd-btn, .reply-btn { opacity: 0; pointer-events: none; background: none; border: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 4px 6px; border-radius: 6px; flex-shrink: 0; }
-.bubble-row:hover .fwd-btn, .bubble-row:hover .reply-btn { opacity: 1; pointer-events: auto; }
-html.dark .fwd-btn, html.dark .reply-btn { color: rgba(193,201,212,0.5); }
-html.light .fwd-btn, html.light .reply-btn { color: rgba(0,0,0,0.35); }
-.fwd-btn:hover, .reply-btn:hover { color: var(--accent-ink) !important; }
-.quoted-block { border-left: 3px solid var(--accent); background: rgba(42,171,238,0.08); border-radius: 4px; padding: 4px 8px; margin-bottom: 5px; overflow: hidden; }
-.quoted-sender { font-size: 12px; font-weight: 500; color: var(--accent-ink); margin-bottom: 1px; }
-.quoted-text { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html.dark .quoted-text { color: rgba(193,201,212,0.7); }
-html.light .quoted-text { color: rgba(0,0,0,0.55); }
-#reply-bar { display: none; border-left: 3px solid var(--accent); padding: 8px 16px; align-items: center; gap: 10px; flex-shrink: 0; }
-html.dark #reply-bar { background: #1a2533; }
-html.light #reply-bar { background: #e8f4fb; }
-#reply-bar.active { display: flex; }
-.reply-bar-content { flex: 1; overflow: hidden; }
-#reply-bar-sender { font-size: 12px; font-weight: 500; color: var(--accent-ink); }
-#reply-bar-text { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html.dark #reply-bar-text { color: #8696a0; }
-html.light #reply-bar-text { color: #666; }
-#reply-close { background: none; border: none; color: #8696a0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 4px; flex-shrink: 0; }
-#reply-close:hover { color: var(--danger); }
-#fwd-modal { display: none; position: fixed; inset: 0; z-index: 400; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; }
-#fwd-modal.open { display: flex; }
-.fwd-modal-box { border-radius: 12px; padding: 20px; max-width: 400px; width: 92%; max-height: 70vh; display: flex; flex-direction: column; box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
-html.dark .fwd-modal-box { background: #232E3C; }
-html.light .fwd-modal-box { background: #fff; }
-.fwd-modal-box h3 { font-size: 15px; font-weight: 500; margin-bottom: 12px; }
-html.dark .fwd-modal-box h3 { color: #fff; }
-html.light .fwd-modal-box h3 { color: #111; }
-#fwd-search { width: 100%; border: none; border-radius: 8px; padding: 8px 12px; font-size: 14px; outline: none; margin-bottom: 10px; }
-html.dark #fwd-search { background: #17212B; color: #C1C9D4; }
-html.light #fwd-search { background: #f0f2f5; color: #111; }
-#fwd-search::placeholder { color: #6B7B8D; }
-#fwd-chat-list { flex: 1; overflow-y: auto; }
-.fwd-chat-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; cursor: pointer; border-radius: 8px; }
-html.dark .fwd-chat-item:hover { background: #2B3A4A; }
-html.light .fwd-chat-item:hover { background: #f0f2f5; }
-.fwd-chat-item-name { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html.dark .fwd-chat-item-name { color: #C1C9D4; }
-html.light .fwd-chat-item-name { color: #111; }
-.fwd-modal-cancel { margin-top: 12px; border: none; border-radius: 8px; padding: 8px 18px; font-size: 14px; cursor: pointer; width: 100%; }
-html.dark .fwd-modal-cancel { background: #2B3A4A; color: #C1C9D4; }
-html.light .fwd-modal-cancel { background: #e0e0e0; color: #111; }
-.fwd-modal-cancel:hover { opacity: 0.8; }
-html.dark .bubble.in { background: #182533; color: #C1C9D4; }
-html.dark .bubble.out { background: #2B5278; color: #fff; }
-html.light .bubble.in { background: #fff; color: #222; }
-html.light .bubble.out { background: #EEFFDE; color: #222; }
-.bubble-time { font-size: 11px; float: right; margin-left: 8px; margin-top: 2px; white-space: nowrap; }
-html.dark .bubble-time { color: rgba(193,201,212,0.6); }
-html.light .bubble-time { color: rgba(0,0,0,0.35); }
-.code-block { margin: 4px 0; border-left: 3px solid #6c8ba8; border-radius: 6px; background: rgba(0,0,0,0.22); overflow: hidden; }
-.code-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 10px; font-size: 12px; font-weight: 500; color: #8fb3d4; background: rgba(0,0,0,0.15); }
-.code-copy { display: inline-flex; align-items: center; gap: 4px; background: none; border: none; color: inherit; font: inherit; cursor: pointer; opacity: 0.8; padding: 0; }
-.code-copy:hover { opacity: 1; }
-.code-block pre { margin: 0; padding: 8px 10px; overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.45; white-space: pre; word-break: normal; }
-.code-inline { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; background: rgba(0,0,0,0.22); padding: 1px 4px; border-radius: 4px; cursor: copy; }
-.code-inline:hover { outline: 1px solid rgba(108,139,168,0.6); }
-.code-inline.copied { background: rgba(76,175,80,0.35); }
-.code-inline.copied::after { content: ' ✓'; }
-.tg-quote { margin: 4px 0; padding: 2px 8px; border-left: 3px solid var(--accent); background: rgba(42,171,238,0.10); border-radius: 4px; }
-.tg-spoiler { background: currentColor; border-radius: 3px; cursor: pointer; transition: background .2s; }
-.tg-spoiler.revealed { background: rgba(127,127,127,0.18); }
-html.light .code-block { background: #f1f4f7; border-left-color: #517DA2; }
-html.light .code-head { background: #e4eaf0; color: #517DA2; }
-html.light .code-inline { background: rgba(0,0,0,0.07); }
-.msg-ack { font-size: 11px; margin-left: 2px; }
-.ack-1 { color: rgba(193,201,212,0.6); }
-.ack-3 { color: var(--accent-ink); }
-html.light .ack-1 { color: rgba(0,0,0,0.35); }
-.day-sep { align-self: center; font-size: 12px; padding: 4px 12px; border-radius: 12px; margin: 6px 0; }
-html.dark .day-sep { background: rgba(14,22,33,0.9); color: #6B7B8D; }
-html.light .day-sep { background: rgba(255,255,255,0.8); color: #666; }
-
-/* ── Input bar ── */
-#input-bar { display: none; gap: 8px; align-items: flex-end; padding: 8px 16px; flex-shrink: 0; position: relative; }
-html.dark #input-bar { background: #232E3C; border-top: 1px solid #1A2432; }
-html.light #input-bar { background: #F1F1F1; border-top: 1px solid #e0e0e0; }
-#msg-input { flex: 1; padding: 10px 14px; border-radius: 20px; border: none; font-size: 14px; outline: none; resize: none; max-height: 120px; font-family: inherit; }
-html.dark #msg-input { background: #17212B; color: #C1C9D4; }
-html.dark #msg-input::placeholder { color: #6B7B8D; }
-html.light #msg-input { background: #fff; color: #222; }
-#send-btn { width: 42px; height: 42px; border-radius: 50%; border: none; background: var(--accent); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background-color .15s; }
-#send-btn:hover { background: #1E98D4; }
-
-/* ── Emoji picker ── */
-#emoji-picker { display: none; flex-direction: column; position: absolute; bottom: 100%; left: 0; right: 0; padding: 8px 10px; height: 280px; z-index: 20; }
-html.dark #emoji-picker { background: #232E3C; border-top: 1px solid #1A2432; }
-html.light #emoji-picker { background: #fff; border-top: 1px solid #e0e0e0; }
-#emoji-picker.open { display: flex; }
-#emoji-search { width: 100%; box-sizing: border-box; padding: 6px 10px; margin-bottom: 6px; border: none; border-radius: 8px; font-size: 14px; outline: none; flex: 0 0 auto; }
-html.dark #emoji-search { background: #1A2432; color: #fff; }
-html.light #emoji-search { background: #F1F1F1; color: #111; }
-#emoji-tabs { display: flex; gap: 2px; overflow-x: auto; flex: 0 0 auto; margin-bottom: 6px; scrollbar-width: none; }
-#emoji-tabs::-webkit-scrollbar { display: none; }
-.emoji-tab { background: none; border: none; font-size: 20px; cursor: pointer; padding: 4px 6px; border-radius: 8px; line-height: 1; opacity: 0.55; flex: 0 0 auto; }
-.emoji-tab.active { opacity: 1; }
-html.dark .emoji-tab.active { background: #1A2432; }
-html.light .emoji-tab.active { background: #E7E7E7; }
-.emoji-grid { display: flex; flex-wrap: wrap; gap: 2px; align-content: flex-start; overflow-y: auto; flex: 1 1 auto; }
-.emoji-empty { font-size: 13px; padding: 12px; opacity: 0.6; }
-#input-bar .emoji-btn { background: none; border: none; font-size: 22px; cursor: pointer; padding: 3px 5px; border-radius: 6px; width: auto; height: auto; line-height: 1; }
-html.dark #input-bar .emoji-btn:hover { background: rgba(255,255,255,0.06); }
-html.light #input-bar .emoji-btn:hover { background: #F1F1F1; }
-#cmd-toggle { display: inline-flex; opacity: .55; background: none; border: none; cursor: pointer; padding: 6px 8px; border-radius: 50%; font-size: 18px; font-weight: 500; line-height: 1; flex-shrink: 0; }
-#cmd-toggle.has-cmds { opacity: 1; }
-html.dark #cmd-toggle { color: #6B7B8D; }
-html.light #cmd-toggle { color: #888; }
-#cmd-toggle:hover { background: rgba(0,0,0,0.08); }
-#cmd-list { display: none; position: absolute; bottom: 100%; left: 0; right: 0; max-height: 260px; overflow-y: auto; z-index: 21; }
+#messages.delete-mode :is(.bot-kb, .reactions-bar) { pointer-events: none; }
+.attach-box { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 4px; background: var(--mine, var(--fill)); }
+.attach-box svg { width: 20px; height: 20px; }
+#cmd-toggle:not(.has-cmds) { color: var(--ink-2); }
+#cmd-list { display: none; position: absolute; left: 24px; bottom: calc(100% + 8px); width: min(560px, calc(100% - 48px)); max-height: min(340px, 50vh); overflow-y: auto; padding: 8px; border-radius: 4px; background: var(--surface); box-shadow: var(--layer); z-index: 21; }
 #cmd-list.open { display: block; }
-html.dark #cmd-list { background: #17212B; border-top: 1px solid #1A2432; }
-html.light #cmd-list { background: #fff; border-top: 1px solid #e0e0e0; }
-.cmd-item { display: flex; gap: 12px; align-items: baseline; padding: 8px 16px; cursor: pointer; }
-.cmd-item .cmd-name { font-weight: 500; white-space: nowrap; }
-.cmd-item .cmd-desc { font-size: 13px; opacity: .65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html.dark .cmd-item { color: #C1C9D4; }
-html.light .cmd-item { color: #222; }
-html.dark .cmd-item.active, html.dark .cmd-item:hover { background: #2B5278; }
-html.light .cmd-item.active, html.light .cmd-item:hover { background: #E3EEF7; }
-.cmd-item { align-items: center; }
-.cmd-item .cmd-kind { width: 14px; flex-shrink: 0; text-align: center; opacity: .7; }
-.cmd-item .cmd-desc { flex: 1; min-width: 0; }
-.cmd-act { background: none; border: none; color: inherit; cursor: pointer; opacity: .5; font-size: 15px; padding: 2px 6px; flex-shrink: 0; }
-.cmd-act:hover { opacity: 1; }
-.cmd-item.cmd-add { opacity: .7; }
-#cmd-modal { display: none; position: fixed; inset: 0; z-index: 400; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; }
-#cmd-modal.open { display: flex; }
-html.dark #cmd-modal { color: #C1C9D4; }
-html.light #cmd-modal { color: #111; }
-.cmd-field { display: block; margin-bottom: 10px; font-size: 13px; }
-.cmd-field span { display: block; margin-bottom: 4px; opacity: .75; }
-.cmd-field input { width: 100%; border: none; border-radius: 8px; padding: 8px 12px; font-size: 14px; outline: none; }
-html.dark .cmd-field input { background: #17212B; color: #C1C9D4; }
-html.light .cmd-field input { background: #f0f2f5; color: #111; }
-.cmd-check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; cursor: pointer; }
-.cmd-error { color: var(--danger); font-size: 13px; min-height: 18px; margin-top: 6px; }
-.cmd-modal-btns { display: flex; gap: 8px; margin-top: 6px; }
-.cmd-modal-btns .cmd-btn { flex: 1; margin-top: 0; border: none; border-radius: 8px; padding: 8px 10px; font-size: 14px; cursor: pointer; }
-.cmd-btn-save { background: var(--accent); color: #fff; }
-.cmd-btn-del { background: var(--danger); color: #fff; }
-.cmd-btn:hover { opacity: .85; }
-#emoji-toggle { background: none; border: none; cursor: pointer; padding: 6px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-html.dark #emoji-toggle { color: #6B7B8D; }
-html.light #emoji-toggle { color: #888; }
-#input-bar #attach-btn { background: none; border: none; cursor: pointer; padding: 6px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-html.dark #input-bar #attach-btn { color: #6B7B8D; }
-html.light #input-bar #attach-btn { color: #888; }
-#input-bar #attach-btn:hover { background: rgba(0,0,0,0.08); }
-#attach-bar { display: none; align-items: center; gap: 10px; padding: 6px 16px; font-size: 13px; border-top: 1px solid transparent; }
-#attach-bar.visible { display: flex; }
-html.dark #attach-bar { background: #1A2432; border-color: #1A2432; color: #C1C9D4; }
-html.light #attach-bar { background: #e8eef4; border-color: #d0d8e0; color: #333; }
-#attach-bar .attach-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#attach-bar .attach-clear { background: none; border: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; color: var(--danger); padding: 2px 6px; border-radius: 4px; flex-shrink: 0; }
-#file-input { display: none; }
+.cmd-item { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 4px 4px 12px; border-radius: 4px; cursor: pointer; }
+.cmd-item:hover, .cmd-item.active { background: var(--fill); }
+.cmd-kind { width: 20px; color: var(--ink-2); }
+.cmd-kind svg, .cmd-item .icon-btn svg { width: 18px; height: 18px; }
+.cmd-name { max-width: 60%; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmd-desc { flex: 1; min-width: 0; font-size: 14px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmd-item .icon-btn { width: 36px; min-height: 36px; color: var(--ink-2); }
+.cmd-check { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; cursor: pointer; }
+.cmd-check input { width: 20px; height: 20px; flex-shrink: 0; }
+.cmd-error, .auth-error { font-size: 14px; font-weight: 600; color: var(--danger); }
+.cmd-error:empty { display: none; }
+.auth-error { display: none; }
+#fwd-chat-list { min-height: 160px; max-height: 50vh; overflow-y: auto; padding: 0 12px; margin: 0 -12px; }
+.fwd-chat-item { width: calc(100% + 24px); border: 0; background: none; text-align: left; }
+.contact-modal-stats { display: block; color: var(--ink-2); }
+:is(#contact-modal-sub, #contact-modal-number, #contact-modal-about, #contact-modal-stats):empty { display: none; }
+.list-empty { padding: 32px 20px; color: var(--ink-2); font-size: 14px; text-align: center; }
+.login { display: flex; flex-direction: column; align-items: stretch; gap: 16px; width: min(420px, 100%); border-radius: 4px; background: var(--surface); text-align: left; overflow: hidden; }
+.login-head { display: flex; align-items: center; gap: 16px; padding: 20px 28px; background: #2aabee; color: #0b2a3f; }
+.login-head svg { width: 32px; height: 32px; }
+.login-head h2 { font-size: 20px; font-weight: 700; }
+.login-body { display: flex; flex-direction: column; gap: 16px; padding: 8px 28px 28px; }
+.login-body p { overflow-wrap: anywhere; }
+.login-body input { width: 100%; min-height: 52px; padding: 10px 14px; border: 0; border-radius: 4px; background: var(--fill); font-size: 20px; font-variant-numeric: tabular-nums; }
+.login-body input:focus { outline: 2px solid var(--ink); outline-offset: -2px; }
 
-/* ── Nachrichtensuche ── */
-#msg-search-bar { display: none; align-items: center; gap: 8px; padding: 6px 12px; flex-shrink: 0; }
-html.dark #msg-search-bar { background: #1a2533; border-bottom: 1px solid #1A2432; }
-html.light #msg-search-bar { background: #4a7295; border-bottom: 1px solid rgba(255,255,255,0.2); }
-#msg-search-bar.open { display: flex; }
-#msg-search-input { flex: 1; border: none; border-radius: 16px; padding: 6px 12px; font-size: 13px; outline: none; font-family: inherit; }
-html.dark #msg-search-input { background: #17212B; color: #C1C9D4; }
-html.dark #msg-search-input::placeholder { color: #6B7B8D; }
-html.light #msg-search-input { background: rgba(255,255,255,0.9); color: #222; }
-#msg-search-count { font-size: 12px; color: rgba(255,255,255,0.7); white-space: nowrap; min-width: 40px; text-align: right; }
-.msg-search-nav-btn { background: none; border: none; color: rgba(255,255,255,0.7); cursor: pointer; padding: 4px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.msg-search-nav-btn:hover { color: #fff; background: rgba(255,255,255,0.1); }
-#msg-search-close { background: none; border: none; color: rgba(255,255,255,0.6); cursor: pointer; padding: 4px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-#msg-search-close:hover { color: var(--danger); }
-.msg-highlight { background: rgba(255,235,59,0.35); border-radius: 3px; }
-.msg-highlight-active { background: rgba(255,165,0,0.6); border-radius: 3px; outline: 1px solid rgba(255,165,0,0.9); }
+.rail #mys-open { gap: 4px; }
 
-/* ── Mobile ── */
-@media (max-width: 768px) {
-  #sidebar { width: 100%; border-right: none; }
-  #chat-panel { display: none; }
-  #back-btn { display: none !important; }
-  body.chat-open #sidebar { display: none; }
-  body.chat-open #chat-panel { display: flex; }
-  #lang-btn { display: none !important; }
-  #topbar { gap: 6px; }
-  #topbar .uname { display: none; }
-  #ch-stats { white-space: normal; font-size: 10px; overflow: visible; text-overflow: unset; }
-  body.chat-open #topbar h1 { display: none; }
-  body.chat-open #topbar-back { display: inline-flex; margin-right: auto; }
+/* Story-Seite: mystatus.js ist mit dem Signal-Add-on gleich und bleibt unverändert */
+html:root body #mys-modal { --bg: var(--surface); --fg: var(--ink); --mut: var(--ink-2); --bd: var(--line); --in: var(--fill); --acc: var(--cta); background: rgba(6,24,36,0.62); }
+#mys-modal .mys-box { width: min(480px, calc(100vw - 32px)); border-radius: 4px; font: 400 16px/1.45 Figtree, system-ui, sans-serif; }
+#mys-modal .mys-head { min-height: 64px; padding: 8px 12px 8px 24px; border: 0; background: var(--app); color: var(--app-ink); }
+#mys-modal .mys-head h3 { font-size: 20px; }
+#mys-modal .mys-x { width: 44px; height: 44px; border-radius: 4px; color: inherit; }
+#mys-modal .mys-x:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
+#mys-modal .mys-body { gap: 16px; padding: 20px 24px; }
+#mys-modal .mys-tabs button { min-height: 36px; padding: 0 12px; border: 0; border-radius: 4px; font-size: 14px; font-weight: 500; }
+#mys-modal .mys-tabs button:hover { background: var(--fill); color: var(--ink); }
+#mys-modal .mys-tabs button.active { background: var(--ink); color: var(--surface); }
+#mys-modal .mys-pane { gap: 12px; }
+#mys-modal .mys-label { margin-top: 4px; font-size: 14px; color: var(--ink); text-transform: none; letter-spacing: 0; }
+#mys-modal :is(.mys-hint, .mys-sub) { font-size: 13px; }
+#mys-modal :is(.mys-in, .mys-area, .mys-sel) { min-height: 44px; border: 0; border-radius: 4px; }
+#mys-modal .mys-btn { min-height: 44px; padding: 0 16px; border-radius: 4px; font-size: 14px; }
+#mys-modal .mys-btn.primary { color: var(--cta-ink); }
+#mys-modal .mys-btn.ghost { border: 0; background: var(--fill); }
+#mys-modal .mys-btn.ghost:hover { background: var(--fill-2); }
+#mys-modal .mys-sw { width: 36px; height: 36px; }
+#mys-modal :is(.mys-sw, .mys-font, .mys-item, .mys-thumb, .mys-prev, .mys-media, .mys-msg) { border-radius: 4px; }
+#mys-modal .mys-item { border: 0; background: var(--fill); padding: 8px; }
+#mys-modal .mys-ico { min-width: 40px; height: 40px; border-radius: 4px; }
+#mys-modal .mys-ico:hover { background: var(--fill-2); }
+#mys-modal .mys-actions { padding: 12px 24px 20px; border: 0; }
+
+/* ── Handy: Liste oder Chat, Leiste unten ── */
+
+@media (max-width: 1023px) {
+  #sidebar { width: 320px; }
+  #chat-header { padding: 0 16px; }
+  #chat-header .stripes i { width: 48px; }
+  #messages { padding: 16px; }
+  #input-bar, #select-bar { padding: 12px 16px; }
+  #emoji-picker { left: 16px; width: calc(100% - 32px); max-width: 440px; }
+  .ch-actions .btn { width: 44px; padding: 0; }
+  .ch-actions .btn span, #send-btn span { display: none; }
+  #send-btn { width: 48px; padding: 0; }
 }
-#logout-modal { display:none; position:fixed; inset:0; z-index:500; background:rgba(0,0,0,0.6); align-items:center; justify-content:center; }
-#logout-modal.open { display:flex; }
-.logout-modal-box { background:#232E3C; border-radius:12px; padding:24px; max-width:360px; width:90%; box-shadow:0 8px 32px rgba(0,0,0,0.5); }
-html.light .logout-modal-box { background:#fff; }
-.logout-modal-box p { color:#C1C9D4; font-size:14px; line-height:1.6; margin-bottom:20px; }
-html.light .logout-modal-box p { color:#111; }
-.logout-modal-actions { display:flex; justify-content:flex-end; gap:10px; }
-.logout-modal-actions button { padding:8px 18px; border-radius:8px; border:none; font-size:14px; cursor:pointer; }
-.logout-modal-no { background:#2B3A4A; color:#C1C9D4; }
-html.light .logout-modal-no { background:#e0e0e0; color:#111; }
-.logout-modal-no:hover { background:#34465A; }
-html.light .logout-modal-no:hover { background:#d4d4d4; }
-.logout-modal-yes { background:var(--danger); color:#fff; }
-.logout-modal-yes:hover { opacity:0.9; }
-/* ── Offline-Banner ── */
-#offline-banner { display:none; position:fixed; inset:0; z-index:800; background:rgba(14,22,33,0.9); flex-direction:column; align-items:center; justify-content:center; gap:12px; }
-.ob-icon { color:#8E9EAD; display:flex; }
-.ob-title { font-size:16px; font-weight:500; color:#fff; }
-.ob-sub { font-size:13px; color:#8E9EAD; }
-.ob-reload { background:#232E3C; border:1px solid rgba(255,255,255,0.12); color:#C1C9D4; border-radius:8px; padding:8px 24px; font-size:13px; cursor:pointer; margin-top:4px; }
-.ob-reload:hover { background:#2B3A4A; }
+
+@media (max-width: 768px) {
+  #main { flex-direction: column; }
+  .rail { order: 3; width: 100%; flex-direction: row; gap: 0; padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); overflow: hidden; }
+  .rail button { flex: 1 1 0; min-width: 0; min-height: 56px; gap: 2px; }
+  .rail #app-menu-btn { margin: 0; }
+  #sidebar { width: 100%; flex: 1; }
+  #sidebar-header { padding: 16px 16px 8px; }
+  .chat-item { padding-left: 16px; padding-right: 16px; }
+  #chat-panel { display: none; }
+  body.chat-open #sidebar, body.chat-open .rail { display: none !important; }
+  body.chat-open #chat-panel { display: flex; }
+  #back-btn { display: inline-flex; }
+  #chat-header { height: 64px; padding: 0 12px; gap: 10px; }
+  #chat-header .avatar { width: 40px; height: 40px; font-size: 14px; }
+  #chat-header .stripes i { width: 30px; }
+  #ch-name { font-size: 16px; }
+  #ch-sub { font-size: 13px; }
+  #msg-search-bar { padding: 8px 4px 8px 12px; }
+  #msg-search-count { min-width: 48px; }
+  .bubble-row-inner { max-width: 86%; }
+  .msg-acts { top: auto; bottom: calc(100% - 6px); left: 0; padding: 0; transform: none; border-radius: 4px; background: var(--surface); box-shadow: var(--layer); }
+  .bubble-row.out .msg-acts { right: 0; }
+  .msg-acts .icon-btn { width: 44px; min-height: 44px; }
+  #scroll-down { right: 12px; bottom: 12px; }
+  #input-bar { gap: 0; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)) 4px; }
+  #input-bar > .icon-btn { width: 44px; }
+  #send-btn { margin-left: 8px; }
+  #select-bar { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  #reply-bar, #attach-bar { padding: 8px 4px 0 12px; }
+  #emoji-picker { left: 8px; width: calc(100% - 16px); }
+  .dlg, .dlg.wide { width: 100%; margin: auto 0 0; border-radius: 4px 4px 0 0; }
+  #ask { width: calc(100% - 32px); margin: auto; border-radius: 4px; }
+  .dlg-head { padding-left: 16px; }
+  .dlg-body { padding: 16px; }
+  .dlg-foot { padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); }
+  #offline-banner { padding: 10px 16px; }
+}
+
+@media (max-width: 400px) {
+  .rail button { font-size: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+/* Platz für die drei Aktionsknöpfe neben der Blase */
+@media (min-width: 769px) { .bubble-row-inner { max-width: min(560px, 78%, calc(100% - 116px)); } }
+@media (min-width: 769px) and (max-width: 1023px), (max-width: 370px) { #chat-filter button { padding: 0 7px; } }
+@media (max-width: 1023px) { #cmd-list { left: 16px; width: calc(100% - 32px); } }
+@media (max-width: 768px) {
+  #cmd-list { left: 8px; width: calc(100% - 16px); }
+  #input-bar > .icon-btn { width: 40px; }
+  .rail #mys-open { gap: 2px; }
+  #mys-modal .mys-box { width: 100vw; border-radius: 0; }
+  #mys-modal .mys-actions { flex-wrap: wrap; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+}
 </style>
 </head>
 <body>
 
 <div id="overlay-spinner" class="overlay">
-  <div class="tg-logo">${_SVG.send}</div>
-  <div class="spinner"></div>
-  <p id="spinner-text" data-i18n="spinnerConnect">Verbinde mit Telegram…</p>
+  <div class="stripes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <p id="spinner-text" role="status" data-i18n="spinnerConnect">Verbinde mit Telegram…</p>
 </div>
 
 <div id="overlay-code" class="overlay" style="display:none">
-  <div class="tg-logo">${_SVG.send}</div>
-  <h2 data-i18n="codeTitle">Code eingeben</h2>
-  <p data-i18n="codeInstr">Telegram hat einen Code an deine App oder per SMS gesendet.</p>
-  <div class="auth-box">
-    <input class="auth-input" id="code-input" type="text" inputmode="numeric" maxlength="8" placeholder="12345">
-    <div class="auth-error" id="code-error"></div>
-    <button class="auth-btn" onclick="submitCode()" data-i18n="btnConfirm">Bestätigen</button>
-  </div>
+  <form class="login" onsubmit="event.preventDefault();submitCode()">
+    <div class="login-head">${_SVG.send}<h2><label for="code-input" data-i18n="codeTitle">Code eingeben</label></h2></div>
+    <div class="login-body">
+      <p data-i18n="codeInstr">Telegram hat einen Code an deine App oder per SMS gesendet.</p>
+      <input id="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="12345">
+      <div class="auth-error" id="code-error" role="alert"></div>
+      <button class="btn primary" data-i18n="btnConfirm">Bestätigen</button>
+    </div>
+  </form>
 </div>
 
 <div id="overlay-password" class="overlay" style="display:none">
-  <div class="tg-logo">${_SVG.send}</div>
-  <h2 data-i18n="pwTitle">2-Faktor-Passwort</h2>
-  <p data-i18n="pwInstr">Dein Konto ist durch ein Cloud-Passwort geschützt.</p>
-  <div class="auth-box">
-    <input class="auth-input text" id="pw-input" type="password" placeholder="Passwort" data-i18n-pl="pwPlaceholder">
-    <div class="auth-error" id="pw-error"></div>
-    <button class="auth-btn" onclick="submitPassword()" data-i18n="btnConfirm">Bestätigen</button>
-  </div>
+  <form class="login" onsubmit="event.preventDefault();submitPassword()">
+    <div class="login-head">${_SVG.send}<h2><label for="pw-input" data-i18n="pwTitle">2-Faktor-Passwort</label></h2></div>
+    <div class="login-body">
+      <p data-i18n="pwInstr">Dein Konto ist durch ein Cloud-Passwort geschützt.</p>
+      <input id="pw-input" type="password" autocomplete="current-password" placeholder="Passwort" data-i18n-pl="pwPlaceholder">
+      <div class="auth-error" id="pw-error" role="alert"></div>
+      <button class="btn primary" data-i18n="btnConfirm">Bestätigen</button>
+    </div>
+  </form>
 </div>
 
 <div id="overlay-error" class="overlay" style="display:none">
-  <div class="tg-logo">${_SVG.send}</div>
-  <h2 data-i18n="overlayErrorTitle">Fehler</h2>
-  <p id="error-text"></p>
-  <button class="auth-btn" style="max-width:220px;margin-top:8px" onclick="reconnect()" data-i18n="btnReconnect">Erneut verbinden</button>
+  <div class="login">
+    <div class="login-head">${_SVG.send}<h2 data-i18n="overlayErrorTitle">Fehler</h2></div>
+    <div class="login-body">
+      <p id="error-text" role="alert"></p>
+      <button class="btn primary" onclick="reconnect()" data-i18n="btnReconnect">Erneut verbinden</button>
+    </div>
+  </div>
 </div>
 
-<div id="topbar">
-  <button id="topbar-back" onclick="closeChat()" title="Zurück" data-i18n-title="btnBack"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="15 18 9 12 15 6"/></svg></button>
-  <h1 ondblclick="tgConsoleToggle()" style="cursor:default;user-select:none;" title="Doppelklick: Console" data-i18n-title="consoleHint">Telegram</h1>
-  <button id="theme-btn" onclick="toggleTheme()" title="Dark / Light Mode"></button>
-  <span class="uname" id="my-name"></span>
-  <span id="storage-info"></span>
-  ${DOWNLOAD_MEDIA ? `<button id="photo-toggle" class="active" onclick="togglePhotos()" data-i18n-title="photosOn" title="Medien AN">${_SVG.imageOn}</button>` : ''}
-  ${DOWNLOAD_MEDIA ? `<button onclick="cleanupMedia()" data-i18n-title="cleanupTitle" title="Verwaiste Mediendateien löschen">${_SVG.trash}</button>` : ''}
-  <button id="refresh-btn" onclick="refreshChat()" oncontextmenu="toggleAutoReload(event)" title="Chat neu laden" data-i18n-title="btnReload">${_SVG.refresh}</button>
-  <button id="refresh-all-btn" onclick="refreshAllChats()" data-i18n-title="btnReloadAll" title="Alle Chats nachladen">${_SVG.refresh}<span style="font-size:11px;margin-left:-2px">*</span></button>
-  <button onclick="scrollMsgs(\'top\')" data-i18n-title="btnScrollUp" title="Nach oben">${_SVG.chevUp}</button>
-  <button onclick="scrollMsgs(\'bottom\')" data-i18n-title="btnScrollDown" title="Nach unten">${_SVG.chevDown}</button>
-  <button id="lang-btn" onclick="switchLang()" title="Sprache / Language / Idioma">${_SVG.globe} DE</button>
-  <button id="logout-btn" onclick="confirmLogout()" data-i18n-title="btnLogout" title="Abmelden"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button>
+<div id="offline-banner" role="status">
+  ${_SVG.wifiOff}
+  <div><b data-i18n="offlineTitle">Verbindung unterbrochen</b> <span data-i18n="offlineSub">Stelle Verbindung wieder her…</span></div>
+  <button class="btn" onclick="window.location.reload()" data-i18n="offlineReload">Neu laden</button>
 </div>
 
 <div id="main">
+  <nav id="topbar" class="rail" aria-label="Telegram">
+    <button class="active" aria-current="page" onclick="closeChat()">${_SVG.chat}<span data-i18n="navChats">Chats</span></button>
+    <button id="mys-open" onclick="msOpenMyStatus()">${_SVG.story}<span data-i18n="navStory">Story</span></button>
+    <button id="app-menu-btn" popovertarget="app-menu">${_SVG.more}<span data-i18n="navMore">Mehr</span></button>
+  </nav>
+
   <div id="sidebar">
-    <div id="search-wrap">
-      <input id="search-input" type="text" placeholder="Suchen…" data-i18n-pl="searchPlaceholder" oninput="filterChats()">
-    </div>
-    <div id="chat-filter">
-      <button class="filter-tab active" data-filter="all" onclick="setFilter('all')" data-i18n="filterAll">Alle</button>
-      <button class="filter-tab" data-filter="private" onclick="setFilter('private')" data-i18n="filterPrivate">Privat</button>
-      <button class="filter-tab" data-filter="group" onclick="setFilter('group')" data-i18n="filterGroups">Gruppen</button>
-      <button class="filter-tab" data-filter="channel" onclick="setFilter('channel')" data-i18n="filterChannels">Kanäle</button>
-      <button class="filter-tab" data-filter="bot" onclick="setFilter('bot')" data-i18n="filterBots">Bots</button>
+    <div id="sidebar-header">
+      <h1 ondblclick="tgConsoleToggle()" data-i18n="navChats" data-i18n-title="consoleHint">Chats</h1>
+      <div id="search-wrap">
+        <span id="search-ico">${_SVG.search}</span>
+        <input id="search-input" type="text" enterkeyhint="search" placeholder="Suchen…" data-i18n-pl="searchPlaceholder" oninput="filterChats()">
+        <button id="search-clear" class="icon-btn" onclick="clearChatSearch()" data-i18n-title="searchClear">${_SVG.x}</button>
+      </div>
+      <div id="chat-filter" class="tabs">
+        <button class="filter-tab active" data-filter="all" onclick="setFilter('all')" data-i18n="filterAll">Alle</button>
+        <button class="filter-tab" data-filter="private" onclick="setFilter('private')" data-i18n="filterPrivate">Privat</button>
+        <button class="filter-tab" data-filter="group" onclick="setFilter('group')" data-i18n="filterGroups">Gruppen</button>
+        <button class="filter-tab" data-filter="channel" onclick="setFilter('channel')" data-i18n="filterChannels">Kanäle</button>
+        <button class="filter-tab" data-filter="bot" onclick="setFilter('bot')" data-i18n="filterBots">Bots</button>
+      </div>
     </div>
     <div id="chat-list"></div>
   </div>
+
   <div id="chat-panel">
-    <div id="no-chat-wrap" data-i18n="noChatSelected">Wähle einen Chat aus der Liste</div>
-    <div id="chat-header">
-      <button id="back-btn" onclick="closeChat()">${_SVG.chevLeft}</button>
-      <div class="avatar" id="ch-avatar" style="width:36px;height:36px;font-size:14px;background:var(--accent)">?</div>
-      <div style="flex:1;overflow:hidden">
-        <div id="ch-name">–</div>
-        <div id="ch-presence"></div>
-        <div id="ch-stats"></div>
-        <div id="ch-typing"><span id="ch-typing-text"></span><span class="typing-dots"><span>.</span><span>.</span><span>.</span></span></div>
+    <div id="no-chat-wrap">
+      <div class="bands" aria-hidden="true"><i data-c="4"></i><i data-c="7"></i><i data-c="2"></i><i data-c="3"></i><i data-c="8"></i><i data-c="1"></i><i data-c="6"></i><i data-c="5"></i></div>
+      <p data-i18n="noChatSelected">Wähle einen Chat aus der Liste</p>
+    </div>
+    <div id="chat-header" style="display:none">
+      <div class="stripes" id="ch-stripes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <button id="back-btn" class="icon-btn" onclick="closeChat()" data-i18n-title="btnBack">${_SVG.chevLeft}</button>
+      <button class="avatar" id="ch-avatar" onclick="openSelectedContact()" data-i18n-title="actInfo"></button>
+      <div id="ch-info">
+        <div id="ch-name"></div>
+        <div id="ch-sub">
+          <div id="ch-presence"></div>
+          <div id="ch-stats"></div>
+          <div id="ch-typing"><span id="ch-typing-text"></span><span class="typing-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></div>
+        </div>
       </div>
-      <button id="chat-mute-btn" onclick="toggleChatMute()" title="">${_SVG.volume}</button>
-      <button id="msg-search-btn" onclick="toggleMsgSearch()" data-i18n-title="msgSearchTitle" title="In Nachrichten suchen">${_SVG.search}</button>
-      <button id="export-btn" onclick="exportChat()" data-i18n-title="ttExport" title="Chat exportieren">${_SVG.download}</button>
-      <button id="clear-chat-btn" onclick="clearChat()" data-i18n-title="clearChat" title="Chat leeren">${_SVG.trash}</button>
-      <button id="hide-chat-btn" onclick="hideChat()" data-i18n-title="hideChat" title="Aus Liste entfernen">${_SVG.eyeOff}</button>
-      <button id="delete-mode-btn" onclick="toggleDeleteMode()" title="Nachrichten löschen" data-i18n-title="deleteMode">${_SVG.x}</button>
+      <div class="ch-actions">
+        <button id="msg-search-btn" class="btn plate" onclick="toggleMsgSearch()" data-i18n-title="msgSearchTitle">${_SVG.search}<span data-i18n="actSearch">Suchen</span></button>
+        <button id="chat-menu-btn" class="btn plate" popovertarget="chat-menu" data-i18n-title="navMore">${_SVG.more}<span data-i18n="navMore">Mehr</span></button>
+      </div>
     </div>
     <div id="msg-search-bar">
       <input id="msg-search-input" type="text" placeholder="Nachrichten durchsuchen…" data-i18n-pl="msgSearchPlaceholder" oninput="onMsgSearchInput()" onkeydown="if(event.key==='Enter'){stepMsgSearch(event.shiftKey?-1:1);}if(event.key==='Escape'){closeMsgSearch();}">
-      <span id="msg-search-count"></span>
-      <button class="msg-search-nav-btn" onclick="stepMsgSearch(-1)" title="Vorheriger Treffer" data-i18n-title="searchPrev">${_SVG.chevUp}</button>
-      <button class="msg-search-nav-btn" onclick="stepMsgSearch(1)" title="Nächster Treffer" data-i18n-title="searchNext">${_SVG.chevDown}</button>
-      <button id="msg-search-close" onclick="closeMsgSearch()">${_SVG.x}</button>
+      <span id="msg-search-count" role="status"></span>
+      <div id="msg-search-nav">
+        <button class="icon-btn" onclick="stepMsgSearch(1)" data-i18n-title="searchPrev">${_SVG.chevUp}</button>
+        <button class="icon-btn" onclick="stepMsgSearch(-1)" data-i18n-title="searchNext">${_SVG.chevDown}</button>
+      </div>
+      <button id="msg-search-close" class="icon-btn" onclick="closeMsgSearch()" data-i18n-title="btnClose">${_SVG.x}</button>
     </div>
-    <div id="messages"></div>
+    <div id="messages" style="display:none"></div>
+    <div class="scroll-anchor"><button id="scroll-down" class="icon-btn" onclick="scrollMsgs('bottom')" data-i18n-title="btnScrollDown">${_SVG.arrowDown}</button></div>
     <div id="reply-bar">
       <div class="reply-bar-content">
         <div id="reply-bar-sender"></div>
         <div id="reply-bar-text"></div>
       </div>
-      <button id="reply-close" onclick="clearReply()">${_SVG.x}</button>
+      <button id="reply-close" class="icon-btn" onclick="clearReply()" data-i18n-title="cmdCancel">${_SVG.x}</button>
     </div>
     <div id="attach-bar">
-      ${_SVG.paperclip}
-      <span class="attach-name" id="attach-name"></span>
-      <button class="attach-clear" onclick="clearAttach()" title="Entfernen" data-i18n-title="attachRemove">${_SVG.x}</button>
+      <div class="attach-box">${_SVG.paperclip}<span id="attach-name"></span></div>
+      <button class="icon-btn" onclick="clearAttach()" data-i18n-title="attachRemove">${_SVG.x}</button>
     </div>
-    <div id="input-bar">
+    <div id="input-bar" style="display:none">
       <div id="emoji-picker">
         <input id="emoji-search" type="text" data-i18n-pl="emojiSearch" placeholder="Suchen…" oninput="onEmojiSearch(this.value)">
         <div id="emoji-tabs"></div>
         <div class="emoji-grid" id="emoji-grid"></div>
       </div>
       <div id="cmd-list"></div>
-      <input type="file" id="file-input" onchange="onFileSelected(this)">
-      <button id="cmd-toggle" onclick="toggleCmdList(event)" data-i18n-title="cmdTitle" title="Befehle">/</button>
-      <button id="emoji-toggle" onclick="toggleEmojiPicker(event)" data-i18n-title="emojiTitle" title="Emoji">${_SVG.smile}</button>
-      <button id="attach-btn" onclick="document.getElementById('file-input').click()" data-i18n-title="attachTitle" title="Datei anhängen">${_SVG.paperclip}</button>
+      <input type="file" id="file-input" style="display:none" onchange="onFileSelected(this)">
+      <button id="attach-btn" class="icon-btn" onclick="document.getElementById('file-input').click()" data-i18n-title="attachTitle">${_SVG.plus}</button>
+      <button id="emoji-toggle" class="icon-btn" onclick="toggleEmojiPicker(event)" data-i18n-title="emojiTitle">${_SVG.smile}</button>
+      <button id="cmd-toggle" class="icon-btn" onclick="toggleCmdList(event)" data-i18n-title="cmdTitle">${_SVG.slash}</button>
       <textarea id="msg-input" rows="1" placeholder="Nachricht…" data-i18n-pl="msgPlaceholder" onkeydown="handleKey(event)" oninput="autoResize(this);onCmdInput()"></textarea>
-      <button id="send-btn" onclick="sendMsg()">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg>
-      </button>
+      <button id="send-btn" class="btn primary" onclick="sendMsg()" data-i18n-title="btnSend">${_SVG.send}<span data-i18n="btnSend">Senden</span></button>
+    </div>
+    <div id="select-bar">
+      <span id="select-count" role="status"></span>
+      <button class="btn" onclick="exitDeleteMode()" data-i18n="cmdCancel">Abbrechen</button>
+      <button id="select-delete" class="btn danger" onclick="confirmDeleteSelected()">${_SVG.trash}<span data-i18n="btnDelete">Löschen</span></button>
     </div>
   </div>
 </div>
+
+<div id="app-menu" class="menu" popover>
+  <div class="menu-note"><b id="my-name"></b></div>
+  <button id="theme-btn" data-keep onclick="toggleTheme()"></button>
+  <button id="lang-btn" data-keep onclick="switchLang()"></button>
+  ${DOWNLOAD_MEDIA ? `<button id="photo-toggle" data-keep onclick="togglePhotos()"></button>` : ''}
+  <button id="refresh-all-btn" data-keep onclick="refreshAllChats()">${_SVG.refresh}<span data-i18n="btnReloadAll">Alle Chats nachladen</span></button>
+  <hr>
+  <div class="menu-note" id="storage-info"></div>
+  <hr>
+  ${DOWNLOAD_MEDIA ? `<button class="danger" onclick="cleanupMedia()">${_SVG.trash}<span data-i18n="cleanupTitle">Verwaiste Mediendateien löschen</span></button>` : ''}
+  <button class="danger" id="logout-btn" onclick="confirmLogout()">${_SVG.logout}<span data-i18n="btnLogout">Abmelden</span></button>
+</div>
+
+<div id="chat-menu" class="menu" popover>
+  <button onclick="openSelectedContact()">${_SVG.info}<span data-i18n="actInfo">Info</span></button>
+  <button id="chat-mute-btn" onclick="toggleChatMute()"></button>
+  <button id="refresh-btn" onclick="refreshChat()">${_SVG.refresh}<span data-i18n="btnReload">Chat neu laden</span></button>
+  <button id="auto-reload-btn" data-keep onclick="toggleAutoReload()"></button>
+  <button onclick="scrollMsgs('top')">${_SVG.arrowTop}<span data-i18n="btnScrollUp">Nach oben</span></button>
+  <button id="export-btn" onclick="exportChat()">${_SVG.download}<span data-i18n="ttExport">Chat als HTML exportieren</span></button>
+  <hr>
+  <button id="hide-chat-btn" class="danger" onclick="hideChat()">${_SVG.eyeOff}<span><span data-i18n="hideChat">Aus Liste entfernen</span><small data-i18n="hideNote">Nur hier, in Telegram bleibt der Chat</small></span></button>
+  <button id="delete-mode-btn" class="danger" onclick="enterDeleteMode()">${_SVG.listChecks}<span><span data-i18n="deleteMode">Nachrichten zum Löschen auswählen</span><small data-i18n="deletesInTg">Löscht auch in Telegram</small></span></button>
+  <button id="clear-chat-btn" class="danger" onclick="clearChat()">${_SVG.trash}<span><span data-i18n="clearChat">Chat leeren</span><small data-i18n="clearNote">Löscht auch in Telegram alles außer der letzten Nachricht</small></span></button>
+</div>
+
+<dialog id="ask" class="dlg" aria-labelledby="ask-text">
+  <form method="dialog" class="dlg-box">
+    <div class="dlg-body"><p id="ask-text"></p></div>
+    <div class="dlg-foot">
+      <button class="btn" id="ask-no" value="" data-i18n="cmdCancel">Abbrechen</button>
+      <button class="btn primary" id="ask-yes" value="ok"></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="contact-modal" class="dlg" aria-labelledby="contact-modal-name" onclick="if(event.target===this)closeContactModal()">
+  <div class="dlg-box">
+    <div class="dlg-head">
+      <h2 id="contact-modal-name"></h2>
+      <button class="icon-btn" onclick="closeContactModal()" data-i18n-title="btnClose">${_SVG.x}</button>
+    </div>
+    <div class="dlg-body">
+      <div class="contact-top">
+        <div class="avatar" id="contact-modal-pic"></div>
+        <div>
+          <div class="contact-modal-number" id="contact-modal-sub"></div>
+          <div class="contact-modal-number" id="contact-modal-number"></div>
+          <div class="contact-modal-stats" id="contact-modal-stats"></div>
+        </div>
+      </div>
+      <p class="contact-modal-about" id="contact-modal-about"></p>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="cmd-modal" class="dlg" aria-labelledby="cmd-modal-title" onclick="if(event.target===this)closeCmdDialog()">
+  <div class="dlg-box">
+    <div class="dlg-head">
+      <h2 id="cmd-modal-title"></h2>
+      <button class="icon-btn" onclick="closeCmdDialog()" data-i18n-title="btnClose">${_SVG.x}</button>
+    </div>
+    <div class="dlg-body">
+      <label class="field"><span class="label" data-i18n="cmdFieldText">Befehl (Parameter erlaubt)</span><input type="text" id="cmd-f-text" maxlength="300" placeholder="/befehl parameter" data-i18n-pl="cmdPlaceholder" onkeydown="cmdDialogKey(event)"></label>
+      <label class="field"><span class="label" data-i18n="cmdFieldDesc">Beschreibung</span><input type="text" id="cmd-f-desc" maxlength="100" onkeydown="cmdDialogKey(event)"></label>
+      <label class="cmd-check"><input type="checkbox" id="cmd-f-insert"><span data-i18n="cmdFieldInsert">Nur ins Eingabefeld einfügen, nicht sofort senden</span></label>
+      <div class="cmd-error" id="cmd-f-error" role="alert"></div>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn danger-quiet push" id="cmd-f-del" onclick="deleteCmdDialog()" data-i18n="btnDelete">Löschen</button>
+      <button class="btn" style="margin-left:auto" onclick="closeCmdDialog()" data-i18n="cmdCancel">Abbrechen</button>
+      <button class="btn primary" onclick="saveCmdDialog()" data-i18n="cmdSave">Speichern</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="fwd-modal" class="dlg" aria-labelledby="fwd-title" onclick="if(event.target===this)closeFwdModal()">
+  <div class="dlg-box">
+    <div class="dlg-head">
+      <h2 id="fwd-title" data-i18n="fwdTitle">Weiterleiten an…</h2>
+      <button class="icon-btn" onclick="closeFwdModal()" data-i18n-title="btnClose">${_SVG.x}</button>
+    </div>
+    <div class="dlg-body">
+      <input type="text" id="fwd-search" placeholder="Chat suchen" data-i18n-pl="fwdSearch" oninput="filterFwdChats()">
+      <div id="fwd-chat-list"></div>
+    </div>
+  </div>
+</dialog>
+
 
 <script>
     (function() {
@@ -2796,22 +2989,22 @@ html.light .logout-modal-no:hover { background:#d4d4d4; }
 
 const LANG = {
   de: {
-    spinnerConnect: 'Verbinde mit Telegram…', spinnerLogout: 'Abmelden…',
+    spinnerConnect: 'Verbinde mit Telegram…', spinnerLogout: 'Melde ab…',
     codeTitle: 'Code eingeben',
     codeInstr: 'Telegram hat einen Code an deine App oder per SMS gesendet.',
     pwTitle: '2-Faktor-Passwort', pwInstr: 'Dein Konto ist durch ein Cloud-Passwort geschützt.',
     btnConfirm: 'Bestätigen', overlayErrorTitle: 'Fehler', btnReconnect: 'Erneut verbinden',
     unknownError: 'Unbekannter Fehler',
-    photosOn: 'Medien AN', photosOff: 'Medien AUS',
-    copyCode: 'Code kopieren', copied: 'Kopiert ✓',
-    videoDownload: 'Video herunterladen', videoTooBig: 'Video — zu groß (max ${VIDEO_MAX_MB} MB)',
+    
+    copyCode: 'Code kopieren', copied: 'Kopiert',
+    videoDownload: 'Video herunterladen', videoTooBig: 'Video zu groß (höchstens ${VIDEO_MAX_MB} MB)',
     cleanupTitle: 'Verwaiste Mediendateien löschen',
-    btnReload: 'Chat neu laden', btnReloadAutoOn: 'Automatisches Neuladen AN (alle 10 s)', btnReloadAutoHint: 'Rechtsklick: automatisch neu laden ein/aus', btnReloadAll: 'Alle Chats nachladen',
+    btnReload: 'Chat neu laden', btnReloadAll: 'Alle Chats nachladen',
     reloadAllDone: (n, c) => n + ' neue Nachricht(en) aus ' + c + ' Chats nachgeladen.',
     reloadAllError: (e) => 'Nachladen fehlgeschlagen: ' + e,
     btnScrollUp: 'Nach oben', btnScrollDown: 'Nach unten', ttExport: 'Chat als HTML exportieren',
     filterAll: 'Alle', filterPrivate: 'Privat', filterGroups: 'Gruppen', filterChannels: 'Kanäle', filterBots: 'Bots',
-    btnLogout: 'Abmelden', logoutConfirmMsg: 'Möchtest du dich wirklich abmelden?', btnYes: 'Ja', btnNo: 'Nein',
+    btnLogout: 'Abmelden', logoutConfirmMsg: 'Möchtest du dich wirklich abmelden?', 
     searchPlaceholder: 'Suchen…',
     noChatSelected: 'Wähle einen Chat aus der Liste', noMessages: 'Noch keine Nachrichten',
     emojiTitle: 'Emoji', msgPlaceholder: 'Nachricht…', attachTitle: 'Datei anhängen', cmdTitle: 'Befehle',
@@ -2821,14 +3014,14 @@ const LANG = {
     cmdErrSlash: 'Der Befehl muss mit / beginnen', cmdErrDup: 'Diesen Befehl gibt es schon', cmdErrSave: 'Speichern fehlgeschlagen',
     emojiSearch:'Suchen…', emojiNone:'Keine Treffer', emojiRecent:'Zuletzt', emojiCatSmileys:'Smileys & Personen', emojiCatAnimals:'Tiere & Natur', emojiCatFood:'Essen & Trinken', emojiCatActivity:'Aktivitäten', emojiCatTravel:'Reisen & Orte', emojiCatObjects:'Objekte', emojiCatSymbols:'Symbole', emojiCatFlags:'Flaggen',
     btnDelete: 'Löschen', btnReact: 'Reagieren', kbError: 'Button fehlgeschlagen: ', kbUnsupported: 'Dieser Button-Typ wird hier nicht unterstützt', reactionRemove: 'Klicken zum Entfernen',
-    clearChat: 'Chat leeren (alles außer letzter Nachricht)',
-    clearChatConfirm: (name) => 'Alle Nachrichten in „' + name + '" außer der letzten dauerhaft löschen?\\n\\nDas löscht sie auch in Telegram (soweit möglich für beide Seiten) und lässt sich nicht rückgängig machen.',
+    clearChat: 'Chat leeren',
+    clearChatConfirm: (name) => 'Alle Nachrichten in „' + name + '“ außer der letzten dauerhaft löschen?\\n\\nDas löscht sie auch in Telegram (soweit möglich für beide Seiten) und lässt sich nicht rückgängig machen.',
     clearChatDone: (n, own) => n + (n===1?' Nachricht':' Nachrichten') + ' gelöscht.' + (own ? '\\nOhne Adminrechte nur eigene Nachrichten.' : ''),
     clearChatError: 'Chat leeren fehlgeschlagen: ',
-    hideChat: 'Aus Liste entfernen (z. B. verlassener Kanal)',
-    hideChatConfirm: (name) => '„' + name + '" aus der Liste entfernen?\\n\\nDer Verlauf im Add-on und heruntergeladene Medien werden gelöscht. In Telegram ändert sich nichts. Kommt eine neue Nachricht, erscheint der Chat wieder.',
+    hideChat: 'Aus Liste entfernen',
+    hideChatConfirm: (name) => '„' + name + '“ aus der Liste entfernen?\\n\\nDer Verlauf im Add-on und heruntergeladene Medien werden gelöscht. In Telegram ändert sich nichts. Kommt eine neue Nachricht, erscheint der Chat wieder.',
     hideChatError: 'Entfernen fehlgeschlagen: ',
-    deleteMode: 'Nachrichten löschen (einzeln: Strg+Shift+Rechtsklick)', deleteModeCancel: 'Abbrechen', deleteConfirm: (n) => n + (n===1?' Nachricht':' Nachrichten') + ' wirklich löschen?',
+    deleteMode: 'Nachrichten zum Löschen auswählen', deleteConfirm: (n) => n + (n===1?' Nachricht':' Nachrichten') + ' wirklich löschen?\\n\\nSie verschwinden auch in Telegram, soweit möglich für beide Seiten.',
     cleanupConfirm: 'Verwaiste Mediendateien löschen (nicht mehr referenzierte Fotos)?',
     cleanupSuccess: (c, mb) => c + ' Datei(en) gelöscht, ' + mb + ' MB freigegeben.',
     cleanupError: (e) => 'Fehler beim Cleanup: ' + e,
@@ -2838,12 +3031,13 @@ const LANG = {
     presDate: (d, x) => 'zuletzt online am ' + d + ' um ' + x, presRecently: 'zuletzt kürzlich online',
     presLastWeek: 'zuletzt innerhalb einer Woche online', presLastMonth: 'zuletzt innerhalb eines Monats online', presLongAgo: 'zuletzt vor langer Zeit online',
     offlineTitle: 'Verbindung unterbrochen', offlineSub: 'Stelle Verbindung wieder her…', offlineReload: 'Neu laden',
-    ttMuteOff: 'Chat stummschalten — rutscht ans Listenende, keine Benachrichtigung, zählt nicht mehr bei neuen Nachrichten', ttMuteOn: 'Chat ist stummgeschaltet — Klick hebt die Stummschaltung auf', mutedSection: 'Stummgeschaltet',
+    mutedSection: 'Stummgeschaltet',
     msgSearchTitle: 'In Nachrichten suchen', msgSearchPlaceholder: 'Nachrichten durchsuchen…',
     btnClose: 'Schließen', fwdTitle: 'Weiterleiten an…', fwdSearch: 'Chat suchen…', pwPlaceholder: 'Passwort', btnBack: 'Zurück', consoleHint: 'Doppelklick: Console',
     searchPrev: 'Vorheriger Treffer', searchNext: 'Nächster Treffer', attachRemove: 'Entfernen', cmdPlaceholder: '/befehl parameter', videoDeleteDisk: 'Video von Disk löschen', consoleFilter: 'Text filtern…',
     voiceMsg: 'Sprachnachricht', photoMsg: 'Foto', videoMsg: 'Video', btnForward: 'Weiterleiten', btnReplyMsg: 'Antworten', errShort: 'Fehler',
-    storageTitle: (mb, mediaMb, at, pct, to) => 'Gesamt /config: ' + mb + ' MB\\nMedienordner: ' + mediaMb + ' MB von ' + at + ' MB (' + pct + '%)\\nAuto-Delete startet bei ' + at + ' MB → löscht auf ' + to + ' MB',
+    navChats: 'Chats', navStory: 'Story', navMore: 'Mehr', navTheme: 'Design', themeDark: 'Dunkel', themeLight: 'Hell', navLang: 'Sprache', navMedia: 'Bilder und Videos', stateOn: 'An', stateOff: 'Aus', actSearch: 'Suchen', actInfo: 'Info', actAuto: 'Alle 10 s neu laden', actMute: 'Stummschalten', actUnmute: 'Stummschaltung aufheben', muteNote: 'Ans Listenende, ohne Benachrichtigung', hideNote: 'Nur hier, in Telegram bleibt der Chat', deletesInTg: 'Löscht auch in Telegram', clearNote: 'Löscht auch in Telegram alles außer der letzten Nachricht', selected: (n) => n ? n + ' ausgewählt' : 'Nachrichten auswählen', btnSend: 'Senden', searchClear: 'Suche leeren', noChats: 'Keine Chats gefunden', today: 'Heute', yesterday: 'Gestern', ackSent: 'Gesendet', ackRead: 'Gelesen', sending: 'Wird gesendet', unread: 'ungelesen', me: 'Ich', videoDeleteAsk: 'Dieses Video vom Speicher löschen? Im Chat bleibt die Nachricht stehen.', reloadFailed: 'Telegram ist gerade nicht erreichbar. Der bisherige Verlauf bleibt stehen.', statsSent: 'gesendet', statsReceived: 'empfangen',
+    storageTitle: (mb, mediaMb, at, pct, to) => 'Speicher gesamt: ' + mb + ' MB\\nMedien: ' + mediaMb + ' von ' + at + ' MB (' + pct + ' %)\\nDarüber löscht das Add-on alte Medien bis auf ' + to + ' MB',
   },
   en: {
     spinnerConnect: 'Connecting to Telegram…', spinnerLogout: 'Logging out…',
@@ -2852,16 +3046,16 @@ const LANG = {
     pwTitle: '2-Factor Password', pwInstr: 'Your account is protected by a cloud password.',
     btnConfirm: 'Confirm', overlayErrorTitle: 'Error', btnReconnect: 'Reconnect',
     unknownError: 'Unknown error',
-    photosOn: 'Media ON', photosOff: 'Media OFF',
-    copyCode: 'Copy code', copied: 'Copied ✓',
-    videoDownload: 'Download video', videoTooBig: 'Video — too large (max ${VIDEO_MAX_MB} MB)',
+    
+    copyCode: 'Copy code', copied: 'Copied',
+    videoDownload: 'Download video', videoTooBig: 'Video too large (max ${VIDEO_MAX_MB} MB)',
     cleanupTitle: 'Delete orphaned media files',
-    btnReload: 'Reload chat', btnReloadAutoOn: 'Auto reload ON (every 10 s)', btnReloadAutoHint: 'Right-click: toggle auto reload', btnReloadAll: 'Reload all chats',
+    btnReload: 'Reload chat', btnReloadAll: 'Reload all chats',
     reloadAllDone: (n, c) => n + ' new message(s) loaded from ' + c + ' chats.',
     reloadAllError: (e) => 'Reload failed: ' + e,
     btnScrollUp: 'Scroll up', btnScrollDown: 'Scroll down', ttExport: 'Export chat as HTML',
     filterAll: 'All', filterPrivate: 'Private', filterGroups: 'Groups', filterChannels: 'Channels', filterBots: 'Bots',
-    btnLogout: 'Log out', logoutConfirmMsg: 'Do you really want to log out?', btnYes: 'Yes', btnNo: 'No',
+    btnLogout: 'Log out', logoutConfirmMsg: 'Do you really want to log out?', 
     searchPlaceholder: 'Search…',
     noChatSelected: 'Select a chat from the list', noMessages: 'No messages yet',
     emojiTitle: 'Emoji', msgPlaceholder: 'Message…', attachTitle: 'Attach file', cmdTitle: 'Commands',
@@ -2871,14 +3065,14 @@ const LANG = {
     cmdErrSlash: 'The command must start with /', cmdErrDup: 'This command already exists', cmdErrSave: 'Saving failed',
     emojiSearch:'Search…', emojiNone:'No results', emojiRecent:'Recent', emojiCatSmileys:'Smileys & People', emojiCatAnimals:'Animals & Nature', emojiCatFood:'Food & Drink', emojiCatActivity:'Activities', emojiCatTravel:'Travel & Places', emojiCatObjects:'Objects', emojiCatSymbols:'Symbols', emojiCatFlags:'Flags',
     btnDelete: 'Delete', btnReact: 'React', kbError: 'Button failed: ', kbUnsupported: 'This button type is not supported here', reactionRemove: 'Click to remove',
-    clearChat: 'Clear chat (all but the last message)',
+    clearChat: 'Clear chat',
     clearChatConfirm: (name) => 'Permanently delete all messages in "' + name + '" except the last one?\\n\\nThis also deletes them in Telegram (for both sides where possible) and cannot be undone.',
     clearChatDone: (n, own) => n + ' message' + (n===1?'':'s') + ' deleted.' + (own ? '\\nWithout admin rights only your own messages.' : ''),
     clearChatError: 'Clearing chat failed: ',
-    hideChat: 'Remove from list (e.g. a channel you left)',
+    hideChat: 'Remove from list',
     hideChatConfirm: (name) => 'Remove "' + name + '" from the list?\\n\\nThe add-on history and downloaded media are deleted. Nothing changes in Telegram. If a new message arrives, the chat reappears.',
     hideChatError: 'Removing failed: ',
-    deleteMode: 'Delete messages (single: Ctrl+Shift+right-click)', deleteModeCancel: 'Cancel', deleteConfirm: (n) => 'Really delete ' + n + ' message' + (n===1?'':'s') + '?',
+    deleteMode: 'Select messages to delete', deleteConfirm: (n) => 'Really delete ' + n + ' message' + (n===1?'':'s') + '?\\n\\nThey are also deleted in Telegram, for both sides where possible.',
     cleanupConfirm: 'Delete orphaned media files (photos no longer referenced)?',
     cleanupSuccess: (c, mb) => c + ' file(s) deleted, ' + mb + ' MB freed.',
     cleanupError: (e) => 'Cleanup error: ' + e,
@@ -2888,12 +3082,13 @@ const LANG = {
     presDate: (d, x) => 'last seen ' + d + ' at ' + x, presRecently: 'last seen recently',
     presLastWeek: 'last seen within a week', presLastMonth: 'last seen within a month', presLongAgo: 'last seen a long time ago',
     offlineTitle: 'Connection lost', offlineSub: 'Reconnecting…', offlineReload: 'Reload',
-    ttMuteOff: 'Mute chat — moves to the end of the list, no notifications, no longer counted for new messages', ttMuteOn: 'Chat is muted — click to unmute', mutedSection: 'Muted',
+    mutedSection: 'Muted',
     msgSearchTitle: 'Search in messages', msgSearchPlaceholder: 'Search messages…',
     btnClose: 'Close', fwdTitle: 'Forward to…', fwdSearch: 'Search chat…', pwPlaceholder: 'Password', btnBack: 'Back', consoleHint: 'Double-click: console',
     searchPrev: 'Previous match', searchNext: 'Next match', attachRemove: 'Remove', cmdPlaceholder: '/command parameter', videoDeleteDisk: 'Delete video from disk', consoleFilter: 'Filter text…',
     voiceMsg: 'Voice message', photoMsg: 'Photo', videoMsg: 'Video', btnForward: 'Forward', btnReplyMsg: 'Reply', errShort: 'Error',
-    storageTitle: (mb, mediaMb, at, pct, to) => 'Total /config: ' + mb + ' MB\\nMedia folder: ' + mediaMb + ' MB of ' + at + ' MB (' + pct + '%)\\nAuto-delete starts at ' + at + ' MB → cleans to ' + to + ' MB',
+    navChats: 'Chats', navStory: 'Story', navMore: 'More', navTheme: 'Theme', themeDark: 'Dark', themeLight: 'Light', navLang: 'Language', navMedia: 'Photos and videos', stateOn: 'On', stateOff: 'Off', actSearch: 'Search', actInfo: 'Info', actAuto: 'Reload every 10 s', actMute: 'Mute', actUnmute: 'Unmute', muteNote: 'Moves to the end of the list, no notifications', hideNote: 'Only here, the chat stays in Telegram', deletesInTg: 'Also deletes in Telegram', clearNote: 'Also deletes everything but the last message in Telegram', selected: (n) => n ? n + ' selected' : 'Select messages', btnSend: 'Send', searchClear: 'Clear search', noChats: 'No chats found', today: 'Today', yesterday: 'Yesterday', ackSent: 'Sent', ackRead: 'Read', sending: 'Sending', unread: 'unread', me: 'Me', videoDeleteAsk: 'Delete this video from storage? The message stays in the chat.', reloadFailed: 'Telegram is not reachable right now. The existing history is kept.', statsSent: 'sent', statsReceived: 'received',
+    storageTitle: (mb, mediaMb, at, pct, to) => 'Total storage: ' + mb + ' MB\\nMedia: ' + mediaMb + ' of ' + at + ' MB (' + pct + '%)\\nAbove that, the add-on deletes old media down to ' + to + ' MB',
   },
   es: {
     spinnerConnect: 'Conectando con Telegram…', spinnerLogout: 'Cerrando sesión…',
@@ -2902,16 +3097,16 @@ const LANG = {
     pwTitle: 'Contraseña en dos pasos', pwInstr: 'Tu cuenta está protegida con una contraseña en la nube.',
     btnConfirm: 'Confirmar', overlayErrorTitle: 'Error', btnReconnect: 'Volver a conectar',
     unknownError: 'Error desconocido',
-    photosOn: 'Multimedia ACTIVADO', photosOff: 'Multimedia DESACTIVADO',
-    copyCode: 'Copiar código', copied: 'Copiado ✓',
-    videoDownload: 'Descargar vídeo', videoTooBig: 'Vídeo — demasiado grande (máx. ${VIDEO_MAX_MB} MB)',
+    
+    copyCode: 'Copiar código', copied: 'Copiado',
+    videoDownload: 'Descargar vídeo', videoTooBig: 'Vídeo demasiado grande (máx. ${VIDEO_MAX_MB} MB)',
     cleanupTitle: 'Eliminar archivos multimedia huérfanos',
-    btnReload: 'Recargar chat', btnReloadAutoOn: 'Recarga automática ACTIVADA (cada 10 s)', btnReloadAutoHint: 'Clic derecho: activar/desactivar la recarga automática', btnReloadAll: 'Recargar todos los chats',
+    btnReload: 'Recargar chat', btnReloadAll: 'Recargar todos los chats',
     reloadAllDone: (n, c) => n + ' mensaje(s) nuevo(s) cargado(s) de ' + c + ' chats.',
     reloadAllError: (e) => 'Error al recargar: ' + e,
     btnScrollUp: 'Ir arriba', btnScrollDown: 'Ir abajo', ttExport: 'Exportar chat como HTML',
     filterAll: 'Todos', filterPrivate: 'Privados', filterGroups: 'Grupos', filterChannels: 'Canales', filterBots: 'Bots',
-    btnLogout: 'Cerrar sesión', logoutConfirmMsg: '¿Seguro que quieres cerrar sesión?', btnYes: 'Sí', btnNo: 'No',
+    btnLogout: 'Cerrar sesión', logoutConfirmMsg: '¿Seguro que quieres cerrar sesión?', 
     searchPlaceholder: 'Buscar…',
     noChatSelected: 'Selecciona un chat de la lista', noMessages: 'Aún no hay mensajes',
     emojiTitle: 'Emoji', msgPlaceholder: 'Mensaje…', attachTitle: 'Adjuntar archivo', cmdTitle: 'Comandos',
@@ -2921,14 +3116,14 @@ const LANG = {
     cmdErrSlash: 'El comando debe empezar por /', cmdErrDup: 'Este comando ya existe', cmdErrSave: 'Error al guardar',
     emojiSearch:'Buscar…', emojiNone:'Sin resultados', emojiRecent:'Recientes', emojiCatSmileys:'Emoticonos y personas', emojiCatAnimals:'Animales y naturaleza', emojiCatFood:'Comida y bebida', emojiCatActivity:'Actividades', emojiCatTravel:'Viajes y lugares', emojiCatObjects:'Objetos', emojiCatSymbols:'Símbolos', emojiCatFlags:'Banderas',
     btnDelete: 'Eliminar', btnReact: 'Reaccionar', kbError: 'Error en el botón: ', kbUnsupported: 'Este tipo de botón no es compatible aquí', reactionRemove: 'Haz clic para quitarla',
-    clearChat: 'Vaciar chat (todo excepto el último mensaje)',
+    clearChat: 'Vaciar chat',
     clearChatConfirm: (name) => '¿Eliminar de forma permanente todos los mensajes de «' + name + '» excepto el último?\\n\\nTambién se eliminarán en Telegram (para ambas partes, si es posible) y no se puede deshacer.',
     clearChatDone: (n, own) => n + (n===1?' mensaje eliminado.':' mensajes eliminados.') + (own ? '\\nSin permisos de administrador, solo los mensajes propios.' : ''),
     clearChatError: 'Error al vaciar el chat: ',
-    hideChat: 'Quitar de la lista (p. ej. un canal que abandonaste)',
+    hideChat: 'Quitar de la lista',
     hideChatConfirm: (name) => '¿Quitar «' + name + '» de la lista?\\n\\nSe eliminan el historial del complemento y los archivos descargados. En Telegram no cambia nada. Si llega un mensaje nuevo, el chat vuelve a aparecer.',
     hideChatError: 'Error al quitar: ',
-    deleteMode: 'Eliminar mensajes (uno solo: Ctrl+Mayús+clic derecho)', deleteModeCancel: 'Cancelar', deleteConfirm: (n) => '¿Seguro que quieres eliminar ' + n + (n===1?' mensaje':' mensajes') + '?',
+    deleteMode: 'Seleccionar mensajes para eliminar', deleteConfirm: (n) => '¿Seguro que quieres eliminar ' + n + (n===1?' mensaje':' mensajes') + '?\\n\\nTambién se eliminarán en Telegram, para ambas partes si es posible.',
     cleanupConfirm: '¿Eliminar archivos multimedia huérfanos (fotos que ya no se usan)?',
     cleanupSuccess: (c, mb) => c + ' archivo(s) eliminado(s), ' + mb + ' MB liberados.',
     cleanupError: (e) => 'Error en la limpieza: ' + e,
@@ -2938,12 +3133,13 @@ const LANG = {
     presDate: (d, x) => 'últ. vez el ' + d + ' a las ' + x, presRecently: 'últ. vez recientemente',
     presLastWeek: 'últ. vez hace unos días', presLastMonth: 'últ. vez hace unas semanas', presLongAgo: 'últ. vez hace mucho tiempo',
     offlineTitle: 'Conexión perdida', offlineSub: 'Reconectando…', offlineReload: 'Recargar',
-    ttMuteOff: 'Silenciar chat — pasa al final de la lista, sin notificaciones, ya no cuenta para mensajes nuevos', ttMuteOn: 'Chat silenciado — haz clic para quitar el silencio', mutedSection: 'Silenciados',
+    mutedSection: 'Silenciados',
     msgSearchTitle: 'Buscar en los mensajes', msgSearchPlaceholder: 'Buscar mensajes…',
     btnClose: 'Cerrar', fwdTitle: 'Reenviar a…', fwdSearch: 'Buscar chat…', pwPlaceholder: 'Contraseña', btnBack: 'Atrás', consoleHint: 'Doble clic: consola',
     searchPrev: 'Resultado anterior', searchNext: 'Resultado siguiente', attachRemove: 'Quitar', cmdPlaceholder: '/comando parámetro', videoDeleteDisk: 'Eliminar vídeo del disco', consoleFilter: 'Filtrar texto…',
     voiceMsg: 'Mensaje de voz', photoMsg: 'Foto', videoMsg: 'Vídeo', btnForward: 'Reenviar', btnReplyMsg: 'Responder', errShort: 'Error',
-    storageTitle: (mb, mediaMb, at, pct, to) => 'Total /config: ' + mb + ' MB\\nCarpeta multimedia: ' + mediaMb + ' MB de ' + at + ' MB (' + pct + '%)\\nEl borrado automático empieza en ' + at + ' MB → reduce a ' + to + ' MB',
+    navChats: 'Chats', navStory: 'Historia', navMore: 'Más', navTheme: 'Tema', themeDark: 'Oscuro', themeLight: 'Claro', navLang: 'Idioma', navMedia: 'Fotos y vídeos', stateOn: 'Sí', stateOff: 'No', actSearch: 'Buscar', actInfo: 'Información', actAuto: 'Recargar cada 10 s', actMute: 'Silenciar', actUnmute: 'Quitar silencio', muteNote: 'Al final de la lista, sin notificaciones', hideNote: 'Solo aquí, el chat sigue en Telegram', deletesInTg: 'También elimina en Telegram', clearNote: 'También elimina en Telegram todo excepto el último mensaje', selected: (n) => n ? n + (n===1?' seleccionado':' seleccionados') : 'Selecciona mensajes', btnSend: 'Enviar', searchClear: 'Borrar búsqueda', noChats: 'No se han encontrado chats', today: 'Hoy', yesterday: 'Ayer', ackSent: 'Enviado', ackRead: 'Leído', sending: 'Enviando', unread: 'sin leer', me: 'Yo', videoDeleteAsk: '¿Eliminar este vídeo del almacenamiento? El mensaje se queda en el chat.', reloadFailed: 'Telegram no está disponible en este momento. El historial actual se conserva.', statsSent: 'enviados', statsReceived: 'recibidos',
+    storageTitle: (mb, mediaMb, at, pct, to) => 'Almacenamiento total: ' + mb + ' MB\\nMultimedia: ' + mediaMb + ' de ' + at + ' MB (' + pct + ' %)\\nPor encima, el complemento elimina archivos antiguos hasta ' + to + ' MB',
   },
 };
 const _browserLang = (() => { const l = (navigator.language || '').toLowerCase(); return l.startsWith('de') ? 'de' : l.startsWith('es') ? 'es' : 'en'; })();
@@ -2954,31 +3150,80 @@ const selectedMsgs = new Set();
 // Laufende Löschvorgänge: Auto-Neuladen pausiert, und ein Neuladen, das schon
 // unterwegs war, verwirft sein (veraltetes) Ergebnis
 let _deleting = 0, _deleteGen = 0;
-function toggleDeleteMode() {
-  if (!isDeleteMode) { enterDeleteMode(); return; }
-  if (selectedMsgs.size > 0) confirmDeleteSelected(); else exitDeleteMode();
+// Rückfragen und Meldungen im eigenen Dialog; ohne Ja-Text ist es eine reine Meldung.
+// Mehrere gleichzeitig kommen nacheinander.
+let _askQueue = Promise.resolve();
+function ask(text, yes, danger) {
+  return _askQueue = _askQueue.then(() => new Promise(done => {
+    const d = document.getElementById('ask'), y = document.getElementById('ask-yes');
+    document.getElementById('ask-text').textContent = text;
+    document.getElementById('ask-no').style.display = yes ? '' : 'none';
+    y.textContent = yes || 'OK';
+    y.className = 'btn ' + (danger ? 'danger' : 'primary');
+    d.returnValue = '';
+    d.addEventListener('close', () => done(d.returnValue === 'ok'), { once: true });
+    d.showModal();
+  }));
+}
+// Menüs am Knopf ausrichten; ein Klick schließt sie, außer bei Schaltern (data-keep)
+document.querySelectorAll('.menu').forEach(menu => {
+  menu.addEventListener('beforetoggle', e => {
+    if (e.newState !== 'open') return;
+    const r = document.querySelector('[popovertarget=' + menu.id + ']').getBoundingClientRect();
+    const st = menu.style;
+    st.top = st.right = st.bottom = st.left = 'auto';
+    if (r.top > innerHeight / 2) st.bottom = (r.left < 100 ? innerHeight - r.bottom : innerHeight - r.top + 8) + 'px';
+    else st.top = r.bottom + 8 + 'px';
+    if (r.left < 100) st.left = r.right + 8 + 'px';
+    else st.right = Math.max(8, innerWidth - r.right) + 'px';
+  });
+  menu.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (b && !('keep' in b.dataset)) menu.hidePopover();
+  });
+});
+// Menüpunkt mit Zustand: Symbol, Text, rechts der aktuelle Wert
+function setItem(id, icon, label, value, note) {
+  const b = document.getElementById(id);
+  if (b) b.innerHTML = icon + '<span>' + escHtml(label) + (note ? '<small>' + escHtml(note) + '</small>' : '') + '</span>'
+    + (value ? '<span class="menu-value">' + escHtml(value) + '</span>' : '');
+}
+function setRowsSelectable(on) {
+  document.querySelectorAll('#messages .bubble-row[data-msgid]').forEach(r => {
+    if (on) { r.tabIndex = 0; r.setAttribute('role', 'checkbox'); r.setAttribute('aria-checked', 'false'); }
+    else { r.removeAttribute('tabindex'); r.removeAttribute('role'); r.removeAttribute('aria-checked'); }
+  });
 }
 function enterDeleteMode() {
-  isDeleteMode = true; selectedMsgs.clear(); updateDeleteBtn();
+  isDeleteMode = true; selectedMsgs.clear(); updateSelectBar();
+  setRowsSelectable(true);
+  document.body.classList.add('selecting');
   document.getElementById('messages').classList.add('delete-mode');
 }
 function exitDeleteMode() {
+  if (!isDeleteMode) return;
   isDeleteMode = false; selectedMsgs.clear();
   document.querySelectorAll('#messages .bubble-row.selected').forEach(function(r){ r.classList.remove('selected'); });
-  updateDeleteBtn();
+  setRowsSelectable(false);
+  document.body.classList.remove('selecting');
   document.getElementById('messages').classList.remove('delete-mode');
+  // Während der Auswahl wird nicht gezeichnet: beim nächsten Abruf nachholen
+  if (selectedChatId) _lastMsgFingerprint[selectedChatId] = '';
 }
-function updateDeleteBtn() {
-  var btn = document.getElementById('delete-mode-btn');
-  if (!btn) return;
-  var n = selectedMsgs.size;
-  if (!isDeleteMode) { btn.innerHTML = '${_SVG.x}'; btn.classList.remove('active'); btn.title = t('deleteMode'); }
-  else if (n === 0) { btn.innerHTML = '${_SVG.x}'; btn.classList.add('active'); btn.title = t('deleteModeCancel'); }
-  else { btn.innerHTML = '${_SVG.trash}'; btn.classList.add('active'); btn.title = tf('deleteConfirm', n); }
+function toggleSelected(row) {
+  const id = row.dataset.msgid, on = !selectedMsgs.has(id);
+  if (on) selectedMsgs.add(id); else selectedMsgs.delete(id);
+  row.classList.toggle('selected', on);
+  row.setAttribute('aria-checked', on);
+  updateSelectBar();
+}
+function updateSelectBar() {
+  document.getElementById('select-count').textContent = tf('selected', selectedMsgs.size);
+  document.getElementById('select-delete').disabled = !selectedMsgs.size;
 }
 async function confirmDeleteSelected() {
   var n = selectedMsgs.size;
-  if (!confirm(tf('deleteConfirm', n))) return;
+  if (!n || !await ask(tf('deleteConfirm', n), t('btnDelete'), true)) return;
   var chatId = selectedChatId;
   var ids = Array.from(selectedMsgs);
   exitDeleteMode();
@@ -3118,24 +3363,22 @@ function tf(key, ...args) { const v = LANG[lang][key]; return typeof v === 'func
 function locale() { return lang === 'de' ? 'de-DE' : lang === 'es' ? 'es-ES' : 'en-GB'; }
 function applyLang() {
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
-  document.querySelectorAll('[data-i18n-pl]').forEach(el => { el.placeholder = t(el.dataset.i18nPl); });
-  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
-  const lb = document.getElementById('lang-btn');
-  if (lb) lb.innerHTML = '${_SVG.globe} ' + lang.toUpperCase();
+  document.querySelectorAll('[data-i18n-pl]').forEach(el => { el.placeholder = t(el.dataset.i18nPl); if (!el.labels || !el.labels.length) el.setAttribute('aria-label', el.placeholder); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); if (el.tagName === 'BUTTON') el.setAttribute('aria-label', el.title); });
   document.documentElement.lang = lang;
-  const ptb = document.getElementById('photo-toggle');
-  if (ptb) ptb.title = ptb.classList.contains('active') ? t('photosOn') : t('photosOff');
-  try { updateAutoReloadBtn(); } catch(e) {} // läuft beim Start vor der Initialisierung
+  setItem('lang-btn', '${_SVG.globe}', t('navLang'), lang.toUpperCase());
+  applyTheme(); applyPhotos(); updateAutoReloadBtn(); applyChatMuteState();
 }
 function switchLang() {
   lang = lang === 'de' ? 'en' : lang === 'en' ? 'es' : 'de';
   localStorage.setItem('tg_lang', lang);
   applyLang();
+  renderChats(allChats);
+  if (selectedChatId) { renderMessages(_view[selectedChatId], { preserveScroll: true }); updateChatStats(selectedChatId); pollTyping(); }
 }
 function applyTheme() {
   var isDark = document.documentElement.classList.contains('dark');
-  var btn = document.getElementById('theme-btn');
-  if (btn) btn.innerHTML = isDark ? '${_SVG.sun}' : '${_SVG.moon}';
+  setItem('theme-btn', isDark ? '${_SVG.moon}' : '${_SVG.sun}', t('navTheme'), t(isDark ? 'themeDark' : 'themeLight'));
 }
 function toggleTheme() {
   var html = document.documentElement;
@@ -3148,7 +3391,6 @@ function toggleTheme() {
 (function() {
   var saved = localStorage.getItem('tg_theme');
   if (saved) { document.documentElement.classList.remove('dark', 'light'); document.documentElement.classList.add(saved); }
-  applyTheme();
 })();
 
 const BASE = location.pathname.replace(/\\/+$/, '');
@@ -3166,8 +3408,8 @@ function applyAvatar(avEl, chatId) {
   const i = document.createElement('img');
   i.setAttribute('data-avatar', '1');
   i.src = src;
+  i.alt = '';
   avEl.textContent = '';
-  avEl.style.background = 'none';
   avEl.appendChild(i);
 }
 function queueAvatars(chats) {
@@ -3201,15 +3443,27 @@ let lastMsgCount = {};
 
 function api(p) { return BASE + p; }
 
-const COLORS = ['#E17076','#F28C28','#8ECC44','#2AABEE','#7B68EE','#E84393','#00BCD4','#FF8C00'];
-function avatarColor(s) { let h=0; for(const c of String(s)) h=(h*31+c.charCodeAt(0))&0xffff; return COLORS[h%COLORS.length]; }
-function avatarInitial(s) { return (String(s||'?')).charAt(0).toUpperCase(); }
+// Kontaktfarbe 1–8 je Name (Werte im Stylesheet unter [data-c])
+function avatarColor(s) { let h=0; for(const c of String(s)) h=(h*31+c.charCodeAt(0))&0xffff; return h%8+1; }
+function avatarInitial(s) {
+  const w = String(s||'?').trim().split(/\\s+/).filter(x => /^[\\p{L}\\p{N}]/u.test(x));
+  return (w.length > 1 ? [...w[0]][0] + [...w[1]][0] : w.length ? [...w[0]].slice(0, 2).join('') : [...String(s||'?').trim()][0] || '?').toUpperCase();
+}
+const TYPE_ICON = { group: '${_SVG.users}', channel: '${_SVG.megaphone}', bot: '${_SVG.bot}' };
+function avatarContent(c) { return TYPE_ICON[c.chatType || (c.isBot ? 'bot' : '')] || escHtml(avatarInitial(c.name||c.id)); }
 
 function formatTime(ts) {
   if (!ts) return '';
-  const d = new Date(ts), now = new Date();
-  if (d.toDateString()===now.toDateString()) return d.toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'});
+  const d = new Date(ts), days = daysAgo(d);
+  if (days === 0) return d.toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'});
+  if (days === 1) return t('yesterday');
+  if (days > 1 && days < 7) return d.toLocaleDateString(locale(),{weekday:'short'});
   return d.toLocaleDateString(locale(),{day:'2-digit',month:'2-digit'});
+}
+function daysAgo(d) { return Math.round((new Date().setHours(0,0,0,0) - new Date(d).setHours(0,0,0,0)) / 864e5); }
+function dayLabel(d) {
+  const days = daysAgo(d);
+  return days === 0 ? t('today') : days === 1 ? t('yesterday') : d.toLocaleDateString(locale(),{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
 }
 function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function _plainFmt(s) {
@@ -3218,7 +3472,7 @@ function _plainFmt(s) {
     let url = m.replace(/[.,!?;:)]+$/, '');
     const trail = m.slice(url.length);
     const href = url.startsWith('www.') ? 'https://' + url : url;
-    return '<a href="' + href + '" target="_blank" rel="noopener noreferrer" style="color:#53bdeb;text-decoration:underline;">' + url + '</a>' + trail;
+    return '<a href="' + href + '" target="_blank" rel="noopener noreferrer">' + url + '</a>' + trail;
   });
   return html;
 }
@@ -3235,7 +3489,7 @@ function _wrapEnt(e, raw, inner) {
   if (e.t === 'url') {
     const ok = /^(https?:|tg:|mailto:)/i.test(e.url || '');
     const txt = escHtml(raw).replace(/\\n/g,'<br>');
-    return ok ? '<a href="' + escAttr(e.url) + '" target="_blank" rel="noopener noreferrer" style="color:#53bdeb;text-decoration:underline;">' + txt + '</a>' : txt;
+    return ok ? '<a href="' + escAttr(e.url) + '" target="_blank" rel="noopener noreferrer">' + txt + '</a>' : txt;
   }
   const tags = { b: 'b', i: 'i', u: 'u', s: 's' };
   if (tags[e.t]) return '<' + tags[e.t] + '>' + inner() + '</' + tags[e.t] + '>';
@@ -3295,48 +3549,46 @@ function scrollMsgs(dir) {
   if (!el) return;
   el.scrollTop = dir === 'top' ? 0 : el.scrollHeight;
 }
+function updateScrollDown() {
+  const el = document.getElementById('messages');
+  document.getElementById('scroll-down').classList.toggle('show', !!selectedChatId && el.scrollHeight - el.scrollTop - el.clientHeight > 400);
+}
 
 async function loadStorage() {
   try {
     const d = await fetch(api('/api/storage')).then(r => r.json());
     const el = document.getElementById('storage-info');
     if (!el) return;
-    el.innerHTML = '${_SVG.disk} ' + d.mb + ' MB';
-    if (d.mediaMb !== undefined) {
-      const autoAt = d.limitMb, autoTo = Math.round(d.limitMb * 0.8);
-      el.title = tf('storageTitle', d.mb, d.mediaMb, autoAt, d.mediaPct, autoTo);
-    }
+    el.textContent = d.mediaMb === undefined ? d.mb + ' MB' : tf('storageTitle', d.mb, d.mediaMb, d.limitMb, d.mediaPct, Math.round(d.limitMb * 0.8));
   } catch(e) {}
 }
 loadStorage();
 setInterval(loadStorage, 60000);
 
+function applyPhotos() {
+  const off = document.body.classList.contains('hide-photos');
+  setItem('photo-toggle', off ? '${_SVG.imageOff}' : '${_SVG.imageOn}', t('navMedia'), t(off ? 'stateOff' : 'stateOn'));
+}
 function togglePhotos() {
-  const hiding = !document.body.classList.contains('hide-photos');
-  document.body.classList.toggle('hide-photos', hiding);
-  const btn = document.getElementById('photo-toggle');
-  if (btn) { btn.classList.toggle('active', !hiding); btn.innerHTML = hiding ? '${_SVG.imageOff}' : '${_SVG.imageOn}'; btn.title = hiding ? t('photosOff') : t('photosOn'); }
-  localStorage.setItem('tg-hide-photos', hiding ? '1' : '');
+  const off = document.body.classList.toggle('hide-photos');
+  localStorage.setItem('tg-hide-photos', off ? '1' : '');
+  applyPhotos();
 }
-if (localStorage.getItem('tg-hide-photos')) {
-  document.body.classList.add('hide-photos');
-  const btn = document.getElementById('photo-toggle');
-  if (btn) { btn.classList.remove('active'); btn.innerHTML = '${_SVG.imageOff}'; btn.title = t('photosOff'); }
-}
+if (localStorage.getItem('tg-hide-photos')) document.body.classList.add('hide-photos');
 
 async function cleanupMedia() {
-  if (!confirm(t('cleanupConfirm'))) return;
+  if (!await ask(t('cleanupConfirm'), t('btnDelete'), true)) return;
   try {
     const d = await fetch(api('/api/cleanup-media'), { method: 'POST' }).then(r => r.json());
-    alert(tf('cleanupSuccess', d.deleted, d.freedMb));
     loadStorage();
-  } catch(e) { alert(tf('cleanupError', e.message)); }
+    ask(tf('cleanupSuccess', d.deleted, d.freedMb));
+  } catch(e) { ask(tf('cleanupError', e.message)); }
 }
 
 function ackMark(ack) {
   if (!ack) return '';
-  const cls = ack >= 3 ? 'ack-3' : 'ack-1';
-  return \`<span class="msg-ack \${cls}">\${ack >= 3 ? '✓✓' : '✓'}</span>\`;
+  const read = ack >= 3;
+  return '<span class="msg-ack ack-' + (read ? 3 : 1) + '" role="img" aria-label="' + t(read ? 'ackRead' : 'ackSent') + '">' + (read ? '${_SVG.checks}' : '${_SVG.check}') + '</span>';
 }
 
 // ── Status polling ─────────────────────────────────────────────────────────────
@@ -3392,7 +3644,19 @@ window.addEventListener('offline', () => showOfflineBanner());
 // Hochscrollen → ältere Nachrichten nachladen
 document.getElementById('messages').addEventListener('scroll', function() {
   if (this.scrollTop < 80) loadOlder();
+  _atBottom = this.scrollHeight - this.scrollTop - this.clientHeight < 120;
+  updateScrollDown();
 }, { passive: true });
+// Wer am Ende steht, bleibt am Ende: auch wenn Bilder und Videos nachladen oder
+// Antwortleiste, Suche und Bildschirmtastatur Platz wegnehmen
+let _atBottom = true;
+{
+  const el = document.getElementById('messages');
+  const stickToBottom = () => { if (_atBottom) el.scrollTop = el.scrollHeight; };
+  el.addEventListener('load', stickToBottom, true);
+  el.addEventListener('loadedmetadata', stickToBottom, true);
+  new ResizeObserver(stickToBottom).observe(el);
+}
 
 // ── Auth ───────────────────────────────────────────────────────────────────────
 async function submitCode() {
@@ -3406,7 +3670,6 @@ async function submitCode() {
     else document.getElementById('code-input').value = '';
   } catch(e) {}
 }
-document.getElementById('code-input').addEventListener('keydown', e => { if(e.key==='Enter') submitCode(); });
 
 async function submitPassword() {
   const password = document.getElementById('pw-input').value;
@@ -3419,7 +3682,6 @@ async function submitPassword() {
     else document.getElementById('pw-input').value = '';
   } catch(e) {}
 }
-document.getElementById('pw-input').addEventListener('keydown', e => { if(e.key==='Enter') submitPassword(); });
 
 async function reconnect() {
   currentStatus = '';
@@ -3428,15 +3690,10 @@ async function reconnect() {
   await fetch(api('/api/reconnect'),{method:'POST'}).catch(()=>{});
 }
 
-function confirmLogout() {
-  document.getElementById('logout-modal').classList.add('open');
-  applyLang();
-}
-function closeLogoutModal() {
-  document.getElementById('logout-modal').classList.remove('open');
+async function confirmLogout() {
+  if (await ask(t('logoutConfirmMsg'), t('btnLogout'), true)) logout();
 }
 async function logout() {
-  closeLogoutModal();
   currentStatus = '';
   document.getElementById('topbar').style.display = 'none';
   document.getElementById('main').style.display = 'none';
@@ -3472,16 +3729,13 @@ function setFilter(f) {
 }
 
 function chatAvatar(c) {
-  const type = c.chatType || (c.isBot ? 'bot' : 'private');
-  const avid = \`data-avid="\${escHtml(c.id)}"\`;
-  if (type === 'group')   return \`<div class="avatar type-group" \${avid}>${_SVG.users}</div>\`;
-  if (type === 'channel') return \`<div class="avatar type-channel" \${avid}>${_SVG.megaphone}</div>\`;
-  if (type === 'bot')     return \`<div class="avatar type-bot" \${avid}>${_SVG.bot}</div>\`;
-  return \`<div class="avatar" \${avid} style="background:\${avatarColor(c.name||c.id)}">\${avatarInitial(c.name||c.id)}</div>\`;
+  return \`<div class="avatar" data-avid="\${escHtml(c.id)}">\${avatarContent(c)}</div>\`;
 }
 
+let _chatListHtml = '';
 function renderChats(chats) {
   const q = document.getElementById('search-input').value.toLowerCase();
+  document.getElementById('search-clear').classList.toggle('show', !!q);
   const filtered = chats.filter(c => {
     if (q && !(c.name||'').toLowerCase().includes(q)) return false;
     const type = c.chatType || (c.isBot ? 'bot' : 'private');
@@ -3490,21 +3744,30 @@ function renderChats(chats) {
   });
   const _sepIdx = filtered.some(c => !c.muted) ? filtered.findIndex(c => c.muted) : -1;
   const _sepHtml = '<div class="chat-list-muted-sep">${_SVG.volumeOff}<span>' + escHtml(t('mutedSection')) + '</span></div>';
-  document.getElementById('chat-list').innerHTML = filtered.map((c, i) => (i === _sepIdx ? _sepHtml : '') + \`
-    <div class="chat-item\${c.id===selectedChatId?' active':''}\${c.muted?' muted':''}" data-id="\${escHtml(c.id)}" onclick="openChatById(this.dataset.id)">
+  const html = filtered.map((c, i) => {
+    const active = c.id === selectedChatId, unread = !active && c.unread > 0;
+    return (i === _sepIdx ? _sepHtml : '') + \`
+    <div class="chat-item\${active?' active':''}\${unread?' unread':''}\${c.muted?' muted':''}" data-c="\${avatarColor(c.name||c.id)}" data-id="\${escHtml(c.id)}" role="button" tabindex="0"\${active?' aria-current="true"':''} onclick="openChatById(this.dataset.id)">
       \${chatAvatar(c)}
       <div class="chat-info">
         <div class="chat-name">\${escHtml(c.name||c.id)}</div>
         <div class="chat-preview">\${escHtml(c.lastMsg||'')}</div>
       </div>
-      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;">
+      <div class="chat-meta">
         <div class="chat-time">\${formatTime(c.lastTime)}</div>
-        <div style="display:flex;align-items:center;gap:4px;">\${c.muted?'<span class="chat-muted-icon">${_SVG.volumeOff}</span>':''}\${c.id!==selectedChatId&&c.unread>0?'<div class="unread-badge'+(c.muted?' muted':'')+'">'+(c.unread>99?'99+':c.unread)+'</div>':''}</div>
+        <div class="chat-badges">\${c.muted?'<span class="chat-muted-icon">${_SVG.volumeOff}</span>':''}\${unread?'<span class="unread-badge'+(c.muted?' muted':'')+'" aria-label="'+c.unread+' '+t('unread')+'">'+(c.unread>99?'99+':c.unread)+'</span>':''}</div>
       </div>
-    </div>
-  \`).join('');
+    </div>\`;
+  }).join('') || (chats.length ? '<div class="list-empty">' + escHtml(t('noChats')) + '</div>' : '');
+  // Unverändert: nicht neu zeichnen, sonst gehen Tastaturfokus und Scrollposition verloren
+  if (html === _chatListHtml) return;
+  _chatListHtml = html;
+  const list = document.getElementById('chat-list');
+  const focusId = list.contains(document.activeElement) ? document.activeElement.dataset.id : null;
+  list.innerHTML = html;
+  if (focusId) [...list.children].find(el => el.dataset.id === focusId)?.focus({ preventScroll: true });
   // Gecachte Avatare sofort anwenden, Rest nachgelagert
-  document.querySelectorAll('[data-avid]').forEach(el => {
+  list.querySelectorAll('[data-avid]').forEach(el => {
     const id = el.getAttribute('data-avid');
     if (_avatarState.get(id) === 'loaded') applyAvatar(el, id);
   });
@@ -3512,6 +3775,13 @@ function renderChats(chats) {
 }
 
 function filterChats() { renderChats(allChats); }
+function clearChatSearch() {
+  const inp = document.getElementById('search-input');
+  inp.value = ''; inp.focus(); filterChats();
+}
+document.getElementById('chat-list').addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('chat-item')) { e.preventDefault(); openChatById(e.target.dataset.id); }
+});
 
 // ── Stummschalten ──
 // Der Server liefert muted an jedem Chat und sortiert die Stummen ans Ende;
@@ -3520,13 +3790,9 @@ function sortChatsMuted(chats) {
   return chats.sort((a, b) => (!!a.muted - !!b.muted) || ((b.lastTime || 0) - (a.lastTime || 0)));
 }
 function applyChatMuteState() {
-  const btn = document.getElementById('chat-mute-btn');
-  if (!btn) return;
   const chat = selectedChatId ? allChats.find(c => c.id === selectedChatId) : null;
   const on = !!(chat && chat.muted);
-  btn.classList.toggle('on', on);
-  btn.innerHTML = on ? '${_SVG.volumeOff}' : '${_SVG.volume}';
-  btn.title = on ? t('ttMuteOn') : t('ttMuteOff');
+  setItem('chat-mute-btn', on ? '${_SVG.volume}' : '${_SVG.volumeOff}', t(on ? 'actUnmute' : 'actMute'), '', on ? '' : t('muteNote'));
 }
 async function toggleChatMute() {
   if (!selectedChatId) return;
@@ -3549,7 +3815,7 @@ async function toggleChatMute() {
     if (!r.ok) throw new Error('HTTP ' + r.status);
   } catch (e) {
     setLocal(!muted);
-    alert(e.message || String(e));
+    ask(t('errShort') + ': ' + (e.message || e));
   }
 }
 
@@ -3571,9 +3837,12 @@ function openChat(chat) {
   document.getElementById('chat-header').style.display = 'flex';
   document.getElementById('messages').style.display = 'flex';
   document.getElementById('input-bar').style.display = 'flex';
-  document.getElementById('refresh-btn').style.display = 'inline-flex';
+  document.getElementById('chat-panel').dataset.c = avatarColor(chat.name || chat.id);
+  const stripes = document.getElementById('ch-stripes');
+  stripes.replaceWith(stripes.cloneNode(true)); // Streifen laufen bei jedem Chatwechsel neu ein
   updateAutoReloadBtn();
   clearAttach();
+  clearReply();
   document.getElementById('ch-name').textContent = chat.name || chat.id;
   document.getElementById('ch-stats').textContent = '';
   document.getElementById('ch-presence').textContent = '';
@@ -3582,18 +3851,10 @@ function openChat(chat) {
   pollTyping();
   loadBotCommands(chat.id);
   const av = document.getElementById('ch-avatar');
-  av.onclick = null; av.style.cursor = '';
-  av.querySelectorAll('img[data-avatar]').forEach(i => i.remove());
-  const type = chat.chatType || (chat.isBot ? 'bot' : 'private');
-  if (type === 'group')        { av.innerHTML = '${_SVG.users}'; av.style.background = 'var(--type-av)'; av.style.fontSize = ''; }
-  else if (type === 'channel') { av.innerHTML = '${_SVG.megaphone}'; av.style.background = 'var(--type-av)'; av.style.fontSize = ''; }
-  else if (type === 'bot')     { av.innerHTML = '${_SVG.bot}'; av.style.background = 'var(--type-av)'; av.style.fontSize = ''; }
-  else { av.textContent = avatarInitial(chat.name||chat.id); av.style.background = avatarColor(chat.name||chat.id); av.style.fontSize = ''; }
+  av.innerHTML = avatarContent(chat);
   av.setAttribute('data-avid', chat.id);
   if (_avatarState.get(chat.id) === 'loaded') applyAvatar(av, chat.id);
   else queueAvatars([chat]);
-  av.onclick = () => openContactInfo(chat.id, chat.name);
-  av.style.cursor = 'pointer';
   renderChats(allChats);
   // Altes Chatfenster sofort leeren, damit nicht der vorherige Chat stehen bleibt.
   // Gecachte Nachrichten kommen praktisch sofort zurück (kein Spinner-Flackern);
@@ -3605,21 +3866,25 @@ function openChat(chat) {
   const _openId = chat.id;
   const _spinTimer = setTimeout(() => {
     if (selectedChatId === _openId && !_msgsEl.children.length)
-      _msgsEl.innerHTML = '<div style="display:flex;justify-content:center;align-items:center;padding:48px"><div class="spinner" style="width:32px;height:32px;border-width:3px"></div></div>';
+      _msgsEl.innerHTML = '<div class="spinner"></div>';
   }, 200);
   loadMessages(chat.id, true).finally(() => clearTimeout(_spinTimer));
 }
 
 function closeChat() {
   closeMsgSearch();
+  exitDeleteMode();
   document.body.classList.remove('chat-open');
   selectedChatId = null;
   document.getElementById('no-chat-wrap').style.display = 'flex';
   document.getElementById('chat-header').style.display = 'none';
   document.getElementById('messages').style.display = 'none';
   document.getElementById('input-bar').style.display = 'none';
-  document.getElementById('refresh-btn').style.display = 'none';
+  delete document.getElementById('chat-panel').dataset.c;
   clearAttach();
+  clearReply();
+  updateScrollDown();
+  renderChats(allChats);
 }
 
 function exportChat() {
@@ -3631,19 +3896,19 @@ async function clearChat() {
   if (!selectedChatId) return;
   var chatId = selectedChatId;
   var name = document.getElementById('ch-name').textContent || chatId;
-  if (!confirm(tf('clearChatConfirm', name))) return;
+  if (!await ask(tf('clearChatConfirm', name), t('clearChat'), true)) return;
   var btn = document.getElementById('clear-chat-btn');
   btn.disabled = true;
   _deleting++; _deleteGen++;
   try {
     var r = await fetch(api('/api/clear-chat/' + encodeURIComponent(chatId)), { method: 'POST' });
     var d = await r.json().catch(function(){ return {}; });
-    if (!r.ok) { alert(t('clearChatError') + (d.error || r.status)); return; }
+    if (!r.ok) { ask(t('clearChatError') + (d.error || r.status)); return; }
     delete _view[chatId]; delete _historyMode[chatId];
     await loadMessages(chatId, true);
-    alert(tf('clearChatDone', d.deleted || 0, d.onlyOwn));
+    ask(tf('clearChatDone', d.deleted || 0, d.onlyOwn));
   } catch (e) {
-    alert(t('clearChatError') + e.message);
+    ask(t('clearChatError') + e.message);
   } finally { btn.disabled = false; _deleting--; }
 }
 
@@ -3651,24 +3916,23 @@ async function hideChat() {
   if (!selectedChatId) return;
   var chatId = selectedChatId;
   var name = document.getElementById('ch-name').textContent || chatId;
-  if (!confirm(tf('hideChatConfirm', name))) return;
+  if (!await ask(tf('hideChatConfirm', name), t('attachRemove'), true)) return;
   var btn = document.getElementById('hide-chat-btn');
   btn.disabled = true;
   try {
     var r = await fetch(api('/api/hide-chat/' + encodeURIComponent(chatId)), { method: 'POST' });
     var d = await r.json().catch(function(){ return {}; });
-    if (!r.ok) { alert(t('hideChatError') + (d.error || r.status)); return; }
+    if (!r.ok) { ask(t('hideChatError') + (d.error || r.status)); return; }
     delete _view[chatId]; delete _historyMode[chatId];
     closeChat();
     await loadChats();
   } catch (e) {
-    alert(t('hideChatError') + e.message);
+    ask(t('hideChatError') + e.message);
   } finally { btn.disabled = false; }
 }
 
-// Auto-Neuladen pro Chat: Rechtsklick (Handy: lange drücken) auf den
-// Neu-laden-Knopf rastet ihn ein; der Zustand liegt auf dem Server und gilt
-// damit auf allen Geräten
+// Auto-Neuladen pro Chat: Schalter im Chat-Menü; der Zustand liegt auf dem
+// Server und gilt damit auf allen Geräten
 const AUTO_RELOAD_MS = 10000;
 let _autoReload = {};
 let _autoReloadBusy = false;
@@ -3688,14 +3952,11 @@ async function syncAutoReload() {
 }
 
 function updateAutoReloadBtn() {
-  const btn = document.getElementById('refresh-btn');
   const on = !!(selectedChatId && _autoReload[selectedChatId]);
-  btn.classList.toggle('auto', on);
-  btn.title = t(on ? 'btnReloadAutoOn' : 'btnReload') + ' — ' + t('btnReloadAutoHint');
+  setItem('auto-reload-btn', '${_SVG.repeat}', t('actAuto'), t(on ? 'stateOn' : 'stateOff'));
 }
 
-async function toggleAutoReload(e) {
-  e.preventDefault();
+async function toggleAutoReload() {
   const cid = selectedChatId;
   if (!cid) return;
   const on = !_autoReload[cid];
@@ -3729,12 +3990,12 @@ setInterval(async () => {
 
 async function refreshChat(silent) {
   if (!selectedChatId) return;
-  const btn = document.getElementById('refresh-btn');
   const cid = selectedChatId;
   const gen = _deleteGen;
-  if (silent !== true) btn.classList.add('spinning');
+  if (silent !== true) document.getElementById('messages').classList.add('loading');
   try {
     const msgs = await fetch(api('/api/messages/'+encodeURIComponent(cid)+'?refresh=1')).then(r=>r.json());
+    if (!Array.isArray(msgs)) throw new Error('refresh');
     if (cid !== selectedChatId) return; // Chat zwischenzeitlich gewechselt
     if (gen !== _deleteGen || _deleting) return; // währenddessen gelöscht: Stand veraltet
     _lastMsgFingerprint[selectedChatId] = '';
@@ -3742,23 +4003,23 @@ async function refreshChat(silent) {
     _oldestTs[selectedChatId] = msgs.length ? msgs[0].timestamp : null;
     _noMoreOlder[selectedChatId] = false;
     renderMessages(msgs);
-  } catch(e) {} finally {
-    btn.classList.remove('spinning');
+  } catch(e) { if (silent !== true) ask(t('reloadFailed')); } finally {
+    document.getElementById('messages').classList.remove('loading');
   }
 }
 
 async function refreshAllChats() {
   const btn = document.getElementById('refresh-all-btn');
-  btn.classList.add('busy');
+  btn.disabled = true; btn.classList.add('busy');
   try {
     const r = await fetch(api('/api/refresh-all'), { method: 'POST' });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || r.status);
     await loadChats();
     if (selectedChatId) { _lastMsgFingerprint[selectedChatId] = ''; await loadMessages(selectedChatId, true); }
-    alert(tf('reloadAllDone', d.added, d.chats));
-  } catch(e) { alert(tf('reloadAllError', e.message)); }
-  btn.classList.remove('busy');
+    ask(tf('reloadAllDone', d.added, d.chats));
+  } catch(e) { ask(tf('reloadAllError', e.message)); }
+  btn.disabled = false; btn.classList.remove('busy');
 }
 
 // Fingerprint der letzten gerenderten Nachrichten — verhindert unnötige Re-Renders
@@ -3802,6 +4063,7 @@ async function loadMessages(chatId, forceRender = false) {
   try {
     const recent = await fetch(api('/api/messages/'+encodeURIComponent(chatId))).then(r=>r.json());
     if (chatId !== selectedChatId) return; // Chat zwischenzeitlich gewechselt → nicht rendern
+    if (!Array.isArray(recent)) return; // Serverfehler: bisherigen Stand stehen lassen
     const fp = msgFingerprint(recent);
     if (!forceRender && _lastMsgFingerprint[chatId] === fp) return; // nichts geändert
     const prev = _lastMsgFingerprint[chatId] || '';
@@ -3891,10 +4153,13 @@ async function updateChatStats(chatId) {
   if (chatId !== selectedChatId) return;
   try {
     const s = await fetch(api('/api/stats?chat='+encodeURIComponent(chatId))).then(r=>r.json());
-    const sinceStr = s.first ? new Date(s.first).toLocaleDateString(locale()) : '';
-    const photoStr = s.photos ? '  · ' + s.photos + ' ' + t('statsPhotos') : '';
-    document.getElementById('ch-stats').textContent =
-      s.total + ' ' + t('statsMsg') + '  ↑ ' + s.sent + '  ↓ ' + s.received + photoStr + (sinceStr ? '  ' + t('statsSince') + ' ' + sinceStr : '');
+    if (chatId !== selectedChatId) return;
+    const n = v => Number(v || 0).toLocaleString(locale());
+    const since = s.first ? ' ' + t('statsSince') + ' ' + new Date(s.first).toLocaleDateString(locale()) : '';
+    const total = n(s.total) + ' ' + t('statsMsg');
+    document.getElementById('ch-stats').textContent = total;
+    document.getElementById('contact-modal-stats').textContent = total + since + ', ' + n(s.sent) + ' ' + t('statsSent') + ', '
+      + n(s.received) + ' ' + t('statsReceived') + (s.photos ? ', ' + n(s.photos) + ' ' + t(s.photos === 1 ? 'photoMsg' : 'statsPhotos') : '');
   } catch(e) {}
 }
 
@@ -3915,7 +4180,7 @@ function renderMessages(msgs, opts) {
   if (isDeleteMode) return;
   const el = document.getElementById('messages');
   const _pend = _pendingSend[selectedChatId] || [];
-  if ((!msgs||!msgs.length) && !_pend.length) { el.innerHTML='<div style="text-align:center;padding:24px;opacity:0.5">'+t('noMessages')+'</div>'; return; }
+  if ((!msgs||!msgs.length) && !_pend.length) { el.innerHTML='<div class="empty-msg">'+t('noMessages')+'</div>'; updateScrollDown(); return; }
   msgs = msgs || [];
   const preserve = opts && opts.preserveScroll; // beim Vorne-Anfügen (Hochscrollen) Position halten
   const _prevScrollHeight = el.scrollHeight;
@@ -3942,7 +4207,7 @@ function renderMessages(msgs, opts) {
     const d=new Date(m.timestamp);
     const dateStr=d.toLocaleDateString(locale(),{day:'2-digit',month:'2-digit',year:'numeric'});
     let sep='';
-    if(dateStr!==lastDate){sep=\`<div class="day-sep">\${dateStr}</div>\`;lastDate=dateStr;}
+    if(dateStr!==lastDate){sep=\`<div class="day-sep">\${dayLabel(d)}</div>\`;lastDate=dateStr;}
     const time=d.toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'});
     let content='';
     const isPhoto = m.type==='photo'&&m.mediaFile;
@@ -3952,34 +4217,34 @@ function renderMessages(msgs, opts) {
     const quotedHtml = m.quotedMsg ? \`<div class="quoted-block"><div class="quoted-sender">\${escHtml(m.quotedMsg.contact||'')}</div><div class="quoted-text">\${escHtml(m.quotedMsg.body||'')}</div></div>\` : '';
     if (item.isAlbum) {
       var _grid = item.albumMsgs.map(function(am){
-        if (!am.mediaFile) return '<div style="width:140px;height:140px;background:rgba(0,0,0,0.15);border-radius:6px;display:flex;align-items:center;justify-content:center;opacity:.6">${_SVG.imageOn}</div>';
-        return '<img class="msg-img" src="'+BASE+'/api/media/'+encodeURIComponent(am.mediaFile)+'" style="width:140px;height:140px;object-fit:cover;border-radius:6px;cursor:zoom-in" loading="lazy" onclick="event.stopPropagation();openLightbox(this.src)">';
+        if (!am.mediaFile) return '<div class="album-gap">${_SVG.imageOn}</div>';
+        return '<img class="msg-img" src="'+BASE+'/api/media/'+encodeURIComponent(am.mediaFile)+'" tabindex="0" role="button" alt="'+t('photoMsg')+'" loading="lazy" onclick="event.stopPropagation();openLightbox(this.src)">';
       }).join('');
-      content = '<div style="display:flex;flex-wrap:wrap;gap:3px;padding:2px">'+_grid+'</div>';
+      content = '<span class="photo-placeholder">'+item.albumMsgs.length+' '+t('statsPhotos')+'</span><div class="album">'+_grid+'</div>';
       var _cap = '', _capEnts; for (var _ci=item.albumMsgs.length-1;_ci>=0;_ci--){ if(item.albumMsgs[_ci].body){_cap=item.albumMsgs[_ci].body;_capEnts=item.albumMsgs[_ci].ents;break;} }
       if (_cap) content += '<div class="photo-caption">'+formatText(_cap,_capEnts)+'</div>';
     } else if(isVoice){
       content = m.mediaFile
-        ? \`<audio controls style="width:260px;max-width:calc(80vw - 80px);display:block" src="\${BASE}/api/media/\${encodeURIComponent(m.mediaFile)}"></audio>\`
-        : '<span style="opacity:0.6">' + t('voiceMsg') + '</span>';
+        ? \`<audio controls src="\${BASE}/api/media/\${encodeURIComponent(m.mediaFile)}"></audio>\`
+        : t('voiceMsg');
     } else if(isVideo){
       content = m.mediaFile
-        ? \`<div style="display:inline-flex;align-items:flex-end;gap:6px"><video controls style="max-width:300px;max-height:400px;display:block;border-radius:8px" src="\${BASE}/api/media/\${encodeURIComponent(m.mediaFile)}"></video><button onclick="deleteVideo('\${escHtml(m.id)}')" style="background:none;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;opacity:0.55;padding:4px;flex-shrink:0;color:currentColor" title="\${t('videoDeleteDisk')}">${_SVG.trash}</button></div>\`
+        ? \`<span class="photo-placeholder">\${t('videoMsg')}</span><div class="video-row"><video controls src="\${BASE}/api/media/\${encodeURIComponent(m.mediaFile)}"></video><button class="icon-btn" onclick="deleteVideo('\${escHtml(m.id)}')" title="\${t('videoDeleteDisk')}" aria-label="\${t('videoDeleteDisk')}">${_SVG.trash}</button></div>\`
         : (() => {
             const sz = m.videoSize || 0;
             const mb = sz ? ' · ' + (sz/1024/1024).toFixed(1) + ' MB' : '';
             const tooBig = sz > ${VIDEO_MAX_MB}*1024*1024;
             return tooBig
-              ? \`<span style="opacity:0.5;cursor:default" title="\${t('videoTooBig')}\${mb}">\${t('videoTooBig')}\${mb}</span>\`
-              : \`<span class="video-placeholder" data-msgid="\${escHtml(m.id)}" onclick="fetchVideo(this)" style="cursor:pointer;opacity:0.85;user-select:none;text-decoration:underline" title="\${t('videoDownload')}">\${t('videoDownload')}\${mb}</span>\`;
+              ? \`\${t('videoTooBig')}\${mb}\`
+              : \`<button class="bubble-text-btn" data-msgid="\${escHtml(m.id)}" onclick="fetchVideo(this)">\${t('videoDownload')}\${mb}</button>\`;
           })()
-      if(m.mediaFile && m.body) content+=\`<div style="margin-top:4px;font-size:13px">\${formatText(m.body,m.ents)}</div>\`;
+      if(m.mediaFile && m.body) content+=\`<div class="media-note">\${formatText(m.body,m.ents)}</div>\`;
     } else if(isPhoto){
-      content=\`<span class="photo-placeholder">\${t('photoMsg')}</span><img class="msg-img" src="\${BASE}/api/media/\${encodeURIComponent(m.mediaFile)}" style="width:100%;height:auto;max-height:360px;display:block;cursor:zoom-in" loading="lazy" onclick="event.stopPropagation();openLightbox(this.src)">\`;
+      content=\`<span class="photo-placeholder">\${t('photoMsg')}</span><img class="msg-img" src="\${BASE}/api/media/\${encodeURIComponent(m.mediaFile)}" tabindex="0" role="button" alt="\${t('photoMsg')}" loading="lazy" onclick="event.stopPropagation();openLightbox(this.src)">\`;
       if(m.body) content+=\`<div class="photo-caption">\${formatText(m.body,m.ents)}</div>\`;
     } else if(isDoc){
-      content=\`<div class="bubble-doc"><span class="doc-icon">${_SVG.doc}</span><span class="doc-name">\${escHtml(m.filename)}</span></div>\`;
-      if(m.body) content+=\`<div style="margin-top:4px;font-size:13px">\${formatText(m.body,m.ents)}</div>\`;
+      content=\`<div class="bubble-doc">${_SVG.doc}<div class="doc-info"><span class="doc-name">\${escHtml(m.filename)}</span></div></div>\`;
+      if(m.body) content+=\`<div class="media-note">\${formatText(m.body,m.ents)}</div>\`;
     } else {
       content=formatText(m.body,m.ents);
     }
@@ -3996,24 +4261,22 @@ function renderMessages(msgs, opts) {
       _reactSrc = Object.keys(_merged).length ? _merged : null;
       _myReactSrc = _myMerged;
     }
-    const reactBadges = _reactSrc ? Object.entries(_reactSrc).filter(function(e){return e[1]>0;}).map(function(e){var em=e[0],cnt=e[1],own=_myReactSrc===em;return '<span class="reaction-badge'+(own?' own':'')+'" data-emoji="'+em+'" data-own="'+own+'">'+em+(cnt>1?' '+cnt:'')+'</span>';}).join('') : '';
+    const reactBadges = _reactSrc ? Object.entries(_reactSrc).filter(function(e){return e[1]>0;}).map(function(e){var em=e[0],cnt=e[1],own=_myReactSrc===em;return '<button class="reaction-badge'+(own?' own':'')+'" data-emoji="'+em+'" data-own="'+own+'">'+em+(cnt>1?' '+cnt:'')+'</button>';}).join('') : '';
     const reactBar = reactBadges ? '<div class="reactions-bar">'+reactBadges+'</div>' : '';
     const kbHtml = (!item.isAlbum && m.buttons && m.buttons.length) ? '<div class="bot-kb">' + m.buttons.map(function(r, ri){
       return '<div class="bot-kb-row">' + r.map(function(b, ci){
         var cls = 'bot-kb-btn' + (b.kind === 'unsupported' ? ' disabled' : '');
         var tip = b.kind === 'url' ? escHtml(b.url || '') : b.kind === 'unsupported' ? t('kbUnsupported') : '';
-        return '<button class="' + cls + '" data-kind="' + escHtml(b.kind || '') + '" data-row="' + ri + '" data-col="' + ci + '"' + (tip ? ' title="' + tip + '"' : '') + '>' + escHtml(b.text || '') + (b.kind === 'url' ? ' ↗' : '') + '</button>';
+        return '<button class="' + cls + '" data-kind="' + escHtml(b.kind || '') + '" data-row="' + ri + '" data-col="' + ci + '"' + (tip ? ' title="' + tip + '"' : '') + '>' + escHtml(b.text || '') + (b.kind === 'url' ? '${_SVG.ext}' : '') + '</button>';
       }).join('') + '</div>';
     }).join('') + '</div>' : '';
     const chatForReply = allChats.find(c=>c.id===selectedChatId);
-    const replyContact = m.fromMe ? 'Ich' : (chatForReply?.name||selectedChatId||'');
-    const replyPreview = escHtml((m.body||(m.type==='voice'?t('voiceMsg'):m.type==='photo'?t('photoMsg'):m.type==='video'?t('videoMsg'):'')).slice(0,60));
+    const replyContact = m.fromMe ? t('me') : (chatForReply?.name||selectedChatId||'');
+    const replyPreview = escAttr((m.body||(m.type==='voice'?t('voiceMsg'):m.type==='photo'?t('photoMsg'):m.type==='video'?t('videoMsg'):'')).slice(0,60));
     const tgMsgRawId = m.id.split('_').pop();
-    const innerDiv = isVoice
-      ? \`<div class="voice-wrap \${m.fromMe?'out':'in'}">\${content}<span class="bubble-time">\${time}\${ack}</span></div>\`
-      : \`<div class="bubble \${m.fromMe?'out':'in'}\${(isPhoto&&!item.isAlbum)?' photo-bubble':''}">\${quotedHtml}\${content}<span class="bubble-time">\${time}\${ack}</span></div>\`;
+    const innerDiv = \`<div class="bubble\${isVoice?' voice-wrap':''}\${(isPhoto||item.isAlbum)?' photo-bubble':''}">\${quotedHtml}\${content}<span class="bubble-time">\${time}\${ack}</span></div>\`;
     var _albumAttr = item.isAlbum ? ' data-albumids="'+item.albumMsgs.map(function(am){return escHtml(am.id);}).join(',')+'"' : '';
-    return sep+\`<div class="bubble-row \${m.fromMe?'out':'in'}" data-msgid="\${escHtml(m.id)}"\${_albumAttr} data-chatid="\${escHtml(selectedChatId)}"><div class="bubble-row-inner"><div class="bubble-stack">\${innerDiv}\${kbHtml}\${reactBar}</div><button class="react-btn"\${reactBadges?' style="display:none"':''} title="\${t('btnReact')}">${_SVG.smile}</button><button class="fwd-btn" data-msgid="\${escHtml(m.id)}" title="\${t('btnForward')}">${_SVG.fwd}</button><button class="reply-btn" data-msgid="\${escHtml(m.id)}" data-contact="\${escHtml(replyContact)}" data-preview="\${replyPreview}" data-tgid="\${tgMsgRawId}" title="\${t('btnReplyMsg')}">${_SVG.reply}</button></div></div>\`;
+    return sep+\`<div class="bubble-row \${m.fromMe?'out':'in'}" data-msgid="\${escHtml(m.id)}"\${_albumAttr} data-chatid="\${escHtml(selectedChatId)}"><div class="bubble-row-inner">\${innerDiv}\${kbHtml}\${reactBar}<div class="msg-acts"><button class="icon-btn react-btn"\${reactBadges?' style="display:none"':''} title="\${t('btnReact')}" aria-label="\${t('btnReact')}">${_SVG.smile}</button><button class="icon-btn fwd-btn" data-msgid="\${escHtml(m.id)}" title="\${t('btnForward')}" aria-label="\${t('btnForward')}">${_SVG.fwd}</button><button class="icon-btn reply-btn" data-msgid="\${escHtml(m.id)}" data-contact="\${escAttr(replyContact)}" data-preview="\${replyPreview}" data-tgid="\${tgMsgRawId}" title="\${t('btnReplyMsg')}" aria-label="\${t('btnReplyMsg')}">${_SVG.reply}</button></div></div></div>\`;
   }).join('');
   // Noch nicht bestätigte eigene Nachrichten ganz unten anhängen (ausgegraut)
   let _pendHtml = '';
@@ -4021,16 +4284,17 @@ function renderMessages(msgs, opts) {
     const pd = new Date(p.timestamp);
     const pDateStr = pd.toLocaleDateString(locale(),{day:'2-digit',month:'2-digit',year:'numeric'});
     let pSep = '';
-    if (pDateStr !== lastDate) { pSep = \`<div class="day-sep">\${pDateStr}</div>\`; lastDate = pDateStr; }
+    if (pDateStr !== lastDate) { pSep = \`<div class="day-sep">\${dayLabel(pd)}</div>\`; lastDate = pDateStr; }
     const pTime = pd.toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'});
     const pQuoted = p.quoted
       ? \`<div class="quoted-block"><div class="quoted-sender">\${escHtml(p.quoted.contact||'')}</div><div class="quoted-text">\${escHtml(p.quoted.preview||'')}</div></div>\`
       : '';
-    _pendHtml += pSep + \`<div class="bubble-row out pending" data-pendingid="\${escHtml(p.tmpId)}"><div class="bubble-row-inner"><div class="bubble-stack"><div class="bubble out">\${pQuoted}\${formatText(p.body)}<span class="bubble-time">\${pTime}<span class="msg-pending">${_SVG.clock}</span></span></div></div></div></div>\`;
+    _pendHtml += pSep + \`<div class="bubble-row out pending" data-pendingid="\${escHtml(p.tmpId)}"><div class="bubble-row-inner"><div class="bubble">\${pQuoted}\${formatText(p.body)}<span class="bubble-time">\${pTime}<span class="msg-pending" role="img" aria-label="\${t('sending')}">${_SVG.clock}</span></span></div></div></div>\`;
   });
   el.innerHTML = _rowsHtml + _pendHtml;
   if (preserve) el.scrollTop = _prevScrollTop + (el.scrollHeight - _prevScrollHeight);
   else if (wasAtBottom || msgs.length > prevCount || _pend.length) el.scrollTop = el.scrollHeight;
+  updateScrollDown();
 }
 
 let _attachFile = null;
@@ -4052,8 +4316,7 @@ async function fetchVideo(el) {
   const msgId = el.dataset.msgid;
   if (!msgId) return;
   el.textContent = '…';
-  el.style.cursor = 'default';
-  el.onclick = null;
+  el.disabled = true;
   try {
     const r = await fetch(api('/api/fetch-video'), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -4065,15 +4328,16 @@ async function fetchVideo(el) {
       loadStorage();
     } else {
       el.textContent = r.error || t('errShort');
-      el.style.cursor = 'default';
-      el.title = r.error || t('errShort');
+      el.disabled = false;
     }
   } catch(e) {
     el.textContent = t('errShort');
+    el.disabled = false;
   }
 }
 
 async function deleteVideo(msgId) {
+  if (!await ask(t('videoDeleteAsk'), t('btnDelete'), true)) return;
   try {
     await fetch(api('/api/delete-video'), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -4084,70 +4348,51 @@ async function deleteVideo(msgId) {
   } catch(e) { console.error('deleteVideo:', e.message); }
 }
 
-async function openContactInfo(chatId, fallbackName) {
-  const modal = document.getElementById('contact-modal');
-  const picEl = document.getElementById('contact-modal-pic');
-  const nameEl = document.getElementById('contact-modal-name');
-  const subEl  = document.getElementById('contact-modal-sub');
-  const numEl  = document.getElementById('contact-modal-number');
-  const aboutEl = document.getElementById('contact-modal-about');
-  picEl.innerHTML = '…'; picEl.style.background = '#2B3A4A';
-  nameEl.textContent = '…'; subEl.textContent = ''; numEl.textContent = ''; aboutEl.textContent = '';
-  modal.classList.add('open');
-  try {
-    const data = await fetch(api('/api/contact/' + encodeURIComponent(chatId))).then(r => r.json());
-    const name = data.name || fallbackName || chatId;
-    nameEl.textContent = name;
-    subEl.textContent = data.username ? '@' + data.username : '';
-    numEl.textContent = data.phone ? '+' + data.phone : '';
-    aboutEl.textContent = data.about || '';
-    picEl.textContent = '';
-    if (data.hasProfilePic) {
-      const cached = _avatarState.get(chatId);
-      if (cached === 'loaded') {
-        picEl.style.background = 'none';
-        const img = document.createElement('img'); img.src = _avatarUrl.get(chatId);
-        picEl.appendChild(img);
-      } else {
-        picEl.style.background = avatarColor(name); picEl.textContent = avatarInitial(name);
-        const img = new Image();
-        img.onload = () => {
-          picEl.style.background = 'none'; picEl.textContent = '';
-          const i2 = document.createElement('img'); i2.src = img.src; picEl.appendChild(i2);
-          _avatarState.set(chatId, 'loaded'); _avatarUrl.set(chatId, img.src);
-        };
-        img.src = api('/api/avatar/' + encodeURIComponent(chatId));
-      }
-    } else {
-      picEl.style.background = avatarColor(name); picEl.textContent = avatarInitial(name);
-    }
-  } catch(e) {
-    nameEl.textContent = fallbackName || chatId;
-    picEl.style.background = avatarColor(fallbackName || chatId);
-    picEl.textContent = avatarInitial(fallbackName || chatId);
-  }
+function openSelectedContact() {
+  const c = allChats.find(x => x.id === selectedChatId);
+  if (c) openContactInfo(c);
 }
-function closeContactModal() { document.getElementById('contact-modal').classList.remove('open'); }
+async function openContactInfo(chat) {
+  const el = id => document.getElementById('contact-modal' + id);
+  const pic = el('-pic');
+  el('').dataset.c = avatarColor(chat.name || chat.id);
+  el('-name').textContent = chat.name || chat.id;
+  ['-sub', '-number', '-about'].forEach(id => { el(id).textContent = ''; });
+  pic.innerHTML = avatarContent(chat);
+  pic.dataset.avid = chat.id;
+  if (_avatarState.get(chat.id) === 'loaded') applyAvatar(pic, chat.id); else queueAvatars([chat]);
+  el('').showModal();
+  updateChatStats(chat.id);
+  try {
+    const d = await fetch(api('/api/contact/' + encodeURIComponent(chat.id))).then(r => r.json());
+    if (pic.dataset.avid !== chat.id) return;
+    if (d.name) el('-name').textContent = d.name;
+    el('-sub').textContent = d.username ? '@' + d.username : '';
+    el('-number').textContent = d.phone ? '+' + d.phone : '';
+    el('-about').textContent = d.about || '';
+  } catch(e) {}
+}
+function closeContactModal() { document.getElementById('contact-modal').close(); }
 
 let _fwdMsgId = null;
 function openFwdModal(msgId) {
   _fwdMsgId = msgId;
   document.getElementById('fwd-search').value = '';
   renderFwdList(allChats);
-  document.getElementById('fwd-modal').classList.add('open');
-  setTimeout(() => document.getElementById('fwd-search').focus(), 50);
+  document.getElementById('fwd-modal').showModal();
+  document.getElementById('fwd-search').focus();
 }
-function closeFwdModal() { document.getElementById('fwd-modal').classList.remove('open'); _fwdMsgId = null; }
+function closeFwdModal() { document.getElementById('fwd-modal').close(); _fwdMsgId = null; }
 function filterFwdChats() {
   const q = document.getElementById('fwd-search').value.toLowerCase();
   renderFwdList(q ? allChats.filter(c=>(c.name||'').toLowerCase().includes(q)) : allChats);
 }
 function renderFwdList(chats) {
   const list = document.getElementById('fwd-chat-list');
-  list.innerHTML = chats.map(c => {
-    const bg = avatarColor(c.name||c.id);
-    return \`<div class="fwd-chat-item" onclick="forwardTo('\${escHtml(c.id)}')"><div class="avatar" style="width:34px;height:34px;font-size:13px;background:\${bg};flex-shrink:0">\${avatarInitial(c.name||c.id)}</div><div class="fwd-chat-item-name">\${escHtml(c.name||c.id)}</div></div>\`;
-  }).join('');
+  list.innerHTML = chats.map(c =>
+    \`<button class="fwd-chat-item" data-c="\${avatarColor(c.name||c.id)}" data-id="\${escHtml(c.id)}" onclick="forwardTo(this.dataset.id)">\${chatAvatar(c)}<div>\${escHtml(c.name||c.id)}</div></button>\`
+  ).join('') || '<div class="list-empty">' + escHtml(t('noChats')) + '</div>';
+  list.querySelectorAll('[data-avid]').forEach(el => applyAvatar(el, el.dataset.avid));
 }
 async function forwardTo(chatId) {
   const msgId = _fwdMsgId;
@@ -4169,7 +4414,7 @@ function attachFile(file) {
   if (!file) return;
   _attachFile = file;
   document.getElementById('attach-name').textContent = file.name + ' (' + formatFileSize(file.size) + ')';
-  document.getElementById('attach-bar').classList.add('visible');
+  document.getElementById('attach-bar').classList.add('active');
 }
 
 function onFileSelected(input) {
@@ -4179,7 +4424,7 @@ function onFileSelected(input) {
 
 function clearAttach() {
   _attachFile = null;
-  document.getElementById('attach-bar').classList.remove('visible');
+  document.getElementById('attach-bar').classList.remove('active');
   document.getElementById('attach-name').textContent = '';
 }
 
@@ -4291,15 +4536,16 @@ function renderCmdList(filter) {
   const list = document.getElementById('cmd-list');
   _cmdShown = _cmdEntries(filter);
   if (_cmdActive >= _cmdShown.length) _cmdActive = 0;
-  const kind = { pin: '★', recent: '↺', bot: '' };
+  const kind = { pin: '${_SVG.starOn}', recent: '${_SVG.history}', bot: '${_SVG.slash}' };
+  const actBtn = (act, key, icon) => '<button type="button" class="icon-btn" data-act="'+act+'" title="'+escAttr(t(key))+'" aria-label="'+escAttr(t(key))+'">'+icon+'</button>';
   list.innerHTML = _cmdShown.map((c, i) => {
     const acts = c.kind === 'pin'
-      ? '<button type="button" class="cmd-act" data-act="edit" title="'+escAttr(t('cmdEdit'))+'">✎</button>'
+      ? actBtn('edit', 'cmdEdit', '${_SVG.pencil}')
       : c.kind === 'recent'
-        ? '<button type="button" class="cmd-act" data-act="pin" title="'+escAttr(t('cmdPin'))+'">☆</button><button type="button" class="cmd-act" data-act="forget" title="'+escAttr(t('cmdForget'))+'">✕</button>'
+        ? actBtn('pin', 'cmdPin', '${_SVG.star}') + actBtn('forget', 'cmdForget', '${_SVG.x}')
         : '';
     return '<div class="cmd-item'+(i===_cmdActive?' active':'')+'" data-idx="'+i+'"><span class="cmd-kind">'+kind[c.kind]+'</span><span class="cmd-name">'+escHtml(c.text)+'</span><span class="cmd-desc">'+escHtml(c.desc)+'</span>'+acts+'</div>';
-  }).join('') + '<div class="cmd-item cmd-add" data-act="add"><span class="cmd-kind">＋</span><span class="cmd-name">'+escHtml(t('cmdAdd'))+'</span></div>';
+  }).join('') + '<div class="cmd-item cmd-add" data-act="add"><span class="cmd-kind">${_SVG.plus}</span><span class="cmd-name">'+escHtml(t('cmdAdd'))+'</span></div>';
   list.classList.add('open');
 }
 function closeCmdList() { document.getElementById('cmd-list').classList.remove('open'); _cmdShown = []; _cmdActive = 0; }
@@ -4385,10 +4631,10 @@ function openCmdDialog(idx, text) {
   document.getElementById('cmd-f-insert').checked = p ? !!p.insert : false;
   document.getElementById('cmd-f-error').textContent = '';
   document.getElementById('cmd-f-del').style.display = p ? '' : 'none';
-  document.getElementById('cmd-modal').classList.add('open');
-  setTimeout(() => document.getElementById(p || (text && text.length > 1) ? 'cmd-f-desc' : 'cmd-f-text').focus(), 50);
+  document.getElementById('cmd-modal').showModal();
+  document.getElementById(p || (text && text.length > 1) ? 'cmd-f-desc' : 'cmd-f-text').focus();
 }
-function closeCmdDialog() { document.getElementById('cmd-modal').classList.remove('open'); }
+function closeCmdDialog() { document.getElementById('cmd-modal').close(); }
 async function _savePinned(list) {
   const chatId = selectedChatId;
   const r = await fetch(api('/api/custom-commands/'+encodeURIComponent(chatId)+'/pinned'), {
@@ -4415,7 +4661,6 @@ async function deleteCmdDialog() {
 }
 function cmdDialogKey(e) {
   if (e.key === 'Enter') { e.preventDefault(); saveCmdDialog(); }
-  else if (e.key === 'Escape') closeCmdDialog();
 }
 async function forgetRecentCmd(text) {
   const chatId = selectedChatId;
@@ -4511,12 +4756,7 @@ document.getElementById('messages').addEventListener('contextmenu', e => {
 document.getElementById('messages').addEventListener('click', e => {
   if (isDeleteMode) {
     var row = e.target.closest('.bubble-row');
-    if (row && row.dataset.msgid) {
-      var id = row.dataset.msgid;
-      if (selectedMsgs.has(id)) { selectedMsgs.delete(id); row.classList.remove('selected'); }
-      else { selectedMsgs.add(id); row.classList.add('selected'); }
-      updateDeleteBtn();
-    }
+    if (row && row.dataset.msgid) toggleSelected(row);
     return;
   }
   const fwd = e.target.closest('.fwd-btn');
@@ -4525,6 +4765,12 @@ document.getElementById('messages').addEventListener('click', e => {
   if (rpl) { setReply(rpl.dataset.msgid, rpl.dataset.contact, rpl.dataset.preview, rpl.dataset.tgid); return; }
   const kb = e.target.closest('.bot-kb-btn');
   if (kb) { pressBotButton(kb); return; }
+});
+
+document.getElementById('messages').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  if (isDeleteMode && e.target.matches('.bubble-row[data-msgid]')) { e.preventDefault(); toggleSelected(e.target); }
+  else if (!isDeleteMode && e.target.matches('.msg-img')) { e.preventDefault(); e.target.click(); }
 });
 
 async function pressBotButton(el) {
@@ -4551,13 +4797,13 @@ async function pressBotButton(el) {
       body: JSON.stringify({ msgId: msgId, row: r, col: c })
     });
     const d = await res.json().catch(function(){ return {}; });
-    if (!res.ok || !d.success) { alert(t('kbError') + (d.error || res.status)); return; }
-    if (d.message) alert(d.message);
+    if (!res.ok || !d.success) { ask(t('kbError') + (d.error || res.status)); return; }
+    if (d.message) ask(d.message);
     if (d.url && /^https?:/i.test(d.url)) window.open(d.url, '_blank', 'noopener');
     _lastMsgFingerprint[selectedChatId] = '';
     await loadMessages(selectedChatId);
   } catch(err) {
-    alert(t('kbError') + err.message);
+    ask(t('kbError') + err.message);
   } finally {
     el.classList.remove('busy');
   }
@@ -4654,7 +4900,7 @@ function buildEmojiTabs(){
     b.type = 'button';
     b.dataset.cat = key;
     b.textContent = EMOJI_CAT_ICON[key];
-    b.title = t(EMOJI_CAT_I18N[key]);
+    b.title = t(EMOJI_CAT_I18N[key]); b.setAttribute('aria-label', b.title);
     b.onclick = (ev) => { ev.stopPropagation(); const s = document.getElementById('emoji-search'); if (s) s.value = ''; setEmojiCat(key); };
     tabs.appendChild(b);
   }
@@ -4686,7 +4932,7 @@ function toggleEmojiPicker(evt){
   }
 }
 function insertEmoji(emoji){const inp=document.getElementById('msg-input');const s=inp.selectionStart,e=inp.selectionEnd;inp.value=inp.value.slice(0,s)+emoji+inp.value.slice(e);inp.selectionStart=inp.selectionEnd=s+emoji.length;inp.focus();autoResize(inp);pushEmojiRecent(emoji);}
-document.addEventListener('click',e=>{if(!e.target.closest('#emoji-picker')&&e.target.id!=='emoji-toggle')document.getElementById('emoji-picker').classList.remove('open');});
+document.addEventListener('click',e=>{if(!e.target.closest('#emoji-picker')&&!e.target.closest('#emoji-toggle'))document.getElementById('emoji-picker').classList.remove('open');});
 
 document.getElementById('msg-input').addEventListener('paste', function(e) {
   var items = (e.clipboardData && e.clipboardData.items) || [];
@@ -4796,12 +5042,12 @@ document.getElementById('msg-input').addEventListener('paste', function(e) {
         if (reactBtn) reactBtn.style.display = '';
         continue;
       }
-      if (!bar) { bar = document.createElement('div'); bar.className = 'reactions-bar'; (row.querySelector('.bubble-stack') || row).appendChild(bar); }
+      if (!bar) { bar = document.createElement('div'); bar.className = 'reactions-bar'; (row.querySelector('.bubble-row-inner') || row).appendChild(bar); }
       bar.innerHTML = '';
       for (const [emoji, count] of Object.entries(entry.reactions)) {
         if (!count) continue;
         const isOwn = entry.myReaction === emoji;
-        const badge = document.createElement('span');
+        const badge = document.createElement('button');
         badge.className = 'reaction-badge' + (isOwn ? ' own' : '');
         badge.title = isOwn ? t('reactionRemove') : emoji;
         badge.textContent = emoji + (count > 1 ? ' ' + count : '');
@@ -4815,96 +5061,46 @@ document.getElementById('msg-input').addEventListener('paste', function(e) {
 
 applyLang();
 
-// Lightbox
+// Großbild
 (function(){
-  const lb=document.createElement('div'); lb.id='lightbox';
-  const lbImg=document.createElement('img'); lb.appendChild(lbImg);
+  const lb = document.createElement('dialog'); lb.id = 'lightbox';
+  const img = document.createElement('img'); lb.appendChild(img);
   document.body.appendChild(lb);
-  window.openLightbox=function(src){lbImg.src=src;lb.classList.add('open');};
-  lb.addEventListener('click',()=>lb.classList.remove('open'));
-  lbImg.addEventListener('click',e=>e.stopPropagation());
-  document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'){
-      if(isDeleteMode){ exitDeleteMode(); return; }
-      lb.classList.remove('open');
-      document.getElementById('contact-modal')?.classList.remove('open');
-    }
-  });
+  window.openLightbox = src => { img.src = src; img.alt = t('photoMsg'); lb.showModal(); };
+  lb.addEventListener('click', () => lb.close());
 })();
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+  if (isDeleteMode) exitDeleteMode();
+  document.getElementById('emoji-picker').classList.remove('open');
+});
 </script>
-<div id="contact-modal" onclick="if(event.target===this)closeContactModal()">
-  <div class="contact-modal-box">
-    <div class="contact-modal-pic" id="contact-modal-pic"></div>
-    <div class="contact-modal-name" id="contact-modal-name">…</div>
-    <div class="contact-modal-sub" id="contact-modal-sub"></div>
-    <div class="contact-modal-number" id="contact-modal-number"></div>
-    <div class="contact-modal-about" id="contact-modal-about"></div>
-    <button class="contact-modal-close" onclick="closeContactModal()" data-i18n="btnClose">Schließen</button>
-  </div>
-</div>
-<div id="cmd-modal">
-  <div class="fwd-modal-box">
-    <h3 id="cmd-modal-title"></h3>
-    <label class="cmd-field"><span data-i18n="cmdFieldText">Befehl (Parameter erlaubt)</span><input type="text" id="cmd-f-text" maxlength="300" placeholder="/befehl parameter" data-i18n-pl="cmdPlaceholder" onkeydown="cmdDialogKey(event)"></label>
-    <label class="cmd-field"><span data-i18n="cmdFieldDesc">Beschreibung</span><input type="text" id="cmd-f-desc" maxlength="100" onkeydown="cmdDialogKey(event)"></label>
-    <label class="cmd-check"><input type="checkbox" id="cmd-f-insert"><span data-i18n="cmdFieldInsert">Nur ins Eingabefeld einfügen, nicht sofort senden</span></label>
-    <div class="cmd-error" id="cmd-f-error"></div>
-    <div class="cmd-modal-btns">
-      <button type="button" class="cmd-btn cmd-btn-del" id="cmd-f-del" onclick="deleteCmdDialog()" data-i18n="btnDelete">Löschen</button>
-      <button type="button" class="cmd-btn fwd-modal-cancel" onclick="closeCmdDialog()" data-i18n="cmdCancel">Abbrechen</button>
-      <button type="button" class="cmd-btn cmd-btn-save" onclick="saveCmdDialog()" data-i18n="cmdSave">Speichern</button>
-    </div>
-  </div>
-</div>
-<div id="fwd-modal">
-  <div class="fwd-modal-box">
-    <h3 data-i18n="fwdTitle">↪ Weiterleiten an…</h3>
-    <input type="text" id="fwd-search" placeholder="Chat suchen" data-i18n-pl="fwdSearch" oninput="filterFwdChats()">
-    <div id="fwd-chat-list"></div>
-    <button class="fwd-modal-cancel" onclick="closeFwdModal()" data-i18n="cmdCancel">Abbrechen</button>
-  </div>
-</div>
-<div id="logout-modal">
-  <div class="logout-modal-box">
-    <p data-i18n="logoutConfirmMsg">Möchtest du dich wirklich abmelden?</p>
-    <div class="logout-modal-actions">
-      <button class="logout-modal-no" data-i18n="btnNo" onclick="closeLogoutModal()">Nein</button>
-      <button class="logout-modal-yes" data-i18n="btnYes" onclick="logout()">Ja</button>
-    </div>
-  </div>
-</div>
-<div id="offline-banner">
-  <div class="ob-icon">${_SVG.wifiOff}</div>
-  <div class="ob-title" data-i18n="offlineTitle">Verbindung unterbrochen</div>
-  <div class="ob-sub" data-i18n="offlineSub">Stelle Verbindung wieder her…</div>
-  <button class="ob-reload" onclick="window.location.reload()" data-i18n="offlineReload">Neu laden</button>
-</div>
   <style>
     #tg-console{display:none;position:fixed;bottom:80px;right:20px;width:560px;height:340px;background:#0d1117;border:1px solid #30363d;border-radius:8px;z-index:9999;flex-direction:column;font-family:monospace;font-size:12px;box-shadow:0 8px 32px rgba(0,0,0,0.6);resize:both;overflow:hidden;min-width:320px;min-height:180px;}
     #tg-console.open{display:flex;}
     #tg-console-header{display:flex;align-items:center;justify-content:space-between;padding:5px 10px;background:#161b22;border-bottom:1px solid #30363d;flex-shrink:0;cursor:move;user-select:none;border-radius:7px 7px 0 0;}
-    #tg-console-title{color:#8b949e;font-size:11px;font-weight:600;letter-spacing:.05em;}
+    #tg-console-title{color:#8b949e;font-size:12px;font-weight:600;letter-spacing:.05em;}
     #tg-console-close{background:none;border:none;color:#8b949e;cursor:pointer;font-size:14px;padding:2px 6px;line-height:1;}
     #tg-console-close:hover{color:#f85149;}
     #tg-console-filter{display:flex;align-items:center;gap:4px;padding:4px 8px;background:#0f1319;border-bottom:1px solid #30363d;flex-shrink:0;flex-wrap:wrap;}
-    #tg-console-filter button{background:none;border:1px solid #30363d;color:#6e7681;font:inherit;font-size:10px;padding:1px 6px;border-radius:4px;cursor:pointer;letter-spacing:.04em;}
-    #tg-console-filter button:hover{border-color:#6e7681;}
+    #tg-console-filter button{background:none;border:1px solid #30363d;color:#8b949e;font:inherit;font-size:12px;padding:1px 6px;border-radius:4px;cursor:pointer;letter-spacing:.04em;}
+    #tg-console-filter button:hover{border-color:#8b949e;}
     #tg-console-filter button.on[data-lvl=ERROR]{color:#f85149;border-color:#f85149;}
     #tg-console-filter button.on[data-lvl=WARN]{color:#d29922;border-color:#d29922;}
     #tg-console-filter button.on[data-lvl=INFO]{color:#3fb950;border-color:#3fb950;}
-    #tg-console-filter button.on[data-lvl=DEBUG]{color:#8b949e;border-color:#8b949e;}
-    #tg-console-search{flex:1;min-width:70px;background:#161b22;border:1px solid #30363d;color:#c9d1d9;font:inherit;font-size:10px;padding:2px 6px;border-radius:4px;}
-    #tg-console-search:focus{outline:none;border-color:#6e7681;}
-    #tg-console-count{color:#6e7681;font-size:10px;white-space:nowrap;}
+    #tg-console-filter button.on[data-lvl=DEBUG]{color:#c9d1d9;border-color:#c9d1d9;}
+    #tg-console-search{flex:1;min-width:70px;background:#161b22;border:1px solid #30363d;color:#c9d1d9;font:inherit;font-size:12px;padding:2px 6px;border-radius:4px;}
+    #tg-console-search:focus{outline:none;border-color:#8b949e;}
+    #tg-console-count{color:#8b949e;font-size:12px;white-space:nowrap;}
     #tg-console-body{flex:1;overflow-y:auto;padding:6px 10px;line-height:1.6;}
     #tg-console-body::-webkit-scrollbar{width:5px;}#tg-console-body::-webkit-scrollbar-thumb{background:#30363d;border-radius:3px;}
-    .tgc-info{color:#3fb950;}.tgc-warn{color:#d29922;}.tgc-error{color:#f85149;}.tgc-debug{color:#6e7681;}
+    .tgc-info{color:#3fb950;}.tgc-warn{color:#d29922;}.tgc-error{color:#f85149;}.tgc-debug{color:#8b949e;}
     @media(max-width:767px){#tg-console{display:none!important;}}
   </style>
   <div id="tg-console">
     <div id="tg-console-header">
-      <span id="tg-console-title">⬛ CONSOLE — Telegram · teleproto</span>
-      <button id="tg-console-close" onclick="tgConsoleToggle()">✕</button>
+      <span id="tg-console-title">Telegram-Konsole</span>
+      <button id="tg-console-close" onclick="tgConsoleToggle()" data-i18n-title="btnClose">${_SVG.x}</button>
     </div>
     <div id="tg-console-filter">
       <button data-lvl="ERROR" class="on">ERROR</button>
@@ -4917,6 +5113,7 @@ applyLang();
     <div id="tg-console-body"></div>
   </div>
   <script>
+    applyLang();
     (function(){
       var _open=false,_lastTs=0,_timer=null;
       var panel=document.getElementById('tg-console');
@@ -4924,7 +5121,7 @@ applyLang();
       var body=document.getElementById('tg-console-body');
       var _dx=0,_dy=0,_drag=false;
       header.addEventListener('mousedown',function(e){
-        if(e.target.id==='tg-console-close')return;
+        if(e.target.closest('#tg-console-close'))return;
         _drag=true;_dx=e.clientX-panel.offsetLeft;_dy=e.clientY-panel.offsetTop;e.preventDefault();
       });
       document.addEventListener('mousemove',function(e){

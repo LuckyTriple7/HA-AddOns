@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.0.0.0] - 2027-01-01
+- Ganz neue Oberfläche in Telegram-Farben, hell und dunkel, im gleichen Aufbau wie das WhatsApp-Add-on: Jeder Chat hat eine eigene Farbe, der offene Chat trägt sie in der Kopfzeile, in der Liste und in den eigenen Nachrichten
+- Feste Leiste mit **Chats**, **Story** und **Mehr**: am PC links, auf dem Handy unten. Design, Sprache, Bilder und Videos, „Alle Chats nachladen“, Speicheranzeige und Abmelden stehen unter **Mehr**
+- Im Chat gibt es nur noch **Suchen** und **Mehr**. Info, Stummschalten, Neu laden, Export und alles Weitere stehen dort mit Text statt nur als Symbol. Automatisches Neuladen ist ein eigener Schalter statt Rechtsklick
+- Löschen liegt nicht mehr neben Alltagsaktionen: Auswahl über das Chat-Menü, eigene Leiste mit Anzahl, rote Taste, danach eine Rückfrage. Das Menü sagt jetzt dazu, was auch in Telegram gelöscht wird und was nur hier. Auch das Löschen eines Videos fragt nach
+- Handy: eine Kopfzeile statt zwei, Namen und Zahlen sind nicht mehr abgeschnitten, Antworten mit Zitat ragen nicht mehr aus dem Bild
+- Nachrichten nutzen die volle Breite und brechen nicht mehr zu früh um; die Uhrzeit verdeckt keine Bildtexte mehr
+- Alle Fenster (Info, Weiterleiten, eigener Befehl, Story, Anmeldung) haben denselben Aufbau. Browser-Meldungen sind durch eigene Fenster ersetzt
+- Bedienung per Tastatur: Chats, Bilder und Nachrichtenauswahl sind mit Tab und Enter erreichbar, Escape schließt Menüs und Fenster
+- Der HTML-Export eines Chats hat das neue Aussehen
+- Schrift Figtree liegt dem Add-on bei (SIL Open Font License), es wird nichts aus dem Internet geladen
+- Fix: Scheiterte „Chat neu laden“, weil Telegram nicht erreichbar war, leerte das Add-on den Chat. Der Verlauf bleibt jetzt stehen. `GET /api/messages/:id?refresh=1` antwortet dann mit `502` statt mit einer leeren Liste
+- Fix: Die Ansicht bleibt am Ende des Chats, wenn Bilder nachladen oder die Tastatur aufgeht
+- Fix: Nachrichten, die während der Löschauswahl ankamen, erschienen erst nach der nächsten neuen Nachricht
+- Fix: Nach einem Sprachwechsel blieben Uhrzeiten und Texte im offenen Chat in der alten Sprache
+
 ## [1.8.22.2] - 2026-12-29
 - Abhängigkeit aktualisiert: pin dependencies
 

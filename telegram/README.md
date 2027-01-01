@@ -12,19 +12,19 @@ Telegram als vollwertiger Client direkt in Home Assistant — mit Chat-UI, REST-
 - **MTProto-Login**: Telefonnummer + SMS/App-Code, 2FA unterstützt
 - **Web-UI**: Chat-Liste, Konversationen, Nachrichten senden/empfangen direkt in der HA-Sidebar
 - **Fotos**: Empfangene Bilder anzeigen (optional, siehe `download_media`)
-- **Datei-Upload**: 📎-Button zum Senden von Bildern und Dokumenten aus dem Browser (max. 64 MB)
-- **Chat-Filter**: Tabs „Alle / Privat / Gruppen / Kanäle / Bots" in der Sidebar; Typ-Avatare 👥 📢 🤖
-- **Chat-Export**: 💾-Button im Chat-Header — exportiert alle Nachrichten als HTML-Datei (Bilder inline eingebettet)
-- **Meine Story**: Kreis-Knopf in der Kopfzeile — Story aus Text (wird als Bild gemalt), Bild oder Video (bis 60 s) posten, sichtbar für Kontakte, alle oder enge Freunde; Vorlagen; Profil (Name, Bio) bearbeiten; laufende Storys mit Aufrufen sehen, Text ändern, löschen; Datenschutz (Telefonnummer, Zuletzt online, Profilbild, Bio, Weiterleitungen, Anrufe, Gruppen-Einladungen)
-- **Nachrichten löschen**: Nachricht für alle entfernen (Hover → ✕)
-- **Lesebestätigungen**: ✓ gesendet (grau), ✓✓ gelesen (blau) bei eigenen Nachrichten
+- **Datei-Upload**: Plus-Knopf neben der Eingabe zum Senden von Bildern und Dokumenten aus dem Browser (max. 64 MB)
+- **Chat-Filter**: Tabs „Alle / Privat / Gruppen / Kanäle / Bots" über der Chatliste; eigene Symbole für Gruppen, Kanäle und Bots, jeder Chat mit eigener Farbe
+- **Chat-Export**: im Chat **Mehr → Chat als HTML exportieren** — exportiert alle Nachrichten als HTML-Datei (Bilder inline eingebettet)
+- **Meine Story**: **Story** in der Leiste — Story aus Text (wird als Bild gemalt), Bild oder Video (bis 60 s) posten, sichtbar für Kontakte, alle oder enge Freunde; Vorlagen; Profil (Name, Bio) bearbeiten; laufende Storys mit Aufrufen sehen, Text ändern, löschen; Datenschutz (Telefonnummer, Zuletzt online, Profilbild, Bio, Weiterleitungen, Anrufe, Gruppen-Einladungen)
+- **Nachrichten löschen**: im Chat **Mehr → Nachrichten zum Löschen auswählen**, antippen, **Löschen**; verschwindet auch in Telegram, soweit möglich für beide Seiten
+- **Lesebestätigungen**: ein Häkchen gesendet, zwei Häkchen auf dunklem Feld gelesen (im dunklen Design auf hellem Feld)
 - **Zuletzt online**: Im Chat-Kopf „online“ bzw. „zuletzt online …“ (bei verborgener Zeit grob „kürzlich“ usw.)
-- **Ungelesene-Badge**: Blauer Punkt in der Sidebar bei neuen Nachrichten
-- **Emoji-Tastatur**: 😊-Button in der Eingabe
+- **Ungelesen-Zähler**: Zahl neuer Nachrichten je Chat in der Liste
+- **Emoji-Tastatur**: Smiley-Knopf neben der Eingabe
 - **Formatierung**: Codeblöcke (mit Sprache und Kopieren-Knopf), Inline-Code, fett/kursiv, Zitate, Spoiler und Textlinks wie in der Telegram-App
 - **Nachricht schnell löschen**: Strg+Shift+Rechtsklick auf eine Nachricht löscht sie sofort mit Zerfall-Effekt wie in der Telegram-App (mehrere auf einmal weiterhin über den Löschmodus)
-- **Befehlsmenü pro Chat**: `/`-Knopf oder `/` tippen zeigt eigene Befehle (★, auch mit Parametern, sofort senden oder nur einfügen), die zuletzt gesendeten Befehle (↺, automatisch) und die vom Bot gemeldeten Befehle. Gespeichert auf dem Server (`/config/custom_commands.json`), also auf jedem Gerät gleich
-- **Sprachauswahl**: 🌐 DE / EN / ES Button in der Topbar (schaltet reihum, Startsprache nach Browser) — Sprache wird im Browser gespeichert
+- **Befehlsmenü pro Chat**: `/`-Knopf oder `/` tippen zeigt eigene Befehle (Stern, auch mit Parametern, sofort senden oder nur einfügen), die zuletzt gesendeten Befehle (Uhr, automatisch) und die vom Bot gemeldeten Befehle. Gespeichert auf dem Server (`/config/custom_commands.json`), also auf jedem Gerät gleich
+- **Sprachauswahl**: **Mehr → Sprache** in der Leiste (DE / EN / ES, schaltet reihum, Startsprache nach Browser) — Sprache wird im Browser gespeichert
 - **Persistente Session**: Kein erneutes Anmelden nach Neustart
 - **REST-API**: Nachrichten aus Automatisierungen heraus senden
 - **Webhook**: Eingehende Nachrichten an eine URL weiterleiten
@@ -227,16 +227,16 @@ Telegram as a full client directly in Home Assistant — with chat UI, REST API 
 - **MTProto login**: Phone number + SMS/app code, 2FA supported
 - **Web UI**: Chat list, conversations, send/receive messages directly in the HA sidebar
 - **Photos**: Display received images (optional, see `download_media`)
-- **File upload**: 📎 button to send images and documents from the browser (max. 64 MB)
-- **Chat filter**: Tabs "All / Private / Groups / Channels / Bots" in the sidebar; type avatars 👥 📢 🤖
-- **Chat export**: 💾 button in the chat header — exports all messages as an HTML file (images embedded inline)
-- **My story**: circle button in the top bar — post a story from text (drawn as an image), an image or a video (up to 60 s), visible to contacts, everyone or close friends; templates; edit profile (name, bio); see active stories with views, edit caption, delete; privacy (phone number, last seen, profile photo, bio, forwards, calls, group invites)
-- **Delete messages**: Remove a message for everyone (hover → ✕)
-- **Read receipts**: ✓ sent (grey), ✓✓ read (blue) on outgoing messages
+- **File upload**: plus button next to the input to send images and documents from the browser (max. 64 MB)
+- **Chat filter**: Tabs "All / Private / Groups / Channels / Bots" above the chat list; own icons for groups, channels and bots, every chat in its own colour
+- **Chat export**: **More → Export chat as HTML** in the chat — exports all messages as an HTML file (images embedded inline)
+- **My story**: **Story** in the navigation bar — post a story from text (drawn as an image), an image or a video (up to 60 s), visible to contacts, everyone or close friends; templates; edit profile (name, bio); see active stories with views, edit caption, delete; privacy (phone number, last seen, profile photo, bio, forwards, calls, group invites)
+- **Delete messages**: **More → Select messages to delete** in the chat, tap them, **Delete**; also removed in Telegram, for both sides where possible
+- **Read receipts**: one tick sent, two ticks on a dark field read (on a light field in the dark theme)
 - **Last seen**: "online" or "last seen …" in the chat header (roughly "recently" etc. when hidden)
-- **Unread badge**: Blue dot in the sidebar for new messages
-- **Emoji keyboard**: 😊 button in the input field
-- **Language switcher**: 🌐 DE / EN / ES button in the topbar (cycles through, initial language from the browser) — language is saved in the browser
+- **Unread counter**: number of new messages per chat in the list
+- **Emoji keyboard**: smiley button next to the input
+- **Language switcher**: **More → Language** in the navigation bar (DE / EN / ES, cycles through, initial language from the browser) — language is saved in the browser
 - **Persistent session**: No re-login after restart
 - **REST API**: Send messages from automations
 - **Webhook**: Forward incoming messages to a URL
