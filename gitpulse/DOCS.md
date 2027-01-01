@@ -100,6 +100,8 @@ Beantwortet zuerst die Frage: Was braucht mich jetzt?
 
 Nicht gelistet werden Entwürfe und PRs, deren Checks noch laufen, solange es dort nichts Neues gibt. Läuft für einen roten Workflow schon ein neuer Versuch, verschwindet der Eintrag.
 
+**Workflow, der immer rot ist**: „Bestätigen“ nimmt ihn aus der Liste und aus der Kennzahl, auch wenn weitere Läufe fehlschlagen. Das gilt je Workflow und Branch und auf allen Geräten. War er zwischendurch erfolgreich, erscheint der nächste Fehler wieder. Bestätigte Workflows stehen eingeklappt am Ende der Liste, „Wieder melden“ holt sie zurück. Benachrichtigungen über Telegram und E-Mail ändern sich dadurch nicht.
+
 ### Repos
 
 Übersicht aller eigenen Repos auf einen Blick:
@@ -430,5 +432,6 @@ Nach dem Speichern sendet GitHub automatisch ein `ping`-Event. Im GitPulse-Log (
 |---|---|
 | `/data/gitpulse_repos.json` | Repo-Liste (aus ⚙-Manager) |
 | `/data/workflow_favorites.json` | Workflow-Favoriten |
+| `/data/acked_runs.json` | Bestätigte fehlgeschlagene Workflows |
 | `/data/seen_releases.json` | Als gelesen markierte Releases |
 | `/data/seen_activity.json` | Bereits benachrichtigte eigene PRs/Issues (Meine Aktivität) |

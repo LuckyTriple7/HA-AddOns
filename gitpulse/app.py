@@ -103,6 +103,7 @@ CONFIG_PATH    = _DATA + '/options.json'
 SESSIONS_PATH  = _DATA + '/sessions.json'
 REPOS_PATH     = _DATA + '/gitpulse_repos.json'
 FAVORITES_PATH = _DATA + '/workflow_favorites.json'
+ACKED_RUNS_PATH = _DATA + '/acked_runs.json'
 GP_SETTINGS_PATH = _DATA + '/gitpulse_settings.json'
 LOCALES_PATH   = _BASE + '/locales'
 
@@ -128,6 +129,7 @@ _gh_cache: dict = {
     'releases':    [],
     'my_activity':           {'prs': [], 'issues': [], 'review_prs': []},
     'new_comments':          [],
+    'acked_runs':            {},
     'gh_login':              '',
     'token_ok':    None,
     'token_scopes': '',
@@ -612,6 +614,44 @@ def save_favorites(favs: list) -> None:
         _write_json(FAVORITES_PATH, favs, indent=2)
     except Exception as e:
         log.warning("workflow_favorites.json konnte nicht gespeichert werden: %s", e)
+
+
+# ── Bestätigte Workflow-Fehler (Persistence) ──────────────────────────────────
+# {'repo|workflow_id|branch': run_id} in _gh_cache['acked_runs']. Unter _gh_lock immer
+# als Ganzes ersetzen: /api/data gibt das Dict ohne Sperre aus.
+
+def _acked_key(repo: str, run: dict) -> str:
+    return f"{repo}|{run.get('workflow_id')}|{run.get('branch')}"
+
+
+def load_acked_runs() -> None:
+    try:
+        with open(ACKED_RUNS_PATH) as f:
+            _gh_cache['acked_runs'] = {str(k): int(v) for k, v in json.load(f).items()}
+    except FileNotFoundError:
+        pass
+    except Exception as e:
+        log.warning("acked_runs.json konnte nicht geladen werden: %s", e)
+
+
+def _set_acked_runs(acked: dict) -> None:
+    """Nur unter _gh_lock aufrufen."""
+    _gh_cache['acked_runs'] = acked
+    try:
+        _write_json(ACKED_RUNS_PATH, acked, indent=2)
+    except Exception as e:
+        log.warning("acked_runs.json konnte nicht gespeichert werden: %s", e)
+
+
+def _prune_acked_runs() -> None:
+    """War ein Workflow seit der Bestätigung wieder grün, meldet sich der nächste Fehler neu."""
+    with _gh_lock:
+        acked = _gh_cache['acked_runs']
+        green = {key for rd in _gh_cache['my_repos'] for run in rd.get('runs', [])
+                 if run.get('conclusion') == 'success'
+                 and run['id'] >= acked.get(key := _acked_key(rd['repo'], run), float('inf'))}
+        if green:
+            _set_acked_runs({k: v for k, v in acked.items() if k not in green})
 
 
 # ── GitHub API ────────────────────────────────────────────────────────────────
@@ -1790,6 +1830,7 @@ def _trigger_repo_poll(repo_name: str) -> None:
                 repos.append(data)
                 _gh_cache['my_repos'] = repos
             _gh_cache['last_poll'] = int(time.time())
+        _prune_acked_runs()
         _notify_sse()
         if _verbose():
             log.info("Webhook-Repo-Poll abgeschlossen: %s", repo_name)
@@ -2389,6 +2430,7 @@ def _do_poll_once(cfg: dict, token: str) -> None:
         _gh_cache['new_releases']  = new_releases
         _gh_cache['rate_limit']    = dict(_rate_limit)
 
+    _prune_acked_runs()
     _notify_sse()
     _etag_prune()
     if _verbose():
@@ -3674,6 +3716,27 @@ def api_workflow_rerun():
     except Exception:
         log.exception("Workflow-Rerun Fehler")
         return jsonify({'error': 'internal_error'}), 500
+
+
+@app.route('/api/workflow/ack', methods=['POST', 'DELETE'])
+def api_workflow_ack():
+    """Fehler eines Workflows bestätigen (POST) oder wieder melden (DELETE)."""
+    redir = _auth_required(request)
+    if redir:
+        return jsonify({'error': 'unauthorized'}), 401
+    body = request.get_json(silent=True) or {}
+    with _gh_lock:
+        # Der Schlüssel kommt aus dem eigenen Lauf, nicht aus der Anfrage
+        key = next((_acked_key(rd['repo'], run) for rd in _gh_cache['my_repos'] if rd['repo'] == body.get('repo')
+                    for run in rd.get('runs', []) if run['id'] == body.get('run_id')), None)
+        if not key:
+            return jsonify({'error': 'run_not_found'}), 404
+        acked = {k: v for k, v in _gh_cache['acked_runs'].items() if k != key}
+        if request.method == 'POST':
+            acked[key] = body['run_id']
+        _set_acked_runs(acked)
+    _notify_sse()
+    return jsonify({'status': 'ok'})
 
 
 @app.route('/api/workflow/delete', methods=['POST'])
@@ -5225,6 +5288,7 @@ if __name__ == '__main__':
     load_seen_activity()
     load_seen_comments()
     load_comment_state()
+    load_acked_runs()
 
     # Initiales Token-Ablauf-Warning
     cfg   = load_config()

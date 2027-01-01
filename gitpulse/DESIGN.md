@@ -156,7 +156,7 @@ Weiß mit Linie (`.act-btn`, `.hdr-btn`). Die wichtigste Aktion einer Zeile hat 
 `.tab` in `.side`: Symbol, Wort, Punkt, Zähler. Gewählt heißt blaue Schrift auf 10 % Blau. Am Handy liegt der Zähler am Symbol.
 
 ### Aufgabenzeile
-`.att-row`: Symbol in der Farbe der Dringlichkeit (rot jetzt, blau heute, grau hat Zeit), Titel, Grund mit Repo, Alter, genau ein Knopf. Die Reihenfolge bestimmt `attention()`.
+`.att-row`: Symbol in der Farbe der Dringlichkeit (rot jetzt, blau heute, grau hat Zeit), Titel, Grund mit Repo, Alter, ein Hauptknopf. Nur fehlgeschlagene Workflows haben davor einen zweiten, leisen Knopf „Bestätigen“ (`.act-btn-quiet`). Bestätigte Zeilen haben ein graues Symbol und liegen eingeklappt unter der Liste. Die Reihenfolge bestimmt `attention()`.
 
 ### Kennzahl
 `.stat-chip`: Zahl, darunter das Wort, die ganze Kachel ist der Knopf. Ein Punkt oben rechts meldet Neues.

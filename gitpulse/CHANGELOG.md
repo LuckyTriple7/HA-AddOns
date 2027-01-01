@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.1] - 2027-01-01
+
+- **Dauerhaft rote Workflows bestätigen:** Unter „Braucht Aufmerksamkeit“ hat jeder fehlgeschlagene Workflow den Knopf „Bestätigen“. Danach steht er nicht mehr in der Liste und zählt nicht mehr bei „Fehlgeschlagene Workflows“, auch wenn weitere Läufe fehlschlagen. Das gilt je Workflow und Branch und auf allen Geräten.
+- **Meldet sich von selbst zurück:** War der Workflow zwischendurch erfolgreich, erscheint der nächste Fehler wieder.
+- **Nichts geht verloren:** Am Ende der Liste steht, wie viele Workflows bestätigt sind. Ein Klick zeigt sie, „Wieder melden“ holt sie zurück. In der Repo-Tabelle und unter „CI / Actions“ bleiben sie rot.
+
 ## [1.0.0] - 2027-01-01
 
 - **Neue Oberfläche:** hell und aufgeräumt, mit Leiste links am PC und unten am Handy. Am Handy liegen Übersicht, Pull Requests, Issues und CI direkt in der Leiste, alles andere unter „Mehr“. Alle bisherigen Funktionen sind geblieben.

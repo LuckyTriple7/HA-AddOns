@@ -156,6 +156,7 @@
     .att-why { font-size:13px; color:var(--muted); overflow-wrap:anywhere; }
     .att-row time { font-size:13px; color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums; }
     .att-row .act-btn { justify-content:center; }
+    .att-row:has(.act-btn-quiet) { grid-template-columns:20px minmax(0,1fr) auto auto 116px; }
     .att-more { width:100%; padding:12px; background:none; border:0; border-top:1px solid var(--border); color:var(--accent); font-weight:500; cursor:pointer; }
     .att-more:hover { background:var(--surf2); }
     .att-done { display:flex; align-items:center; gap:12px; padding:24px 16px; }
@@ -497,6 +498,9 @@
       .att-row > div { grid-column:2/-1; }
       .att-row time { grid-column:2; align-self:center; }
       .att-row .act-btn { grid-column:3; min-width:116px; }
+      .att-row:has(.act-btn-quiet) { grid-template-columns:20px minmax(0,1fr) auto auto; }
+      .att-row:has(.act-btn-quiet) .act-btn { grid-column:auto; min-width:0; }
+      .att-row:has(.act-btn-quiet) time { white-space:normal; }
       /* Filter laufen in einer Zeile zur Seite, statt die halbe Seite zu füllen */
       .filters, .repo-tabs { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-inline:-16px; padding-inline:16px; }
       .filters > *, .repo-tabs > * { flex-shrink:0; }
@@ -2053,6 +2057,23 @@
     .catch(e => { _btnRestore(btn); showErr(errText(e)); });
   }
 
+  // Dauerhaft roter Workflow: aus „Braucht Aufmerksamkeit“ nehmen (POST) oder wieder melden (DELETE)
+  function ackWorkflow(btn, method, repo, runId) {
+    _btnWait(btn);
+    fetch(u('/api/workflow/ack'), {
+      method,
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({repo, run_id: runId}),
+    })
+    .then(r => r.json().then(d => ({ok: r.ok, data: d})))
+    .then(({ok, data}) => {
+      if (!ok) { _btnRestore(btn); showErr(errText(data)); return; }
+      // Die Zeile ist weg, der Tastaturfokus geht zu den bestätigten
+      loadData().then(() => { if (document.activeElement === document.body) document.querySelector('.att-more[aria-expanded]')?.focus({ preventScroll: true }); });
+    })
+    .catch(e => { _btnRestore(btn); showErr(errText(e)); });
+  }
+
   // ── Workflow-Favoriten ────────────────────────────────────────────
   // ── Such-/Filterleiste ────────────────────────────────────────────
   function applyCIFilter() {
@@ -2218,6 +2239,11 @@
     home_asof: {{ t.home_asof|tojson }},
     home_more: {{ t.home_more|tojson }},
     home_less: {{ t.home_less|tojson }},
+    home_acked_one: {{ t.home_acked_one|tojson }},
+    home_acked_many: {{ t.home_acked_many|tojson }},
+    att_ack: {{ t.att_ack|tojson }},
+    att_ack_hint: {{ t.att_ack_hint|tojson }},
+    att_unack: {{ t.att_unack|tojson }},
     home_active: {{ t.home_active|tojson }},
     att_view: {{ t.att_view|tojson }},
     att_read: {{ t.att_read|tojson }},
@@ -2652,7 +2678,7 @@
     (data.my_repos || []).forEach(r => {
       totalPRs    += r.open_prs    || 0;
       totalIssues += r.open_issues || 0;
-      const red = failingRuns(r).length;
+      const red = failingRuns(r).filter(run => !isAcked(data, r, run)).length;
       failed += red;
       if (red && !ciRepo) ciRepo = r.repo;
       active += (r.runs || []).filter(run => _runActive(run)).length;
@@ -2728,8 +2754,10 @@
     return [...last.values()].filter(run => ['failure','timed_out','startup_failure'].includes(run.conclusion));
   }
 
+  const isAcked = (data, r, run) => `${r.repo}|${run.workflow_id}|${run.branch}` in (data.acked_runs || {});
+
   // Alles, was eine Entscheidung braucht, als flache Liste.
-  // lvl 3 = jetzt, 2 = heute, 1 = hat Zeit. act = [Beschriftung, onclick, Hauptaktion?]
+  // lvl 3 = jetzt, 2 = heute, 1 = hat Zeit, 0 = bestätigt. act = [Beschriftung, onclick, Hauptaktion?], ack = onclick
   function attention(data) {
     const out   = [];
     const repos = data.my_repos || [];
@@ -2739,7 +2767,7 @@
     const args  = (...a) => a.map(v => typeof v === 'string' ? safeJsArg(v) : v).join(',');
     const cmts  = n => n === 1 ? T.att_cmt_one : T.att_cmt_many.replace('{n}', n);
     const view  = (tab, repo, it, closed = false) => [cmtUnread(it, repo) ? T.att_read : T.att_view, `goItem(${args(tab, repo, it.number, closed)})`];
-    const add   = (lvl, icon, title, why, at, url, act) => out.push({ lvl, icon, title, why: why.filter(Boolean).join(' · '), at, url, act });
+    const add   = (lvl, icon, title, why, at, url, act, ack) => out.push({ lvl, icon, title, why: why.filter(Boolean).join(' · '), at, url, act, ack });
 
     const addPR = (p, repo, name, own) => {
       const nw    = cmtUnread(p, repo);
@@ -2768,8 +2796,12 @@
     repos.forEach(r => {
       const url = 'https://github.com/' + r.repo;
       if (r.meta_ok === false) add(3, 'alert', T.att_repo_gone.replace('{repo}', r.name), [T.att_repo_gone_why], '', url, [T.att_settings, 'openSettings()']);
-      failingRuns(r).forEach(run => add(3, 'x', T.att_run_failed.replace('{name}', run.name), [r.name, run.branch, run.head_message], run.updated || run.created, run.url,
-        [T.btn_rerun, `rerunWorkflow(this,${args(r.repo, run.id)})`]));
+      failingRuns(r).forEach(run => {
+        const acked = isAcked(data, r, run);
+        const ack   = `ackWorkflow(this,'${acked ? 'DELETE' : 'POST'}',${args(r.repo, run.id)})`;
+        add(acked ? 0 : 3, 'x', T.att_run_failed.replace('{name}', run.name), [r.name, run.branch, run.head_message], run.updated || run.created, run.url,
+          acked ? [T.att_unack, ack] : [T.btn_rerun, `rerunWorkflow(this,${args(r.repo, run.id)})`], acked ? '' : ack);
+      });
       const sec  = r.security || {};
       const hits = ['dependabot','code_scanning','secret_scanning'].flatMap(k => (sec[k] || []).map(a => ({ sev: _secSevOf(a, k), text: a.summary || a.description || a.type })));
       const goSec = [T.att_view, `selectRepo(${args(r.repo)});switchTab('security')`];
@@ -2827,7 +2859,7 @@
   }
 
   const ATT_MAX = 10;
-  let _attAll = false;
+  let _attAll = false, _attAcked = false;
   const _attIcons = {
     alert: '{{ ic('alert') }}', x: '{{ ic('x') }}', shield: '{{ ic('shield') }}', merge: '{{ ic('git-merge') }}', pr: '{{ ic('git-pull-request') }}',
     eye: '{{ ic('eye') }}', issue: '{{ ic('circle-dot') }}', message: '{{ ic('message') }}', branch: '{{ ic('git-branch') }}', tag: '{{ ic('tag') }}',
@@ -2842,8 +2874,8 @@
     const title = x.url
       ? `<a class="att-title" href="${escHtml(x.url)}" target="_blank" rel="noopener noreferrer">${escHtml(x.title)}</a>`
       : `<span class="att-title">${escHtml(x.title)}</span>`;
-    return `<li class="att-row att-${x.lvl}">${_attIcons[x.icon]}<div><span class="vh">${T.att_lvl[x.lvl]}:</span>${title}<span class="att-why">${escHtml(x.why)}</span></div>
-      <time>${x.at ? relTime(x.at) : ''}</time><button class="act-btn${x.act[2] ? ' act-btn-merge' : ''}" onclick="${x.act[1]}">${escHtml(x.act[0])}</button></li>`;
+    return `<li class="att-row att-${x.lvl}">${_attIcons[x.icon]}<div>${x.lvl ? `<span class="vh">${T.att_lvl[x.lvl]}:</span>` : ''}${title}<span class="att-why">${escHtml(x.why)}</span></div>
+      <time>${x.at ? relTime(x.at) : ''}</time>${x.ack ? `<button class="act-btn act-btn-quiet" title="${escHtml(T.att_ack_hint)}" onclick="${x.ack}">${escHtml(T.att_ack)}</button>` : ''}<button class="act-btn${x.act[2] ? ' act-btn-merge' : ''}" onclick="${x.act[1]}">${escHtml(x.act[0])}</button></li>`;
   }
 
   function _homeRepoRow(r) {
@@ -2874,7 +2906,9 @@
       return;
     }
     const sk    = '<div class="sk"></div>'.repeat(4);
-    const list  = loading ? [] : attention(data);
+    const all   = loading ? [] : attention(data);
+    const list  = all.filter(x => x.lvl);
+    const acked = all.filter(x => !x.lvl);
     const shown = _attAll ? list : list.slice(0, ATT_MAX);
     const rest  = list.length - ATT_MAX;
     const asof  = loading ? '' : T.home_asof.replace('{time}', new Date(data.last_poll * 1000).toLocaleTimeString(document.documentElement.lang, { hour:'2-digit', minute:'2-digit' }));
@@ -2883,7 +2917,8 @@
     el.innerHTML = `<div class="home-grid">
       <section class="card"><div class="card-header"><h2>{{ t.home_attention }}</h2><span class="meta">${asof}</span></div>
         ${loading ? sk : todo}
-        ${rest > 0 ? `<button class="att-more" onclick="_attAll=!_attAll;renderHome(ghData)">${_attAll ? T.home_less : T.home_more.replace('{n}', rest)}</button>` : ''}</section>
+        ${rest > 0 ? `<button class="att-more" onclick="_attAll=!_attAll;renderHome(ghData)">${_attAll ? T.home_less : T.home_more.replace('{n}', rest)}</button>` : ''}
+        ${acked.length ? `<button class="att-more" aria-expanded="${_attAcked}" onclick="_attAcked=!_attAcked;renderHome(ghData)">${(acked.length === 1 ? T.home_acked_one : T.home_acked_many).replace('{n}', acked.length)}</button>${_attAcked ? `<ul>${acked.map(_attRow).join('')}</ul>` : ''}` : ''}</section>
       <section class="card"><div class="card-header"><h2>{{ t.tab_repos_overview }}</h2></div>
         ${loading ? sk : `<table class="rt">${repos.map(_homeRepoRow).join('')}</table>`}</section>
     </div>`;
@@ -4116,7 +4151,7 @@
 
   // ── Fetch data ────────────────────────────────────────────────────
   function loadData() {
-    fetch(u('/api/data'))
+    return fetch(u('/api/data'))
       .then(r => {
         if (r.status === 401) { location.href = u('/login'); return null; }
         return r.json();

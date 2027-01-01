@@ -81,3 +81,9 @@ def test_urgent_first_and_nothing_lost():
 def test_secret_outranks_and_empty_is_empty():
     assert attention({'security': {'secret_scanning': [{'type': 'Token'}], 'code_scanning': [{'severity': 'low'}]}})[0] == (3, 'att_sec_many', 'att_view')
     assert attention({'pulls': [pr(1, head='dev', draft=True)]}) == []
+
+
+def test_acknowledged_workflow_steps_aside_per_branch():
+    runs = [run(1, 'failure'), run(1, 'failure', branch='main')]
+    got = attention({'runs': runs}, acked_runs={'o/a|1|dev': 1})
+    assert got == [(3, 'att_run_failed', 'btn_rerun'), AHEAD, (0, 'att_run_failed', 'att_unack')]
