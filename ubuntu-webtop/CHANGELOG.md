@@ -1,3 +1,9 @@
+## [2.0.30] - 2027-01-02
+
+### Aktualisiert
+
+- Angry IP Scanner: 3.12.2 → 3.12.3
+
 ## [2.0.29] - 2027-01-01
 
 ### Aktualisiert

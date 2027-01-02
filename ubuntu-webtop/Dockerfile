@@ -35,7 +35,7 @@ RUN if ls /etc/services.d/*/run 1>/dev/null 2>&1; then \
 # Layer (inkl. LibreOffice, XFCE, etc.) beim nächsten "Neu Aufbauen" rebuilt.
 # BUILD_VERSION kommt aus config.yaml und wird von HA bei jedem Update übergeben.
 ARG BUILD_VERSION
-ARG IPSCAN_VERSION=3.12.2
+ARG IPSCAN_VERSION=3.12.3
 ARG BITWARDEN_VERSION=2026.11.2
 ARG VSCODE_VERSION=1.151.1
 ARG GH_CLI_VERSION=2.108.0
