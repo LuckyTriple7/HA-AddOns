@@ -28,7 +28,7 @@ Ein Zugang für drei Messenger auf dem eigenen Server. Der Ungelesen-Stand gilt 
 ## Operating Context
 
 - Zugang direkt über Port 17770 mit Anmeldung, über einen Reverse-Proxy oder über HA-Ingress ohne eigene Anmeldung.
-- Die Messenger laufen unter `/proxy/<messenger>/`. Dort blendet das Portal einen verschiebbaren Knopf „Portal“ für den Rückweg ein (`gen_nginx.py`).
+- Die Messenger laufen unter `/proxy/<messenger>/`. Dort setzt das Portal „Portal“ als ersten Punkt in die Leiste des Messengers, bei Open Grind in die ausklappbare Leiste am Rand (`gen_nginx.py`). Nichts schwebt über dem Inhalt (Wunsch vom 2027-01-02).
 - Auf Android steht das Portal als installierte App im Teilen-Menü.
 - Nebenaufgaben: Status-Spiegel (WhatsApp nach Signal und Telegram), Browser-Meldungen samt Stummschalten, Online-Glocke von WhatsApp, Konsole.
 

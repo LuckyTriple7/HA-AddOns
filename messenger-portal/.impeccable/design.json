@@ -539,8 +539,8 @@
       },
       {
         "name": "portal-knopf",
-        "value": "0 0 0 1px rgba(234,241,244,.4), 0 8px 24px rgba(11,42,63,.3)",
-        "purpose": "Schwebender Knopf „Portal“ über den Messengern"
+        "value": "0 0 0 1px rgba(234,241,244,.4)",
+        "purpose": "Heller Rand um den Ersatzknopf „Portal“ auf Messenger-Seiten ohne Leiste"
       }
     ],
     "motion": [
@@ -716,7 +716,8 @@
       "**Don't** eine Bahn kräftig färben, wenn dort nichts Neues wartet.",
       "**Don't** Grün, Hellblau oder Blau für Erfolg, Hinweise oder Portal-Tasten verwenden.",
       "**Don't** Löschen neben Alltagsaktionen stellen; am Eintrag steht es nur in seinem Menü.",
-      "**Don't** weiche Verläufe, Schatten oder Pillenformen ergänzen. Streifen haben harte Kanten; der `linear-gradient` im schwebenden Knopf zeichnet nur solche.",
+      "**Don't** weiche Verläufe, Schatten oder Pillenformen ergänzen. Streifen haben harte Kanten.",
+      "**Don't** etwas über den Messengern schweben lassen, solange sie eine Leiste haben.",
       "**Don't** das Aussehen der Konsole auf andere Flächen übertragen.",
       "**Don't** Schriften, Skripte oder Bilder aus dem Internet laden."
     ]
@@ -724,6 +725,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "719cb3421d053d602d6dcd337260d2908eec7a305172be73494f675e7ac42320"
+    "digest": "9eb87fc7db2d9a1bfaf085ca9e87e758926bacb3bd0c260b5122801b8bf5bbca"
   }
 }

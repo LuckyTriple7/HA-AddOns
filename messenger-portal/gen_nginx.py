@@ -25,41 +25,30 @@ SPLIT_RE = r'[,' + chr(92) + 's]+'
 NL_CHAR = chr(10)
 NGINX_CONF   = '/etc/nginx/http.d/messenger-portal.conf'
 
-# Draggable back-to-portal button injected into every proxied page.
-# IMPORTANT: no single quotes allowed (nginx sub_filter uses them as delimiters).
+# Rueckweg zum Portal, in jede durchgereichte Seite eingesetzt.
+# IMPORTANT: no single quotes allowed (nginx sub_filter uses them as delimiters),
+# at most 4096 bytes (nginx limit for one parameter).
 BACK_BTN = (
-    # Tinte mit den drei Messenger-Streifen wie im Symbol. Kleine Bildschirme:
-    # nur der Pfeil statt ausblenden, sonst fehlt dort der Weg zurueck.
-    '<style>#mp-back{position:fixed;bottom:18px;right:18px;z-index:2147483647;'
-    'box-sizing:border-box;height:44px;min-width:44px;padding:0 14px 6px 10px;'
-    'display:flex;align-items:center;justify-content:center;gap:6px;'
-    'border-radius:4px;color:#fff;cursor:grab;user-select:none;touch-action:none;'
-    'background:linear-gradient(#00804a 2px,#2aabee 2px 4px,#2c6bed 4px) bottom/100% 6px no-repeat #0b2a3f;'
-    'box-shadow:0 0 0 1px rgba(234,241,244,.4),0 8px 24px rgba(11,42,63,.3);'
-    'font:600 14px/1 Figtree,system-ui,sans-serif}'
+    # Knopf fuer Seiten ohne Leiste (Anmeldung, QR-Code, Verbindung weg, alte
+    # Add-on-Versionen). Die 2 s Verzoegerung verhindern ein Aufblitzen beim Laden.
+    '<style>#mp-back{position:fixed;left:12px;bottom:12px;z-index:2147483647;display:none;'
+    'align-items:center;gap:6px;height:44px;padding:0 14px 0 10px;border-radius:4px;'
+    'background:#0b2a3f;color:#fff;box-shadow:0 0 0 1px rgba(234,241,244,.4);'
+    'font:600 14px/1 Figtree,system-ui,sans-serif;text-decoration:none;animation:mp-in 1ms 2s backwards}'
+    '@keyframes mp-in{from{visibility:hidden}}'
     '#mp-back:focus-visible{outline:2px solid #fff;outline-offset:-4px}'
-    '#mp-back>*{pointer-events:none}'
-    '@media(max-width:600px),(max-height:480px){'
-    '#mp-back{padding:0 0 6px}#mp-back .mp-lbl{display:none}}</style>'
-    '<div id="mp-back" role="link" tabindex="0" aria-label="Portal">'
+    'body:not(:has(#mp-nav)) #mp-back,'
+    'body:has(.rail[style*=none],#noVNC_control_bar_anchor.noVNC_hidden) #mp-back{display:flex}'
+    # WhatsApp hat damit sieben Punkte: auf schmalen Handys Breite nach Textlaenge
+    '@media(max-width:400px){.rail:has(#mp-nav) button{flex:1 1 auto}}'
+    '#mp-nav.list-group-item{display:flex;align-items:center;gap:8px;min-height:44px}</style>'
+    '<a id="mp-back" href="../../">'
     '<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" '
-    'stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">'
+    'stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">'
     '<path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>'
-    '<span class="mp-lbl">Portal</span></div>'
+    '<span>Portal</span></a>'
     '<script>(function(){'
-    'var b=document.getElementById("mp-back");if(!b)return;'
-    'var dragged=false,sx,sy,sr,sb;'
-    'function gs(prop){var v=parseInt(b.style[prop],10);return isNaN(v)?18:v;}'
-    # Position immer in den sichtbaren Bereich klemmen - eine auf einem grossen
-    # Bildschirm gespeicherte Position liegt sonst ausserhalb des Fensters.
-    'function fit(r,bt){'
-    'var mw=Math.max(0,window.innerWidth-b.offsetWidth),'
-    'mh=Math.max(0,window.innerHeight-b.offsetHeight);'
-    'b.style.right=Math.min(Math.max(0,r),mw)+"px";'
-    'b.style.bottom=Math.min(Math.max(0,bt),mh)+"px";}'
-    'function save(){try{localStorage.setItem("mp-bp",'
-    'JSON.stringify({r:b.style.right,b:b.style.bottom}));}catch(e){}}'
-    'function refit(){fit(gs("right"),gs("bottom"));}'
+    'var a=document.getElementById("mp-back");if(!a)return;'
     # Gelesen-Stand ans Portal melden, sobald der Messenger verlassen wird -
     # was im Chat gelesen wurde, soll im Portal (auf allen Geraeten) nicht
     # mehr als neu leuchten. __MP_SLUG__ setzt proxy_block je Messenger ein.
@@ -72,48 +61,24 @@ BACK_BTN = (
     # Zurueck-Knopf: Meldung abwarten (max. 1,5 s), sonst fragt das Portal
     # seinen Status ab, bevor der Gelesen-Stand angekommen ist.
     'var going=false;'
-    'function home(){if(going)return;going=true;var done=false;'
+    'function home(e){if(e)e.preventDefault();if(going)return;going=true;var done=false;'
     'function go(){if(done)return;done=true;window.location.href="../../";}'
     'try{var u=mrUrl();if(!u)return go();'
     'fetch(u,{method:"POST",body:new URLSearchParams({icon:"__MP_SLUG__"}),keepalive:true})'
     '.then(go,go);setTimeout(go,1500);}catch(e){go();}}'
+    'a.addEventListener("click",home);'
+    # Erster Punkt in der Leiste des Messengers; Open Grind (noVNC) hat seine
+    # eigene ausklappbare Leiste am Rand
+    'var r=document.querySelector("nav.rail"),'
+    'n=r||document.querySelector("#noVNC_control_bar .list-group");'
+    'if(n){var b=document.createElement("button");b.type="button";b.id="mp-nav";'
+    'if(!r)b.className="list-group-item list-group-item-action";'
+    'b.innerHTML=a.innerHTML;b.addEventListener("click",home);n.prepend(b);}'
     'window.addEventListener("pagehide",mr);'
     'document.addEventListener("visibilitychange",function(){'
     'if(document.visibilityState==="hidden")mr();});'
-    'var p=null;try{p=JSON.parse(localStorage.getItem("mp-bp")||"null");}catch(e){}'
-    'if(p){fit(parseInt(p.r,10)||0,parseInt(p.b,10)||0);}'
-    # Ohne gespeicherte Position auf dem Handy nicht ueber den Senden-Knopf legen
-    'else if(window.innerWidth<=600){fit(6,Math.round(window.innerHeight*0.4));}'
-    'window.addEventListener("resize",refit);'
-    'window.addEventListener("load",refit);'
-    'b.addEventListener("mousedown",function(e){'
-    'dragged=false;sx=e.clientX;sy=e.clientY;sr=gs("right");sb=gs("bottom");'
-    'b.style.cursor="grabbing";e.preventDefault();});'
-    'document.addEventListener("mousemove",function(e){'
-    'if(sx===undefined)return;'
-    'var dx=sx-e.clientX,dy=sy-e.clientY;'
-    'if(Math.abs(dx)+Math.abs(dy)>5)dragged=true;'
-    'if(dragged)fit(sr+dx,sb+dy);});'
-    'document.addEventListener("mouseup",function(){'
-    'if(sx===undefined)return;b.style.cursor="grab";'
-    'if(dragged)save();sx=undefined;});'
-    'b.addEventListener("click",function(e){'
-    'if(dragged){e.preventDefault();}else{home();}});'
-    'b.addEventListener("touchstart",function(e){'
-    'var t=e.touches[0];dragged=false;sx=t.clientX;sy=t.clientY;'
-    'sr=gs("right");sb=gs("bottom");},{passive:true});'
-    'document.addEventListener("touchmove",function(e){'
-    'if(sx===undefined)return;var t=e.touches[0],dx=sx-t.clientX,dy=sy-t.clientY;'
-    'if(Math.abs(dx)+Math.abs(dy)>5)dragged=true;'
-    'if(dragged){fit(sr+dx,sb+dy);e.preventDefault();}}'
-    ',{passive:false});'
-    'document.addEventListener("touchend",function(){'
-    'if(sx===undefined)return;'
-    'if(dragged)save();else home();sx=undefined;});'
-    'b.addEventListener("keydown",function(e){if(e.key==="Enter")home();});'
     'document.addEventListener("keydown",function(e){'
-    'if(e.altKey&&e.shiftKey&&(e.key==="h"||e.key==="H")){'
-    'e.preventDefault();home();}});'
+    'if(e.altKey&&e.shiftKey&&(e.key==="h"||e.key==="H"))home(e);});'
     '})();</script></body>'
 )
 

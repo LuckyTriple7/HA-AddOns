@@ -26,6 +26,8 @@ Kräftige Farbe heißt, dort wartet etwas Neues, blasse Farbe heißt, nichts Neu
 
 Die Leiste (am PC links, auf dem Handy unten) führt zu **Start**, **Senden** und **Ablage**. Unter **Mehr** stehen Benachrichtigungen, Status-Spiegel, Design, Sprache, Konsole (nur am PC) und Abmelden.
 
+Zurück aus WhatsApp, Telegram und Signal (jeweils ab 2.0.0) geht es mit **Portal**, dem ersten Punkt in deren Leiste. In Open Grind die Leiste am Rand aufklappen, dort steht **Portal** ganz oben. Am PC geht auch Alt+Umschalt+H.
+
 ## PWA
 
 Die Seite kann als Progressive Web App zum Home-Screen hinzugefügt werden:

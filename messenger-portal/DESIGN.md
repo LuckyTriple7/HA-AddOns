@@ -223,7 +223,7 @@ Flach. Tiefe entsteht durch Flächenstufen, nicht durch Schatten.
 
 **Shadow Vocabulary**
 - `--layer` (`0 8px 24px rgba(11,42,63,0.2)`, dunkel `rgba(0,0,0,0.45)`): nur für Menüs.
-- **Schwebender Knopf** (`0 0 0 1px rgba(234,241,244,.4), 0 8px 24px rgba(11,42,63,.3)`): nur für „Portal“ über den Messengern. Der helle Rand hält ihn auf dunklem Grund sichtbar.
+- **Heller Rand** (`0 0 0 1px rgba(234,241,244,.4)`): nur für den Ersatzknopf „Portal“, damit er auf dunklem Grund sichtbar bleibt.
 
 ## Shapes
 
@@ -270,10 +270,13 @@ Aufbau und Maße wie in `../whatsapp/DESIGN.md`. Die Rückfrage vor dem Löschen
 ### Anmeldung und „Nicht erreichbar“
 Die Anmeldung ist das Symbol in groß: in beiden Ansichten Tinte, unten drei waagrechte Streifen (je 28px) in den Messengerfarben, in der Mitte das Formular auf Fläche. „Nicht erreichbar“ ist eine einzelne Bahn in `--off` mit dem Weg zurück zum Portal.
 
-### Schwebender Knopf „Portal“
-`gen_nginx.py` (`BACK_BTN`) setzt ihn über jede Messenger-Seite. Tinte mit weißer Schrift, 44px hoch, unten drei Streifen zu je 2px, verschiebbar. Bis 600px Breite oder 480px Höhe zeigt er nur den Pfeil. Er bringt alle Farben selbst mit, weil `portal.css` dort nicht geladen ist.
+### Rückweg „Portal“
+`gen_nginx.py` (`BACK_BTN`) setzt ihn in jede durchgereichte Seite. Er schwebt nicht, sondern ist der erste Punkt der vorhandenen Leiste und übernimmt deren Aussehen:
+- **WhatsApp, Telegram, Signal:** Punkt in `nav.rail`, Pfeil über „Portal“. Im offenen Chat auf dem Handy ist die Leiste weg, dann führt der Weg über die Chatliste.
+- **Open Grind (noVNC):** oberste Zeile der ausklappbaren Leiste am Rand.
+- **Ersatzknopf:** nur wo die Leiste fehlt (Anmeldung, QR-Code, Verbindung weg, alte Add-on-Version). Unten links, Tinte mit weißer Schrift, 44px hoch, erscheint erst nach 2 Sekunden. Er bringt seine Farben selbst mit, weil `portal.css` dort nicht geladen ist.
 
-nginx begrenzt einen Parameter auf etwa 4096 Byte; der Knopf belegt davon derzeit rund 3950. Einfache Anführungszeichen und Dollarzeichen sind darin verboten, weil nginx sie selbst auswertet.
+nginx begrenzt einen Parameter auf 4096 Byte. Einfache Anführungszeichen und Dollarzeichen sind darin verboten, weil nginx sie selbst auswertet.
 
 ### Konsole (Ausnahme)
 Ein Werkzeug mit eigenem Aussehen: immer dunkel, Festbreitenschrift, 8px Radius, eigener Schatten, nur am PC. Nichts davon gilt für andere Teile des Portals.
@@ -291,6 +294,7 @@ Ein Werkzeug mit eigenem Aussehen: immer dunkel, Festbreitenschrift, 8px Radius,
 - **Don't** eine Bahn kräftig färben, wenn dort nichts Neues wartet.
 - **Don't** Grün, Hellblau oder Blau für Erfolg, Hinweise oder Portal-Tasten verwenden.
 - **Don't** Löschen neben Alltagsaktionen stellen; am Eintrag steht es nur in seinem Menü.
-- **Don't** weiche Verläufe, Schatten oder Pillenformen ergänzen. Streifen haben harte Kanten; der `linear-gradient` im schwebenden Knopf zeichnet nur solche.
+- **Don't** weiche Verläufe, Schatten oder Pillenformen ergänzen. Streifen haben harte Kanten.
+- **Don't** etwas über den Messengern schweben lassen, solange sie eine Leiste haben.
 - **Don't** das Aussehen der Konsole auf andere Flächen übertragen.
 - **Don't** Schriften, Skripte oder Bilder aus dem Internet laden.

@@ -1,5 +1,10 @@
 # Changelog – MessengerPortal
 
+## [2.1.1] - 2027-01-02
+- Der schwebende Knopf „Portal“ über den Messengern ist weg, er verdeckte vor allem auf dem Handy zu viel. In WhatsApp, Telegram und Signal (jeweils ab 2.0.0) ist **Portal** jetzt der erste Punkt der Leiste, am PC links, auf dem Handy unten. Er erscheint nur, wenn der Messenger über das Portal geöffnet ist. Im offenen Chat auf dem Handy führt der Pfeil zur Chatliste, dort steht **Portal**
+- In Open Grind steht **Portal** ganz oben in der Leiste, die sich am Rand aufklappen lässt
+- Einen kleinen Knopf unten links gibt es nur noch, wo die Leiste fehlt, zum Beispiel bei der Anmeldung oder beim QR-Code
+
 ## [2.1.0] - 2027-01-01
 - „Senden an …“ und „Teilen“ vom Handy: **Open Grind** (ab Add-on 1.2.0) steht jetzt auch zur Wahl. Fotos und Videos landen dort im Foto-Ordner und lassen sich in Open Grind auswählen
 

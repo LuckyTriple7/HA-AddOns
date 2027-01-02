@@ -32,7 +32,7 @@ Das rechnet das Add-on selbst aus, denn Grindr verrät den eigenen Online-Status
 
 Open Grind startet erst, wenn du die Seite öffnest, und wird beendet, nachdem du sie geschlossen hast. Grindr zeigt dich nach dem letzten Laden der Umgebung noch rund 10 Minuten als online an. Ganz unsichtbar sein (Inkognito) ist bei Grindr eine Bezahlfunktion, das Add-on kann sie nicht ersetzen.
 
-- Ein offener Tab im Hintergrund zählt als geöffnet. Also Tab schließen oder im Portal auf **Portal** gehen.
+- Ein offener Tab im Hintergrund zählt als geöffnet. Also Tab schließen oder, wenn du über das MessengerPortal gekommen bist, die Leiste am Rand öffnen und auf **Portal** tippen.
 - In Open Grind unter App Settings → Privacy **Stay online while the app is open** ausschalten. Dann wird die Anzeige auch bei geöffneter Seite nicht laufend erneuert.
 
 Die App von Open Grind auf dem Handy kannst du zusätzlich nutzen. Was du dort liest, verschwindet bei der nächsten Abfrage auch aus der Zahl im Portal. Online bist du, solange eine von beiden offen ist.
