@@ -82,6 +82,7 @@ RUN chmod +x /startapp.sh \
     /etc/cont-init.d/50-data.sh \
     /etc/cont-env.d/CHECK_INTERVAL_MINUTES \
     /etc/cont-env.d/LOCATION_ENTITY \
+    /etc/cont-env.d/LOCATION_SWITCH \
     /etc/cont-env.d/NOTIFY_PRIVACY \
     /etc/cont-env.d/NOTIFY_SERVICE \
     /etc/cont-env.d/OFFLINE_AFTER_MINUTES \

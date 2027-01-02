@@ -1,6 +1,6 @@
 name: Open Grind
 description: Inoffizieller Grindr-Client Open Grind im Browser — eine Installation für alle Geräte, online nur solange die Seite offen ist
-version: "1.5.0"
+version: "1.6.0"
 slug: opengrind
 url: https://github.com/LuckyTriple7/HA-AddOns
 
@@ -46,6 +46,7 @@ options:
   notify_service: ""
   notify_privacy: true
   location_entity: ""
+  location_switch: ""
   TZ: "Europe/Berlin"
 
 schema:
@@ -56,4 +57,5 @@ schema:
   notify_service: match(^((notify\.)?[a-z0-9_]+)?$)?
   notify_privacy: bool
   location_entity: match(^((person|device_tracker)\.[a-z0-9_]+)?$)?
+  location_switch: match(^((input_boolean|switch|binary_sensor)\.[a-z0-9_]+)?$)?
   TZ: str

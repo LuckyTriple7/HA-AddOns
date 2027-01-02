@@ -67,6 +67,8 @@ Meldet dein Handy seinen Standort an Home Assistant, kann das Add-on ihn überne
 - An Grindr geht der Standort erst durch Open Grind selbst, auf etwa 100 Meter gerundet.
 - Beim allerersten Mal wählst du den Ort noch selbst. Kennt Home Assistant gerade keinen Standort, bleibt der bisherige.
 
+**Nur auf Wunsch:** In Home Assistant unter **Einstellungen → Geräte & Dienste → Helfer** einen Schalter anlegen und bei `location_switch` eintragen, zum Beispiel `input_boolean.grindr_standort`. Der Standort wird dann nur übernommen, wenn der Schalter an ist. Umschalten wirkt beim nächsten Start von Open Grind, das Add-on muss dafür nicht neu starten. „Aus“ versteckt dich nicht: Bei Grindr bleibt der letzte Ort stehen. Ist der Schalter nicht erreichbar, gilt er als aus.
+
 ## Optionen
 
 | Option | Standard | Beschreibung |
@@ -78,6 +80,7 @@ Meldet dein Handy seinen Standort an Home Assistant, kann das Add-on ihn überne
 | `notify_service` | leer | Aktion für die Meldung bei neuer Nachricht, zum Beispiel `notify.mobile_app_pixel` |
 | `notify_privacy` | `true` | Meldung zeigt nur „Neue Nachricht“, ohne Absender und App |
 | `location_entity` | leer | Person oder Handy, dessen Standort bei jedem Start übernommen wird |
+| `location_switch` | leer | Schalter: Standort nur übernehmen, wenn er an ist. Leer = immer |
 | `TZ` | `Europe/Berlin` | Zeitzone, gilt auch für die Ruhezeiten |
 
 ## Bedienung am Handy
@@ -136,6 +139,8 @@ With the Home Assistant app you can get a notification for new messages. Open th
 
 Open Grind has no GPS on the server, so you pick the location on the map or by search. If your phone reports its location to Home Assistant, enter your person or phone as `location_entity`, for example `person.max`, and restart the add-on. The location is then applied each time Open Grind starts and replaces the one you picked. Open Grind rounds it to about 100 meters before sending it to Grindr. The very first time you still pick it yourself. If Home Assistant has no location, the previous one stays.
 
+To decide each time, create a toggle helper in Home Assistant and enter it as `location_switch`, for example `input_boolean.grindr_location`. The location is then only applied while the toggle is on. Switching takes effect the next time Open Grind starts, without restarting the add-on. Off does not hide you: Grindr keeps the last location. If the toggle cannot be reached, it counts as off.
+
 ## Options
 
 | Option | Default | Description |
@@ -147,6 +152,7 @@ Open Grind has no GPS on the server, so you pick the location on the map or by s
 | `notify_service` | empty | Action for new message notifications, for example `notify.mobile_app_pixel` |
 | `notify_privacy` | `true` | The notification only says "Neue Nachricht" (new message), without sender and app |
 | `location_entity` | empty | Person or phone whose location is applied at each start |
+| `location_switch` | empty | Toggle: only apply the location while it is on. Empty = always |
 | `TZ` | `Europe/Berlin` | Time zone, also used for the quiet hours |
 
 ## On the phone

@@ -20,6 +20,9 @@ configuration:
   location_entity:
     name: Standort übernehmen von
     description: "Person oder Handy aus Home Assistant, zum Beispiel person.max. Der Standort wird bei jedem Start von Open Grind übernommen und ersetzt den von Hand gewählten. Leer = aus."
+  location_switch:
+    name: Standort nur wenn an
+    description: "Schalter aus Home Assistant, zum Beispiel input_boolean.grindr_standort. Nur wenn er an ist, wird der Standort übernommen, sonst bleibt der letzte Ort. Leer = immer übernehmen."
   TZ:
     name: Zeitzone
     description: "Zum Beispiel Europe/Berlin."

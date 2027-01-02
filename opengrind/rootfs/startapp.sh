@@ -83,11 +83,21 @@ notify_new() {
         && echo "$at" > "$NOTIFIED" || echo "Meldung über ${NOTIFY_SERVICE} fehlgeschlagen"
 }
 
+# Zustand einer Entität aus Home Assistant als JSON
+ha_state() {
+    printf 'Authorization: Bearer %s' "$SUPERVISOR_TOKEN" \
+        | curl -fsS -m 5 -H @- "http://supervisor/core/api/states/$1"
+}
+
 # Standort aus Home Assistant übernehmen, bevor die App ihre Einstellungen liest
 set_location() {
     [ -n "${LOCATION_ENTITY:-}" ] || return 0
-    printf 'Authorization: Bearer %s' "$SUPERVISOR_TOKEN" \
-        | curl -fsS -m 5 -H @- "http://supervisor/core/api/states/$LOCATION_ENTITY" \
+    # Ohne klares "on" geht kein Standort raus, auch wenn der Schalter nicht erreichbar ist
+    if [ -n "${LOCATION_SWITCH:-}" ] && [ "$(ha_state "$LOCATION_SWITCH" | jq -r .state)" != on ]; then
+        echo "$LOCATION_SWITCH ist nicht an: Standort nicht übernommen, der bisherige bleibt"
+        return 0
+    fi
+    ha_state "$LOCATION_ENTITY" \
         | location "$XDG_DATA_HOME/org.opengrind/preferences.data" \
         || echo "Standort von $LOCATION_ENTITY nicht übernommen, der bisherige bleibt"
 }

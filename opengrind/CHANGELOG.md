@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.6.0] - 2027-01-02
+- Standort per Schalter aus Home Assistant: `location_switch`, zum Beispiel `input_boolean.grindr_standort`. Nur wenn er an ist, wird der Standort übernommen, sonst bleibt der letzte Ort. Umschalten geht ohne Neustart des Add-ons und wirkt beim nächsten Start von Open Grind
+
 ## [1.5.0] - 2027-01-01
 - Standort aus Home Assistant übernehmen: `location_entity`, zum Beispiel `person.max`. Ab Werk aus, dann wählst du den Ort weiter in Open Grind
 
