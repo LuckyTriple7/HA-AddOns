@@ -731,6 +731,7 @@ client.on('ready', async () => {
     const chats = await client.getChats();
     const recent = chats.slice(0, INITIAL_CHATS);
     console.log(`[INFO] Loading ${INITIAL_MESSAGES} messages from ${INITIAL_CHATS} chats`);
+    const reacted = [];
     for (const chat of recent) {
       const chatId = chat.id._serialized;
       if (isFilteredChat(chatId)) continue;
@@ -796,11 +797,18 @@ client.on('ready', async () => {
           forwardingScore: msg.forwardingScore || 0,
           quotedMsg,
         });
+        if (msg.hasReaction) reacted.push(msg);
       }
     }
     const total = [...messagesByChatId.values()].reduce((s, a) => s + a.length, 0);
     console.log(`[INFO] Loaded ${total} messages from ${recent.length} chats`);
     saveMsgs();
+
+    (async () => {
+      let failed = 0;
+      for (const m of reacted) await syncReactions(m).catch(e => { failed++; dbg('syncReactions:', e.message); });
+      if (reacted.length) console.log(`[INFO] Reactions synced for ${reacted.length - failed} of ${reacted.length} messages`);
+    })();
 
     if (DOWNLOAD_MEDIA) {
       (async () => {
@@ -1035,35 +1043,66 @@ client.on('message_create', async (msg) => {
   }
 });
 
-function recordReaction(msgId, senderId, emoji) {
-  if (!msgId || !senderId) return;
+// WhatsApp Web hat _serialized in $1 umbenannt; whatsapp-web.js 1.34.8 gleicht das bei Reaktionen nicht aus
+function serializedId(key) {
+  return key?._serialized || key?.$1 || String(key || '');
+}
+
+// Vergleicht nur die eigentliche Nachrichten-ID: Chat und Absender stehen mal als @lid, mal als @c.us darin
+function findMsg(msgId) {
+  const bare = String(msgId || '').split('_')[2];
+  if (!bare) return null;
   for (const msgs of messagesByChatId.values()) {
-    const msg = msgs.find(m => m.id === msgId);
-    if (msg) {
-      if (!msg.reactions) msg.reactions = {};
-      const reactions = msg.reactions;
-      for (const e of Object.keys(reactions)) {
-        reactions[e] = reactions[e].filter(s => s !== senderId);
-        if (!reactions[e].length) delete reactions[e];
-      }
-      if (emoji) {
-        if (!reactions[emoji]) reactions[emoji] = [];
-        if (!reactions[emoji].includes(senderId)) reactions[emoji].push(senderId);
-      }
-      dbg(`recordReaction: reactions[${msgId}] =`, JSON.stringify(msg.reactions));
-      reactionsCache.set(msgId, { ...msg.reactions });
-      saveReactions();
-      break;
-    }
+    const msg = msgs.find(m => m.id?.includes('_' + bare) || m.hdId?.includes('_' + bare));
+    if (msg) return msg;
   }
+  return null;
+}
+
+function recordReaction(msg, senderId, emoji) {
+  if (!msg || !senderId) return;
+  if (!msg.reactions) msg.reactions = {};
+  const reactions = msg.reactions;
+  for (const e of Object.keys(reactions)) {
+    reactions[e] = reactions[e].filter(s => s !== senderId);
+    if (!reactions[e].length) delete reactions[e];
+  }
+  if (emoji) {
+    if (!reactions[emoji]) reactions[emoji] = [];
+    reactions[emoji].push(senderId);
+  }
+  dbg(`recordReaction: reactions[${msg.id}] =`, JSON.stringify(msg.reactions));
+  reactionsCache.set(msg.id, { ...msg.reactions });
+  saveReactions();
+}
+
+// Dieselbe Person kommt mal als LID, mal als Nummer: eigene Reaktionen und die im Einzelchat
+// fest zuordnen, sonst zaehlen sie doppelt.
+// shortcut: in Gruppen bleibt die gelieferte Kennung, bei gemischten Kennungen LID -> Nummer aufloesen
+function applyReaction(msg, reaction) {
+  if (!msg) return;
+  const emoji = reaction.reaction || '';
+  const mine = reaction.id?.fromMe || serializedId(reaction.id).startsWith('true_');
+  const chatId = msg.id.split('_')[1] || '';
+  if (mine) { if (emoji) myReactions.set(msg.id, emoji); else myReactions.delete(msg.id); }
+  const sender = mine ? connectedPhone : chatId.endsWith('@g.us') ? serializedId(reaction.senderId) : chatId;
+  recordReaction(msg, normalizeJid(sender), emoji);
+}
+
+// Holt beim Start nach, was ankam, waehrend das Add-on aus war; der Stand von WhatsApp ersetzt den eigenen
+async function syncReactions(waMsg) {
+  const list = await waMsg.getReactions();
+  const msg = list?.length ? findMsg(waMsg.id._serialized) : null;
+  if (!msg) return;
+  msg.reactions = {};
+  myReactions.delete(msg.id);
+  for (const { senders } of list) for (const r of senders) applyReaction(msg, r);
 }
 
 client.on('message_reaction', (reaction) => {
-  const msgId = reaction.msgId?._serialized;
-  const senderId = normalizeJid(reaction.senderId?._serialized || String(reaction.senderId || ''));
-  const emoji = reaction.reaction || '';
-  dbg(`message_reaction: msgId=${msgId} sender=${senderId} emoji="${emoji}"`);
-  recordReaction(msgId, senderId, emoji);
+  const msg = findMsg(serializedId(reaction.msgId));
+  dbg(`message_reaction: msgId=${serializedId(reaction.msgId)} emoji="${reaction.reaction || ''}" gefunden=${!!msg}`);
+  applyReaction(msg, reaction);
 });
 
 function markDeleted(msgId) {
@@ -1893,7 +1932,7 @@ app.post('/api/react', async (req, res) => {
     // Lokal sofort anwenden statt aufs message_reaction-Echo zu warten
     // (manche whatsapp-web.js-Versionen emittieren das Event nicht fuer eigene Reaktionen)
     const myJid = connectedPhone ? normalizeJid(connectedPhone + '@c.us') : null;
-    if (myJid) recordReaction(msgId, myJid, reaction || '');
+    if (myJid) recordReaction(findMsg(msgId), myJid, reaction || '');
     saveReactions();
     res.json({ success: true });
   } catch (e) {

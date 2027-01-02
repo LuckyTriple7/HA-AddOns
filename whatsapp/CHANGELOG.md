@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.0.6] - 2027-01-02
+- Fix: Reaktionen anderer auf Nachrichten waren nicht zu sehen. WhatsApp Web liefert die Nachrichten-ID dabei in einem umbenannten Feld, dadurch fand das Add-on die Nachricht nicht
+- Beim Start werden verpasste Reaktionen für die geladenen Nachrichten nachgeholt
+- Eigene Reaktionen vom Handy erscheinen ebenfalls und zählen nicht doppelt
+
 ## [2.0.5] - 2027-01-01
 - Fix: HD-Videos und HD-Fotos erschienen doppelt. WhatsApp schickt sie als zwei verknüpfte Nachrichten (normal und HD); das Add-on zeigt jetzt wie die App nur noch einen Eintrag und lädt die HD-Fassung. Ist ein HD-Video größer als `video_max_mb`, wird das normale geladen
 - Schon gespeicherte Doppelungen werden beim Start zusammengefasst, soweit WhatsApp die Nachrichten noch liefert
